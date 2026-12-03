@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
+import { validatedAppOrigin } from './appOrigin.ts';
 export { corsHeaders, z };
 export const environmentSchema = z.enum(['sandbox', 'live']);
 export function database() {
@@ -20,12 +21,7 @@ export async function authenticatedUser(req: Request) {
   return data.user;
 }
 export function returnOrigin(req: Request) {
-  const origin = req.headers.get('Origin');
-  if (!origin) throw new Error('Missing request origin');
-  const hostname = new URL(origin).hostname;
-  const preview = /^(?:id-preview|preview)(?:-[a-z0-9]+)?--657753c6-fd88-4314-976e-6e827d7c1d60\.lovable\.app$/.test(hostname);
-  if (!['localhost', '127.0.0.1', 'www.drake.fitness', 'drake.fitness', 'drake-move-strong.lovable.app', 'project--657753c6-fd88-4314-976e-6e827d7c1d60-dev.lovable.app'].includes(hostname) && !preview) throw new Error('Unrecognized app origin');
-  return origin;
+  return validatedAppOrigin(req.headers.get('Origin'));
 }
 export function endpoint(handler: (req: Request) => Promise<Response>) {
   Deno.serve(async req => {

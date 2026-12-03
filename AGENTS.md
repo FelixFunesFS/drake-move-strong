@@ -7,3 +7,4 @@
 - Keep the public PunchPass schedule and purchase links until the native booking cutover is verified; Phase 1 billing alone is not the replacement schedule.
 - Bridge PunchPass occurrences by their source class URL, convert times in the studio timezone, preserve native reservations, and keep unknown-capacity sessions pending; this avoids duplicate imports and guessed booking limits.
 - Preserve source instructor names separately from staff account assignments; imported names must never create accounts or grant coach privileges.
+- Validate payment return origins through the shared pure app-origin allowlist, including this project's hosted preview; this prevents preview failures without allowing arbitrary redirects.

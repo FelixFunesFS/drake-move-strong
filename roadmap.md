@@ -18,6 +18,7 @@
 - [ ] Reconcile PunchPass reservations at cutover; native portal counts are not PunchPass attendance or sales history.
 
 ## Review at every pass
+- [x] Corrected payment origin allowlist for the hosted lovableproject.com preview, shared by checkout and customer portal, with regression/security tests.
 - Catalog review caught weekly rather than four-week prices: replaced and archived weekly prices; checkout refuses any interval other than four weeks. Verify the same interval again after live catalog sync.
 - Security review caught inherited write grants: explicitly revoked member/anonymous financial writes and verified privileges plus RLS.
 - Tax setup required a studio head-office address: configured the Tall Oak address for test payments; verify live tax setup after claiming.
