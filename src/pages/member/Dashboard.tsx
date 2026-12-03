@@ -142,7 +142,7 @@ export default function MemberDashboard() {
                   const left = Math.max(0, session.capacity - (session.booked_count ?? 0));
                   return (
                     <li key={session.id} className="flex items-center gap-3 p-4">
-                      <div className="w-16 shrink-0 text-center">
+                      <div className="w-20 shrink-0 whitespace-nowrap text-center">
                         <p className="text-xs font-semibold uppercase text-muted-foreground">{formatClassDay(session.start_time).split(',')[0]}</p>
                         <p className="font-hero text-lg leading-tight">{formatClassTime(session.start_time)}</p>
                       </div>

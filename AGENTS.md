@@ -13,3 +13,9 @@
 - Bridge PunchPass occurrences by their source class URL, convert times in the studio timezone, preserve native reservations, and keep unknown-capacity sessions pending; this avoids duplicate imports and guessed booking limits.
 - Preserve source instructor names separately from staff account assignments; imported names must never create accounts or grant coach privileges.
 - Validate payment return origins through the shared pure app-origin allowlist, including this project's hosted preview; this prevents preview failures without allowing arbitrary redirects.
+- Route every booking, cancellation, waitlist promotion and attendance change through the SECURITY DEFINER booking functions; members have no direct write policy on bookings or waitlist, so credits, capacity, the waiver and audit cannot be bypassed.
+- Lock in the order class session → booking → member wallet (`hashtextextended(user||environment)`), shared with the billing transaction; this prevents deadlocks and double-spent credits.
+- Keep purchased pack credits (`credit_ledger.pack_id`) separate from cycle credits and spend cycle credits first; renewals must only expire the membership pool.
+- Show and store class times through `src/lib/studioTime.ts` (America/New_York); device time zones must never shift a class.
+- Read the public schedule through `src/lib/publicSchedule.ts`, which follows the owner's `public_schedule_source` switch; do not query `punchpass_schedule` directly in public components.
+- Resolve portal role by priority admin > coach > front_desk > member; the front desk reaches rosters only through names-only functions.

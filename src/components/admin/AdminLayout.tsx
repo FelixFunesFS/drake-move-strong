@@ -35,6 +35,7 @@ const navItems = [
   { href: '/admin/billing-settings', label: 'Membership Settings', icon: Layers },
   { href: '/admin/schedule', label: 'Schedule', icon: Calendar },
   { href: '/admin/class-types', label: 'Class Types', icon: Layers },
+  { href: '/kiosk', label: 'Front Desk Check-In', icon: Calendar },
   { href: '/admin/exercises', label: 'Exercises', icon: Dumbbell },
   { href: '/admin/workout-builder', label: 'Workout Builder', icon: ClipboardList },
   { href: '/admin/videos', label: 'Videos', icon: PlayCircle },

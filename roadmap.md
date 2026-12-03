@@ -15,17 +15,21 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [ ] Outbox worker calls Resend directly with a connector key (never delivered); route through the email connector like the intake form.
 - [ ] Outbox consent check reads columns that do not exist (`email_transactional`, `sms_marketing`); STOP webhook writes the same missing columns and accepts unsigned requests.
 - [ ] Nobody is ever enrolled in a drip; steps have no stop conditions; emails are unbranded with no unsubscribe link.
-- [ ] Member dashboard upcoming-class query selects `classes(name)`, which does not exist.
-- [ ] Coach roster only lists sessions whose class template has `coach_id`; imported sessions never appear.
+- [x] Member dashboard upcoming-class query selects `classes(name)`, which does not exist.
+- [x] Coach roster only lists sessions whose class template has `coach_id`; imported sessions never appear.
 
 ## M1 Scheduling & check-in (PRD 5, 3)
-- [ ] Booking integrity migration (policies, grants, `bookings.environment`, past-due grace).
-- [ ] Recurring class templates + rolling session generator (4–8 weeks) + admin UI.
-- [ ] Single-session overrides: sub instructor, capacity, time change, studio cancel with refunds and member alerts.
-- [ ] Instructor name → coach account assignments; coach portal lists assigned sessions; admins see all.
-- [ ] Attendance: coach/admin check-in, no-show, bulk and retroactive; member QR self check-in; front-desk kiosk role and page.
-- [ ] Public `/schedule` native view behind an owner cutover switch (PunchPass stays default until switched).
-- [ ] Member home: next class, one-tap booking list, credits, renewal date and balance due pinned on top.
+- [x] Booking integrity migration (policies, grants, `bookings.environment`, past-due grace).
+- [x] Recurring class templates + rolling session generator (4–8 weeks) + admin UI.
+- [x] Single-session overrides: sub instructor, capacity, time change, studio cancel with refunds and member alerts.
+- [x] Instructor name → coach account assignments; coach portal lists assigned sessions; admins see all.
+- [x] Attendance: coach/admin check-in, no-show, bulk and retroactive; member QR self check-in; front-desk kiosk role and page.
+- [x] Public `/schedule` native view behind an owner cutover switch (PunchPass stays default until switched).
+- [x] Member home: next class, one-tap booking list, credits, renewal date and balance due pinned on top.
+
+- [x] Verified signed in (preview): one-tap book, cancel with credit return, staff roster check-in/undo, front-desk screen, all schedule admin tabs, public schedule. Waitlist promotion and QR self check-in are covered by rules/tests, not yet by a two-member browser run.
+- [ ] Zoom links: move to a booked-members-only store (public tables are world-readable); deliver in confirmation/reminder emails.
+- [ ] Audit trail for staff role changes.
 
 ## M2 Messaging (PRD 6)
 - [ ] Branded email layout, template registry with class details, calendar invite on confirmation, per-template admin overrides.

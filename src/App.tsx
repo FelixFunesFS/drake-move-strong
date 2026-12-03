@@ -76,6 +76,8 @@ const MemberVideoPlayer = lazy(() => import("./pages/member/VideoPlayer"));
 const MemberContracts = lazy(() => import("./pages/member/Contracts"));
 const MemberWorkouts = lazy(() => import("./pages/member/Workouts"));
 const MemberWorkoutSession = lazy(() => import("./pages/member/WorkoutSession"));
+const MemberCheckIn = lazy(() => import("./pages/member/CheckIn"));
+const Kiosk = lazy(() => import("./pages/Kiosk"));
 
 // Admin pages
 const SocialGenerator = lazy(() => import("./pages/admin/SocialGenerator"));
@@ -109,7 +111,7 @@ const ChatBot = lazy(() => import("./components/chat/ChatBot"));
 // QueryClient is now defined at the top of the file with optimized settings
 
 // Routes that should not show the standard navigation and footer
-const STANDALONE_ROUTES = ['/new-year', '/intro', '/reset', '/ruckathon', '/auth', '/community-class', '/intake'];
+const STANDALONE_ROUTES = ['/new-year', '/intro', '/reset', '/ruckathon', '/auth', '/community-class', '/intake', '/kiosk'];
 
 // Route prefixes that use custom layouts (no standard nav/footer)
 const CUSTOM_LAYOUT_PREFIXES = ['/member/', '/admin/', '/coach/'];
@@ -203,6 +205,8 @@ const AppLayout = () => {
             {/* Member Portal (Protected) */}
             <Route path="/member" element={<Navigate to="/member/dashboard" replace />} />
             <Route path="/member/billing" element={<ProtectedRoute><MemberBilling /></ProtectedRoute>} />
+            <Route path="/member/checkin" element={<ProtectedRoute><MemberCheckIn /></ProtectedRoute>} />
+            <Route path="/kiosk" element={<ProtectedRoute requiredRoles={['front_desk', 'coach', 'admin']}><Kiosk /></ProtectedRoute>} />
             <Route path="/admin/billing-settings" element={<ProtectedRoute requiredRoles={['admin']}><AdminBillingSettings /></ProtectedRoute>} />
             <Route path="/admin/messaging" element={<ProtectedRoute requiredRoles={['admin']}><AdminMessagingMonitor /></ProtectedRoute>} />
             <Route path="/admin/reports" element={<ProtectedRoute requiredRoles={['admin']}><AdminRevenueReports /></ProtectedRoute>} />
