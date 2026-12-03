@@ -29,6 +29,20 @@
       "when": 1796265905170,
       "tag": "0003_sms_consent_provenance",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796266263509,
+      "tag": "0004_sms_sender_configuration",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796266343668,
+      "tag": "0005_billing_explicit_write_revocation",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,17 @@
+import { expect, test } from 'bun:test';
+import postgres from 'postgres';
+
+const url = process.env.SUPABASE_DB_URL;
+test.skipIf(!url)('billing tables and event processing deny direct member writes', async () => {
+  if (!url) return;
+  const sql = postgres(url, { max: 1, prepare: false });
+  try {
+    const [permissions] = await sql`select has_function_privilege('authenticated','public.process_billing_event(text,text,text,bigint,uuid,jsonb,jsonb,text)','EXECUTE') as can_process, has_table_privilege('authenticated','public.credit_ledger','INSERT') as can_insert, has_table_privilege('authenticated','public.invoices','UPDATE') as can_update_invoice`;
+    expect(permissions.can_process).toBe(false);
+    expect(permissions.can_insert).toBe(false);
+    expect(permissions.can_update_invoice).toBe(false);
+    const tables = await sql`select relname,relrowsecurity from pg_class where relnamespace='public'::regnamespace and relname in ('credit_ledger','invoices','payments','stripe_events','billing_checkouts')`;
+    expect(tables.length).toBe(5);
+    expect(tables.every(table => table.relrowsecurity)).toBe(true);
+  } finally { await sql.end(); }
+}, 30_000);

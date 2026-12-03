@@ -1,6 +1,8 @@
 # Drake Fitness member platform
-- [ ] Phase 1: embedded checkout, secure billing processing, credit wallet, admin settings and adjustments, SMS preferences, verification.
-- [ ] Twilio sender: awaiting a Drake Fitness SMS-capable number and US A2P registration; configure SMS Pumping Protection and geo permissions before sending.
+- [x] Phase 1 implementation: embedded checkout, billing event transaction, environment-scoped credit wallet, audited admin settings/adjustments, waiver gate and SMS preferences.
+- [x] Verification: 8 pricing/booking/security checks passed; signed-in waiver gate and signature flow, admin rollover save/read-back, desktop/mobile layouts checked.
+- [ ] Phase 1 release gate: complete a test purchase in the preview and confirm wallet/invoice read-back; two automated free-checkout submissions stayed processing. Paid/declined/3DS purchase, duplicate/out-of-order event and renewal-credit integration checks remain unverified.
+- [ ] Twilio sender: use confirmed SMS-capable +18542200587; awaiting US A2P registration verification; configure SMS Pumping Protection and geo permissions before sending.
 - [ ] Payments live onboarding: owner must claim test account and complete Payments live steps.
 - [ ] Phase 2: atomic booking, 30-day/15-minute window enforcement, waitlist, attendance; migrate existing booking credit deductions.
 - [ ] Phase 3: consent-aware email/SMS drips, reminders, STOP callbacks, dunning and delivery reporting.
@@ -9,6 +11,11 @@
 - [ ] Deferred: late cancellation/no-show penalties, family accounts and gift cards.
 
 ## Review at every pass
+- Catalog review caught weekly rather than four-week prices: replaced and archived weekly prices; checkout refuses any interval other than four weeks. Verify the same interval again after live catalog sync.
+- Security review caught inherited write grants: explicitly revoked member/anonymous financial writes and verified privileges plus RLS.
+- Tax setup required a studio head-office address: configured the Tall Oak address for test payments; verify live tax setup after claiming.
+- Cancellation is end-of-cycle; mid-cycle plan changes/proration remain disabled until their policy is agreed.
+- Rollover starts off; cap defaults to four only when enabled and can be edited by admin. Booking values are saved now; enforcement follows in Phase 2.
 - Sandbox/live isolation; webhook duplicate, concurrent and out-of-order delivery; failed writes roll back.
 - Renewal credits vs proration; half-price eligibility and repeat purchases; signed waiver.
 - Least-privilege member/admin/coach access and audited staff actions.

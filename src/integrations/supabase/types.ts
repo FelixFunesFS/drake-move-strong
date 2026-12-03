@@ -23,6 +23,9 @@ export type Database = {
           id: number
           late_cancel_enabled: boolean
           late_cancel_hours: number
+          sms_registration_verified: boolean
+          sms_sender_number: string
+          sms_sending_enabled: boolean
           timezone: string
           updated_at: string
           updated_by: string | null
@@ -36,6 +39,9 @@ export type Database = {
           id?: number
           late_cancel_enabled?: boolean
           late_cancel_hours?: number
+          sms_registration_verified?: boolean
+          sms_sender_number?: string
+          sms_sending_enabled?: boolean
           timezone?: string
           updated_at?: string
           updated_by?: string | null
@@ -48,6 +54,9 @@ export type Database = {
           id?: number
           late_cancel_enabled?: boolean
           late_cancel_hours?: number
+          sms_registration_verified?: boolean
+          sms_sender_number?: string
+          sms_sending_enabled?: boolean
           timezone?: string
           updated_at?: string
           updated_by?: string | null

@@ -1,0 +1,2 @@
+REVOKE INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER ON public.credit_ledger,public.invoices,public.payments,public.stripe_events,public.audit_log,public.billing_checkouts FROM anon,authenticated;
+REVOKE SELECT ON public.credit_ledger,public.invoices,public.payments,public.stripe_events,public.audit_log,public.billing_checkouts FROM anon;
