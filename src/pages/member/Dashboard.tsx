@@ -94,12 +94,12 @@ export default function MemberDashboard() {
                   Book a Class
                 </CardTitle>
                 <CardDescription>
-                  View the schedule and reserve your spot
+                  Reserve your spot with your class credits
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <Button asChild className="w-full">
-                  <Link to="/schedule">View Schedule</Link>
+                  <Link to="/member/bookings">Browse &amp; Book Classes</Link>
                 </Button>
               </CardContent>
             </Card>
@@ -143,7 +143,7 @@ export default function MemberDashboard() {
                   <Link to="/member/billing">Choose Membership</Link>
                 </Button>
                 <Button asChild variant="outline" className="bg-transparent border-primary-foreground text-primary-foreground hover:bg-primary-foreground/10">
-                  <Link to="/schedule">View Classes</Link>
+                  <Link to="/member/bookings">Book a Class</Link>
                 </Button>
               </div>
             </CardContent>

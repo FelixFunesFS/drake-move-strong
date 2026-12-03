@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { LayoutDashboard, Calendar, Clock, User, PlayCircle, FileText, Dumbbell, CreditCard } from 'lucide-react';
+import { LayoutDashboard, Calendar, User, PlayCircle, FileText, Dumbbell, CreditCard } from 'lucide-react';
 
 interface MemberLayoutProps {
   children: ReactNode;
@@ -10,8 +10,7 @@ interface MemberLayoutProps {
 const navItems = [
   { href: '/member/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/member/billing', label: 'Membership & Billing', icon: CreditCard },
-  { href: '/schedule', label: 'Book Class', icon: Calendar },
-  { href: '/member/bookings', label: 'My Bookings', icon: Clock },
+  { href: '/member/bookings', label: 'Classes & Bookings', icon: Calendar },
   { href: '/member/workouts', label: 'Workouts', icon: Dumbbell },
   { href: '/member/videos', label: 'Videos', icon: PlayCircle },
   { href: '/member/contracts', label: 'Contracts', icon: FileText },

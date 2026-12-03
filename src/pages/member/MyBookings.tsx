@@ -202,6 +202,9 @@ export default function MyBookings() {
                   <Card className="shadow-card">
                     <CardContent className="py-8 text-center text-muted-foreground">
                       No native classes scheduled in the next 30 days yet.
+                      <div className="mt-3">
+                        <Link to="/schedule" className="text-sm underline">See the full public schedule</Link>
+                      </div>
                     </CardContent>
                   </Card>
                 ) : (
