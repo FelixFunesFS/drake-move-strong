@@ -25,6 +25,15 @@ test.skipIf(!url)('process_billing_event is service-role only and stripe_events 
     expect(priv.anon_can).toBe(false);
     const [pk] = await sql`select count(*)::int as cnt from pg_constraint where conrelid = 'public.stripe_events'::regclass and contype = 'p'`;
     expect(pk.cnt).toBe(1);
+    const [bookingPriv] = await sql`select
+      has_function_privilege('authenticated','public.book_class_atomic(uuid,text)','EXECUTE') as auth_book,
+      has_function_privilege('anon','public.book_class_atomic(uuid,text)','EXECUTE') as anon_book,
+      has_function_privilege('authenticated','public.cancel_booking_atomic(uuid,text,text)','EXECUTE') as auth_cancel,
+      has_function_privilege('authenticated','public.checkin_booking_atomic(uuid,boolean)','EXECUTE') as auth_checkin`;
+    expect(bookingPriv.auth_book).toBe(true);
+    expect(bookingPriv.anon_book).toBe(false);
+    expect(bookingPriv.auth_cancel).toBe(true);
+    expect(bookingPriv.auth_checkin).toBe(true);
   } finally {
     await sql.end();
   }

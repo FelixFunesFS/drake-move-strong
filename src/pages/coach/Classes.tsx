@@ -5,8 +5,10 @@ import { SEO } from '@/components/SEO';
 import CoachLayout from '@/components/coach/CoachLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Calendar, Users, Clock, MapPin } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Loader2, Calendar, Users, Clock, MapPin, CheckCircle2 } from 'lucide-react';
 import { format } from 'date-fns';
+import { toast } from 'sonner';
 
 interface ScheduledClass {
   id: string;
@@ -20,10 +22,21 @@ interface ScheduledClass {
   location: string;
 }
 
+interface RosterEntry {
+  id: string;
+  user_id: string;
+  status: string | null;
+  checked_in: boolean | null;
+  member_name: string;
+}
+
 export default function CoachClasses() {
   const { user } = useAuth();
   const [classes, setClasses] = useState<ScheduledClass[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [roster, setRoster] = useState<Record<string, RosterEntry[]>>({});
+  const [busyBookingId, setBusyBookingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -62,6 +75,44 @@ export default function CoachClasses() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const toggleRoster = async (scheduleId: string) => {
+    if (expandedId === scheduleId) { setExpandedId(null); return; }
+    setExpandedId(scheduleId);
+    const { data: bookingRows } = await supabase
+      .from('bookings')
+      .select('id,user_id,status,checked_in')
+      .eq('schedule_id', scheduleId)
+      .in('status', ['confirmed', 'completed']);
+    const ids = (bookingRows ?? []).map(r => r.user_id);
+    const { data: profiles } = ids.length
+      ? await supabase.from('profiles').select('id,first_name,last_name,email').in('id', ids)
+      : { data: [] };
+    const byId = new Map((profiles ?? []).map(p => [p.id, `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() || p.email]));
+    setRoster(prev => ({
+      ...prev,
+      [scheduleId]: (bookingRows ?? []).map(r => ({
+        id: r.id,
+        user_id: r.user_id,
+        status: r.status,
+        checked_in: r.checked_in,
+        member_name: byId.get(r.user_id) ?? 'Member',
+      })),
+    }));
+  };
+
+  const handleCheckIn = async (scheduleId: string, entry: RosterEntry) => {
+    setBusyBookingId(entry.id);
+    const nextState = !entry.checked_in;
+    const { error } = await supabase.rpc('checkin_booking_atomic', { _booking_id: entry.id, _checked_in: nextState });
+    setBusyBookingId(null);
+    if (error) { toast.error(error.message); return; }
+    toast.success(nextState ? `${entry.member_name} checked in` : `Check-in undone for ${entry.member_name}`);
+    setRoster(prev => ({
+      ...prev,
+      [scheduleId]: (prev[scheduleId] ?? []).map(r => r.id === entry.id ? { ...r, checked_in: nextState } : r),
+    }));
   };
 
   // Group classes by date
@@ -149,8 +200,34 @@ export default function CoachClasses() {
                                   ? 'Full' 
                                   : `${cls.capacity - cls.booked_count} spots left`}
                               </Badge>
+                              <Button size="sm" variant="outline" onClick={() => toggleRoster(cls.id)}>
+                                {expandedId === cls.id ? 'Hide Roster' : 'Check-in Roster'}
+                              </Button>
                             </div>
                           </div>
+                          {expandedId === cls.id && (
+                            <div className="mt-4 pt-4 border-t space-y-2">
+                              {(roster[cls.id] ?? []).length === 0 ? (
+                                <p className="text-sm text-muted-foreground">No members booked for this class yet.</p>
+                              ) : (
+                                (roster[cls.id] ?? []).map(entry => (
+                                  <div key={entry.id} className="flex items-center justify-between text-sm py-1">
+                                    <span className="font-medium">{entry.member_name}</span>
+                                    <Button
+                                      size="sm"
+                                      variant={entry.checked_in ? 'default' : 'outline'}
+                                      disabled={busyBookingId === entry.id}
+                                      onClick={() => handleCheckIn(cls.id, entry)}
+                                      className="gap-1.5"
+                                    >
+                                      <CheckCircle2 className="h-4 w-4" />
+                                      {entry.checked_in ? 'Checked In' : 'Check In'}
+                                    </Button>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          )}
                         </CardContent>
                       </Card>
                     ))}

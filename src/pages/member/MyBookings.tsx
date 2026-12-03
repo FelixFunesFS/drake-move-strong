@@ -1,61 +1,269 @@
-import { SEO } from '@/components/SEO';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useState } from 'react';
+import { format } from 'date-fns';
+import { Calendar, CheckCircle2, Clock, Loader2, MapPin, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Calendar, Clock } from 'lucide-react';
+import { toast } from 'sonner';
 import MemberLayout from '@/components/member/MemberLayout';
+import { SEO } from '@/components/SEO';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/contexts/LazyAuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { bookingWithinWindow } from '@/lib/billingRules';
+import { getStripeEnvironment } from '@/lib/stripe';
+
+interface ScheduleRow {
+  id: string;
+  start_time: string;
+  end_time: string;
+  capacity: number;
+  booked_count: number | null;
+  status: string | null;
+  classes: { location: string | null; class_types: { name: string } | null } | null;
+}
+
+interface BookingRow {
+  id: string;
+  schedule_id: string;
+  status: string | null;
+  checked_in: boolean | null;
+  credits_used: number | null;
+  class_schedules: ScheduleRow | null;
+}
+
+interface WaitlistRow {
+  id: string;
+  schedule_id: string;
+  position: number;
+  class_schedules: ScheduleRow | null;
+}
 
 export default function MyBookings() {
+  const { user } = useAuth();
+  const [bookings, setBookings] = useState<BookingRow[]>([]);
+  const [waitlist, setWaitlist] = useState<WaitlistRow[]>([]);
+  const [upcomingClasses, setUpcomingClasses] = useState<ScheduleRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const env = (() => {
+    try { return getStripeEnvironment(); } catch { return 'sandbox' as const; }
+  })();
+
+  const load = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    const nowIso = new Date().toISOString();
+    const horizonIso = new Date(Date.now() + 30 * 86400_000).toISOString();
+    const [{ data: bData }, { data: wData }, { data: sData }] = await Promise.all([
+      supabase
+        .from('bookings')
+        .select('id,schedule_id,status,checked_in,credits_used,class_schedules(id,start_time,end_time,capacity,booked_count,status,classes(location,class_types(name)))')
+        .eq('user_id', user.id)
+        .order('booked_at', { ascending: false })
+        .limit(40),
+      supabase
+        .from('waitlist')
+        .select('id,schedule_id,position,class_schedules(id,start_time,end_time,capacity,booked_count,status,classes(location,class_types(name)))')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('class_schedules')
+        .select('id,start_time,end_time,capacity,booked_count,status,classes(location,class_types(name))')
+        .eq('status', 'scheduled')
+        .gte('start_time', nowIso)
+        .lte('start_time', horizonIso)
+        .order('start_time', { ascending: true })
+        .limit(30),
+    ]);
+    setBookings((bData as unknown as BookingRow[]) ?? []);
+    setWaitlist((wData as unknown as WaitlistRow[]) ?? []);
+    setUpcomingClasses((sData as unknown as ScheduleRow[]) ?? []);
+    setLoading(false);
+  }, [user]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const handleBook = async (scheduleId: string) => {
+    setBusyId(scheduleId);
+    const { data, error } = await supabase.rpc('book_class_atomic', { _schedule_id: scheduleId, _environment: env });
+    setBusyId(null);
+    if (error) { toast.error(error.message); return; }
+    const res = data as { outcome?: string; waitlist_position?: number } | null;
+    toast.success(res?.outcome === 'waitlisted' ? `Added to waitlist (#${res.waitlist_position})` : 'Class booked');
+    void load();
+  };
+
+  const handleCancel = async (bookingId: string) => {
+    setBusyId(bookingId);
+    const { data, error } = await supabase.rpc('cancel_booking_atomic', { _booking_id: bookingId, _environment: env });
+    setBusyId(null);
+    if (error) { toast.error(error.message); return; }
+    const res = data as { refunded_credits?: number } | null;
+    toast.success(res?.refunded_credits ? 'Booking cancelled and credit refunded' : 'Booking cancelled');
+    void load();
+  };
+
+  const handleLeaveWaitlist = async (waitlistId: string) => {
+    setBusyId(waitlistId);
+    const { error } = await supabase.from('waitlist').delete().eq('id', waitlistId);
+    setBusyId(null);
+    if (error) { toast.error(error.message); return; }
+    toast.success('Removed from waitlist');
+    void load();
+  };
+
+  const now = Date.now();
+  const upcoming = bookings.filter(b => b.status === 'confirmed' && b.class_schedules && new Date(b.class_schedules.start_time).getTime() >= now);
+  const past = bookings.filter(b => b.status !== 'confirmed' || !b.class_schedules || new Date(b.class_schedules.start_time).getTime() < now);
+  const bookedScheduleIds = new Set(upcoming.map(b => b.schedule_id));
+  const waitlistedIds = new Set(waitlist.map(w => w.schedule_id));
+
   return (
     <>
-      <SEO 
-        title="My Bookings" 
-        description="View and manage your upcoming class reservations at Drake Fitness."
-        canonical="https://www.drake.fitness/member/bookings"
-      />
-      
+      <SEO title="My Bookings" description="View and manage your upcoming class reservations at Drake Fitness." canonical="https://www.drake.fitness/member/bookings" />
       <MemberLayout>
         <div className="space-y-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <h1 className="font-hero text-3xl md:text-4xl uppercase">My Bookings</h1>
-              <p className="text-muted-foreground mt-1">
-                Your upcoming class reservations
-              </p>
+              <p className="text-muted-foreground mt-1">Book up to 30 days ahead, closing 15 minutes before class.</p>
             </div>
-            <Button asChild>
-              <Link to="/schedule">
-                <Calendar className="mr-2 h-4 w-4" />
-                Book a Class
-              </Link>
+            <Button asChild variant="outline">
+              <Link to="/member/billing">Credits &amp; Membership</Link>
             </Button>
           </div>
 
-          {/* Empty State */}
-          <Card className="shadow-card">
-            <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="rounded-full bg-muted p-4 mb-4">
-                <Clock className="h-8 w-8 text-muted-foreground" />
-              </div>
-              <CardTitle className="mb-2">No Upcoming Bookings</CardTitle>
-              <CardDescription className="max-w-md mb-6">
-                You don't have any classes booked yet. Browse the schedule to find a class that works for you.
-              </CardDescription>
-              <Button asChild>
-                <Link to="/schedule">View Schedule</Link>
-              </Button>
-            </CardContent>
-          </Card>
+          {loading ? (
+            <div className="flex justify-center py-12"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div>
+          ) : (
+            <>
+              <section className="space-y-3">
+                <h2 className="font-hero text-xl uppercase">Upcoming Reservations</h2>
+                {upcoming.length === 0 ? (
+                  <Card className="shadow-card">
+                    <CardContent className="py-8 text-center">
+                      <CardTitle className="text-lg mb-1">No Upcoming Bookings</CardTitle>
+                      <CardDescription>Pick a class below to reserve your spot.</CardDescription>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="grid gap-3">
+                    {upcoming.map(b => (
+                      <Card key={b.id} className="shadow-card">
+                        <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div>
+                            <p className="font-semibold">{b.class_schedules?.classes?.class_types?.name ?? 'Studio Class'}</p>
+                            <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
+                              <Calendar className="h-4 w-4" />
+                              {b.class_schedules ? format(new Date(b.class_schedules.start_time), 'EEE, MMM d · h:mm a') : ''}
+                            </p>
+                          </div>
+                          <Button variant="outline" size="sm" disabled={busyId === b.id} onClick={() => handleCancel(b.id)}>
+                            {busyId === b.id ? 'Cancelling…' : 'Cancel Booking'}
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </section>
 
-          {/* Past Bookings Section (placeholder) */}
-          <div>
-            <h2 className="font-hero text-xl uppercase mb-4">Past Classes</h2>
-            <Card className="shadow-card">
-              <CardContent className="py-8 text-center text-muted-foreground">
-                <p>No class history yet. Book your first class to get started!</p>
-              </CardContent>
-            </Card>
-          </div>
+              {waitlist.length > 0 && (
+                <section className="space-y-3">
+                  <h2 className="font-hero text-xl uppercase">Waitlist</h2>
+                  <div className="grid gap-3">
+                    {waitlist.map(w => (
+                      <Card key={w.id} className="shadow-card">
+                        <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <p className="font-semibold">{w.class_schedules?.classes?.class_types?.name ?? 'Studio Class'}</p>
+                              <Badge variant="secondary">Position #{w.position}</Badge>
+                            </div>
+                            <p className="text-sm text-muted-foreground mt-1">
+                              {w.class_schedules ? format(new Date(w.class_schedules.start_time), 'EEE, MMM d · h:mm a') : ''}
+                            </p>
+                          </div>
+                          <Button variant="ghost" size="sm" disabled={busyId === w.id} onClick={() => handleLeaveWaitlist(w.id)}>
+                            Leave Waitlist
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              <section className="space-y-3">
+                <h2 className="font-hero text-xl uppercase">Book a Class</h2>
+                {upcomingClasses.length === 0 ? (
+                  <Card className="shadow-card">
+                    <CardContent className="py-8 text-center text-muted-foreground">
+                      No native classes scheduled in the next 30 days yet.
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="grid gap-3">
+                    {upcomingClasses.map(cls => {
+                      const booked = cls.booked_count ?? 0;
+                      const full = booked >= cls.capacity;
+                      const open = bookingWithinWindow(new Date(cls.start_time), new Date());
+                      const alreadyBooked = bookedScheduleIds.has(cls.id);
+                      const onWaitlist = waitlistedIds.has(cls.id);
+                      return (
+                        <Card key={cls.id} className="shadow-card">
+                          <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="space-y-1">
+                              <p className="font-semibold">{cls.classes?.class_types?.name ?? 'Studio Class'}</p>
+                              <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
+                                <span className="flex items-center gap-1"><Clock className="h-4 w-4" />{format(new Date(cls.start_time), 'EEE, MMM d · h:mm a')}</span>
+                                <span className="flex items-center gap-1"><Users className="h-4 w-4" />{booked}/{cls.capacity}</span>
+                                <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{cls.classes?.location || 'Drake Fitness Studio'}</span>
+                              </div>
+                            </div>
+                            <Button
+                              size="sm"
+                              variant={full ? 'secondary' : 'default'}
+                              disabled={!open || alreadyBooked || onWaitlist || busyId === cls.id}
+                              onClick={() => handleBook(cls.id)}
+                            >
+                              {alreadyBooked ? 'Booked' : onWaitlist ? 'Waitlisted' : !open ? 'Closed' : busyId === cls.id ? 'Working…' : full ? 'Join Waitlist' : 'Book Spot'}
+                            </Button>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              <section className="space-y-3">
+                <h2 className="font-hero text-xl uppercase">Past &amp; Cancelled Classes</h2>
+                {past.length === 0 ? (
+                  <Card className="shadow-card"><CardContent className="py-6 text-center text-muted-foreground">No class history yet.</CardContent></Card>
+                ) : (
+                  <div className="grid gap-2">
+                    {past.slice(0, 10).map(b => (
+                      <Card key={b.id}>
+                        <CardContent className="py-3 flex items-center justify-between text-sm">
+                          <div>
+                            <p className="font-medium">{b.class_schedules?.classes?.class_types?.name ?? 'Studio Class'}</p>
+                            <p className="text-muted-foreground">{b.class_schedules ? format(new Date(b.class_schedules.start_time), 'MMM d, yyyy · h:mm a') : ''}</p>
+                          </div>
+                          <Badge variant={b.checked_in ? 'default' : 'outline'} className="gap-1">
+                            {b.checked_in && <CheckCircle2 className="h-3.5 w-3.5" />}
+                            {b.checked_in ? 'Checked In' : b.status ?? 'completed'}
+                          </Badge>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
         </div>
       </MemberLayout>
     </>

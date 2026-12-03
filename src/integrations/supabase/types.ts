@@ -1926,12 +1926,24 @@ export type Database = {
         Args: { _environment: string; _user_id: string }
         Returns: number
       }
+      book_class_atomic: {
+        Args: { _environment?: string; _schedule_id: string }
+        Returns: Json
+      }
       can_access_video: {
         Args: {
           _access_level: Database["public"]["Enums"]["video_access_level"]
           _user_id: string
         }
         Returns: boolean
+      }
+      cancel_booking_atomic: {
+        Args: { _booking_id: string; _environment?: string; _reason?: string }
+        Returns: Json
+      }
+      checkin_booking_atomic: {
+        Args: { _booking_id: string; _checked_in?: boolean }
+        Returns: Json
       }
       get_member_credit_balance: { Args: { _user_id: string }; Returns: number }
       get_user_role: {

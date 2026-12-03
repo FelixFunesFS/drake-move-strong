@@ -4,7 +4,7 @@
 - [x] Phase 1 release gate (paid test checkout): Foundation ($225) test purchase completed end-to-end in preview; webhook processed `checkout.session.completed`, `customer.subscription.created`, and `invoice.paid`, granting 8 credits and displaying active membership + $225 invoice on `/member/billing`. Declined/3DS test cards still to check manually if desired.
 - [ ] Twilio sender: use confirmed SMS-capable +18542200587; awaiting US A2P registration verification; configure SMS Pumping Protection and geo permissions before sending.
 - [ ] Payments live onboarding: owner must claim test account and complete Payments live steps.
-- [ ] Phase 2: atomic booking, 30-day/15-minute window enforcement, waitlist, attendance; migrate existing booking credit deductions.
+- [x] Phase 2: atomic booking (`book_class_atomic`), cancellation with credit refund & waitlist auto-promotion (`cancel_booking_atomic`), 30-day/15-minute window enforcement, member booking UI (`/member/bookings`), and coach check-in roster (`/coach/classes`).
 - [ ] Phase 3: consent-aware email/SMS drips, reminders, STOP callbacks, dunning and delivery reporting.
 - [ ] Phase 4: attendance, revenue and retention reporting.
 - [ ] Phase 5: migration rehearsal, billing-date and balance reconciliation, pilot and cutover by January 1, 2027 (target, subject to readiness).
