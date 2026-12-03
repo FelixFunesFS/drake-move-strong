@@ -8,6 +8,7 @@ import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { bookingWithinWindow } from '@/lib/billingRules';
@@ -48,6 +49,7 @@ export default function MyBookings() {
   const [upcomingClasses, setUpcomingClasses] = useState<ScheduleRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [selectedClass, setSelectedClass] = useState<ScheduleRow | null>(null);
 
   const env = (() => {
     try { return getStripeEnvironment(); } catch { return 'sandbox' as const; }
@@ -219,7 +221,11 @@ export default function MyBookings() {
                       const alreadyBooked = bookedScheduleIds.has(cls.id);
                       const onWaitlist = waitlistedIds.has(cls.id);
                       return (
-                        <Card key={cls.id} className="shadow-card">
+                        <Card
+                          key={cls.id}
+                          className="shadow-card cursor-pointer transition-colors hover:border-primary/40"
+                          onClick={() => setSelectedClass(cls)}
+                        >
                           <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="space-y-1">
                               <p className="font-semibold">{cls.classes?.class_types?.name ?? 'Studio Class'}</p>
@@ -234,7 +240,7 @@ export default function MyBookings() {
                               size="sm"
                               variant={full ? 'secondary' : 'default'}
                               disabled={!open || alreadyBooked || onWaitlist || busyId === cls.id}
-                              onClick={() => handleBook(cls.id)}
+                              onClick={(e) => { e.stopPropagation(); void handleBook(cls.id); }}
                             >
                               {alreadyBooked ? 'Booked' : onWaitlist ? 'Waitlisted' : !open ? cls.status === 'pending_capacity' ? 'Opening Soon' : 'Closed' : busyId === cls.id ? 'Working…' : full ? 'Join Waitlist' : 'Book Spot'}
                             </Button>
@@ -245,6 +251,63 @@ export default function MyBookings() {
                   </div>
                 )}
               </section>
+
+              <Drawer open={!!selectedClass} onOpenChange={(isOpen) => { if (!isOpen) setSelectedClass(null); }}>
+                <DrawerContent>
+                  {selectedClass && (() => {
+                    const booked = selectedClass.booked_count ?? 0;
+                    const full = booked >= selectedClass.capacity || selectedClass.source_spots_remaining === 0;
+                    const open = selectedClass.status === 'scheduled' && bookingWithinWindow(new Date(selectedClass.start_time), new Date());
+                    const alreadyBooked = bookedScheduleIds.has(selectedClass.id);
+                    const onWaitlist = waitlistedIds.has(selectedClass.id);
+                    return (
+                      <div className="mx-auto w-full max-w-lg">
+                        <DrawerHeader>
+                          <DrawerTitle className="font-hero text-2xl uppercase">
+                            {selectedClass.classes?.class_types?.name ?? 'Studio Class'}
+                          </DrawerTitle>
+                          <DrawerDescription>
+                            {selectedClass.instructor_name ? `Led by ${selectedClass.instructor_name}` : 'Drake Fitness Instructor'}
+                          </DrawerDescription>
+                        </DrawerHeader>
+                        <div className="px-4 pb-2 space-y-3 text-sm">
+                          <div className="flex items-center gap-2 text-foreground">
+                            <Clock className="h-4 w-4 text-primary shrink-0" />
+                            <span>
+                              {new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(selectedClass.start_time))}
+                              {' – '}
+                              {new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(selectedClass.end_time))}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 text-foreground">
+                            {selectedClass.classes?.is_online ? <Monitor className="h-4 w-4 text-primary shrink-0" /> : <MapPin className="h-4 w-4 text-primary shrink-0" />}
+                            <span>{selectedClass.classes?.is_online ? 'Zoom · Online Class' : selectedClass.classes?.location || '95 Tall Oak Ave, Suite 102, Charleston, SC 29407'}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-foreground">
+                            <Users className="h-4 w-4 text-primary shrink-0" />
+                            <span>{selectedClass.capacity > 0 ? `${booked} of ${selectedClass.capacity} portal spots reserved` : 'Capacity pending'}</span>
+                          </div>
+                        </div>
+                        <DrawerFooter>
+                          <Button
+                            variant={full ? 'secondary' : 'default'}
+                            disabled={!open || alreadyBooked || onWaitlist || busyId === selectedClass.id}
+                            onClick={async () => {
+                              await handleBook(selectedClass.id);
+                              setSelectedClass(null);
+                            }}
+                          >
+                            {alreadyBooked ? 'Already Booked' : onWaitlist ? 'On Waitlist' : !open ? selectedClass.status === 'pending_capacity' ? 'Opening Soon' : 'Booking Closed' : busyId === selectedClass.id ? 'Working…' : full ? 'Join Waitlist' : 'Confirm Booking'}
+                          </Button>
+                          <DrawerClose asChild>
+                            <Button variant="outline">Close</Button>
+                          </DrawerClose>
+                        </DrawerFooter>
+                      </div>
+                    );
+                  })()}
+                </DrawerContent>
+              </Drawer>
 
               <section className="space-y-3">
                 <h2 className="font-hero text-xl uppercase">Past &amp; Cancelled Classes</h2>
