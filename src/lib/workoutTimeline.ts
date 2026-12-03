@@ -1,0 +1,199 @@
+/**
+ * Timer engine for the Studio Display and its phone remote.
+ * The clock is always derived from elapsed time against a server-stamped anchor, never from a ticking counter,
+ * so a throttled tab, a sleeping screen or a dropped connection cannot make the workout drift.
+ */
+import { doseLabel, parseLadder, type ProgramContent, type ProgramStep } from './workoutProgram';
+
+export type SegmentKind = 'prep' | 'work' | 'rest' | 'switch';
+export interface Segment {
+  stepId: string;
+  blockIndex: number;
+  stepIndex: number;
+  blockTitle: string;
+  kind: SegmentKind;
+  /** Movement name; prep, rest and switch segments keep the movement they belong to. */
+  title: string;
+  dose: string;
+  load: string | null;
+  cues: string[];
+  stop: string | null;
+  side: 'Left' | 'Right' | null;
+  round: { current: number; total: number; unit: 'Round' | 'Minute' | 'Interval' } | null;
+  /** null = open stopwatch that waits for the coach. */
+  durationMs: number | null;
+}
+
+export type DisplayStatus = 'ready' | 'running' | 'paused' | 'ended';
+export interface ClockState {
+  status: DisplayStatus;
+  index: number;
+  elapsedMs: number;
+  /** Server time (ms) when the current segment's clock last started or resumed. */
+  anchorAt: number | null;
+}
+export interface Position {
+  index: number;
+  elapsedMs: number;
+  /** Time left in a timed segment; null on an open stopwatch. */
+  remainingMs: number | null;
+  /** 0–1 through a timed segment; null on an open stopwatch. */
+  progress: number | null;
+  complete: boolean;
+  segment: Segment | null;
+  next: Segment | null;
+}
+
+const seconds = (value: number | null | undefined) => Math.max(0, value ?? 0) * 1000;
+
+export function buildTimeline(content: ProgramContent): Segment[] {
+  const timeline: Segment[] = [];
+  content.blocks.forEach((block, blockIndex) => block.steps.forEach((step, stepIndex) => {
+    const base = {
+      stepId: step.id, blockIndex, stepIndex, blockTitle: block.title, title: step.name, dose: doseLabel(step),
+      load: step.load?.trim() || null, cues: step.cues.filter(Boolean).slice(0, 4), stop: step.stop?.trim() || null,
+    };
+    const push = (kind: SegmentKind, durationMs: number | null, extra: Partial<Pick<Segment, 'side' | 'round'>> = {}) =>
+      timeline.push({ ...base, kind, durationMs, side: null, round: null, ...extra });
+
+    if (seconds(step.prepSeconds) > 0) push('prep', seconds(step.prepSeconds));
+    if (step.mode === 'emom') {
+      const total = Math.max(1, step.rounds ?? 1);
+      const every = Math.max(1, step.workSeconds ?? 60);
+      for (let current = 1; current <= total; current++) push('work', every * 1000, { round: { current, total, unit: every === 60 ? 'Minute' : 'Interval' } });
+    } else if (step.mode === 'time') {
+      const total = Math.max(1, step.rounds ?? 1);
+      const work = Math.max(1, step.workSeconds ?? 1) * 1000;
+      for (let current = 1; current <= total; current++) {
+        const round = total > 1 ? { current, total, unit: 'Round' as const } : null;
+        if (step.sides === 'each') {
+          push('work', work, { side: 'Left', round });
+          if (seconds(step.switchSeconds) > 0) push('switch', seconds(step.switchSeconds), { round });
+          push('work', work, { side: 'Right', round });
+        } else push('work', work, { round });
+        if (current < total && seconds(step.restSeconds) > 0) push('rest', seconds(step.restSeconds), { round });
+      }
+    } else {
+      push('work', seconds(step.capSeconds) > 0 ? seconds(step.capSeconds) : null);
+    }
+  }));
+  return timeline;
+}
+
+/** Rough length of an untimed step, so the builder can show an honest "about 45 min". */
+function openStepSeconds(step: ProgramStep): number {
+  if (step.capSeconds) return step.capSeconds;
+  const sides = step.sides === 'each' ? 2 : 1;
+  const sets = Math.max(1, step.sets ?? 1);
+  const rest = step.restSeconds ?? 0;
+  if (step.mode === 'sets') return sets * 30 * sides + Math.max(0, sets - 1) * rest;
+  if (step.mode === 'ladder') {
+    const reps = (parseLadder(step.ladder) ?? [1]).reduce((sum, rung) => sum + rung, 0);
+    return sets * (reps * 5 * sides + rest);
+  }
+  return 120;
+}
+
+export function estimateSeconds(content: ProgramContent): number {
+  const timed = buildTimeline(content).reduce((sum, segment) => sum + (segment.durationMs ?? 0), 0) / 1000;
+  const open = content.blocks.flatMap(block => block.steps).filter(step => step.mode !== 'emom' && step.mode !== 'time' && !step.capSeconds)
+    .reduce((sum, step) => sum + openStepSeconds(step), 0);
+  return Math.round(timed + open);
+}
+
+/** Where the workout is right now. Timed segments roll forward by themselves; open ones wait for the coach. */
+export function resolvePosition(timeline: Segment[], clock: ClockState, nowMs: number): Position {
+  let index = Math.min(Math.max(0, clock.index), timeline.length);
+  let elapsedMs = Math.max(0, clock.elapsedMs);
+  const running = clock.status === 'running' && clock.anchorAt != null;
+  if (running) elapsedMs += Math.max(0, nowMs - clock.anchorAt!);
+  while (index < timeline.length) {
+    const duration = timeline[index].durationMs;
+    if (duration == null || elapsedMs < duration) break;
+    if (!running) { elapsedMs = duration; break; }
+    elapsedMs -= duration;
+    index += 1;
+  }
+  const segment = timeline[index] ?? null;
+  if (!segment) return { index: timeline.length, elapsedMs: 0, remainingMs: null, progress: null, complete: true, segment: null, next: null };
+  const duration = segment.durationMs;
+  return {
+    index, elapsedMs,
+    remainingMs: duration == null ? null : Math.max(0, duration - elapsedMs),
+    progress: duration == null ? null : Math.min(1, elapsedMs / duration),
+    complete: false, segment, next: timeline[index + 1] ?? null,
+  };
+}
+
+export type Intent = 'toggle' | 'next' | 'previous' | 'repeat' | 'skip' | 'end' | { goto: number };
+export interface PlannedCommand { command: 'start' | 'pause' | 'seek' | 'end'; index: number; elapsedMs: number }
+
+/** Turns a button or key press into the command sent to the server, based on the position this device sees. */
+export function planCommand(timeline: Segment[], clock: ClockState, nowMs: number, intent: Intent): PlannedCommand | null {
+  if (clock.status === 'ended') return null;
+  const position = resolvePosition(timeline, clock, nowMs);
+  const here = position.index;
+  const last = timeline.length;
+  if (typeof intent === 'object') return { command: 'seek', index: Math.min(Math.max(0, intent.goto), last), elapsedMs: 0 };
+  switch (intent) {
+    case 'toggle':
+      if (clock.status === 'running') return { command: 'pause', index: here, elapsedMs: Math.round(position.elapsedMs) };
+      // Starting again after the last step restarts the session from the top.
+      return { command: 'start', index: position.complete ? 0 : here, elapsedMs: position.complete ? 0 : Math.round(position.elapsedMs) };
+    case 'next':
+      return { command: 'seek', index: Math.min(here + 1, last), elapsedMs: 0 };
+    case 'previous':
+      return { command: 'seek', index: position.complete || position.elapsedMs <= 3000 ? Math.max(0, here - 1) : here, elapsedMs: 0 };
+    case 'repeat': {
+      let first = Math.min(here, last - 1);
+      while (first > 0 && timeline[first - 1].stepId === timeline[first].stepId) first -= 1;
+      return { command: 'seek', index: Math.max(0, first), elapsedMs: 0 };
+    }
+    case 'skip': {
+      let after = here;
+      while (after < last && timeline[after].stepId === timeline[here]?.stepId) after += 1;
+      return { command: 'seek', index: Math.min(after, last), elapsedMs: 0 };
+    }
+    case 'end':
+      return { command: 'end', index: here, elapsedMs: Math.round(position.elapsedMs) };
+  }
+}
+
+/** mm:ss (or h:mm:ss). Countdowns round up so the clock reads 0:01 until the segment truly ends. */
+export function formatClock(ms: number, countdown = false): string {
+  const total = Math.max(0, countdown ? Math.ceil(ms / 1000) : Math.floor(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = String(total % 60).padStart(2, '0');
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${secs}` : `${String(minutes).padStart(2, '0')}:${secs}`;
+}
+
+export const SEGMENT_HEADLINE: Record<SegmentKind, string> = { prep: 'Get ready', work: '', rest: 'Rest', switch: 'Switch sides' };
+
+/** What the screen says is coming, e.g. "Rest · 00:30" or "Goblet squat · 3 × 5". */
+export function nextLabel(next: Segment | null): string {
+  if (!next) return 'Finish';
+  if (next.kind === 'rest') return `Rest · ${formatClock(next.durationMs ?? 0)}`;
+  if (next.kind === 'switch') return 'Switch sides';
+  if (next.kind === 'prep') return `Get ready · ${next.title}`;
+  const detail = next.side ? `${next.side} side` : next.round ? `${next.round.unit} ${next.round.current} of ${next.round.total}` : next.dose;
+  return detail ? `${next.title} · ${detail}` : next.title;
+}
+
+export interface OutlineStep { stepId: string; blockIndex: number; blockTitle: string; title: string; dose: string; firstIndex: number; lastIndex: number; seconds: number | null }
+
+/** Segments grouped by step for the session outline in the builder and on the remote. */
+export function stepOutline(timeline: Segment[]): OutlineStep[] {
+  const steps: OutlineStep[] = [];
+  timeline.forEach((segment, index) => {
+    const current = steps[steps.length - 1];
+    if (current && current.stepId === segment.stepId) {
+      current.lastIndex = index;
+      current.seconds = current.seconds == null || segment.durationMs == null ? null : current.seconds + segment.durationMs / 1000;
+    } else {
+      steps.push({ stepId: segment.stepId, blockIndex: segment.blockIndex, blockTitle: segment.blockTitle, title: segment.title, dose: segment.dose,
+        firstIndex: index, lastIndex: index, seconds: segment.durationMs == null ? null : segment.durationMs / 1000 });
+    }
+  });
+  return steps;
+}

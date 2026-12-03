@@ -1,0 +1,253 @@
+/**
+ * Workout programming model shared by the coach builder, the member workout screen and the Studio Display.
+ * A workout is ordered blocks of steps. The publish rules here are mirrored by `assert_workout_content` in the database.
+ */
+export type StepMode = 'sets' | 'ladder' | 'emom' | 'time' | 'open';
+export type BlockKind = 'primer' | 'strength' | 'capacity' | 'reset' | 'custom';
+export type MovementFamily = 'breathing' | 'rolling_rocking' | 'crawling' | 'ballistics' | 'grinds' | 'carries' | 'other';
+export type Visibility = 'private' | 'shared' | 'official';
+export type TemplateStatus = 'draft' | 'published' | 'archived';
+
+export interface ProgramStep {
+  id: string;
+  exerciseId: string | null;
+  name: string;
+  mode: StepMode;
+  /** sets and ladder: how many times through. */
+  sets?: number | null;
+  /** sets: reps per set ("5", "8-10"); emom: work each interval ("10 swings"); open: free wording. */
+  reps?: string | null;
+  /** ladder rungs, e.g. "1, 2, 3". */
+  ladder?: string | null;
+  sides?: 'none' | 'each';
+  /** time: rounds; emom: number of intervals. */
+  rounds?: number | null;
+  /** time: work per round; emom: length of one interval (60 = every minute). */
+  workSeconds?: number | null;
+  restSeconds?: number | null;
+  prepSeconds?: number | null;
+  switchSeconds?: number | null;
+  /** sets, ladder and open: optional time cap that turns the stopwatch into a countdown. */
+  capSeconds?: number | null;
+  load?: string | null;
+  cues: string[];
+  regression?: string | null;
+  stop?: string | null;
+  videoId?: string | null;
+  /** Live wording set from the remote for one display session. */
+  doseOverride?: string | null;
+}
+export interface ProgramBlock { id: string; kind: BlockKind; title: string; steps: ProgramStep[] }
+export interface ProgramContent { blocks: ProgramBlock[] }
+
+export interface Movement {
+  id: string;
+  name: string;
+  family: MovementFamily;
+  cues: string[];
+  regression: string | null;
+  progression: string | null;
+  is_unilateral: boolean;
+  equipment: string[];
+  contraindications: string | null;
+  video_id: string | null;
+}
+
+export const FAMILY_LABELS: Record<MovementFamily, string> = {
+  breathing: 'Breathing & head control',
+  rolling_rocking: 'Rolling & rocking',
+  crawling: 'Crawling & cross-patterning',
+  ballistics: 'Kettlebell ballistics',
+  grinds: 'Grinds & stability',
+  carries: 'Carries & recovery',
+  other: 'Other',
+};
+export const FAMILY_ORDER = Object.keys(FAMILY_LABELS) as MovementFamily[];
+
+export const MODE_LABELS: Record<StepMode, { label: string; hint: string }> = {
+  sets: { label: 'Sets × reps', hint: 'Stopwatch counts up; you move on when the group is done.' },
+  ladder: { label: 'Ladder', hint: 'Rungs such as 1, 2, 3 repeated; stopwatch counts up.' },
+  emom: { label: 'EMOM', hint: 'Work at the top of every interval; the screen advances by itself.' },
+  time: { label: 'Timed / intervals', hint: 'Work and rest countdowns for one or more rounds.' },
+  open: { label: 'Open stopwatch', hint: 'No dose required. Add a time cap to count down instead.' },
+};
+export const MODE_ORDER = Object.keys(MODE_LABELS) as StepMode[];
+
+export const BLOCK_PRESETS: { kind: BlockKind; title: string; hint: string }[] = [
+  { kind: 'primer', title: 'Reset & Primer', hint: 'Breathing, head control, rolling, rocking, crawling. 5–8 minutes.' },
+  { kind: 'strength', title: 'Skill & Strength', hint: 'Ladders, sets and one-side-at-a-time work with full rest.' },
+  { kind: 'capacity', title: 'Ballistics & Capacity', hint: 'EMOM, intervals or density practice.' },
+  { kind: 'reset', title: 'Down-Regulation', hint: 'Breathing, easy walking and a gentle reset.' },
+];
+
+export const VISIBILITY_LABELS: Record<Visibility, { label: string; hint: string }> = {
+  private: { label: 'Private', hint: 'Only you and admins can see it.' },
+  shared: { label: 'Studio shared', hint: 'Every coach can present and copy the published version.' },
+  official: { label: 'Official', hint: 'The Drake standard. Only admins can edit it.' },
+};
+
+export const LIMITS = {
+  blocks: 12, stepsPerBlock: 30, cues: 4, name: 80, blockTitle: 60, cue: 80,
+  sets: [1, 50], rounds: [1, 100], workSeconds: [0, 3600], restSeconds: [0, 3600],
+  prepSeconds: [0, 120], switchSeconds: [0, 120], capSeconds: [0, 7200],
+} as const;
+const NUMERIC_FIELDS = ['sets', 'rounds', 'workSeconds', 'restSeconds', 'prepSeconds', 'switchSeconds', 'capSeconds'] as const;
+const FIELD_LABELS: Record<(typeof NUMERIC_FIELDS)[number], string> = {
+  sets: 'Sets', rounds: 'Rounds', workSeconds: 'Work time', restSeconds: 'Rest', prepSeconds: 'Get-ready countdown',
+  switchSeconds: 'Side switch', capSeconds: 'Time cap',
+};
+
+export const newId = () =>
+  (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`).slice(0, 13);
+
+export function defaultSkeleton(): ProgramContent {
+  return { blocks: BLOCK_PRESETS.map(preset => ({ id: newId(), kind: preset.kind, title: preset.title, steps: [] })) };
+}
+
+/** Sensible starting dose for a movement, by family. Coaches adjust it per step. */
+export function stepFromMovement(movement: Movement | null, name = ''): ProgramStep {
+  const base: ProgramStep = {
+    id: newId(), exerciseId: movement?.id ?? null, name: movement?.name ?? name, mode: 'sets', sets: 3, reps: '5',
+    sides: movement?.is_unilateral ? 'each' : 'none', restSeconds: 60, cues: (movement?.cues ?? []).slice(0, 3),
+    regression: movement?.regression ?? null, videoId: movement?.video_id ?? null,
+  };
+  switch (movement?.family) {
+    case 'breathing': return { ...base, mode: 'time', rounds: 1, workSeconds: 120, restSeconds: 0, sets: null, reps: null };
+    case 'rolling_rocking': return { ...base, mode: 'sets', sets: 2, reps: '5', restSeconds: 0 };
+    case 'crawling': return { ...base, mode: 'time', rounds: 3, workSeconds: 40, restSeconds: 20, sides: 'none', sets: null, reps: null };
+    case 'ballistics': return { ...base, mode: 'emom', rounds: 10, workSeconds: 60, reps: '10 reps', prepSeconds: 10, restSeconds: 0, sets: null, stop: 'Stop the set when speed or position changes.' };
+    case 'carries': return { ...base, mode: 'time', rounds: 3, workSeconds: 45, restSeconds: 45, switchSeconds: 10, sets: null, reps: null };
+    default: return base;
+  }
+}
+
+export function parseLadder(text: string | null | undefined): number[] | null {
+  if (!text || !/^\s*\d{1,2}(\s*,\s*\d{1,2}){0,9}\s*$/.test(text)) return null;
+  const rungs = text.split(',').map(part => Number(part.trim()));
+  return rungs.every(rung => rung >= 1) ? rungs : null;
+}
+
+/** 45 → "45s", 60 → "1 min", 90 → "1:30". */
+export function shortDuration(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds));
+  if (total < 60) return `${total}s`;
+  if (total % 60 === 0) return `${total / 60} min`;
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+const sideSuffix = (step: ProgramStep) => (step.sides === 'each' ? ' each side' : '');
+
+/** The dose a coach intends, in StrongFirst-friendly notation: "(1, 2, 3) × 3", "5L / 5R", "10 reps · EMOM 10 min". */
+export function doseLabel(step: ProgramStep): string {
+  if (step.doseOverride?.trim()) return step.doseOverride.trim();
+  const reps = step.reps?.trim() ?? '';
+  switch (step.mode) {
+    case 'sets': {
+      const perSet = step.sides === 'each' && /^\d+$/.test(reps) ? `${reps}L / ${reps}R` : `${reps}${reps ? sideSuffix(step) : ''}`;
+      const sets = step.sets ?? 1;
+      return sets > 1 ? (perSet ? `${sets} × ${perSet}` : `${sets} sets`) : perSet;
+    }
+    case 'ladder': {
+      const rungs = parseLadder(step.ladder);
+      const ladder = rungs ? `(${rungs.join(', ')})` : '(ladder)';
+      return `${ladder} × ${step.sets ?? 1}${sideSuffix(step)}`;
+    }
+    case 'emom': {
+      const every = step.workSeconds ?? 60;
+      const rounds = step.rounds ?? 1;
+      const lead = reps ? `${reps} · ` : '';
+      return every === 60 ? `${lead}EMOM ${rounds} min` : `${lead}every ${shortDuration(every)} × ${rounds}`;
+    }
+    case 'time': {
+      const work = shortDuration(step.workSeconds ?? 0);
+      const rounds = step.rounds ?? 1;
+      if (rounds <= 1) return `${work}${sideSuffix(step)}`;
+      const rest = step.restSeconds ? ` / ${shortDuration(step.restSeconds)} rest` : '';
+      return `${work} work${rest} × ${rounds}${sideSuffix(step)}`;
+    }
+    default:
+      return reps;
+  }
+}
+
+export interface ProgramIssue { blockId?: string; stepId?: string; message: string }
+
+/** Rules a workout must meet before it can be published or presented. A private draft may break them. */
+export function validateProgram(content: ProgramContent): ProgramIssue[] {
+  const issues: ProgramIssue[] = [];
+  if (content.blocks.length === 0) return [{ message: 'Add at least one block before publishing.' }];
+  if (content.blocks.length > LIMITS.blocks) issues.push({ message: `A workout can have at most ${LIMITS.blocks} blocks.` });
+  for (const block of content.blocks) {
+    const title = block.title.trim();
+    if (!title || title.length > LIMITS.blockTitle) issues.push({ blockId: block.id, message: `Every block needs a title of up to ${LIMITS.blockTitle} characters.` });
+    if (block.steps.length === 0) issues.push({ blockId: block.id, message: `"${title || 'Untitled block'}" has no movements yet.` });
+    if (block.steps.length > LIMITS.stepsPerBlock) issues.push({ blockId: block.id, message: `"${title}" has more than ${LIMITS.stepsPerBlock} movements.` });
+    for (const step of block.steps) {
+      const name = step.name.trim();
+      const flag = (message: string) => issues.push({ blockId: block.id, stepId: step.id, message: `${name || 'Unnamed movement'}: ${message}` });
+      if (!name) flag('choose or type a movement.');
+      else if (name.length > LIMITS.name) flag(`the name is longer than ${LIMITS.name} characters.`);
+      for (const field of NUMERIC_FIELDS) {
+        const value = step[field];
+        if (value == null) continue;
+        const [low, high] = LIMITS[field];
+        if (!Number.isFinite(value) || !Number.isInteger(value) || value < low || value > high) flag(`${FIELD_LABELS[field]} must be a whole number from ${low} to ${high}.`);
+      }
+      if ((step.mode === 'time' || step.mode === 'emom') && !((step.workSeconds ?? 0) >= 1)) flag('set a work time of at least 1 second.');
+      if (step.mode === 'ladder' && !parseLadder(step.ladder)) flag('enter ladder rungs such as 1, 2, 3.');
+      if (step.cues.length > LIMITS.cues) flag(`show at most ${LIMITS.cues} cues.`);
+      if (step.cues.some(cue => cue.length > LIMITS.cue)) flag(`each cue is up to ${LIMITS.cue} characters.`);
+    }
+  }
+  return issues;
+}
+
+export const countSteps = (content: ProgramContent) => content.blocks.reduce((total, block) => total + block.steps.length, 0);
+
+const text = (value: unknown) => (typeof value === 'string' ? value : null);
+const whole = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : null);
+
+/** Reads workout content from the database defensively, so a malformed row cannot crash a screen. */
+export function parseProgram(raw: unknown): ProgramContent {
+  const blocks = Array.isArray((raw as { blocks?: unknown })?.blocks) ? (raw as { blocks: unknown[] }).blocks : [];
+  return {
+    blocks: blocks.filter((block): block is Record<string, unknown> => Boolean(block) && typeof block === 'object').map(block => ({
+      id: text(block.id) ?? newId(),
+      kind: (['primer', 'strength', 'capacity', 'reset', 'custom'] as const).find(kind => kind === block.kind) ?? 'custom',
+      title: text(block.title) ?? '',
+      steps: (Array.isArray(block.steps) ? block.steps : []).filter((step): step is Record<string, unknown> => Boolean(step) && typeof step === 'object').map(step => ({
+        id: text(step.id) ?? newId(),
+        exerciseId: text(step.exerciseId),
+        name: text(step.name) ?? '',
+        mode: MODE_ORDER.find(mode => mode === step.mode) ?? 'sets',
+        sets: whole(step.sets), reps: text(step.reps), ladder: text(step.ladder),
+        sides: step.sides === 'each' ? 'each' : 'none',
+        rounds: whole(step.rounds), workSeconds: whole(step.workSeconds), restSeconds: whole(step.restSeconds),
+        prepSeconds: whole(step.prepSeconds), switchSeconds: whole(step.switchSeconds), capSeconds: whole(step.capSeconds),
+        load: text(step.load),
+        cues: Array.isArray(step.cues) ? step.cues.filter((cue): cue is string => typeof cue === 'string') : [],
+        regression: text(step.regression), stop: text(step.stop), videoId: text(step.videoId), doseOverride: text(step.doseOverride),
+      })),
+    })),
+  };
+}
+
+export interface MemberWorkoutItem {
+  id: string; block: string; name: string; dose: string; sets: number; reps: string | null;
+  durationSeconds: number | null; restSeconds: number | null; cues: string[]; regression: string | null; load: string | null; videoId: string | null;
+}
+
+/** The assigned version as a simple list for the member's follow-along screen. */
+export function memberWorkoutItems(content: ProgramContent): MemberWorkoutItem[] {
+  return content.blocks.flatMap(block => block.steps.map(step => {
+    const timed = step.mode === 'time' || step.mode === 'emom';
+    return {
+      id: step.id, block: block.title, name: step.name, dose: doseLabel(step),
+      sets: Math.max(1, (timed ? step.rounds : step.sets) ?? 1),
+      reps: step.mode === 'ladder' ? (parseLadder(step.ladder)?.join(', ') ?? null) : (step.reps?.trim() || null),
+      durationSeconds: timed ? (step.workSeconds ?? null) : null,
+      restSeconds: step.mode === 'emom' ? null : (step.restSeconds || null),
+      cues: step.cues, regression: step.regression?.trim() || null, load: step.load?.trim() || null, videoId: step.videoId ?? null,
+    };
+  }));
+}
