@@ -41,6 +41,11 @@ export function stepProblem(step: StepDraft, position: number, previousHours: nu
   const hours = delayHours(step);
   if (Number.isNaN(hours) || hours < 0 || hours > MAX_DELAY_HOURS) return `${label}: enter a whole number of hours or days, up to 180 days.`;
   if (previousHours !== null && hours <= previousHours) return `${label} must be sent later than the email before it.`;
+  return contentProblem(step, label);
+}
+
+/** Returns the first problem with an email's wording, or null: what a preview needs before it can be drawn. */
+export function contentProblem(step: StepDraft, label: string): string | null {
   if (step.subject.trim().length < 3 || step.subject.trim().length > 200) return `${label} needs a subject of 3 to 200 characters.`;
   if (step.heading.trim().length < 2 || step.heading.trim().length > 120) return `${label} needs a heading of 2 to 120 characters.`;
   if (step.body.trim().length < 10 || step.body.trim().length > 4000) return `${label} needs 10 to 4,000 characters of text.`;

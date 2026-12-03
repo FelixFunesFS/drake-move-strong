@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Plus, Search, Trash2 } from 'lucide-react';
+import { Eye, Loader2, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -10,7 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
-import { MAX_SEQUENCE_EMAILS, delayHours, emptyStep, sequenceProblem, stepProblem, toStepPayload, type StepDraft } from '@/lib/sequenceDraft';
+import { billingRequest } from '@/lib/billingClient';
+import { MAX_SEQUENCE_EMAILS, contentProblem, delayHours, emptyStep, sequenceProblem, stepProblem, toStepPayload, type StepDraft } from '@/lib/sequenceDraft';
+import EmailPreview from './EmailPreview';
 
 const NO_BUTTON = 'none';
 const BUTTON_PAGES = [
@@ -32,6 +34,16 @@ const useRefreshMessaging = () => {
 };
 
 function StepFields({ id, step, onChange }: { id: string; step: StepDraft; onChange: (patch: Partial<StepDraft>) => void }) {
+  const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null);
+  const render = useMutation({
+    mutationFn: () => {
+      const { subject, heading, body, cta_label, cta_path } = toStepPayload(step);
+      return billingRequest<{ subject: string; html: string }>('process-messaging-outbox', { action: 'preview', draft: { subject, heading, body, cta_label, cta_path, sms_body: null } });
+    },
+    onSuccess: setPreview,
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const showPreview = () => { const problem = contentProblem(step, 'This email'); if (problem) toast.error(problem); else render.mutate(); };
   return (
     <div className="grid gap-4">
       <div className="grid gap-2">
@@ -76,6 +88,21 @@ function StepFields({ id, step, onChange }: { id: string; step: StepDraft; onCha
           </div>
         )}
       </div>
+      <div>
+        <Button type="button" variant="outline" size="sm" onClick={showPreview} disabled={render.isPending}>
+          {render.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}Preview this email
+        </Button>
+      </div>
+      <Dialog open={Boolean(preview)} onOpenChange={open => { if (!open) setPreview(null); }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Email preview</DialogTitle>
+            <DialogDescription>Subject: {preview?.subject}. Shown with sample member details.</DialogDescription>
+          </DialogHeader>
+          {preview && <EmailPreview html={preview.html} />}
+          <DialogFooter><Button variant="outline" onClick={() => setPreview(null)}>Back to editing</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

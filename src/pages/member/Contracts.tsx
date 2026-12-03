@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileText, FileCheck, AlertTriangle, Eye } from "lucide-react";
-import { format } from "date-fns";
+import { formatStudioDateTime } from "@/lib/studioTime";
 import ContractViewer from "@/components/contracts/ContractViewer";
 
 interface ContractTemplate {
@@ -209,7 +209,7 @@ export default function MemberContracts() {
                             </CardTitle>
                             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                               {getTypeBadge(contract.contract_templates.contract_type)}
-                              <span>Signed {format(new Date(contract.signed_at), "MMM d, yyyy 'at' h:mm a")}</span>
+                              <span>Signed {formatStudioDateTime(contract.signed_at)}</span>
                               <span>• v{contract.template_version}</span>
                             </div>
                           </div>

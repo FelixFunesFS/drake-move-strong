@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { delayHours, describeDelay, emptyStep, sequenceProblem, stepProblem, toStepPayload, type StepDraft } from '../src/lib/sequenceDraft';
+import { contentProblem, delayHours, describeDelay, emptyStep, sequenceProblem, stepProblem, toStepPayload, type StepDraft } from '../src/lib/sequenceDraft';
 
 const email = (patch: Partial<StepDraft> = {}): StepDraft => ({ ...emptyStep(), subject: 'Come back in', heading: 'We saved your spot', body: 'Hi {{first_name}}, book your next class.', ...patch });
 
@@ -40,6 +40,12 @@ describe('custom email sequences', () => {
     expect(toStepPayload(email())).toMatchObject({ delay_hours: 0, cta_label: null, cta_path: null });
     expect(toStepPayload(email({ delay: '2', unit: 'days', ctaLabel: ' Book a class ', ctaPath: '/member/bookings', subject: ' Come back in ' })))
       .toEqual({ delay_hours: 48, subject: 'Come back in', heading: 'We saved your spot', body: 'Hi {{first_name}}, book your next class.', cta_label: 'Book a class', cta_path: '/member/bookings' });
+  });
+
+  test('an email can be previewed as soon as its wording is complete, whatever its timing', () => {
+    expect(contentProblem(email({ delay: '', unit: 'days' }), 'This email')).toBeNull();
+    expect(contentProblem(email({ body: 'Hi' }), 'This email')).toBe('This email needs 10 to 4,000 characters of text.');
+    expect(contentProblem(email({ ctaLabel: 'Book a class' }), 'This email')).toContain('both a label and a page');
   });
 
   test('delays read as plain timing', () => {

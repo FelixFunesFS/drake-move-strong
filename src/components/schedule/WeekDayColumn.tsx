@@ -1,4 +1,5 @@
-import { format, isToday, isTomorrow } from "date-fns";
+import { addDays, format, isSameDay } from "date-fns";
+import { studioToday } from "@/lib/studioTime";
 import { Badge } from "@/components/ui/badge";
 import { Monitor } from "lucide-react";
 
@@ -46,8 +47,8 @@ export function WeekDayColumn({ date, classes, onClassClick }: WeekDayColumnProp
     return `${displayHours}:${minutes.toString().padStart(2, '0')} ${period}`;
   };
 
-  const today = isToday(date);
-  const tomorrow = isTomorrow(date);
+  const today = isSameDay(date, studioToday());
+  const tomorrow = isSameDay(date, addDays(studioToday(), 1));
 
   return (
     <div className={`flex flex-col min-w-[120px] ${today ? 'bg-primary/5 rounded-lg' : ''}`}>

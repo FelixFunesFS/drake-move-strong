@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { format, addDays, isSameDay, isToday } from "date-fns";
+import { format, addDays, isSameDay } from "date-fns";
+import { studioToday } from "@/lib/studioTime";
 import { fetchPublicSchedule, getPublicScheduleSource } from "@/lib/publicSchedule";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -46,18 +47,14 @@ interface ScheduleClass {
 }
 
 export function NativeWeeklySchedule() {
-  const [weekStart, setWeekStart] = useState(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return today;
-  });
+  const [weekStart, setWeekStart] = useState(() => studioToday());
   const [classes, setClasses] = useState<ScheduleClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [locationFilter, setLocationFilter] = useState<"all" | "studio" | "zoom">("all");
   const [timeFilter, setTimeFilter] = useState<"all" | "morning" | "evening">("all");
   const [selectedClass, setSelectedClass] = useState<ScheduleClass | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const [selectedDay, setSelectedDay] = useState<Date>(new Date());
+  const [selectedDay, setSelectedDay] = useState<Date>(() => studioToday());
   const [refreshing, setRefreshing] = useState(false);
   const isMobile = useIsMobile();
   const punchpassStaleness = useScheduleStaleness(24);
@@ -85,7 +82,7 @@ export function NativeWeeklySchedule() {
 
   // Set selected day to today when week changes
   useEffect(() => {
-    const todayInWeek = weekDays.find(day => isToday(day));
+    const todayInWeek = weekDays.find(day => isSameDay(day, studioToday()));
     if (todayInWeek) {
       setSelectedDay(todayInWeek);
     } else {
@@ -183,7 +180,7 @@ export function NativeWeeklySchedule() {
         <div className="flex gap-1.5 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
           {weekDays.map((day) => {
             const isSelected = isSameDay(day, selectedDay);
-            const isTodayDay = isToday(day);
+            const isTodayDay = isSameDay(day, studioToday());
             const classCount = getClassesForDate(day).length;
             
             return (
@@ -322,11 +319,7 @@ export function NativeWeeklySchedule() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => {
-              const today = new Date();
-              today.setHours(0, 0, 0, 0);
-              setWeekStart(today);
-            }}
+            onClick={() => setWeekStart(studioToday())}
             className="text-xs"
           >
             Today

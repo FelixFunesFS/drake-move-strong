@@ -44,5 +44,12 @@ export const formatClassDayLong = (value: DateInput) => formatStudio(value, { we
 export const formatClassTime = (value: DateInput) => formatStudio(value, { hour: 'numeric', minute: '2-digit' });
 /** "Mon, Dec 7 · 8:00 AM": a class start in studio time, whatever the device's time zone. */
 export const formatClassStart = (value: DateInput) => `${formatClassDay(value)} · ${formatClassTime(value)}`;
+/** "Dec 3, 2026, 1:05 PM EST": a recorded moment (a signature, a payment) in studio time, with the zone named. */
+export const formatStudioDateTime = (value: DateInput) => formatStudio(value, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+/** The studio's calendar day as a local-midnight Date, for calendars built with date-fns day maths. */
+export function studioToday(now: DateInput = new Date()): Date {
+  const [year, month, day] = studioDateKey(now).split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
 export const formatClassRange = (start: DateInput, end: DateInput) =>
   `${formatClassDay(start)} · ${formatClassTime(start)} – ${formatStudio(end, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}`;

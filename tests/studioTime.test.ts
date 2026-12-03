@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildClassIcs } from '../src/lib/classCalendar';
-import { addDaysToKey, formatClassStart, studioDateKey, studioTimeKey, studioToUtc } from '../src/lib/studioTime';
+import { addDaysToKey, formatClassStart, formatStudioDateTime, studioDateKey, studioTimeKey, studioToUtc, studioToday } from '../src/lib/studioTime';
 
 test('studio wall-clock times convert to the right instant in winter and summer', () => {
   expect(studioToUtc('2026-12-05', '10:00').toISOString()).toBe('2026-12-05T15:00:00.000Z');
@@ -34,4 +34,13 @@ test('calendar invite carries the class time, studio address and a 2-hour remind
   expect(ics).toContain('LOCATION:95 Tall Oak Ave\\, Suite 102\\, Charleston\\, SC 29407');
   expect(ics).toContain('TRIGGER:-PT2H');
   expect(ics).toContain('UID:booking-1@drake.fitness');
+});
+
+test('the schedule calendar takes "today" from the studio, and signatures name the studio time zone', () => {
+  // 10:30 PM Thursday in Charleston is already Friday in UTC (and in most of the world).
+  const lateThursday = studioToday('2026-12-04T03:30:00Z');
+  expect([lateThursday.getFullYear(), lateThursday.getMonth(), lateThursday.getDate()]).toEqual([2026, 11, 3]);
+  expect([lateThursday.getHours(), lateThursday.getMinutes()]).toEqual([0, 0]);
+  expect(formatStudioDateTime('2026-12-03T18:05:00Z')).toBe('Dec 3, 2026, 1:05 PM EST');
+  expect(formatStudioDateTime('2026-07-04T14:00:00Z')).toBe('Jul 4, 2026, 10:00 AM EDT');
 });

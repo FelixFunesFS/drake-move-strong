@@ -192,8 +192,10 @@ Deno.serve(async (req) => {
   if (action !== "process") {
     if (!caller.admin) return json({ error: "Admin access required" }, 403);
     const stored = templateKey ? templates.get(templateKey) : undefined;
-    if (!stored) return json({ error: "Template not found" }, 404);
-    const template = draft ? { ...stored, ...draft } : stored;
+    // An email still being written in the sequence builder has no stored template: preview it as the "tips and offers" email it will become.
+    const unsaved: StoredTemplate | undefined = action === "preview" && !templateKey && draft ? { key: "custom.draft", category: "marketing", is_active: true, ...draft } : undefined;
+    if (!stored && !unsaved) return json({ error: "Template not found" }, 404);
+    const template = stored ? (draft ? { ...stored, ...draft } : stored) : unsaved!;
     const rendered = renderEmail(template, SAMPLE_VARS, { unsubscribeUrl: `${APP_URL}/unsubscribe?token=sample` });
     if (action === "preview") return json({ subject: rendered.subject, html: rendered.html, sms: renderSms(template, SAMPLE_VARS) });
     if (!caller.email) return json({ error: "Sign in as an admin to send a test" }, 400);

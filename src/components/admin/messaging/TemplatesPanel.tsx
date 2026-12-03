@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, Loader2, Pencil, Send } from 'lucide-react';
 import { toast } from 'sonner';
@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { billingRequest } from '@/lib/billingClient';
+import EmailPreview from './EmailPreview';
 
 type Template = Tables<'message_templates'>;
 const CATEGORY: Record<string, { label: string; hint: string }> = {
@@ -20,16 +21,6 @@ const CATEGORY: Record<string, { label: string; hint: string }> = {
   marketing: { label: 'Tips & offers', hint: 'Unsubscribe link, daytime only, daily limit.' },
 };
 const VARIABLES = '{{first_name}} {{class_name}} {{class_day}} {{class_time}} {{instructor}} {{class_location}} {{plan_name}} {{price}} {{renewal_date}} {{amount_due}} {{amount_paid}} {{credits}} {{expires_on}} {{milestone}}';
-
-function EmailPreview({ html }: { html: string }) {
-  const frame = useRef<HTMLIFrameElement>(null);
-  useEffect(() => {
-    const doc = frame.current?.contentDocument;
-    if (!doc) return;
-    doc.open(); doc.write(html); doc.close();
-  }, [html]);
-  return <iframe ref={frame} title="Email preview" sandbox="allow-same-origin" className="h-[520px] w-full rounded-lg border bg-white" />;
-}
 
 export default function TemplatesPanel() {
   const queryClient = useQueryClient();

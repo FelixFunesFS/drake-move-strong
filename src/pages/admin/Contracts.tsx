@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import AdminLayout from "@/components/admin/AdminLayout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { FileText, Plus, Pencil, Eye, Users, FileCheck } from "lucide-react";
-import { format } from "date-fns";
+import { formatStudioDateTime } from "@/lib/studioTime";
 
 interface ContractTemplate {
   id: string;
@@ -278,11 +278,11 @@ export default function AdminContracts() {
                                 <Badge variant="destructive">Required</Badge>
                               )}
                             </CardTitle>
-                            <CardDescription className="flex items-center gap-2 mt-1">
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                               {getTypeBadge(template.contract_type)}
                               <span>Version {template.version}</span>
                               <span>• {template.requires_signature ? "Signature required" : "No signature"}</span>
-                            </CardDescription>
+                            </div>
                           </div>
                         </div>
                         <Button variant="outline" onClick={() => handleEdit(template)}>
@@ -334,7 +334,7 @@ export default function AdminContracts() {
                         <TableCell>{contract.contract_templates?.name}</TableCell>
                         <TableCell>v{contract.template_version}</TableCell>
                         <TableCell>
-                          {format(new Date(contract.signed_at), "MMM d, yyyy h:mm a")}
+                          {formatStudioDateTime(contract.signed_at)}
                         </TableCell>
                         <TableCell>
                           {contract.signature_data ? (
@@ -500,7 +500,7 @@ export default function AdminContracts() {
                   className="max-h-[200px] mx-auto"
                 />
                 <p className="text-center text-sm text-muted-foreground mt-4">
-                  Signed on {format(new Date(viewingSignature.signed_at), "MMMM d, yyyy 'at' h:mm a")}
+                  Signed on {formatStudioDateTime(viewingSignature.signed_at)}
                 </p>
               </div>
             )}
