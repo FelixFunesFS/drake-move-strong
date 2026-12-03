@@ -162,6 +162,13 @@
       "when": 1796277441530,
       "tag": "0022_expire_credits_when_membership_ends",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796278102546,
+      "tag": "0023_stop_payment_reminders_on_recovery",
+      "breakpoints": true
     }
   ]
 }

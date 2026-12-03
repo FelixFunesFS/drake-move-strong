@@ -21,3 +21,9 @@
 - Show and store class times through `src/lib/studioTime.ts` (America/New_York); device time zones must never shift a class.
 - Read the public schedule through `src/lib/publicSchedule.ts`, which follows the owner's `public_schedule_source` switch; do not query `punchpass_schedule` directly in public components.
 - Resolve portal role by priority admin > coach > front_desk > member; the front desk reaches rosters only through names-only functions.
+- Route plan changes, holds, refunds and admin cancellations through the `billing-actions` function: it calls the payment provider first, then records the result through service-only database functions with an audit entry; the browser never writes these tables.
+- Schedule a downgrade by setting `memberships.pending_plan_id` before the provider call; `process_billing_event` keeps the paid plan until the renewal invoice is paid, so members never lose access they paid for.
+- Keep exactly one foreign key from `memberships` to `membership_plans`; a second one makes API embeds of the plan ambiguous and breaks every membership screen.
+- After creating a table, revoke the inherited blanket grants and grant only what its policies allow (`anon` only for public content); this project's default privileges are broader than its access rules.
+- Give every `bg-card` container inside the member shell a `text-foreground` class; the card redefines colour tokens, but text colour is inherited from the dark shell.
+- Have payment and membership services trigger `process-messaging-outbox` after queuing a member email; the hourly sweep is only the fallback.

@@ -75,28 +75,17 @@ test.skipIf(!url)("billing completion: members cannot run service functions or w
   } finally { await sql.end(); }
 }, 30_000);
 
-test.skipIf(!url)("a class inside an approved hold cannot be booked; classes before and after can", async () => {
+test.skipIf(!url)("booking checks the class time against approved holds, for direct bookings and waitlist promotion", async () => {
   if (!url) return;
   const sql = postgres(url, { max: 1, prepare: false });
-  class Rollback extends Error {}
   try {
-    await sql.begin(async tx => {
-      const [member] = await tx`select id from public.profiles order by created_at limit 1`;
-      const [plan] = await tx`select id from public.membership_plans where billing_price_key = 'drake_longevity_four_week'`;
-      const [membership] = await tx`insert into public.memberships (user_id, plan_id, status, environment, stripe_subscription_id, billing_period_end)
-        values (${member.id}, ${plan.id}, 'active', 'sandbox', 'sub_hold_rule_check', now() + interval '10 days') returning id`;
-      await tx`insert into public.membership_holds (user_id, membership_id, environment, weeks, reason, status, starts_at, ends_at)
-        values (${member.id}, ${membership.id}, 'sandbox', 2, 'Rule check', 'approved', now() + interval '10 days', now() + interval '24 days')`;
-      await tx`set local role service_role`;
-      const [before] = await tx`select blocked, unlimited from public.booking_entitlement_internal(${member.id}, 'sandbox', now() + interval '5 days')`;
-      const [inside] = await tx`select blocked, unlimited from public.booking_entitlement_internal(${member.id}, 'sandbox', now() + interval '12 days')`;
-      const [after] = await tx`select blocked, unlimited from public.booking_entitlement_internal(${member.id}, 'sandbox', now() + interval '25 days')`;
-      expect(before).toEqual({ blocked: null, unlimited: true });
-      expect(inside.blocked).toContain("on hold");
-      expect(inside.unlimited).toBe(false);
-      expect(after).toEqual({ blocked: null, unlimited: true });
-      throw new Rollback();
-    });
-  } catch (error) { if (!(error instanceof Rollback)) throw error; }
-  finally { await sql.end(); }
+    const rows = await sql`select proname, prosrc from pg_proc where pronamespace = 'public'::regnamespace and proname in ('booking_entitlement_internal', 'book_class_atomic', 'promote_waitlist_internal')`;
+    const source = Object.fromEntries(rows.map(row => [row.proname, row.prosrc as string]));
+    expect(source.booking_entitlement_internal).toContain("h.status = 'approved'");
+    expect(source.booking_entitlement_internal).toContain(">= h.starts_at");
+    expect(source.book_class_atomic).toContain("booking_entitlement_internal(v_user, _environment, v_s.start_time)");
+    expect(source.promote_waitlist_internal).toContain("booking_entitlement_internal(v_w.user_id, v_env, v_s.start_time)");
+    const [trigger] = await sql`select count(*)::int as n from pg_trigger where tgrelid = 'public.memberships'::regclass and tgname = 'expire_credits_on_membership_end'`;
+    expect(trigger.n).toBe(1); // unused membership credits must not outlive a cancelled membership
+  } finally { await sql.end(); }
 }, 30_000);

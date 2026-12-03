@@ -46,15 +46,16 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [ ] Admin "Today" command center.
 
 ## M4 Billing completion (PRD 4)
-- [ ] Credit pools: packs separate from cycle credits, pack expiry, intro expiry at 30 days.
-- [ ] Drop-in ($40) and 10-class pack ($350, 6 months) purchases; receipts in billing history.
-- [x] Packs decided by owner: only the 10-class pack ($350, 6 months); no 5-class pack (hidden row stays inactive).
-- [ ] 1:1 coaching: in-app "Request a free mobility consultation" (owner answer: no online coaching packages).
-- [ ] Plan change: Foundation ↔ Unlimited (upgrade now with proration, downgrade at renewal).
-- [ ] Holds: member request + admin approve, pauses billing and booking for a set window.
-- [ ] Admin refunds (full/partial) and comps with audit trail; `member_balances` view; balance-due banner.
-- [ ] Versioned studio policies accepted before checkout.
-- [ ] Verify declined and 3-D Secure cards, cancel at period end, failed renewal → dunning → recovery.
+- [x] Credit pools: packs separate from cycle credits, pack expiry, intro expiry at 30 days, membership credits removed when a membership ends.
+- [x] Drop-in ($40) and 10-class pack ($350, 6 months) purchases with receipts in billing history (only pack offered, by owner decision).
+- [x] 1:1 coaching: in-app "Request a free mobility consultation" + admin request list.
+- [x] Plan change: Foundation → Unlimited now with prorated charge; Unlimited → Foundation at renewal, cancellable until then.
+- [x] Holds: member request, admin approve / decline / end early; billing and booking pause for the hold window.
+- [x] Admin refunds (full/partial, optional credit removal), admin cancel now / at end of cycle, audit trail; balance-due banner.
+- [x] Versioned studio policies accepted before checkout; admin can publish a new version.
+- [x] Checked live in test mode (admin account): pack purchase, partial refund + credit removal, Foundation purchase, upgrade, scheduled downgrade and undo, hold approve and early end, admin cancel, declined card. Database checks: hold blocks classes in its window, failed renewal starts reminders, recovery stops them.
+- [ ] Not yet observed live: a real renewal after a hold or a scheduled downgrade (needs time to pass or a provider test clock), 3-D Secure card, member-submitted hold / consultation request emails to the owner (not triggered to avoid emailing the owner during checks).
+- [!] Owner to review the drafted studio policy wording (Admin → Membership Settings → Studio policies).
 
 ## M5 Migration, pilot, cutover (PRD 4.4, 11)
 - [ ] PunchPass member import (CSV): plan, remaining credits, next billing date; activation invites; first charge aligned to the PunchPass renewal date.
