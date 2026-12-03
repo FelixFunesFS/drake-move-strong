@@ -20,6 +20,7 @@
 - [ ] Reconcile PunchPass reservations at cutover; native portal counts are not PunchPass attendance or sales history.
 
 ## Review at every pass
+- [x] Existing checkout conflict now preserves the safe database message and offers an explicit close action after reload; checkout reservations and duplicate-purchase protections remain intact.
 - [x] Disable checkout currency conversion, reject non-USD catalog prices, and replace older open converting sessions; regression tests added.
 - [x] Corrected payment origin allowlist for the hosted lovableproject.com preview, shared by checkout and customer portal, with regression/security tests.
 - Catalog review caught weekly rather than four-week prices: replaced and archived weekly prices; checkout refuses any interval other than four weeks. Verify the same interval again after live catalog sync.

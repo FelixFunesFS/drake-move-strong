@@ -21,6 +21,7 @@ export default function Billing() {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [failure, setFailure] = useState('');
+  const [checkoutConflict, setCheckoutConflict] = useState(false);
   const [result, setResult] = useState('');
   const sessionId = params.get('session_id');
   useEffect(() => {
@@ -37,17 +38,21 @@ export default function Billing() {
 
   async function checkout(priceId: string) {
     if (!environment) return;
-    setBusy(priceId); setFailure(''); setResult(''); setParams({});
+    setBusy(priceId); setFailure(''); setCheckoutConflict(false); setResult(''); setParams({});
     try {
       const response = await billingRequest<{ clientSecret: string }>('create-checkout', { priceId, environment });
       setClientSecret(response.clientSecret);
-    } catch (cause) { setFailure(cause instanceof Error ? cause.message : 'Checkout unavailable'); }
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Checkout unavailable';
+      setFailure(message);
+      setCheckoutConflict(message === 'A different checkout is already open. Close that checkout first.');
+    }
     finally { setBusy(''); }
   }
   async function close() {
     if (!environment) return;
     setBusy('close');
-    try { await billingRequest('billing-session', { environment, action: 'close' }); setClientSecret(null); }
+    try { await billingRequest('billing-session', { environment, action: 'close' }); setClientSecret(null); setFailure(''); setCheckoutConflict(false); setResult('Unfinished checkout closed. You can choose a membership.'); }
     catch (cause) { setFailure(cause instanceof Error ? cause.message : 'Could not close checkout'); }
     finally { setBusy(''); }
   }
@@ -70,7 +75,7 @@ export default function Billing() {
         <header><h1 className="font-hero text-3xl uppercase">Membership & Billing</h1><p className="mt-2 text-muted-foreground">Drake Fitness · Your membership, your momentum.</p></header>
         {environment === 'sandbox' && <div role="status" className="bg-accent text-accent-foreground border rounded-lg px-4 py-3 text-sm">Test payments only. No real money will be charged.</div>}
         {configurationError && <p role="alert" className="text-destructive">{configurationError}</p>}
-        {(failure || error) && <div role="alert" className="border border-destructive rounded-lg p-4 text-destructive"><p>{failure || error?.message}</p><Button asChild variant="link" className="px-0"><Link to="/member/contracts">Review contracts</Link></Button></div>}
+        {(failure || error) && <div role="alert" className="border border-destructive rounded-lg p-4 text-destructive"><p>{failure || error?.message}</p>{checkoutConflict ? <Button variant="outline" disabled={!!busy} onClick={close} className="mt-3"><ArrowLeft className="h-4 w-4" />{busy === 'close' ? 'Closing…' : 'Close unfinished checkout'}</Button> : <Button asChild variant="link" className="px-0"><Link to="/member/contracts">Review contracts</Link></Button>}</div>}
         {result && <p role="status" className="flex items-start gap-2 text-primary"><CheckCircle className="h-5 w-5 shrink-0" />{result}</p>}
         {isLoading && <Loader2 aria-label="Loading membership" className="animate-spin h-6 w-6" />}
         {membership && <section className="border-y py-6 space-y-4">

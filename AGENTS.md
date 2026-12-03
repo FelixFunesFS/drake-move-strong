@@ -1,4 +1,5 @@
 # Member platform architecture
+- Normalize expected database billing errors through the shared safe-message helper and offer explicit recovery for checkout conflicts; this preserves purchase locks without hiding actionable errors or exposing SQL details.
 - Keep home-screen support manifest-only unless offline use is explicitly requested; this prevents stale app-shell caches in previews and avoids caching private member data.
 - Isolate member surface tokens in MemberLayout and use the existing motion and drawer primitives; this preserves public pages and avoids adding competing UI libraries.
 - Use the existing lazy authentication provider and separate role table for private portal access; this avoids duplicate providers and privilege escalation.

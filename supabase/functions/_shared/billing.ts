@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { validatedAppOrigin } from './appOrigin.ts';
+import { billingErrorResponse } from './billingErrors.ts';
 export { corsHeaders, z };
 export const environmentSchema = z.enum(['sandbox', 'live']);
 export function database() {
@@ -29,9 +30,9 @@ export function endpoint(handler: (req: Request) => Promise<Response>) {
     if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
     try { return await handler(req); }
     catch (error) {
-      const message = error instanceof Error ? error.message : 'Request failed';
-      console.error('Billing request failed:', message);
-      return json({ error: message }, message === 'Sign in to continue' ? 401 : 400);
+      const failure = billingErrorResponse(error);
+      console.error('Billing request failed:', failure.code, failure.error);
+      return json({ error: failure.error, code: failure.code }, failure.status);
     }
   });
 }
