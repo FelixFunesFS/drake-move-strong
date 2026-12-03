@@ -50,3 +50,15 @@ verify_jwt = false
 
 [functions.payments-webhook]
 verify_jwt = false
+
+[functions.process-messaging-outbox]
+verify_jwt = false
+
+[functions.enqueue-class-reminders]
+verify_jwt = false
+
+[functions.email-unsubscribe]
+verify_jwt = false
+
+[functions.twilio-inbound-sms]
+verify_jwt = false

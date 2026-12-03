@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { AlertTriangle, CalendarPlus, CheckCircle2, ChevronRight, Circle, Dumbbell, LogOut, MapPin, Monitor, PlayCircle, QrCode } from 'lucide-react';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { SEO } from '@/components/SEO';
@@ -50,6 +51,13 @@ export default function MemberDashboard() {
     },
   });
 
+  // The Zoom link is private: it is only returned for a class this member is booked into.
+  const joinOnline = async (scheduleId: string) => {
+    const { data, error } = await supabase.rpc('class_join_link', { _schedule_id: scheduleId });
+    if (error) { toast.error(error.message); return; }
+    if (!data) { toast.info('The join link has not been added yet. Check your reminder email before class.'); return; }
+    window.open(data, '_blank', 'noopener,noreferrer');
+  };
   const membership = billing?.membership;
   const plan = membership?.membership_plans;
   const unlimited = Boolean(plan?.unlimited_classes) && ['active', 'past_due'].includes(membership?.status ?? '');
@@ -119,6 +127,7 @@ export default function MemberDashboard() {
                   {next.classes?.is_online ? <Monitor className="h-4 w-4 shrink-0" /> : <MapPin className="h-4 w-4 shrink-0" />}{place(next)}{next.instructor_name ? ` · with ${next.instructor_name}` : ''}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
+                  {next.classes?.is_online && <Button variant="gold" onClick={() => joinOnline(next.id)}><Monitor className="h-4 w-4" />Join on Zoom</Button>}
                   <Button variant="outline" onClick={() => downloadClassIcs({ uid: nextBooking.id, title: `${className(next)} — Drake Fitness`, start: next.start_time, end: next.end_time, location: next.classes?.is_online ? 'Zoom (online)' : STUDIO_ADDRESS })}><CalendarPlus className="h-4 w-4" />Add to calendar</Button>
                   <Button variant="ghost" disabled={busyId === nextBooking.id} onClick={() => cancel(nextBooking.id)}>{busyId === nextBooking.id ? 'Cancelling…' : 'Cancel'}</Button>
                   {(home.data?.upcoming.length ?? 0) > 1 && <Button asChild variant="link"><Link to="/member/bookings">+{home.data!.upcoming.length - 1} more booked</Link></Button>}

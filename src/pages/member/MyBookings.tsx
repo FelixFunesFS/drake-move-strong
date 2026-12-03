@@ -14,6 +14,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { bookingWithinWindow } from '@/lib/billingRules';
 import { billingEnvironment } from '@/hooks/useClassBooking';
 import { downloadClassIcs } from '@/lib/classCalendar';
+import { flushQueuedMessages } from '@/lib/messagingClient';
 import { STUDIO_ADDRESS } from '@/lib/studioTime';
 
 interface ScheduleRow {
@@ -107,6 +108,7 @@ export default function MyBookings() {
     if (error) { toast.error(error.message); return; }
     const res = data as { outcome?: string; waitlist_position?: number } | null;
     toast.success(res?.outcome === 'waitlisted' ? `Added to waitlist (#${res.waitlist_position})` : 'Class booked');
+    flushQueuedMessages();
     void load();
   };
 
@@ -117,6 +119,7 @@ export default function MyBookings() {
     if (error) { toast.error(error.message); return; }
     const res = data as { refunded_credits?: number } | null;
     toast.success(res?.refunded_credits ? 'Booking cancelled and credit refunded' : 'Booking cancelled');
+    flushQueuedMessages();
     void load();
   };
 

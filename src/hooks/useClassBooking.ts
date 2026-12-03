@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { flushQueuedMessages } from '@/lib/messagingClient';
 import { getStripeEnvironment } from '@/lib/stripe';
 
 /** Sandbox in previews, live on the published site (also when live payments are not switched on yet). */
@@ -17,6 +18,7 @@ export function useClassBooking(onChange?: () => void) {
   const refresh = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ['member-home'] });
     void queryClient.invalidateQueries({ queryKey: ['billing'] });
+    flushQueuedMessages(); // confirmation or cancellation email goes out now, not at the next hourly run
     onChange?.();
   }, [queryClient, onChange]);
 

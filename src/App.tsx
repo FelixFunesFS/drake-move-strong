@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -16,6 +16,7 @@ import { TodayClassesBanner } from "./components/schedule/TodayClassesBanner";
 import { useScrollDirection } from "@/hooks/useScrollDirection";
 import { useMetaPixel } from "@/hooks/useMetaPixel";
 import { cn } from "@/lib/utils";
+import { captureAttribution } from "@/lib/attribution";
 
 // Create QueryClient outside component to avoid recreation
 const queryClient = new QueryClient({
@@ -78,6 +79,7 @@ const MemberWorkouts = lazy(() => import("./pages/member/Workouts"));
 const MemberWorkoutSession = lazy(() => import("./pages/member/WorkoutSession"));
 const MemberCheckIn = lazy(() => import("./pages/member/CheckIn"));
 const Kiosk = lazy(() => import("./pages/Kiosk"));
+const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 
 // Admin pages
 const SocialGenerator = lazy(() => import("./pages/admin/SocialGenerator"));
@@ -111,7 +113,7 @@ const ChatBot = lazy(() => import("./components/chat/ChatBot"));
 // QueryClient is now defined at the top of the file with optimized settings
 
 // Routes that should not show the standard navigation and footer
-const STANDALONE_ROUTES = ['/new-year', '/intro', '/reset', '/ruckathon', '/auth', '/community-class', '/intake', '/kiosk'];
+const STANDALONE_ROUTES = ['/new-year', '/intro', '/reset', '/ruckathon', '/auth', '/community-class', '/intake', '/kiosk', '/unsubscribe'];
 
 // Route prefixes that use custom layouts (no standard nav/footer)
 const CUSTOM_LAYOUT_PREFIXES = ['/member/', '/admin/', '/coach/'];
@@ -119,6 +121,7 @@ const CUSTOM_LAYOUT_PREFIXES = ['/member/', '/admin/', '/coach/'];
 const AppLayout = () => {
   const location = useLocation();
   useMetaPixel();
+  useEffect(() => { captureAttribution(); }, []);
   const { isScrolled, isPastHeader } = useScrollDirection(100);
   const [isBannerVisible, setIsBannerVisible] = useState(false);
   const isHomePage = location.pathname === '/';
@@ -183,6 +186,7 @@ const AppLayout = () => {
               
               {/* Auth Route */}
               <Route path="/auth" element={<Auth />} />
+              <Route path="/unsubscribe" element={<Unsubscribe />} />
               
             {/* Landing Pages */}
             <Route path="/new-year" element={<NewYearChallenge />} />

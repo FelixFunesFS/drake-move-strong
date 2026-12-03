@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
+import { flushQueuedMessages } from '@/lib/messagingClient';
 import { formatClassDayLong, formatClassTime, studioDateKey, studioTimeKey, studioToUtc } from '@/lib/studioTime';
 import { coachEligible, ensureClassId, useClassTypes, useStaffAccounts } from './shared';
 
@@ -84,7 +85,7 @@ export default function SessionsPanel() {
       const result = data as { members_notified: number; waitlist_promoted: number };
       return `Class updated${result.members_notified ? ` · ${result.members_notified} member(s) told about the new time` : ''}${result.waitlist_promoted ? ` · ${result.waitlist_promoted} moved off the waitlist` : ''}`;
     },
-    onSuccess: message => { toast.success(message); setEditing(null); setCreating(false); void refresh(); },
+    onSuccess: message => { toast.success(message); setEditing(null); setCreating(false); flushQueuedMessages(); void refresh(); },
     onError: (error: Error) => toast.error(error.message),
   });
 
@@ -94,7 +95,7 @@ export default function SessionsPanel() {
       if (error) throw error;
       return data as { cancelled_bookings: number; refunded_credits: number; waitlist_notified: number };
     },
-    onSuccess: result => { toast.success(`Class cancelled · ${result.cancelled_bookings + result.waitlist_notified} member(s) notified · ${result.refunded_credits} credit(s) returned`); setCancelling(null); setReason(''); void refresh(); },
+    onSuccess: result => { toast.success(`Class cancelled · ${result.cancelled_bookings + result.waitlist_notified} member(s) notified · ${result.refunded_credits} credit(s) returned`); setCancelling(null); setReason(''); flushQueuedMessages(); void refresh(); },
     onError: (error: Error) => toast.error(error.message),
   });
 

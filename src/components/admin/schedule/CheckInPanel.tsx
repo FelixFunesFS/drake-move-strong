@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { supabase } from '@/integrations/supabase/client';
+import JoinLinksCard from './JoinLinksCard';
 
 const MEMBER_APP = 'https://www.drake.fitness';
 
@@ -88,6 +89,8 @@ export default function CheckInPanel() {
           <CardHeader><CardTitle>Front-desk tablet</CardTitle><CardDescription>A names-only screen for today’s classes. Sign the tablet in with a Front desk account so it has no access to billing or health notes.</CardDescription></CardHeader>
           <CardContent><Button asChild variant="outline"><Link to="/kiosk"><Tablet className="h-4 w-4" />Open check-in screen</Link></Button></CardContent>
         </Card>
+
+        <JoinLinksCard />
 
         <Card>
           <CardHeader><CardTitle>Public schedule page</CardTitle><CardDescription>Choose where drake.fitness/schedule and the “today’s classes” banner read classes from. Switch to this app at cutover, once members are booking here.</CardDescription></CardHeader>

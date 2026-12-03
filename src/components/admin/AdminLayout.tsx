@@ -41,13 +41,13 @@ const navItems = [
   { href: '/admin/videos', label: 'Videos', icon: PlayCircle },
   { href: '/admin/contracts', label: 'Contracts', icon: FileText },
   { href: '/admin/notifications', label: 'Notifications', icon: Mail },
-  { href: '/admin/messaging', label: 'Messaging Outbox', icon: Mail },
+  { href: '/admin/messaging', label: 'Messaging', icon: Mail },
   { href: '/admin/promotions', label: 'Promotions', icon: Megaphone },
   { href: '/admin/blog', label: 'Blog Posts', icon: BookOpen },
   { href: '/admin/og-images', label: 'OG Images', icon: Image },
   { href: '/admin/social-graphics', label: 'Social Graphics', icon: Image },
   { href: '/admin/social-generator', label: 'Content Studio', icon: Image },
-  { href: '/admin/email-sequences', label: 'Email Sequences', icon: Mail },
+  { href: '/admin/email-sequences', label: 'Email Playbook (PunchPass era)', icon: Mail },
 ];
 
 export default function AdminLayout({ children }: AdminLayoutProps) {

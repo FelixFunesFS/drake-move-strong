@@ -13,6 +13,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { flushQueuedMessages } from '@/lib/messagingClient';
 import { formatClassDayLong, formatClassTime, studioDateKey } from '@/lib/studioTime';
 
 interface Session {
@@ -129,6 +130,7 @@ export default function CoachClasses() {
     onSuccess: result => {
       toast.success(`Class cancelled. ${result.cancelled_bookings} member${result.cancelled_bookings === 1 ? '' : 's'} notified, ${result.refunded_credits} credit${result.refunded_credits === 1 ? '' : 's'} returned.`);
       setCancelTarget(null); setReason('');
+      flushQueuedMessages();
       void queryClient.invalidateQueries({ queryKey: ['coach-sessions'] });
     },
     onError: (error: Error) => toast.error(error.message),

@@ -1,72 +1,86 @@
 import { describe, expect, test } from "bun:test";
-import {
-  canSendMessage,
-  isInQuietHours,
-  parseInboundSmsKeyword,
-} from "../supabase/functions/_shared/messagingPolicy";
+import { canSendMessage, isInQuietHours, marketingCapReached, nextQuietHoursEnd, parseInboundSmsKeyword, studioDayStart } from "../supabase/functions/_shared/messagingPolicy";
+import { buildClassIcs, fillTemplate, renderEmail, renderSms, resolveCtaUrl, type MessageTemplate } from "../supabase/functions/_shared/messageRenderer";
 
-describe("Phase 3 messaging policy", () => {
-  test("enforces 9 PM to 8 AM Eastern quiet hours", () => {
-    // Dec 3, 2026 is EST (UTC-5)
-    expect(isInQuietHours(new Date("2026-12-04T01:59:00Z"))).toBe(false); // 8:59 PM ET
-    expect(isInQuietHours(new Date("2026-12-04T02:00:00Z"))).toBe(true); // 9:00 PM ET
-    expect(isInQuietHours(new Date("2026-12-04T12:59:00Z"))).toBe(true); // 7:59 AM ET
-    expect(isInQuietHours(new Date("2026-12-04T13:00:00Z"))).toBe(false); // 8:00 AM ET
+const optedIn = { email_opt_in: true, email_marketing: true, sms_opt_in: true };
+const daytime = new Date("2026-12-04T18:00:00Z"); // 1:00 PM ET
+const night = new Date("2026-12-04T03:30:00Z"); // 10:30 PM ET
+
+describe("messaging policy", () => {
+  test("quiet hours run 9 PM to 8 AM Eastern", () => {
+    expect(isInQuietHours(new Date("2026-12-04T01:59:00Z"))).toBe(false);
+    expect(isInQuietHours(new Date("2026-12-04T02:00:00Z"))).toBe(true);
+    expect(isInQuietHours(new Date("2026-12-04T12:59:00Z"))).toBe(true);
+    expect(isInQuietHours(new Date("2026-12-04T13:00:00Z"))).toBe(false);
+    expect(nextQuietHoursEnd(night).toISOString()).toBe("2026-12-04T13:00:00.000Z");
+    expect(studioDayStart(daytime).toISOString()).toBe("2026-12-04T05:00:00.000Z");
   });
 
-  test("blocks SMS when global A2P sending toggle is off", () => {
-    const res = canSendMessage({
-      channel: "sms",
-      category: "transactional",
-      preferences: { sms_transactional: true },
-      smsSendingEnabled: false,
-      recipient: "+18435551234",
-      now: new Date("2026-12-04T15:00:00Z"), // 10:00 AM ET
-    });
-    expect(res.allowed).toBe(false);
-    expect(res.reason).toBe("sms_globally_disabled_a2p_pending");
+  test("essential emails always send; reminders and marketing follow the member's switches", () => {
+    const off = { email_opt_in: false, email_marketing: false, sms_opt_in: false };
+    expect(canSendMessage({ channel: "email", category: "essential", preferences: off, smsSendingEnabled: false, recipient: "a@b.co", now: night }).allowed).toBe(true);
+    expect(canSendMessage({ channel: "email", category: "reminder", preferences: off, smsSendingEnabled: false, recipient: "a@b.co", now: daytime })).toEqual({ allowed: false, reason: "email_reminders_off" });
+    expect(canSendMessage({ channel: "email", category: "marketing", preferences: off, smsSendingEnabled: false, recipient: "a@b.co", now: daytime })).toEqual({ allowed: false, reason: "email_marketing_unsubscribed" });
+    expect(canSendMessage({ channel: "email", category: "marketing", preferences: null, smsSendingEnabled: false, recipient: "a@b.co", now: daytime }).allowed).toBe(true);
   });
 
-  test("blocks SMS during quiet hours even when enabled and opted in", () => {
-    const res = canSendMessage({
-      channel: "sms",
-      category: "transactional",
-      preferences: { sms_transactional: true },
-      smsSendingEnabled: true,
-      recipient: "+18435551234",
-      now: new Date("2026-12-04T03:30:00Z"), // 10:30 PM ET
-    });
-    expect(res.allowed).toBe(false);
-    expect(res.reason).toBe("quiet_hours_et");
+  test("marketing email waits for 8 AM instead of sending overnight, and stops at the daily cap", () => {
+    const decision = canSendMessage({ channel: "email", category: "marketing", preferences: optedIn, smsSendingEnabled: false, recipient: "a@b.co", now: night });
+    expect(decision.allowed).toBe(false);
+    expect(decision.retryAt?.toISOString()).toBe("2026-12-04T13:00:00.000Z");
+    expect(marketingCapReached(0, 1)).toBe(false);
+    expect(marketingCapReached(1, 1)).toBe(true);
   });
 
-  test("allows transactional email by default unless member opted out", () => {
-    expect(
-      canSendMessage({
-        channel: "email",
-        category: "transactional",
-        preferences: null,
-        smsSendingEnabled: false,
-        recipient: "member@example.com",
-      }).allowed,
-    ).toBe(true);
-
-    const optedOut = canSendMessage({
-      channel: "email",
-      category: "transactional",
-      preferences: { email_transactional: false },
-      smsSendingEnabled: false,
-      recipient: "member@example.com",
-    });
-    expect(optedOut.allowed).toBe(false);
-    expect(optedOut.reason).toBe("email_transactional_opted_out");
+  test("texts need a registered sender, opt-in, a valid number, daytime, and are never marketing", () => {
+    const base = { channel: "sms" as const, category: "reminder" as const, preferences: optedIn, recipient: "+18435550123", now: daytime };
+    expect(canSendMessage({ ...base, smsSendingEnabled: true }).allowed).toBe(true);
+    expect(canSendMessage({ ...base, smsSendingEnabled: false }).reason).toBe("sms_globally_disabled_a2p_pending");
+    expect(canSendMessage({ ...base, smsSendingEnabled: true, preferences: { sms_opt_in: false } }).reason).toBe("sms_not_opted_in");
+    expect(canSendMessage({ ...base, smsSendingEnabled: true, recipient: "8435550123" }).reason).toBe("invalid_e164_phone");
+    expect(canSendMessage({ ...base, smsSendingEnabled: true, now: night }).reason).toBe("quiet_hours_et");
+    expect(canSendMessage({ ...base, smsSendingEnabled: true, category: "marketing" }).reason).toBe("sms_marketing_not_sent");
   });
 
-  test("parses Twilio STOP, START, and HELP keywords", () => {
-    expect(parseInboundSmsKeyword("stop")).toBe("opt_out");
-    expect(parseInboundSmsKeyword("  UNSUBSCRIBE! ")).toBe("opt_out");
+  test("STOP, START and HELP replies are recognised", () => {
+    expect(parseInboundSmsKeyword(" stop ")).toBe("opt_out");
+    expect(parseInboundSmsKeyword("Unsubscribe")).toBe("opt_out");
     expect(parseInboundSmsKeyword("START")).toBe("opt_in");
     expect(parseInboundSmsKeyword("help")).toBe("help");
-    expect(parseInboundSmsKeyword("See you at 6am")).toBe("unknown");
+    expect(parseInboundSmsKeyword("see you tomorrow")).toBe("unknown");
+  });
+});
+
+describe("message rendering", () => {
+  const template: MessageTemplate = {
+    key: "booking.confirmed", category: "essential", subject: "You're booked: {{class_name}}", heading: "You're booked",
+    body: "Hi {{first_name}},\n\nSee you at {{class_time}}. {{refund_line}}\n\n{{class_location}}", cta_label: "View my bookings", cta_path: "/member/bookings", sms_body: "Drake Fitness: {{class_name}} at {{class_time}}.",
+  };
+
+  test("placeholders are filled and empty ones leave no gaps", () => {
+    expect(fillTemplate("Hi {{first_name}}. {{refund_line}} Done", { first_name: "Sam" })).toBe("Hi Sam. Done");
+  });
+
+  test("member-provided text cannot inject HTML, and links stay on the member app", () => {
+    const email = renderEmail(template, { first_name: "<script>alert(1)</script>", class_name: "KB Strong", class_time: "9:00 AM", class_location: "Where: Zoom. Join link: https://zoom.us/j/123" }, { unsubscribeUrl: "https://www.drake.fitness/unsubscribe?token=t" });
+    expect(email.html).not.toContain("<script>");
+    expect(email.html).toContain("&lt;script&gt;");
+    expect(email.html).toContain('href="https://zoom.us/j/123"');
+    expect(email.html).toContain('href="https://www.drake.fitness/member/bookings"');
+    expect(email.subject).toBe("You're booked: KB Strong");
+    expect(resolveCtaUrl("https://evil.example", {})).toBeNull();
+    expect(resolveCtaUrl("pay", { pay_url: "https://invoice.stripe.com/i/abc" })).toBe("https://invoice.stripe.com/i/abc");
+  });
+
+  test("only reminder and marketing emails carry an unsubscribe link", () => {
+    const unsubscribeUrl = "https://www.drake.fitness/unsubscribe?token=t";
+    expect(renderEmail(template, {}, { unsubscribeUrl }).html).not.toContain("Unsubscribe</a>");
+    expect(renderEmail({ ...template, category: "marketing" }, {}, { unsubscribeUrl }).html).toContain(`href="${unsubscribeUrl}"`);
+  });
+
+  test("texts end with STOP instructions and invites carry the class time", () => {
+    expect(renderSms(template, { class_name: "KB Strong", class_time: "9:00 AM" })).toBe("Drake Fitness: KB Strong at 9:00 AM. Reply STOP to opt out.");
+    expect(renderSms({ ...template, sms_body: null }, {})).toBeNull();
+    expect(buildClassIcs({ uid: "b1", title: "KB Strong", start: "2026-12-05T14:00:00Z", end: "2026-12-05T15:00:00Z", location: "Zoom" })).toContain("DTSTART:20261205T140000Z");
   });
 });

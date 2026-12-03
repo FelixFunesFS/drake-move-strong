@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils';
@@ -6,6 +6,10 @@ import { LayoutDashboard, Calendar, User, PlayCircle, FileText, Dumbbell, Credit
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerTrigger, DrawerClose } from '@/components/ui/drawer';
 import AppInstall from './AppInstall';
+import { useAuth } from '@/contexts/LazyAuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { readAttribution } from '@/lib/attribution';
+import { flushQueuedMessages } from '@/lib/messagingClient';
 import logo from '@/assets/drake-fitness-logo2.png';
 
 interface MemberLayoutProps {
@@ -25,6 +29,14 @@ const navItems = [
 export default function MemberLayout({ children }: MemberLayoutProps) {
   const location = useLocation();
   const reducedMotion = useReducedMotion();
+  const { user } = useAuth();
+  // Once per browser session: record where a new member came from and start their welcome emails.
+  useEffect(() => {
+    if (!user) return;
+    const flag = `drake_signup_registered:${user.id}`;
+    try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch { return; }
+    void supabase.rpc('register_signup', { _attribution: readAttribution() }).then(({ data }) => { if ((data as { enrolled?: boolean } | null)?.enrolled) flushQueuedMessages(); });
+  }, [user]);
   const active = (href: string) => location.pathname === href || location.pathname.startsWith(`${href}/`);
   const dockItems = [navItems[0], navItems[2], navItems[3], navItems[1], navItems[6]];
   const dockLabels = ['Home', 'Classes', 'Workouts', 'Billing', 'Profile'];
