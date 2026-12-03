@@ -11,11 +11,43 @@ const EMAIL_TEMPLATES: Record<string, { subject: string; heading: string; body: 
     subject: "You're booked for class at Drake Fitness",
     heading: "Class Spot Confirmed",
     body: "Your spot is reserved. View or manage your upcoming classes anytime in the Drake Fitness member portal.",
+    ctaLabel: "Open My Bookings",
+    ctaUrl: "https://www.drake.fitness/member/bookings",
   },
   "booking.cancelled": {
     subject: "Class reservation cancelled — Drake Fitness",
     heading: "Reservation Cancelled",
     body: "Your class reservation has been cancelled and any eligible class credit has been returned to your account.",
+    ctaLabel: "Open My Bookings",
+    ctaUrl: "https://www.drake.fitness/member/bookings",
+  },
+  "class.reminder_24h": {
+    subject: "Reminder: Your Drake Fitness class is tomorrow",
+    heading: "Class Tomorrow",
+    body: "Just a friendly reminder that you're signed up for class tomorrow at 95 Tall Oak Ave, Suite 102 (or Zoom if online). Need to adjust? Manage your spot in the member portal.",
+    ctaLabel: "View My Bookings",
+    ctaUrl: "https://www.drake.fitness/member/bookings",
+  },
+  "class.reminder_2h": {
+    subject: "Starting soon: Your Drake Fitness class is in 2 hours",
+    heading: "See You Soon",
+    body: "Your class starts in about 2 hours. Bring water and arrive a few minutes early so we can get started on time.",
+    ctaLabel: "View Class Details",
+    ctaUrl: "https://www.drake.fitness/member/bookings",
+  },
+  "waitlist.promoted": {
+    subject: "You're in! A spot opened up at Drake Fitness",
+    heading: "Moved Off the Waitlist",
+    body: "Good news — a spot opened up and you've been automatically moved into the class. View your reservation anytime in the member portal.",
+    ctaLabel: "View My Bookings",
+    ctaUrl: "https://www.drake.fitness/member/bookings",
+  },
+  "payment.failed": {
+    subject: "Action needed: Update your Drake Fitness payment method",
+    heading: "Membership Payment Issue",
+    body: "We couldn't process your latest membership renewal. Please update your payment method in the billing portal so your class bookings stay uninterrupted.",
+    ctaLabel: "Update Payment Method",
+    ctaUrl: "https://www.drake.fitness/member/billing",
   },
 };
 
@@ -153,7 +185,7 @@ Deno.serve(async (req) => {
           from: "Drake Fitness <noreply@drake.fitness>",
           to: [profile!.email],
           subject: template.subject,
-          html: `<h2>${template.heading}</h2><p>Hi ${profile?.first_name || "there"},</p><p>${template.body}</p><p><a href="https://www.drake.fitness/member/bookings">Open My Bookings</a></p>`,
+          html: `<h2>${template.heading}</h2><p>Hi ${profile?.first_name || "there"},</p><p>${template.body}</p><p><a href="${template.ctaUrl ?? "https://www.drake.fitness/member/bookings"}">${template.ctaLabel ?? "Open Member Portal"}</a></p>`,
         }),
       });
       const resBody = await res.json();

@@ -39,6 +39,7 @@ const navItems = [
   { href: '/admin/videos', label: 'Videos', icon: PlayCircle },
   { href: '/admin/contracts', label: 'Contracts', icon: FileText },
   { href: '/admin/notifications', label: 'Notifications', icon: Mail },
+  { href: '/admin/messaging', label: 'Messaging Outbox', icon: Mail },
   { href: '/admin/promotions', label: 'Promotions', icon: Megaphone },
   { href: '/admin/blog', label: 'Blog Posts', icon: BookOpen },
   { href: '/admin/og-images', label: 'OG Images', icon: Image },
