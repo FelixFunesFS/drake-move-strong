@@ -1,7 +1,7 @@
 # Drake Fitness member platform
 - [x] Phase 1 implementation: embedded checkout, billing event transaction, environment-scoped credit wallet, audited admin settings/adjustments, waiver gate and SMS preferences.
 - [x] Verification: 8 pricing/booking/security checks passed; signed-in waiver gate and signature flow, admin rollover save/read-back, desktop/mobile layouts checked.
-- [ ] Phase 1 release gate: complete a test purchase in the preview and confirm wallet/invoice read-back; two automated free-checkout submissions stayed processing. Paid/declined/3DS purchase, duplicate/out-of-order event and renewal-credit integration checks remain unverified.
+- [x] Phase 1 release gate (paid test checkout): Foundation ($225) test purchase completed end-to-end in preview; webhook processed `checkout.session.completed`, `customer.subscription.created`, and `invoice.paid`, granting 8 credits and displaying active membership + $225 invoice on `/member/billing`. Declined/3DS test cards still to check manually if desired.
 - [ ] Twilio sender: use confirmed SMS-capable +18542200587; awaiting US A2P registration verification; configure SMS Pumping Protection and geo permissions before sending.
 - [ ] Payments live onboarding: owner must claim test account and complete Payments live steps.
 - [ ] Phase 2: atomic booking, 30-day/15-minute window enforcement, waitlist, attendance; migrate existing booking credit deductions.

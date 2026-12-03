@@ -15,3 +15,17 @@ test.skipIf(!url)('billing tables and event processing deny direct member writes
     expect(tables.every(table => table.relrowsecurity)).toBe(true);
   } finally { await sql.end(); }
 }, 30_000);
+
+test.skipIf(!url)('process_billing_event is service-role only and stripe_events enforces unique event ids', async () => {
+  if (!url) return;
+  const sql = postgres(url, { max: 1, prepare: false });
+  try {
+    const [priv] = await sql`select has_function_privilege('service_role','public.process_billing_event(text,text,text,bigint,uuid,jsonb,jsonb,text)','EXECUTE') as service_can, has_function_privilege('anon','public.process_billing_event(text,text,text,bigint,uuid,jsonb,jsonb,text)','EXECUTE') as anon_can`;
+    expect(priv.service_can).toBe(true);
+    expect(priv.anon_can).toBe(false);
+    const [pk] = await sql`select count(*)::int as cnt from pg_constraint where conrelid = 'public.stripe_events'::regclass and contype = 'p'`;
+    expect(pk.cnt).toBe(1);
+  } finally {
+    await sql.end();
+  }
+}, 30_000);
