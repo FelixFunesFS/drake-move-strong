@@ -1,0 +1,90 @@
+import { createStripeClient } from '../_shared/stripe.ts';
+import { authenticatedUser, database, endpoint, environmentSchema, json, returnOrigin, z } from '../_shared/billing.ts';
+
+async function resolveOrCreateCustomer(
+  stripe: ReturnType<typeof createStripeClient>,
+  options: { email?: string; userId?: string },
+): Promise<string> {
+  if (options.userId && !/^[a-zA-Z0-9_-]+$/.test(options.userId)) throw new Error('Invalid userId');
+  if (options.userId) {
+    const found = await stripe.customers.search({ query: `metadata['userId']:'${options.userId}'`, limit: 1 });
+    if (found.data.length) return found.data[0].id;
+  }
+  if (options.email) {
+    const existing = await stripe.customers.list({ email: options.email, limit: 1 });
+    if (existing.data.length) {
+      const customer = existing.data[0];
+      if (options.userId && customer.metadata?.userId !== options.userId) {
+        await stripe.customers.update(customer.id, { metadata: { ...customer.metadata, userId: options.userId } });
+      }
+      return customer.id;
+    }
+  }
+  const created = await stripe.customers.create({
+    ...(options.email && { email: options.email }),
+    ...(options.userId && { metadata: { userId: options.userId } }),
+  });
+  return created.id;
+}
+
+const schema = z.object({ environment: environmentSchema, priceId: z.enum(['drake_intro_free','drake_foundation_four_week','drake_longevity_four_week','drake_longevity_first_cycle']) });
+endpoint(async req => {
+  const user = await authenticatedUser(req);
+  const { environment, priceId } = schema.parse(await req.json());
+  const origin = returnOrigin(req);
+  const db = database();
+  const waiver = await db.rpc('has_signed_required_contracts', { _user_id: user.id });
+  if (waiver.error) throw waiver.error;
+  if (!waiver.data) throw new Error('Please sign your required waiver in Contracts before choosing a plan.');
+  const reserved = await db.rpc('reserve_billing_checkout', { _user_id: user.id, _environment: environment, _price_key: priceId });
+  if (reserved.error) throw reserved.error;
+  const reservation = reserved.data;
+  const stripe = createStripeClient(environment);
+  try {
+    if (reservation.session_id) {
+      const existing = await stripe.checkout.sessions.retrieve(reservation.session_id);
+      if (existing.status === 'open' && existing.client_secret) return json({ clientSecret: existing.client_secret });
+      throw new Error('This checkout has completed or expired. Reload Billing to continue.');
+    }
+    const customer = await resolveOrCreateCustomer(stripe, { userId: user.id, email: user.email });
+    const subscriptions = await stripe.subscriptions.list({ customer, status: 'all', limit: 100 });
+    if (subscriptions.data.some(sub => ['active','trialing','past_due','incomplete','paused','unpaid'].includes(sub.status))) throw new Error('You already have a membership. Manage it through Billing.');
+    if (priceId === 'drake_longevity_first_cycle' && subscriptions.data.length) throw new Error('The first-cycle offer is for new memberships only.');
+    const key = priceId === 'drake_longevity_first_cycle' ? 'drake_longevity_four_week' : priceId;
+    const prices = await stripe.prices.list({ lookup_keys: [key], active: true });
+    const price = prices.data[0];
+    if (!price) throw new Error('This plan is not available in this payment environment yet.');
+    const recurring = price.type === 'recurring';
+    if (recurring && (price.recurring?.interval !== 'week' || price.recurring.interval_count !== 4)) throw new Error('Membership billing must be configured for four-week cycles before checkout.');
+    let coupon: string | undefined;
+    if (priceId === 'drake_longevity_first_cycle') {
+      // Coupons are environment-local and are not catalog-sync objects.
+      const product = typeof price.product === 'string' ? price.product : price.product.id;
+      try { coupon = (await stripe.coupons.retrieve('drake_first_cycle_half')).id; }
+      catch (error) {
+        if ((error as { code?: string }).code !== 'resource_missing') throw error;
+        coupon = (await stripe.coupons.create({ id: 'drake_first_cycle_half', name: 'First cycle 50% off', percent_off: 50, duration: 'once', applies_to: { products: [product] } }, { idempotencyKey: 'drake-first-cycle-coupon' })).id;
+      }
+    }
+    const product = recurring ? null : await stripe.products.retrieve(typeof price.product === 'string' ? price.product : price.product.id);
+    const session = await stripe.checkout.sessions.create({
+      customer,
+      line_items: [{ price: price.id, quantity: 1 }],
+      mode: recurring ? 'subscription' : 'payment',
+      ui_mode: 'embedded_page',
+      return_url: `${origin}/member/billing?session_id={CHECKOUT_SESSION_ID}`,
+      expires_at: Math.floor(Date.now() / 1000) + 1800,
+      metadata: { userId: user.id, price_key: key, offer: priceId },
+      ...(recurring ? { subscription_data: { metadata: { userId: user.id, offer: priceId } } } : { payment_intent_data: { description: product?.name } }),
+      ...(coupon ? { discounts: [{ coupon }] } : {}),
+      automatic_tax: { enabled: true },
+      customer_update: { address: 'auto' },
+    }, { idempotencyKey: reservation.request_id });
+    const saved = await db.from('billing_checkouts').update({ session_id: session.id, expires_at: new Date(session.expires_at * 1000).toISOString() }).eq('user_id', user.id).eq('environment', environment).eq('request_id', reservation.request_id);
+    if (saved.error) throw saved.error;
+    return json({ clientSecret: session.client_secret });
+  } catch (error) {
+    if (!reservation.session_id) await db.from('billing_checkouts').delete().eq('request_id', reservation.request_id);
+    throw error;
+  }
+});

@@ -65,6 +65,8 @@ const ResetWeekCharleston = lazy(() => import("./pages/services/ResetWeekCharles
 
 // Member portal
 const MemberDashboard = lazy(() => import("./pages/member/Dashboard"));
+const MemberBilling = lazy(() => import("./pages/member/Billing"));
+const AdminBillingSettings = lazy(() => import("./pages/admin/BillingSettings"));
 const MemberProfile = lazy(() => import("./pages/member/Profile"));
 const MyBookings = lazy(() => import("./pages/member/MyBookings"));
 const MemberVideos = lazy(() => import("./pages/member/Videos"));
@@ -197,6 +199,8 @@ const AppLayout = () => {
             <Route path="/reset-week-charleston" element={<Navigate to="/try-free-charleston" replace />} />
             
             {/* Member Portal (Protected) */}
+            <Route path="/member/billing" element={<ProtectedRoute><MemberBilling /></ProtectedRoute>} />
+            <Route path="/admin/billing-settings" element={<ProtectedRoute requiredRoles={['admin']}><AdminBillingSettings /></ProtectedRoute>} />
             <Route path="/member/dashboard" element={
               <ProtectedRoute>
                 <MemberDashboard />

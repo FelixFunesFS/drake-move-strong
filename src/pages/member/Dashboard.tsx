@@ -5,9 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { Calendar, Clock, User, CreditCard, LogOut } from 'lucide-react';
 import MemberLayout from '@/components/member/MemberLayout';
+import { useBillingData } from '@/hooks/useBillingData';
 
 export default function MemberDashboard() {
-  const { profile, signOut } = useAuth();
+  const { profile, user, signOut } = useAuth();
+  const { data: billing } = useBillingData(user?.id);
 
   return (
     <>
@@ -45,9 +47,9 @@ export default function MemberDashboard() {
                 <CreditCard className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-primary">No Active Plan</p>
+                <p className="text-2xl font-bold text-primary">{billing?.membership?.membership_plans?.name || 'No Payment Plan'}</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Contact admin to activate
+                  <Link to="/member/billing" className="underline">Manage membership & billing</Link>
                 </p>
               </CardContent>
             </Card>
@@ -60,7 +62,7 @@ export default function MemberDashboard() {
                 <Clock className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold">—</p>
+                <p className="text-2xl font-bold">{billing?.membership?.membership_plans?.unlimited_classes ? 'Unlimited' : billing?.balance ?? '—'}</p>
                 <p className="text-xs text-muted-foreground mt-1">
                   Available credits
                 </p>
@@ -129,8 +131,7 @@ export default function MemberDashboard() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p>
-                Welcome to Drake Fitness! To start booking classes, an admin will need to 
-                activate your membership. In the meantime, you can:
+                Welcome to Drake Fitness! Sign your waiver and choose your membership to get started.
               </p>
               <ul className="list-disc list-inside space-y-2 text-primary-foreground/90">
                 <li>Complete your profile with emergency contact info</li>
@@ -139,7 +140,7 @@ export default function MemberDashboard() {
               </ul>
               <div className="pt-4 flex flex-col sm:flex-row gap-3">
                 <Button asChild variant="secondary">
-                  <Link to="/member/profile">Complete Profile</Link>
+                  <Link to="/member/billing">Choose Membership</Link>
                 </Button>
                 <Button asChild variant="outline" className="bg-transparent border-primary-foreground text-primary-foreground hover:bg-primary-foreground/10">
                   <Link to="/schedule">View Classes</Link>

@@ -104,6 +104,42 @@ export type Database = {
           },
         ]
       }
+      billing_checkouts: {
+        Row: {
+          environment: string
+          expires_at: string
+          price_key: string
+          request_id: string
+          session_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          environment: string
+          expires_at?: string
+          price_key: string
+          request_id?: string
+          session_id?: string | null
+          user_id: string
+        }
+        Update: {
+          environment?: string
+          expires_at?: string
+          price_key?: string
+          request_id?: string
+          session_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_checkouts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       blog_posts: {
         Row: {
           author: string
@@ -395,33 +431,39 @@ export type Database = {
       }
       communication_preferences: {
         Row: {
+          consent_version: string | null
           email_opt_in: boolean
           quiet_hours_end: string
           quiet_hours_start: string
           sms_opt_in: boolean
           sms_opted_in_at: string | null
           sms_opted_out_at: string | null
+          sms_phone: string | null
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          consent_version?: string | null
           email_opt_in?: boolean
           quiet_hours_end?: string
           quiet_hours_start?: string
           sms_opt_in?: boolean
           sms_opted_in_at?: string | null
           sms_opted_out_at?: string | null
+          sms_phone?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          consent_version?: string | null
           email_opt_in?: boolean
           quiet_hours_end?: string
           quiet_hours_start?: string
           sms_opt_in?: boolean
           sms_opted_in_at?: string | null
           sms_opted_out_at?: string | null
+          sms_phone?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -521,6 +563,7 @@ export type Database = {
           created_by: string | null
           delta: number
           entry_type: string
+          environment: string
           id: string
           membership_id: string | null
           reason: string | null
@@ -533,6 +576,7 @@ export type Database = {
           created_by?: string | null
           delta: number
           entry_type: string
+          environment?: string
           id?: string
           membership_id?: string | null
           reason?: string | null
@@ -544,6 +588,7 @@ export type Database = {
           created_by?: string | null
           delta?: number
           entry_type?: string
+          environment?: string
           id?: string
           membership_id?: string | null
           reason?: string | null
@@ -699,6 +744,7 @@ export type Database = {
           amount_paid: number
           created_at: string
           currency: string
+          environment: string
           hosted_invoice_url: string | null
           id: string
           invoice_pdf: string | null
@@ -717,6 +763,7 @@ export type Database = {
           amount_paid?: number
           created_at?: string
           currency?: string
+          environment?: string
           hosted_invoice_url?: string | null
           id?: string
           invoice_pdf?: string | null
@@ -734,6 +781,7 @@ export type Database = {
           amount_paid?: number
           created_at?: string
           currency?: string
+          environment?: string
           hosted_invoice_url?: string | null
           id?: string
           invoice_pdf?: string | null
@@ -922,6 +970,7 @@ export type Database = {
       membership_plans: {
         Row: {
           billing_interval: string
+          billing_price_key: string | null
           class_credits: number | null
           created_at: string
           description: string | null
@@ -939,6 +988,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           billing_interval?: string
+          billing_price_key?: string | null
           class_credits?: number | null
           created_at?: string
           description?: string | null
@@ -955,6 +1005,7 @@ export type Database = {
         }
         Update: {
           billing_interval?: string
+          billing_price_key?: string | null
           class_credits?: number | null
           created_at?: string
           description?: string | null
@@ -973,10 +1024,12 @@ export type Database = {
       }
       memberships: {
         Row: {
+          billing_period_end: string | null
           cancel_at_period_end: boolean | null
           created_at: string
           current_period_end: string | null
           current_period_start: string | null
+          environment: string | null
           id: string
           notes: string | null
           plan_id: string
@@ -989,10 +1042,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          billing_period_end?: string | null
           cancel_at_period_end?: boolean | null
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          environment?: string | null
           id?: string
           notes?: string | null
           plan_id: string
@@ -1004,10 +1059,12 @@ export type Database = {
           user_id: string
         }
         Update: {
+          billing_period_end?: string | null
           cancel_at_period_end?: boolean | null
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          environment?: string | null
           id?: string
           notes?: string | null
           plan_id?: string
@@ -1155,6 +1212,7 @@ export type Database = {
           amount: number
           created_at: string
           currency: string
+          environment: string
           failure_message: string | null
           id: string
           invoice_id: string | null
@@ -1167,6 +1225,7 @@ export type Database = {
           amount: number
           created_at?: string
           currency?: string
+          environment?: string
           failure_message?: string | null
           id?: string
           invoice_id?: string | null
@@ -1178,6 +1237,7 @@ export type Database = {
           amount?: number
           created_at?: string
           currency?: string
+          environment?: string
           failure_message?: string | null
           id?: string
           invoice_id?: string | null
@@ -1367,25 +1427,31 @@ export type Database = {
       stripe_events: {
         Row: {
           environment: string
+          event_created: number | null
           event_type: string
           id: string
           payload: Json | null
           processed_at: string
+          processing_result: string | null
         }
         ComputedFields: never
         Insert: {
           environment?: string
+          event_created?: number | null
           event_type: string
           id: string
           payload?: Json | null
           processed_at?: string
+          processing_result?: string | null
         }
         Update: {
           environment?: string
+          event_created?: number | null
           event_type?: string
           id?: string
           payload?: Json | null
           processed_at?: string
+          processing_result?: string | null
         }
         Relationships: []
       }
@@ -1837,6 +1903,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      adjust_billing_credits: {
+        Args: {
+          _delta: number
+          _environment: string
+          _reason: string
+          _request_id: string
+          _user_id: string
+        }
+        Returns: number
+      }
+      billing_wallet_balance: {
+        Args: { _environment: string; _user_id: string }
+        Returns: number
+      }
       can_access_video: {
         Args: {
           _access_level: Database["public"]["Enums"]["video_access_level"]
@@ -1859,6 +1939,36 @@ export type Database = {
       has_signed_required_contracts: {
         Args: { _user_id: string }
         Returns: boolean
+      }
+      process_billing_event: {
+        Args: {
+          _environment: string
+          _event_created: number
+          _event_id: string
+          _event_type: string
+          _intro_reference?: string
+          _invoice?: Json
+          _subscription?: Json
+          _user_id: string
+        }
+        Returns: string
+      }
+      reserve_billing_checkout: {
+        Args: { _environment: string; _price_key: string; _user_id: string }
+        Returns: {
+          environment: string
+          expires_at: string
+          price_key: string
+          request_id: string
+          session_id: string | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "billing_checkouts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
     }
     Enums: {

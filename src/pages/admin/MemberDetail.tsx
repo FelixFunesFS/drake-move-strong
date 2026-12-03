@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { SEO } from '@/components/SEO';
 import AdminLayout from '@/components/admin/AdminLayout';
+import MemberBillingPanel from '@/components/admin/MemberBillingPanel';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -168,6 +169,7 @@ export default function MemberDetail() {
         .from('memberships')
         .select('*, membership_plans(*)')
         .eq('user_id', id)
+        .is('environment', null)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -200,6 +202,7 @@ export default function MemberDetail() {
       .from('membership_plans')
       .select('id, name, price, class_credits, unlimited_classes')
       .eq('is_active', true)
+      .is('billing_price_key', null)
       .order('sort_order');
     
     setPlans(data || []);
@@ -487,9 +490,10 @@ export default function MemberDetail() {
 
             {/* Membership Tab */}
             <TabsContent value="membership" className="mt-6">
+              {id && <MemberBillingPanel userId={id} />}
               <Card className="shadow-card">
                 <CardHeader>
-                  <CardTitle className="font-hero text-xl uppercase">Membership</CardTitle>
+                  <CardTitle className="font-hero text-xl uppercase">Legacy / Manual Membership</CardTitle>
                   <CardDescription>
                     {membership ? 'Current membership details' : 'No active membership'}
                   </CardDescription>

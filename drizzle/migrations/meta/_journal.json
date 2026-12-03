@@ -8,6 +8,27 @@
       "when": 1796264926096,
       "tag": "0000_phase1_billing_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796265675724,
+      "tag": "0001_billing_atomic_wallet_and_isolation",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796265750296,
+      "tag": "0002_billing_checkout_reservations",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796265905170,
+      "tag": "0003_sms_consent_provenance",
+      "breakpoints": true
     }
   ]
 }

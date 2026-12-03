@@ -31,6 +31,7 @@ const navItems = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/admin/members', label: 'Members', icon: Users },
+  { href: '/admin/billing-settings', label: 'Membership Settings', icon: Layers },
   { href: '/admin/schedule', label: 'Schedule', icon: Calendar },
   { href: '/admin/class-types', label: 'Class Types', icon: Layers },
   { href: '/admin/exercises', label: 'Exercises', icon: Dumbbell },
@@ -106,7 +107,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
       <div className="flex">
         {/* Desktop Sidebar */}
-        <aside className="hidden md:flex flex-col w-64 min-h-screen bg-primary text-primary-foreground fixed left-0 top-0">
+        <aside className="hidden md:flex flex-col w-64 h-screen overflow-y-auto bg-primary text-primary-foreground fixed left-0 top-0">
           <div className="p-6 border-b border-primary-foreground/10">
             <Link to="/admin/dashboard" className="font-hero text-xl uppercase">
               Admin Portal
