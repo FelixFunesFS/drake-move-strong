@@ -1,29 +1,37 @@
 import { describe, expect, test } from "bun:test";
-import { calculateEstimatedMrr, calculateFillRate, calculateIntroConversionRate, toCsv } from "../src/lib/reportingMetrics";
+import { introConversion, pct, reportRange, toCsv } from "../src/lib/reportingMetrics";
 
-describe("Phase 4 reporting metrics", () => {
-  test("calculates MRR from active four-week memberships only", () => {
-    const mrr = calculateEstimatedMrr([
-      { status: "active", plan: { name: "Foundation", price: 225, billing_interval: "four_week" } },
-      { status: "active", plan: { name: "Longevity", price: 250, billing_interval: "four_week" } },
-      { status: "past_due", plan: { name: "Foundation", price: 225, billing_interval: "four_week" } },
-      { status: "active", plan: { name: "2-Class Intro", price: 0, billing_interval: "one_time" } },
-    ]);
-    expect(mrr).toBe(475);
+describe("reporting", () => {
+  const now = new Date("2026-12-10T15:00:00Z"); // Thursday 10:00 AM Eastern
+
+  test("report windows are whole Eastern days ending tonight", () => {
+    const week = reportRange("last7", now);
+    expect(week.from.toISOString()).toBe("2026-12-04T05:00:00.000Z");
+    expect(week.to.toISOString()).toBe("2026-12-11T05:00:00.000Z");
+    expect(reportRange("last28", now).from.toISOString()).toBe("2026-11-13T05:00:00.000Z");
+    expect(reportRange("year", now).from.toISOString()).toBe("2026-01-01T05:00:00.000Z");
   });
 
-  test("calculates schedule fill rate safely", () => {
-    expect(calculateFillRate([])).toBe(0);
-    expect(calculateFillRate([{ capacity: 12, booked_count: 6 }, { capacity: 10, booked_count: 5 }])).toBe(50);
+  test("custom dates include the whole last day and fall back when reversed", () => {
+    const custom = reportRange("custom", now, { from: "2026-11-01", to: "2026-11-30" });
+    expect(custom.from.toISOString()).toBe("2026-11-01T04:00:00.000Z"); // still daylight time on Nov 1 at midnight
+    expect(custom.to.toISOString()).toBe("2026-12-01T05:00:00.000Z");
+    expect(reportRange("custom", now, { from: "2026-12-05", to: "2026-12-01" })).toEqual(reportRange("last28", now));
   });
 
-  test("calculates intro conversion rate", () => {
-    expect(calculateIntroConversionRate(0, 0)).toBe(0);
-    expect(calculateIntroConversionRate(10, 2)).toBe(20);
+  test("percentages are safe for empty and over-full inputs", () => {
+    expect(pct(0, 0)).toBe(0);
+    expect(pct(11, 22)).toBe(50);
+    expect(pct(30, 22)).toBe(100);
   });
 
-  test("escapes CSV values containing commas and quotes", () => {
-    const csv = toCsv(["Plan", "Note"], [["Foundation, 8/mo", 'Said "great"']]);
-    expect(csv).toBe('Plan,Note\n"Foundation, 8/mo","Said ""great"""');
+  test("intro conversion is measured against the 10% target", () => {
+    expect(introConversion(2, 10, 10)).toEqual({ rate: 20, onTarget: true });
+    expect(introConversion(1, 20, 10)).toEqual({ rate: 5, onTarget: false });
+    expect(introConversion(0, 0, 10)).toEqual({ rate: 0, onTarget: false });
+  });
+
+  test("CSV values containing commas and quotes are escaped", () => {
+    expect(toCsv(["Plan", "Note"], [["Foundation, 8/mo", 'Said "great"']])).toBe('Plan,Note\n"Foundation, 8/mo","Said ""great"""');
   });
 });

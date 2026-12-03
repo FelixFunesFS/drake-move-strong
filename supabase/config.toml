@@ -65,3 +65,6 @@ verify_jwt = false
 
 [functions.billing-actions]
 verify_jwt = false
+
+[functions.weekly-owner-digest]
+verify_jwt = false

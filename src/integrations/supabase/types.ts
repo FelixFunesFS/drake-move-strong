@@ -1410,6 +1410,51 @@ export type Database = {
           },
         ]
       }
+      membership_events: {
+        Row: {
+          environment: string
+          event: string
+          from_plan_id: string | null
+          id: string
+          membership_id: string
+          occurred_at: string
+          recurring_delta_cents: number
+          to_plan_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          environment: string
+          event: string
+          from_plan_id?: string | null
+          id?: string
+          membership_id: string
+          occurred_at?: string
+          recurring_delta_cents?: number
+          to_plan_id?: string | null
+          user_id: string
+        }
+        Update: {
+          environment?: string
+          event?: string
+          from_plan_id?: string | null
+          id?: string
+          membership_id?: string
+          occurred_at?: string
+          recurring_delta_cents?: number
+          to_plan_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "membership_events_membership_id_fkey"
+            columns: ["membership_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       membership_holds: {
         Row: {
           created_at: string
@@ -2868,6 +2913,15 @@ export type Database = {
         }
         Returns: number
       }
+      admin_report: {
+        Args: {
+          _environment: string
+          _from?: string
+          _kind: string
+          _to?: string
+        }
+        Returns: Json
+      }
       advance_sequences_internal: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3028,6 +3082,25 @@ export type Database = {
         Returns: number
       }
       register_signup: { Args: { _attribution?: Json }; Returns: Json }
+      report_attendance_internal: {
+        Args: { _env: string; _from: string; _to: string }
+        Returns: Json
+      }
+      report_intro_funnel_internal: {
+        Args: { _env: string; _from: string; _to: string }
+        Returns: Json
+      }
+      report_memberships_internal: { Args: { _env: string }; Returns: Json }
+      report_payroll_internal: {
+        Args: { _env: string; _from: string; _to: string }
+        Returns: Json
+      }
+      report_retention_internal: { Args: { _env: string }; Returns: Json }
+      report_revenue_internal: {
+        Args: { _env: string; _from: string; _to: string }
+        Returns: Json
+      }
+      report_today_internal: { Args: { _env: string }; Returns: Json }
       request_membership_hold_internal: {
         Args: {
           _environment: string

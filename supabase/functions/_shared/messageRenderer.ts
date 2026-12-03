@@ -36,6 +36,23 @@ export function resolveCtaUrl(ctaPath: string | null, vars: TemplateVars): strin
 
 export interface RenderedEmail { subject: string; html: string; text: string }
 
+/** The branded frame every email uses (member messages and the owner digest). `contentHtml` and `footerHtml` must already be safe HTML. */
+export function emailShell(parts: { title: string; preheader: string; heading: string; contentHtml: string; footerHtml?: string }): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(parts.title)}</title></head>
+<body style="margin:0;padding:0;background:#f2f2f0">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(parts.preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f2f0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden">
+<tr><td style="background:#1A1A1A;padding:22px 28px;border-bottom:4px solid #F2B544"><span style="font-family:'Arial Narrow',Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;letter-spacing:.14em;color:#ffffff;text-transform:uppercase">Drake Fitness</span></td></tr>
+<tr><td style="padding:32px 28px 28px;font-family:Arial,Helvetica,sans-serif">
+<h1 style="margin:0 0 18px;font-family:'Arial Narrow',Arial,Helvetica,sans-serif;font-size:26px;line-height:1.2;text-transform:uppercase;letter-spacing:.02em;color:#0B4A52">${escapeHtml(parts.heading)}</h1>
+${parts.contentHtml}
+</td></tr>
+<tr><td style="padding:20px 28px 26px;border-top:1px solid #e6e6e6;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#8a8a8a">
+Drake Fitness · ${STUDIO_ADDRESS} · ${STUDIO_PHONE}<br>${parts.footerHtml ?? ""}
+</td></tr></table></td></tr></table></body></html>`;
+}
+
 export function renderEmail(template: MessageTemplate, vars: TemplateVars, options: { unsubscribeUrl?: string | null } = {}): RenderedEmail {
   const subject = fillTemplate(template.subject, vars).replace(/\s+/g, " ");
   const heading = fillTemplate(template.heading, vars);
@@ -52,22 +69,10 @@ export function renderEmail(template: MessageTemplate, vars: TemplateVars, optio
     : "";
   const preferences = options.unsubscribeUrl
     ? template.category === "essential"
-      ? `This is a service message about your account. <a href="${APP_URL}/member/profile" style="color:#8a8a8a">Manage email preferences</a>.`
-      : `<a href="${escapeHtml(options.unsubscribeUrl)}" style="color:#8a8a8a">Unsubscribe</a> or <a href="${APP_URL}/member/profile" style="color:#8a8a8a">manage email preferences</a>.`
+      ? `This is a service message about your account. <a href="${APP_URL}/member/billing" style="color:#8a8a8a">Manage email preferences</a>.`
+      : `<a href="${escapeHtml(options.unsubscribeUrl)}" style="color:#8a8a8a">Unsubscribe</a> or <a href="${APP_URL}/member/billing" style="color:#8a8a8a">manage email preferences</a>.`
     : "";
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
-<body style="margin:0;padding:0;background:#f2f2f0">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(paragraphs[1] ?? paragraphs[0] ?? heading)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f2f0"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden">
-<tr><td style="background:#1A1A1A;padding:22px 28px;border-bottom:4px solid #F2B544"><span style="font-family:'Arial Narrow',Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;letter-spacing:.14em;color:#ffffff;text-transform:uppercase">Drake Fitness</span></td></tr>
-<tr><td style="padding:32px 28px 28px;font-family:Arial,Helvetica,sans-serif">
-<h1 style="margin:0 0 18px;font-family:'Arial Narrow',Arial,Helvetica,sans-serif;font-size:26px;line-height:1.2;text-transform:uppercase;letter-spacing:.02em;color:#0B4A52">${escapeHtml(heading)}</h1>
-${htmlBody}${button}
-</td></tr>
-<tr><td style="padding:20px 28px 26px;border-top:1px solid #e6e6e6;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#8a8a8a">
-Drake Fitness · ${STUDIO_ADDRESS} · ${STUDIO_PHONE}<br>${preferences}
-</td></tr></table></td></tr></table></body></html>`;
+  const html = emailShell({ title: subject, preheader: paragraphs[1] ?? paragraphs[0] ?? heading, heading, contentHtml: htmlBody + button, footerHtml: preferences });
   const text = [heading.toUpperCase(), "", body, ...(ctaUrl && ctaLabel ? ["", `${ctaLabel}: ${ctaUrl}`] : []), "", `Drake Fitness · ${STUDIO_ADDRESS} · ${STUDIO_PHONE}`,
     ...(options.unsubscribeUrl && template.category !== "essential" ? [`Unsubscribe: ${options.unsubscribeUrl}`] : [])].join("\n");
   return { subject, html, text };
