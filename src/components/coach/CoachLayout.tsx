@@ -29,7 +29,7 @@ const navItems = [
 
 export default function CoachLayout({ children }: CoachLayoutProps) {
   const location = useLocation();
-  const { profile, signOut } = useAuth();
+  const { profile, isAdmin, signOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -83,6 +83,10 @@ export default function CoachLayout({ children }: CoachLayoutProps) {
               <LogOut className="h-5 w-5" />
               Sign Out
             </button>
+            <div className="pt-2 mt-2 border-t border-primary-foreground/10 space-y-1">
+              {isAdmin && <Link to="/admin/dashboard" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 text-sm text-primary-foreground/80 hover:text-primary-foreground">Switch to Admin Portal</Link>}
+              <Link to="/member/dashboard" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 text-sm text-primary-foreground/80 hover:text-primary-foreground">Switch to Member View</Link>
+            </div>
           </nav>
         )}
       </header>
@@ -123,6 +127,10 @@ export default function CoachLayout({ children }: CoachLayoutProps) {
           </nav>
           
           <div className="p-4 border-t border-primary-foreground/10">
+            <div className="space-y-1 pb-3 mb-3 border-b border-primary-foreground/10">
+              {isAdmin && <Link to="/admin/dashboard" className="block px-4 py-1.5 text-sm text-primary-foreground/80 hover:text-primary-foreground">Admin Portal</Link>}
+              <Link to="/member/dashboard" className="block px-4 py-1.5 text-sm text-primary-foreground/80 hover:text-primary-foreground">Member View</Link>
+            </div>
             <Button
               variant="ghost"
               onClick={signOut}

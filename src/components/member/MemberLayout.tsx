@@ -35,7 +35,7 @@ const navItems = [
 export default function MemberLayout({ children }: MemberLayoutProps) {
   const location = useLocation();
   const reducedMotion = useReducedMotion();
-  const { user } = useAuth();
+  const { user, isAdmin, isCoach } = useAuth();
   // Once per browser session: record where a new member came from and start their welcome emails.
   useEffect(() => {
     if (!user) return;
@@ -81,6 +81,8 @@ export default function MemberLayout({ children }: MemberLayoutProps) {
             <div className="mx-auto grid w-full max-w-md gap-2 px-4 pb-4">
               {navItems.slice(4, 6).map(item => <DrawerClose asChild key={item.href}><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to={item.href}><item.icon />{item.label}</Link></Button></DrawerClose>)}
               <DrawerClose asChild><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to="/member/profile"><User />Profile & app installation</Link></Button></DrawerClose>
+              {isAdmin && <DrawerClose asChild><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to="/admin/dashboard">Admin Portal<ArrowUpRight /></Link></Button></DrawerClose>}
+              {(isAdmin || isCoach) && <DrawerClose asChild><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to="/coach/dashboard">Coach Portal<ArrowUpRight /></Link></Button></DrawerClose>}
               <DrawerClose asChild><Button asChild variant="ghost" className="min-h-12 normal-case tracking-normal"><Link to="/">Studio website<ArrowUpRight /></Link></Button></DrawerClose>
             </div>
           </DrawerContent>
@@ -101,6 +103,12 @@ export default function MemberLayout({ children }: MemberLayoutProps) {
             })}
           </nav>
           <div className="mt-auto space-y-2 border-t pt-5"><AppInstall /><Button asChild variant="ghost" className="min-h-12 w-full justify-start text-muted-foreground normal-case tracking-normal"><Link to="/">Studio website<ArrowUpRight /></Link></Button></div>
+          {(isAdmin || isCoach) && (
+            <div className="mt-2 space-y-1 border-t pt-3">
+              {isAdmin && <Button asChild variant="ghost" className="min-h-10 w-full justify-start text-muted-foreground normal-case tracking-normal"><Link to="/admin/dashboard">Admin Portal<ArrowUpRight /></Link></Button>}
+              <Button asChild variant="ghost" className="min-h-10 w-full justify-start text-muted-foreground normal-case tracking-normal"><Link to="/coach/dashboard">Coach Portal<ArrowUpRight /></Link></Button>
+            </div>
+          )}
         </aside>
         <main id="member-content" className="member-content flex-1 min-w-0 p-4 sm:p-6 md:p-8 lg:p-10">
           <OfflineNotice action="Booking and payments" className="mx-auto mb-5 max-w-5xl" />
