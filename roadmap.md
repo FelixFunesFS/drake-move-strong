@@ -78,7 +78,9 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [x] Offline notice in the member app, coach portal and front-desk screen (nothing private is cached).
 - [x] Accessibility pass at phone size on member home, classes, billing, profile, contracts, coach classes, front desk and sign-in: 0 automated WCAG A/AA failures; red and teal text contrast fixed; unnamed menu button labelled; 44px tap targets.
 - [x] Checked signed in (preview, admin): data download contents, staff accounts cannot request deletion, offline notice, admin member export, delete dialog needs a reason. Database rehearsal (rolled back): request → complete removes details, frees the booked spot, keeps the waiver; members cannot run the service-only steps.
+- [x] Waiver record integrity: a document that needs a signature cannot be recorded without a drawn signature, only the current wording can be signed, the signing time is set by the system, retired documents cannot be signed, and coach accounts can no longer read members' signed documents. Rehearsed in the database (12 cases, rolled back); the three signatures already on file pass the rule.
 - [ ] Not yet observed: a full deletion through the admin screen on a real throwaway account (provider cancel + sign-in closure); needs a disposable member account.
+- [ ] Not yet observed: a new signature made on the screen since the waiver rule was added (needs an account with an unsigned document).
 - [ ] Screen-reader pass with VoiceOver / TalkBack on a real phone (automated checks cannot cover reading order).
 
 ## M7 Verification & cleanup

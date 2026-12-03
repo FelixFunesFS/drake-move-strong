@@ -71,8 +71,13 @@ export default function ContractViewer({
       onSigned?.();
     },
     onError: (error) => {
-      console.error("Error signing contract:", error);
-      toast.error("Failed to sign contract. Please try again.");
+      // P0001 carries the database's own plain-language reason (unsigned, outdated wording); 23505 is a repeat signature.
+      const code = (error as { code?: string }).code;
+      toast.error(code === "P0001" ? error.message : code === "23505" ? "You have already signed this document." : "We could not record your signature. Please try again.");
+      if (code === "P0001" || code === "23505") {
+        queryClient.invalidateQueries({ queryKey: ["member-contracts"] });
+        queryClient.invalidateQueries({ queryKey: ["unsigned-contracts"] });
+      }
     },
   });
 
