@@ -1031,6 +1031,134 @@ export type Database = {
         }
         Relationships: []
       }
+      display_commands: {
+        Row: {
+          actor_id: string | null
+          command: string
+          created_at: string
+          id: number
+          segment_index: number | null
+          seq: number
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          command: string
+          created_at?: string
+          id?: never
+          segment_index?: number | null
+          seq: number
+          session_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          command?: string
+          created_at?: string
+          id?: never
+          segment_index?: number | null
+          seq?: number
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "display_commands_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "display_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      display_sessions: {
+        Row: {
+          anchor_at: string | null
+          content: NonNullable<Json>
+          created_at: string
+          display_seen_at: string | null
+          elapsed_ms: number
+          ended_at: string | null
+          id: string
+          last_actor: string | null
+          owner_id: string
+          schedule_id: string | null
+          segment_index: number
+          seq: number
+          sound: boolean
+          started_at: string | null
+          status: string
+          template_id: string
+          title: string
+          updated_at: string
+          version_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          anchor_at?: string | null
+          content: NonNullable<Json>
+          created_at?: string
+          display_seen_at?: string | null
+          elapsed_ms?: number
+          ended_at?: string | null
+          id?: string
+          last_actor?: string | null
+          owner_id: string
+          schedule_id?: string | null
+          segment_index?: number
+          seq?: number
+          sound?: boolean
+          started_at?: string | null
+          status?: string
+          template_id: string
+          title: string
+          updated_at?: string
+          version_id: string
+        }
+        Update: {
+          anchor_at?: string | null
+          content?: NonNullable<Json>
+          created_at?: string
+          display_seen_at?: string | null
+          elapsed_ms?: number
+          ended_at?: string | null
+          id?: string
+          last_actor?: string | null
+          owner_id?: string
+          schedule_id?: string | null
+          segment_index?: number
+          seq?: number
+          sound?: boolean
+          started_at?: string | null
+          status?: string
+          template_id?: string
+          title?: string
+          updated_at?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "display_sessions_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "class_schedules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "display_sessions_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "workout_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "display_sessions_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "workout_template_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       domain_events: {
         Row: {
           attempts: number
@@ -1096,6 +1224,7 @@ export type Database = {
       }
       exercises: {
         Row: {
+          contraindications: string | null
           created_at: string
           cues: string[] | null
           description: string | null
@@ -1103,11 +1232,15 @@ export type Database = {
             | Database["public"]["Enums"]["difficulty_level"]
             | null
           equipment: string[] | null
+          family: string
           id: string
           instructions: string | null
           is_active: boolean | null
+          is_unilateral: boolean
           muscle_groups: string[] | null
           name: string
+          progression: string | null
+          regression: string | null
           sort_order: number | null
           thumbnail_url: string | null
           updated_at: string
@@ -1115,6 +1248,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          contraindications?: string | null
           created_at?: string
           cues?: string[] | null
           description?: string | null
@@ -1122,17 +1256,22 @@ export type Database = {
             | Database["public"]["Enums"]["difficulty_level"]
             | null
           equipment?: string[] | null
+          family?: string
           id?: string
           instructions?: string | null
           is_active?: boolean | null
+          is_unilateral?: boolean
           muscle_groups?: string[] | null
           name: string
+          progression?: string | null
+          regression?: string | null
           sort_order?: number | null
           thumbnail_url?: string | null
           updated_at?: string
           video_id?: string | null
         }
         Update: {
+          contraindications?: string | null
           created_at?: string
           cues?: string[] | null
           description?: string | null
@@ -1140,11 +1279,15 @@ export type Database = {
             | Database["public"]["Enums"]["difficulty_level"]
             | null
           equipment?: string[] | null
+          family?: string
           id?: string
           instructions?: string | null
           is_active?: boolean | null
+          is_unilateral?: boolean
           muscle_groups?: string[] | null
           name?: string
+          progression?: string | null
+          regression?: string | null
           sort_order?: number | null
           thumbnail_url?: string | null
           updated_at?: string
@@ -1500,6 +1643,7 @@ export type Database = {
           template_id: string
           updated_at: string
           user_id: string
+          version_id: string
         }
         ComputedFields: never
         Insert: {
@@ -1516,6 +1660,7 @@ export type Database = {
           template_id: string
           updated_at?: string
           user_id: string
+          version_id: string
         }
         Update: {
           assigned_at?: string
@@ -1531,6 +1676,7 @@ export type Database = {
           template_id?: string
           updated_at?: string
           user_id?: string
+          version_id?: string
         }
         Relationships: [
           {
@@ -1552,6 +1698,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_workout_plans_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "workout_template_versions"
             referencedColumns: ["id"]
           },
         ]
@@ -2990,10 +3143,10 @@ export type Database = {
           },
         ]
       }
-      workout_templates: {
+      workout_template_versions: {
         Row: {
-          coach_id: string | null
-          created_at: string
+          class_type: string | null
+          content: NonNullable<Json>
           description: string | null
           difficulty_level:
             | Database["public"]["Enums"]["difficulty_level"]
@@ -3001,16 +3154,16 @@ export type Database = {
           estimated_duration_minutes: number | null
           focus_area: Database["public"]["Enums"]["focus_area"] | null
           id: string
-          is_active: boolean | null
-          is_public: boolean | null
           name: string
-          tags: string[] | null
-          updated_at: string
+          published_at: string
+          published_by: string | null
+          template_id: string
+          version: number
         }
         ComputedFields: never
         Insert: {
-          coach_id?: string | null
-          created_at?: string
+          class_type?: string | null
+          content: NonNullable<Json>
           description?: string | null
           difficulty_level?:
             | Database["public"]["Enums"]["difficulty_level"]
@@ -3018,27 +3171,117 @@ export type Database = {
           estimated_duration_minutes?: number | null
           focus_area?: Database["public"]["Enums"]["focus_area"] | null
           id?: string
-          is_active?: boolean | null
-          is_public?: boolean | null
           name: string
-          tags?: string[] | null
-          updated_at?: string
+          published_at?: string
+          published_by?: string | null
+          template_id: string
+          version: number
         }
         Update: {
-          coach_id?: string | null
-          created_at?: string
+          class_type?: string | null
+          content?: NonNullable<Json>
           description?: string | null
           difficulty_level?:
             | Database["public"]["Enums"]["difficulty_level"]
             | null
+          estimated_duration_minutes?: number | null
+          focus_area?: Database["public"]["Enums"]["focus_area"] | null
+          id?: string
+          name?: string
+          published_at?: string
+          published_by?: string | null
+          template_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_template_versions_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "workout_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workout_templates: {
+        Row: {
+          class_type: string | null
+          coach_id: string | null
+          coach_notes: string | null
+          content: NonNullable<Json>
+          created_at: string
+          current_version_id: string | null
+          description: string | null
+          difficulty_level:
+            | Database["public"]["Enums"]["difficulty_level"]
+            | null
+          draft_dirty: boolean
+          duplicated_from: string | null
+          equipment: string[]
+          estimated_duration_minutes: number | null
+          focus_area: Database["public"]["Enums"]["focus_area"] | null
+          id: string
+          is_active: boolean | null
+          is_public: boolean | null
+          name: string
+          status: string
+          tags: string[] | null
+          updated_at: string
+          updated_by: string | null
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_type?: string | null
+          coach_id?: string | null
+          coach_notes?: string | null
+          content?: NonNullable<Json>
+          created_at?: string
+          current_version_id?: string | null
+          description?: string | null
+          difficulty_level?:
+            | Database["public"]["Enums"]["difficulty_level"]
+            | null
+          draft_dirty?: boolean
+          duplicated_from?: string | null
+          equipment?: string[]
+          estimated_duration_minutes?: number | null
+          focus_area?: Database["public"]["Enums"]["focus_area"] | null
+          id?: string
+          is_active?: boolean | null
+          is_public?: boolean | null
+          name: string
+          status?: string
+          tags?: string[] | null
+          updated_at?: string
+          updated_by?: string | null
+          visibility?: string
+        }
+        Update: {
+          class_type?: string | null
+          coach_id?: string | null
+          coach_notes?: string | null
+          content?: NonNullable<Json>
+          created_at?: string
+          current_version_id?: string | null
+          description?: string | null
+          difficulty_level?:
+            | Database["public"]["Enums"]["difficulty_level"]
+            | null
+          draft_dirty?: boolean
+          duplicated_from?: string | null
+          equipment?: string[]
           estimated_duration_minutes?: number | null
           focus_area?: Database["public"]["Enums"]["focus_area"] | null
           id?: string
           is_active?: boolean | null
           is_public?: boolean | null
           name?: string
+          status?: string
           tags?: string[] | null
           updated_at?: string
+          updated_by?: string | null
+          visibility?: string
         }
         Relationships: [
           {
@@ -3046,6 +3289,13 @@ export type Database = {
             columns: ["coach_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workout_templates_duplicated_from_fkey"
+            columns: ["duplicated_from"]
+            isOneToOne: false
+            referencedRelation: "workout_templates"
             referencedColumns: ["id"]
           },
         ]
@@ -3143,6 +3393,7 @@ export type Database = {
         Args: { _scope: string; _token: string }
         Returns: string
       }
+      assert_workout_content: { Args: { _content: Json }; Returns: undefined }
       billing_wallet_balance: {
         Args: { _environment: string; _user_id: string }
         Returns: number
@@ -3170,6 +3421,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      can_control_display: { Args: { _session_id: string }; Returns: boolean }
+      can_listen_display: { Args: { _topic: string }; Returns: boolean }
       cancel_account_deletion: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -3219,6 +3472,33 @@ export type Database = {
         Args: { _actor: string; _note: string; _request_id: string }
         Returns: undefined
       }
+      display_command: {
+        Args: {
+          _command: string
+          _elapsed_ms?: number
+          _index?: number
+          _seq: number
+          _session_id: string
+        }
+        Returns: Json
+      }
+      display_heartbeat: { Args: { _session_id: string }; Returns: undefined }
+      display_override_step: {
+        Args: {
+          _cues: string[]
+          _dose: string
+          _name: string
+          _seq: number
+          _session_id: string
+          _step_id: string
+        }
+        Returns: Json
+      }
+      display_session_payload: { Args: { _session_id: string }; Returns: Json }
+      duplicate_workout_template: {
+        Args: { _template_id: string }
+        Returns: string
+      }
       enroll_in_sequence_internal: {
         Args: {
           _context?: Json
@@ -3234,6 +3514,10 @@ export type Database = {
       }
       export_member_data: { Args: { _user_id?: string }; Returns: Json }
       generate_class_sessions: { Args: { _weeks?: number }; Returns: number }
+      get_display_session: {
+        Args: { _known_seq?: number; _session_id: string }
+        Returns: Json
+      }
       get_member_credit_balance: { Args: { _user_id: string }; Returns: number }
       get_user_role: {
         Args: { _user_id: string }
@@ -3297,6 +3581,10 @@ export type Database = {
       publish_studio_policy: {
         Args: { _body: string; _title: string }
         Returns: number
+      }
+      publish_workout_template: {
+        Args: { _template_id: string }
+        Returns: string
       }
       record_admin_refund_internal: {
         Args: {
@@ -3384,7 +3672,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_workout_template_archived: {
+        Args: { _archived: boolean; _template_id: string }
+        Returns: undefined
+      }
       staff_class_roster: { Args: { _schedule_id: string }; Returns: Json }
+      start_display_session: {
+        Args: { _schedule_id?: string; _template_id: string }
+        Returns: string
+      }
       sync_credit_cache_internal: {
         Args: { _environment: string; _user_id: string }
         Returns: undefined

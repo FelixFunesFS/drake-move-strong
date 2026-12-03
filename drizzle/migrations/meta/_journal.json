@@ -225,6 +225,13 @@
       "when": 1796324635799,
       "tag": "0031_tighten_public_access",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796340877350,
+      "tag": "0032_coach_programming_and_studio_display",
+      "breakpoints": true
     }
   ]
 }
