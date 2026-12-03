@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/LazyAuthContext";
 import MemberLayout from "@/components/member/MemberLayout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -171,10 +171,10 @@ export default function MemberContracts() {
                                 <Badge variant="destructive" className="text-xs">Required</Badge>
                               )}
                             </CardTitle>
-                            <CardDescription className="flex items-center gap-2 mt-1">
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                               {getTypeBadge(template.contract_type)}
                               <span>Version {template.version}</span>
-                            </CardDescription>
+                            </div>
                           </div>
                         </div>
                         <Button onClick={() => setSelectedTemplate(template)}>
@@ -207,11 +207,11 @@ export default function MemberContracts() {
                             <CardTitle className="text-lg">
                               {contract.contract_templates.name}
                             </CardTitle>
-                            <CardDescription className="flex items-center gap-2 mt-1">
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                               {getTypeBadge(contract.contract_templates.contract_type)}
                               <span>Signed {format(new Date(contract.signed_at), "MMM d, yyyy 'at' h:mm a")}</span>
                               <span>• v{contract.template_version}</span>
-                            </CardDescription>
+                            </div>
                           </div>
                         </div>
                         <Button 

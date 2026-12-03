@@ -56,7 +56,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-muted">
+    <div className="portal-light min-h-screen bg-muted">
       {/* Mobile Header */}
       <header className="md:hidden bg-primary text-primary-foreground sticky top-0 z-50">
         <div className="flex items-center justify-between px-4 py-3">

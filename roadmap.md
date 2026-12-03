@@ -71,10 +71,14 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [!] Live payments claim (expires Feb 1, 2027); US A2P registration + pumping protection + geo limits for (854) 220-0587.
 
 ## M6 Privacy, monitoring, resilience (PRD 8)
-- [ ] Member data export and account deletion request workflow.
-- [~] Failure alerts: hourly sweep emails the owner when messages fail or stall (done); payment-webhook failure alert and runbook document still to do.
-- [ ] Offline notice in the member app (no private caching).
-- [ ] Accessibility pass on member, coach, kiosk pages (contrast, 44px targets, focus order).
+- [x] Member data: "Download my data" (Profile → Your data) and admin "Download member data" (audited).
+- [x] Account deletion: member request with confirmation email and "Keep my account"; admin completes or declines in Membership Settings → Requests, or deletes from the member's Profile tab; shown on Today. Completion cancels billing and upcoming classes, closes the sign-in and removes personal details; payments, credit history, attendance and the signed waiver are kept.
+- [x] Failure alerts: payment-update failures and failing / stalled messages email the owner and MKQ. Operations runbook saved in Files (Markdown and PDF).
+- [x] Offline notice in the member app, coach portal and front-desk screen (nothing private is cached).
+- [x] Accessibility pass at phone size on member home, classes, billing, profile, contracts, coach classes, front desk and sign-in: 0 automated WCAG A/AA failures; red and teal text contrast fixed; unnamed menu button labelled; 44px tap targets.
+- [x] Checked signed in (preview, admin): data download contents, staff accounts cannot request deletion, offline notice, admin member export, delete dialog needs a reason. Database rehearsal (rolled back): request → complete removes details, frees the booked spot, keeps the waiver; members cannot run the service-only steps.
+- [ ] Not yet observed: a full deletion through the admin screen on a real throwaway account (provider cancel + sign-in closure); needs a disposable member account.
+- [ ] Screen-reader pass with VoiceOver / TalkBack on a real phone (automated checks cannot cover reading order).
 
 ## M7 Verification & cleanup
 - [ ] Signed-in end-to-end: book → waitlist → cancel → promote → check-in → emails logged.

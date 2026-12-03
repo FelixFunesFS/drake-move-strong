@@ -9,7 +9,7 @@ import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -145,16 +145,15 @@ export default function CoachClasses() {
     <>
       <SEO title="My Classes" description="Class rosters and check-in for Drake Fitness coaches." />
       <CoachLayout>
-        <div className="space-y-6">
+        <Tabs className="space-y-6" value={view} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('view', value); return next; })}>
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <h1 className="font-hero text-3xl uppercase md:text-4xl">{isAdmin ? 'All Classes' : 'My Classes'}</h1>
               <p className="mt-1 text-muted-foreground">Open a roster to check members in, mark no-shows, or cancel a class.</p>
             </div>
-            <Tabs value={view} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('view', value); return next; })}>
-              <TabsList><TabsTrigger value="upcoming">Upcoming</TabsTrigger><TabsTrigger value="recent">Past 7 days</TabsTrigger></TabsList>
-            </Tabs>
+            <TabsList><TabsTrigger value="upcoming">Upcoming</TabsTrigger><TabsTrigger value="recent">Past 7 days</TabsTrigger></TabsList>
           </div>
+          <TabsContent value={view} className="mt-0 space-y-6">
 
           {sessions.isLoading && <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading classes" /></div>}
           {sessions.isError && <p role="alert" className="text-destructive">{(sessions.error as Error).message}</p>}
@@ -201,7 +200,8 @@ export default function CoachClasses() {
               })}
             </section>
           ))}
-        </div>
+          </TabsContent>
+        </Tabs>
 
         <ConfirmDialog
           open={Boolean(cancelTarget)}

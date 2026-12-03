@@ -143,12 +143,12 @@ export default function Auth() {
         canonical="https://www.drake.fitness/auth"
       />
       
-      <main className="min-h-screen flex flex-col items-center justify-center bg-muted py-12 px-4">
+      <main className="portal-light touch-comfort min-h-screen flex flex-col items-center justify-center bg-muted py-12 px-4">
         <div className="w-full max-w-md">
           {/* Back to Home */}
           <Link 
             to="/" 
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary mb-6 transition-colors"
+            className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-primary mb-4 transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Drake Fitness

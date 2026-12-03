@@ -33,18 +33,20 @@ export default function CoachLayout({ children }: CoachLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-muted">
+    <div className="portal-light touch-comfort min-h-screen bg-muted">
       {/* Mobile Header */}
       <header className="md:hidden bg-primary text-primary-foreground sticky top-0 z-50">
         <div className="flex items-center justify-between px-4 py-3">
-          <Link to="/coach/dashboard" className="font-hero text-lg uppercase">
+          <Link to="/coach/dashboard" className="inline-flex min-h-11 items-center font-hero text-lg uppercase">
             Coach Portal
           </Link>
           <Button
             variant="ghost"
             size="icon"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="text-primary-foreground hover:bg-primary-foreground/10"
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileMenuOpen}
+            className="h-11 w-11 text-primary-foreground hover:bg-primary-foreground/10"
           >
             {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </Button>

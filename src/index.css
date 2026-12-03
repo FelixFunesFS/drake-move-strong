@@ -107,6 +107,8 @@ All colors MUST be HSL.
   --primary: var(--drake-teal-light);
   --ring: var(--drake-gold);
   --radius: 0.75rem;
+  /* Teal lightened for small text and links on the dark surface (9:1); buttons keep the brand teal. */
+  --member-link: 185 55% 62%;
   letter-spacing: 0;
 }
 .member-sidebar { --background: 0 0% 12%; }
@@ -119,10 +121,20 @@ All colors MUST be HSL.
   --border: var(--drake-cool-gray);
   --input: var(--drake-cool-gray);
   --primary: var(--drake-teal);
+  --destructive: 0 72% 45%;
 }
+/* Light staff surfaces: a red that passes contrast as text on white and behind white text. */
+.portal-light { --destructive: 0 72% 45%; }
+.member-shell .text-primary:not(.bg-card .text-primary) { color: hsl(var(--member-link)); }
 .member-shell h1, .member-shell h2, .member-shell h3 { letter-spacing: 0; }
 .member-shell button, .member-shell a { -webkit-tap-highlight-color: transparent; }
 .member-shell button:not([role="switch"]) { min-height: 48px; }
+/* 44px tap targets for links styled as buttons and form fields; switches get a taller hit area without changing their look. */
+.member-shell :is(a[class*="inline-flex"], input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select),
+.touch-comfort :is(button:not([role="switch"]):not([role="checkbox"]):not([role="radio"]), a[class*="inline-flex"], input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select) { min-height: 44px; }
+.touch-comfort [role="tablist"] { height: auto; }
+:is(.member-shell, .touch-comfort) button[role="switch"] { position: relative; }
+:is(.member-shell, .touch-comfort) button[role="switch"]::after { content: ""; position: absolute; inset: -10px 0; }
 .member-shell button, .member-shell a[role="button"] { transition: transform 150ms ease, background-color 150ms ease; }
 .member-shell button:active { transform: scale(0.98); }
 .member-topbar { padding-top: env(safe-area-inset-top); }
