@@ -41,9 +41,11 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [ ] Admin can add a member to a sequence by hand and create a brand-new sequence (today: the six built-in ones are editable).
 
 ## M3 Reporting (PRD 7, 9)
-- [ ] Reports: revenue (new/expansion/contraction/churned MRR, failed, outstanding), memberships, intro funnel by UTM, attendance & utilization, retention cohorts + LTV, coach payroll; CSV on every table.
-- [ ] Weekly Monday digest email to the owner.
-- [ ] Admin "Today" command center.
+- [x] Reports (Admin → Reports): revenue (new / upgrade / downgrade / cancelled recurring revenue, failed and recovered payments, outstanding), memberships by plan and weekly growth, intro funnel by sign-up source against the 10% target, attendance by class / instructor / day / time with fill, waitlist and no-shows, retention by starting month with lifetime value, payroll with substitute log; spreadsheet export on every table; period and test/live filters.
+- [x] Weekly Monday summary email to the owner (8 AM Eastern in winter, 9 AM in summer), on/off switch and "email me a preview" in Reports; stays silent until live payments exist.
+- [x] Admin "Today" screen: today's classes with bookings, items needing attention, key numbers, newest accounts.
+- [x] Checked signed in (preview, admin): Today, all seven report tabs, payments export contents, preview summary email sent, phone layout without sideways scroll.
+- [ ] Not yet observed: the first scheduled Monday run (it skips until a live payment or membership exists).
 
 ## M4 Billing completion (PRD 4)
 - [x] Credit pools: packs separate from cycle credits, pack expiry, intro expiry at 30 days, membership credits removed when a membership ends.
