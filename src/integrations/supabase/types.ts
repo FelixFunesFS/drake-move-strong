@@ -2225,7 +2225,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "coach" | "member"
+      app_role: "admin" | "coach" | "member" | "front_desk"
       booking_status: "confirmed" | "cancelled" | "completed" | "no_show"
       contract_type: "waiver" | "agreement" | "terms" | "other"
       difficulty_level: "beginner" | "intermediate" | "advanced" | "all_levels"
@@ -2366,7 +2366,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "coach", "member"],
+      app_role: ["admin", "coach", "member", "front_desk"],
       booking_status: ["confirmed", "cancelled", "completed", "no_show"],
       contract_type: ["waiver", "agreement", "terms", "other"],
       difficulty_level: ["beginner", "intermediate", "advanced", "all_levels"],

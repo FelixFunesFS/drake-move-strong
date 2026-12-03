@@ -92,6 +92,13 @@
       "when": 1796271785341,
       "tag": "0012_phase3_drip_sequences",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796272934567,
+      "tag": "0013_add_front_desk_role",
+      "breakpoints": true
     }
   ]
 }
