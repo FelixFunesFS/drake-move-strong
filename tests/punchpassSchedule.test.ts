@@ -24,3 +24,18 @@ test.skipIf(!url)('Unknown PunchPass capacity stays closed rather than using fab
     expect(priv.definition).not.toContain("current_user <> 'postgres'");
   } finally { await sql.end(); }
 });
+for (const [online, capacity, label] of [[false,12,'studio'],[true,10,'Zoom']] as const) {
+  test.skipIf(!url)(`${label} sessions use the owner-confirmed maximum of ${capacity}`, async () => {
+    if (!url) return;
+    const sql = postgres(url, { max: 1, prepare: false });
+    try {
+      const settings = await sql`select studio_class_capacity,online_class_capacity from app_settings where id=1`;
+      expect(online ? settings[0].online_class_capacity : settings[0].studio_class_capacity).toBe(capacity);
+      const rows = await sql`select s.capacity,s.status from class_schedules s join classes c on c.id=s.class_id where s.punchpass_source_key is not null and c.is_online=${online} and s.start_time>=now()`;
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) { expect(row.capacity).toBe(capacity); expect(row.status).toBe('scheduled'); }
+      const [fn] = await sql`select pg_get_functiondef('public.refresh_native_punchpass_schedule(boolean)'::regprocedure) as definition`;
+      expect(fn.definition).toContain('v_cap:=least(v_cap,r.spots_total)');
+    } finally { await sql.end(); }
+  });
+}

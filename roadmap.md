@@ -13,7 +13,7 @@
 - [ ] Deferred: late cancellation/no-show penalties, family accounts and gift cards.
 
 - [x] Import PunchPass occurrences into portal schedule with stable source IDs, studio-timezone dates, instructor names, and studio/Zoom distinction.
-- [ ] Confirm studio/Zoom maximum capacity before enabling imported sessions; PunchPass list exposes remaining spots, not total capacity.
+- [x] Confirmed capacity: 12 in studio / 10 Zoom; imported sessions opened, with future syncs capped by owner settings.
 - [ ] Assign imported instructor names to verified coach accounts before coach roster access (no matching David/Gavin staff accounts exist yet).
 - [ ] Reconcile PunchPass reservations at cutover; native portal counts are not PunchPass attendance or sales history.
 

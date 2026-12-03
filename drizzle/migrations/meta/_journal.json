@@ -64,6 +64,13 @@
       "when": 1796268389918,
       "tag": "0008_native_sync_enforce_caller_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796268640398,
+      "tag": "0009_respect_confirmed_native_capacity_limits",
+      "breakpoints": true
     }
   ]
 }
