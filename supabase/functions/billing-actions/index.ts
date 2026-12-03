@@ -15,6 +15,7 @@ const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('request_consultation'), goals: z.string().trim().min(10).max(1000), availability: z.string().trim().max(300).optional() }),
   z.object({ action: z.literal('decide_hold'), holdId: uuid, approve: z.boolean(), weeks: z.number().int().min(1).max(12).optional(), note }),
   z.object({ action: z.literal('end_hold'), holdId: uuid, note }),
+  z.object({ action: z.literal('admin_cancel'), membershipId: uuid, when: z.enum(['period_end', 'now', 'resume']), reason: z.string().trim().min(5).max(500) }),
   z.object({ action: z.literal('refund'), invoiceId: uuid, amountCents: z.number().int().min(50).max(1_000_000), reason: z.string().trim().min(5).max(500), removeCredits: z.number().int().min(0).max(100).default(0) }),
 ]);
 
@@ -46,9 +47,15 @@ async function memberName(db: Db, userId: string) {
   return { name: `${data?.first_name ?? ''} ${data?.last_name ?? ''}`.trim() || data?.email || 'A member', email: data?.email ?? '' };
 }
 
+/** Queues the member's email and sends it right away (the hourly run is only the fallback). */
 async function notifyMember(db: Db, eventType: string, userId: string, entityId: string, payload: Record<string, unknown>) {
   const { error } = await db.from('domain_events').insert({ event_type: eventType, user_id: userId, entity_type: 'membership', entity_id: entityId, payload, idempotency_key: `${eventType}:${entityId}:${Date.now()}` });
-  if (error) console.error(`Could not queue ${eventType}:`, error.message);
+  if (error) { console.error(`Could not queue ${eventType}:`, error.message); return; }
+  const url = Deno.env.get('SUPABASE_URL'), key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !key) return;
+  const work = fetch(`${url}/functions/v1/process-messaging-outbox`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}' }).then(response => response.body?.cancel()).catch(() => undefined);
+  // deno-lint-ignore no-explicit-any
+  (globalThis as any).EdgeRuntime?.waitUntil?.(work);
 }
 
 endpoint(async req => {
@@ -182,6 +189,17 @@ endpoint(async req => {
     if (action === 'resume_now') await stripe.subscriptions.update(membership.stripe_subscription_id as string, { trial_end: 'now', proration_behavior: 'none' });
     await record(action === 'restore_renewal' ? 'cancelled' : 'ended', null, null, null);
     return json({ status: action === 'restore_renewal' ? 'cancelled' : 'ended', billing: action });
+  }
+
+  if (input.action === 'admin_cancel') {
+    const membership = await recurringMembership(db, { membershipId: input.membershipId });
+    if (!['active', 'past_due', 'pending', 'paused'].includes(membership.status ?? '')) throw new Error('This membership has already ended.');
+    const stripe = createStripeClient(membership.environment as 'sandbox' | 'live');
+    const id = membership.stripe_subscription_id as string;
+    if (input.when === 'now') await stripe.subscriptions.cancel(id);
+    else await stripe.subscriptions.update(id, { cancel_at_period_end: input.when === 'period_end' });
+    await db.from('audit_log').insert({ actor_id: user.id, action: `membership.cancel_${input.when}`, target_type: 'membership', target_id: membership.id, reason: input.reason, metadata: { user_id: membership.user_id } });
+    return json({ cancelled: input.when });
   }
 
   if (input.action === 'refund') {

@@ -6,7 +6,7 @@ test.skipIf(!url)('billing tables and event processing deny direct member writes
   if (!url) return;
   const sql = postgres(url, { max: 1, prepare: false });
   try {
-    const [permissions] = await sql`select has_function_privilege('authenticated','public.process_billing_event(text,text,text,bigint,uuid,jsonb,jsonb,text)','EXECUTE') as can_process, has_table_privilege('authenticated','public.credit_ledger','INSERT') as can_insert, has_table_privilege('authenticated','public.invoices','UPDATE') as can_update_invoice`;
+    const [permissions] = await sql`select has_function_privilege('authenticated','public.process_billing_event(text,text,text,bigint,uuid,jsonb,jsonb,text,jsonb,jsonb)','EXECUTE') as can_process, has_table_privilege('authenticated','public.credit_ledger','INSERT') as can_insert, has_table_privilege('authenticated','public.invoices','UPDATE') as can_update_invoice`;
     expect(permissions.can_process).toBe(false);
     expect(permissions.can_insert).toBe(false);
     expect(permissions.can_update_invoice).toBe(false);
@@ -20,7 +20,7 @@ test.skipIf(!url)('process_billing_event is service-role only and stripe_events 
   if (!url) return;
   const sql = postgres(url, { max: 1, prepare: false });
   try {
-    const [priv] = await sql`select has_function_privilege('service_role','public.process_billing_event(text,text,text,bigint,uuid,jsonb,jsonb,text)','EXECUTE') as service_can, has_function_privilege('anon','public.process_billing_event(text,text,text,bigint,uuid,jsonb,jsonb,text)','EXECUTE') as anon_can`;
+    const [priv] = await sql`select has_function_privilege('service_role','public.process_billing_event(text,text,text,bigint,uuid,jsonb,jsonb,text,jsonb,jsonb)','EXECUTE') as service_can, has_function_privilege('anon','public.process_billing_event(text,text,text,bigint,uuid,jsonb,jsonb,text,jsonb,jsonb)','EXECUTE') as anon_can`;
     expect(priv.service_can).toBe(true);
     expect(priv.anon_can).toBe(false);
     const [pk] = await sql`select count(*)::int as cnt from pg_constraint where conrelid = 'public.stripe_events'::regclass and contype = 'p'`;

@@ -16,7 +16,7 @@ export default function PurchaseOptions({ products, showMemberships, showPacks, 
           <h2 id="choose-membership" className="mb-4 font-hero text-xl uppercase">Choose your membership</h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {BILLING_OFFERS.map(offer => (
-              <article key={offer.key} className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-card">
+              <article key={offer.key} className="flex flex-col gap-4 rounded-2xl border bg-card p-5 text-foreground shadow-card">
                 <h3 className="font-heading text-lg font-semibold">{offer.name}</h3>
                 <p className="font-hero text-4xl">${offer.price}{offer.renewal ? <span className="ml-2 font-sans text-sm text-muted-foreground">{offer.price === offer.renewal ? '/ 4 weeks' : 'first 4 weeks'}</span> : null}</p>
                 <p className="flex-1 text-sm text-muted-foreground">{offer.description}</p>
@@ -32,7 +32,7 @@ export default function PurchaseOptions({ products, showMemberships, showPacks, 
           <p className="mb-4 text-sm text-muted-foreground">One-time purchases. They never renew and are used after your membership classes.</p>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {products.map(product => (
-              <article key={product.product_key} className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-card">
+              <article key={product.product_key} className="flex flex-col gap-4 rounded-2xl border bg-card p-5 text-foreground shadow-card">
                 <h3 className="flex items-center gap-2 font-heading text-lg font-semibold"><Ticket className="h-5 w-5 text-primary" />{product.name}</h3>
                 <p className="font-hero text-4xl">{usd(product.price_cents)}{product.credits > 1 && <span className="ml-2 font-sans text-sm text-muted-foreground">{usd(Math.round(product.price_cents / product.credits))} a class</span>}</p>
                 <p className="flex-1 text-sm text-muted-foreground">{product.description}</p>

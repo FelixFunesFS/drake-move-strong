@@ -4,6 +4,21 @@ import { sendOpsAlert } from '../_shared/opsAlerts.ts';
 
 const iso = (value: number | undefined) => value ? new Date(value * 1000).toISOString() : null;
 const objectId = (value: any): string | null => typeof value === 'string' ? value : value?.id || null;
+/** Plain label for billing history: the pack or plan name, or "Plan change" for a prorated switch. */
+function invoiceLabel(invoice: any): string | null {
+  if (invoice.description) return invoice.description;
+  if (invoice.billing_reason === 'subscription_update') return 'Plan change';
+  const lines = [...(invoice.lines?.data ?? [])].sort((a: any, b: any) => (b.amount ?? 0) - (a.amount ?? 0));
+  const label = String(lines[0]?.description ?? '').replace(/^\d+ × /, '').replace(/ \(at .*\)$/, '').trim();
+  return label || null;
+}
+/** Sends anything the event queued (receipts, payment-failed notices) without waiting for the hourly run. */
+function deliverQueuedMessages() {
+  const url = Deno.env.get('SUPABASE_URL'), key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !key) return;
+  const work = fetch(`${url}/functions/v1/process-messaging-outbox`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}' }).then(response => response.body?.cancel()).catch(() => undefined);
+  (globalThis as any).EdgeRuntime?.waitUntil?.(work);
+}
 const status = (value: string) => ({ trialing: 'active', active: 'active', past_due: 'past_due', incomplete: 'pending', incomplete_expired: 'expired', canceled: 'cancelled', unpaid: 'past_due', paused: 'paused' }[value] || 'pending');
 
 Deno.serve(async req => {
@@ -65,7 +80,7 @@ Deno.serve(async req => {
       status: invoice.status, hosted_invoice_url: invoice.hosted_invoice_url, invoice_pdf: invoice.invoice_pdf,
       period_start: iso(invoice.lines?.data?.[0]?.period?.start || invoice.period_start), period_end: iso(invoice.lines?.data?.[0]?.period?.end || invoice.period_end),
       paid_at: iso(invoice.status_transitions?.paid_at), billing_reason: invoice.billing_reason,
-      description: invoice.description || invoice.lines?.data?.[0]?.description || null,
+      description: invoiceLabel(invoice),
       payment_intent: objectId(invoice.payments?.data?.find((payment: any) => payment.payment?.type === 'payment_intent')?.payment?.payment_intent || invoice.payment_intent),
     } : null;
     const { data, error } = await db.rpc('process_billing_event', {
@@ -74,6 +89,7 @@ Deno.serve(async req => {
       _purchase: purchase, _refund: refund,
     });
     if (error) throw error;
+    if (data === 'processed') deliverQueuedMessages();
     return json({ received: true, result: data });
   } catch (error) {
     const reason = error instanceof Error ? error.message : (error as { message?: string })?.message ?? 'Unknown error';

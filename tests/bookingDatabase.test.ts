@@ -46,7 +46,7 @@ test.skipIf(!url)('internal wallet and waitlist helpers are not callable by memb
     const [access] = await sql`select
       has_function_privilege('authenticated','public.promote_waitlist_internal(uuid)','EXECUTE') as promote,
       has_function_privilege('authenticated','public.wallet_balance_internal(uuid,text)','EXECUTE') as wallet,
-      has_function_privilege('authenticated','public.booking_entitlement_internal(uuid,text)','EXECUTE') as entitlement,
+      has_function_privilege('authenticated','public.booking_entitlement_internal(uuid,text,timestamptz)','EXECUTE') as entitlement,
       has_function_privilege('anon','public.self_checkin(text)','EXECUTE') as anon_checkin,
       has_function_privilege('anon','public.kiosk_roster()','EXECUTE') as anon_kiosk,
       has_function_privilege('anon','public.book_class_atomic(uuid,text)','EXECUTE') as anon_book,

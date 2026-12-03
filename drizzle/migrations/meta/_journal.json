@@ -141,6 +141,27 @@
       "when": 1796276663466,
       "tag": "0019_memberships_single_plan_link",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796277310901,
+      "tag": "0020_least_privilege_table_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796277375822,
+      "tag": "0021_anon_grants_public_content_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796277441530,
+      "tag": "0022_expire_credits_when_membership_ends",
+      "breakpoints": true
     }
   ]
 }

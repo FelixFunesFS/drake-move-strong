@@ -47,7 +47,7 @@ export default function MembershipCard({ membership, extras, environment, busy, 
   if (!live && wallet.packs.length === 0) return null;
 
   return (
-    <section className="overflow-hidden rounded-2xl border bg-card shadow-card" aria-labelledby="membership-heading">
+    <section className="overflow-hidden rounded-2xl border bg-card text-foreground shadow-card" aria-labelledby="membership-heading">
       <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{live ? 'Your membership' : 'Your classes'}</p>
@@ -55,7 +55,7 @@ export default function MembershipCard({ membership, extras, environment, busy, 
           {live && (
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <Badge variant={STATUS[membership!.status ?? '']?.tone ?? 'outline'}>{holdActive ? 'On hold' : STATUS[membership!.status ?? '']?.label ?? membership!.status}</Badge>
-              {membership!.billing_period_end && <span className="flex items-center gap-1.5"><CalendarClock className="h-4 w-4" />{membership!.cancel_at_period_end ? 'Ends' : hold?.status === 'approved' ? 'Billing resumes' : recurring ? 'Renews' : 'Valid until'} {day(membership!.billing_period_end)}</span>}
+              {membership!.billing_period_end && <span className="flex items-center gap-1.5"><CalendarClock className="h-4 w-4" />{membership!.cancel_at_period_end ? 'Ends' : hold?.status === 'approved' ? 'Billing resumes' : recurring ? 'Renews' : 'Valid until'} {day(hold?.status === 'approved' && hold.ends_at ? hold.ends_at : membership!.billing_period_end)}</span>}
             </div>
           )}
         </div>

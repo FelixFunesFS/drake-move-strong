@@ -8,6 +8,12 @@ import { Switch } from '@/components/ui/switch';
 import { Save, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
+const AUDIT_LABEL: Record<string, string> = {
+  'settings.update': 'Settings updated', 'credits.adjust': 'Credit adjustment', 'billing.refund': 'Refund', 'policy.publish': 'Policies published',
+  'membership.hold_approved': 'Hold approved', 'membership.hold_declined': 'Hold declined', 'membership.hold_ended': 'Hold ended early', 'membership.hold_cancelled': 'Hold cancelled',
+  'membership.plan_upgrade': 'Plan upgraded', 'membership.plan_downgrade_scheduled': 'Plan downgrade scheduled', 'membership.plan_change_cancelled': 'Plan change cancelled',
+};
+
 /** Credit rollover, booking window and the recent settings/credit audit trail. */
 export default function RulesPanel() {
   const queryClient = useQueryClient();
@@ -50,6 +56,6 @@ export default function RulesPanel() {
     <section className="space-y-5"><h2 className="font-heading text-xl font-semibold">Booking window</h2><div className="grid grid-cols-1 md:grid-cols-2 gap-5"><div className="space-y-2"><Label htmlFor="booking-days">Days ahead</Label><Input id="booking-days" type="number" min="1" max="365" value={days} onChange={event => setDays(event.target.value)} /></div><div className="space-y-2"><Label htmlFor="booking-cutoff">Minutes before class</Label><Input id="booking-cutoff" type="number" min="0" max="1440" value={minutes} onChange={event => setMinutes(event.target.value)} /></div></div><p className="text-sm text-muted-foreground">Studio timezone: America/New_York. Late-cancel and no-show penalties are not enabled.</p></section>
     <section className="border-t pt-6 space-y-2"><h2 className="font-heading text-xl font-semibold">Text reminders</h2><p>Sending number: {data?.sms_sender_number || '(854) 220-0587'}</p><p className="text-sm text-muted-foreground">Sending is off until US messaging registration, SMS Pumping Protection and destination permissions are verified.</p></section>
     <Button onClick={save} disabled={saving || isLoading || !!error}><Save className="mr-2 h-4 w-4" />{saving ? 'Saving…' : 'Save settings'}</Button>
-    <section className="border-t pt-6"><h2 className="font-heading text-xl font-semibold mb-4">Recent activity</h2><div className="divide-y">{audit?.map(entry => <div key={entry.id} className="py-3"><p>{entry.action === 'settings.update' ? 'Settings updated' : 'Credit adjustment'}{entry.reason ? ` · ${entry.reason}` : ''}</p><p className="text-sm text-muted-foreground">{new Date(entry.created_at).toLocaleString()}</p></div>)}</div></section>
+    <section className="border-t pt-6"><h2 className="font-heading text-xl font-semibold mb-4">Recent activity</h2><div className="divide-y">{audit?.map(entry => <div key={entry.id} className="py-3"><p>{AUDIT_LABEL[entry.action] ?? entry.action.replace(/[._]/g, ' ')}{entry.reason ? ` · ${entry.reason}` : ''}</p><p className="text-sm text-muted-foreground">{new Date(entry.created_at).toLocaleString()}</p></div>)}</div></section>
   </div>;
 }

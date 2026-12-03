@@ -14,13 +14,15 @@ export function BillingHistory({ userId, invoiceAction }: { userId: string; invo
   const { data, error, isLoading } = useBillingData(userId);
   if (isLoading) return <p role="status">Loading billing history…</p>;
   if (error) return <p role="alert" className="text-destructive">{error.message}</p>;
+  // Zero-dollar records (a hold or a free intro) are not payments and would only confuse.
+  const invoices = (data?.invoices ?? []).filter(invoice => invoice.amount_due > 0 || invoice.amount_paid > 0);
   return (
     <div className="space-y-8">
       <section>
         <h2 className="mb-4 font-hero text-xl uppercase">Payments & receipts</h2>
-        {!data?.invoices.length && <p className="text-muted-foreground">No payments yet.</p>}
+        {!invoices.length && <p className="text-muted-foreground">No payments yet.</p>}
         <div className="divide-y">
-          {data?.invoices.map(invoice => (
+          {invoices.map(invoice => (
             <div key={invoice.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
               <div className="min-w-0">
                 <p className="font-heading font-semibold">{money(invoice.status === 'paid' ? invoice.amount_paid : invoice.amount_due, invoice.currency)}{invoice.description ? <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">{invoice.description}</span> : null}</p>

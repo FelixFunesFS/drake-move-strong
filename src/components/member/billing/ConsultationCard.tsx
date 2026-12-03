@@ -32,7 +32,7 @@ export default function ConsultationCard({ latest }: { latest: { status: string;
     finally { setSaving(false); }
   }
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-card sm:flex-row sm:items-center" aria-labelledby="consultation-heading">
+    <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 text-foreground shadow-card sm:flex-row sm:items-center" aria-labelledby="consultation-heading">
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><HeartPulse className="h-6 w-6" /></span>
       <div className="flex-1">
         <h2 id="consultation-heading" className="font-heading text-lg font-semibold">1:1 coaching</h2>
