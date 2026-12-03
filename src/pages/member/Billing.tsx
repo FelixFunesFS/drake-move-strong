@@ -1,58 +1,62 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe-js';
-import { CreditCard, ArrowLeft, CheckCircle, ExternalLink, Loader2 } from 'lucide-react';
-import { useAuth } from '@/contexts/LazyAuthContext';
-import { useBillingData } from '@/hooks/useBillingData';
-import { BILLING_OFFERS } from '@/lib/billingRules';
-import { getStripe } from '@/lib/stripe';
-import { billingRequest } from '@/lib/billingClient';
-import MemberLayout from '@/components/member/MemberLayout';
+import { AlertTriangle, ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
 import { BillingHistory } from '@/components/member/BillingHistory';
 import CommunicationPreferences from '@/components/member/CommunicationPreferences';
+import MemberLayout from '@/components/member/MemberLayout';
+import ConsultationCard from '@/components/member/billing/ConsultationCard';
+import MembershipCard from '@/components/member/billing/MembershipCard';
+import PolicyConsent from '@/components/member/billing/PolicyConsent';
+import PurchaseOptions from '@/components/member/billing/PurchaseOptions';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/contexts/LazyAuthContext';
+import { useBillingData } from '@/hooks/useBillingData';
+import { useMemberBilling, usd } from '@/hooks/useMemberBilling';
+import { billingRequest } from '@/lib/billingClient';
+import { getStripe } from '@/lib/stripe';
+
+const CHECKOUT_CONFLICT = 'A different checkout is already open. Close that checkout first.';
 
 export default function Billing() {
   const { user } = useAuth();
   const { data, environment, configurationError, error, isLoading, refetch } = useBillingData(user?.id);
+  const extras = useMemberBilling(user?.id);
   const [params, setParams] = useSearchParams();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [failure, setFailure] = useState('');
-  const [checkoutConflict, setCheckoutConflict] = useState(false);
   const [result, setResult] = useState('');
   const sessionId = params.get('session_id');
+
   useEffect(() => {
     if (!sessionId || !environment) return;
     let cancelled = false;
     billingRequest<{ status: string; paymentStatus: string }>('billing-session', { sessionId, environment })
       .then(async session => {
         if (cancelled) return;
-        setResult(session.status === 'complete' ? session.paymentStatus === 'unpaid' ? 'Payment submitted; awaiting confirmation.' : 'Checkout complete. Your membership is updating.' : 'Checkout has not completed.');
-        await refetch();
-      }).catch(cause => { if (!cancelled) setFailure(cause.message); });
+        setResult(session.status === 'complete' ? session.paymentStatus === 'unpaid' ? 'Payment submitted; awaiting confirmation.' : 'Payment complete. Your classes are updating and will show here in a moment.' : 'Checkout has not completed.');
+        await Promise.all([refetch(), extras.refetch()]);
+      }).catch((cause: Error) => { if (!cancelled) setFailure(cause.message); });
     return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, environment]);
 
   async function checkout(priceId: string) {
     if (!environment) return;
-    setBusy(priceId); setFailure(''); setCheckoutConflict(false); setResult(''); setParams({});
+    setBusy(priceId); setFailure(''); setResult(''); setParams({});
     try {
       const response = await billingRequest<{ clientSecret: string }>('create-checkout', { priceId, environment });
       setClientSecret(response.clientSecret);
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Checkout unavailable';
-      setFailure(message);
-      setCheckoutConflict(message === 'A different checkout is already open. Close that checkout first.');
-    }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (cause) { setFailure(cause instanceof Error ? cause.message : 'Checkout unavailable'); }
     finally { setBusy(''); }
   }
   async function close() {
     if (!environment) return;
     setBusy('close');
-    try { await billingRequest('billing-session', { environment, action: 'close' }); setClientSecret(null); setFailure(''); setCheckoutConflict(false); setResult('Unfinished checkout closed. You can choose a membership.'); }
+    try { await billingRequest('billing-session', { environment, action: 'close' }); setClientSecret(null); setFailure(''); setResult('Unfinished checkout closed. You can choose again.'); }
     catch (cause) { setFailure(cause instanceof Error ? cause.message : 'Could not close checkout'); }
     finally { setBusy(''); }
   }
@@ -67,32 +71,66 @@ export default function Billing() {
     } catch (cause) { tab?.close(); setFailure(cause instanceof Error ? cause.message : 'Billing account unavailable'); }
     finally { setBusy(''); }
   }
+
   const membership = data?.membership;
-  const subscribed = membership?.stripe_subscription_id && ['active','pending','past_due','paused'].includes(membership.status || '');
-  return <><SEO title="Membership & Billing | Drake Fitness" description="Manage your Drake Fitness membership, credits and payment history." />
-    <MemberLayout>
-      <div className="space-y-8">
-        <header><h1 className="font-hero text-3xl uppercase">Membership & Billing</h1><p className="mt-2 text-muted-foreground">Drake Fitness · Your membership, your momentum.</p></header>
-        {environment === 'sandbox' && <div role="status" className="bg-accent text-accent-foreground border rounded-lg px-4 py-3 text-sm">Test payments only. No real money will be charged.</div>}
-        {configurationError && <p role="alert" className="text-destructive">{configurationError}</p>}
-        {(failure || error) && <div role="alert" className="border border-destructive rounded-lg p-4 text-destructive"><p>{failure || error?.message}</p>{checkoutConflict ? <Button variant="outline" disabled={!!busy} onClick={close} className="mt-3"><ArrowLeft className="h-4 w-4" />{busy === 'close' ? 'Closing…' : 'Close unfinished checkout'}</Button> : <Button asChild variant="link" className="px-0"><Link to="/member/contracts">Review contracts</Link></Button>}</div>}
-        {result && <p role="status" className="flex items-start gap-2 text-primary"><CheckCircle className="h-5 w-5 shrink-0" />{result}</p>}
-        {isLoading && <Loader2 aria-label="Loading membership" className="animate-spin h-6 w-6" />}
-        {membership && <section className="border-y py-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:justify-between gap-4"><div><h2 className="font-heading text-xl font-semibold">{membership.membership_plans?.name}</h2><p className="capitalize text-muted-foreground">{membership.status?.replace('_',' ')}{membership.cancel_at_period_end ? ' · Ends after this cycle' : ''}</p></div><div><p className="text-sm text-muted-foreground">Available classes</p><p className="font-hero text-3xl">{membership.membership_plans?.unlimited_classes ? 'Unlimited' : data?.balance}</p></div></div>
-          {membership.billing_period_end && <p className="text-sm text-muted-foreground">Current cycle ends {new Date(membership.billing_period_end).toLocaleDateString('en-US', { timeZone: 'America/New_York' })}</p>}
-          {membership.status === 'past_due' && <p className="text-destructive">A payment needs attention. Update your payment method to keep your membership current.</p>}
-          {membership.stripe_customer_id && <Button variant="outline" disabled={!!busy} onClick={portal}><ExternalLink className="mr-2 h-4 w-4" />Manage payments & cancellation</Button>}
-        </section>}
-        {clientSecret ? <section className="space-y-4"><Button variant="ghost" disabled={!!busy} onClick={close}><ArrowLeft className="mr-2 h-4 w-4" />Back to memberships</Button><EmbeddedCheckoutProvider stripe={getStripe()} options={{ clientSecret }}><EmbeddedCheckout /></EmbeddedCheckoutProvider></section> : !subscribed && environment && <section>
-          <h2 className="font-hero text-xl uppercase mb-4">Choose your membership</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {BILLING_OFFERS.map(offer => <Card key={offer.key} className="shadow-card flex flex-col"><CardHeader><CardTitle className="font-heading text-lg">{offer.name}</CardTitle></CardHeader><CardContent className="flex flex-col flex-1 gap-4"><p className="font-hero text-4xl">${offer.price}<span className="font-sans text-sm text-muted-foreground ml-2">{offer.renewal ? '/ 4 weeks' : ''}</span></p><p className="text-sm text-muted-foreground flex-1">{offer.description}</p><Button disabled={!!busy || !!error} onClick={() => checkout(offer.key)}><CreditCard className="mr-2 h-4 w-4" />{busy === offer.key ? 'Preparing…' : offer.price === 0 ? 'Claim free intro' : 'Choose membership'}</Button></CardContent></Card>)}
-          </div><p className="text-sm text-muted-foreground mt-4">Prices exclude any applicable tax. Recurring memberships renew every four weeks. Required waiver must be signed before purchase.</p>
-        </section>}
-        {user && <BillingHistory userId={user.id} />}
-        <CommunicationPreferences />
-      </div>
-    </MemberLayout>
-  </>;
+  const plan = membership?.membership_plans;
+  const inGoodStanding = ['active', 'pending', 'past_due', 'paused'].includes(membership?.status ?? '');
+  const subscribed = Boolean(membership?.stripe_subscription_id && inGoodStanding);
+  const unlimited = Boolean(subscribed && plan?.unlimited_classes);
+  const message = failure || error?.message || extras.error?.message || '';
+  const needsPolicy = Boolean(extras.data?.policy && !extras.data.policyAcceptedAt);
+
+  return (
+    <>
+      <SEO title="Membership & Billing | Drake Fitness" description="Manage your Drake Fitness membership, credits and payment history." />
+      <MemberLayout>
+        <div className="space-y-8">
+          <header>
+            <h1 className="font-hero text-3xl uppercase">Membership & Billing</h1>
+            <p className="mt-2 text-muted-foreground">Your plan, class credits, payments and message settings.</p>
+          </header>
+          {environment === 'sandbox' && <div role="status" className="rounded-lg border bg-accent px-4 py-3 text-sm text-accent-foreground">Test payments only. No real money will be charged.</div>}
+          {configurationError && <p role="alert" className="text-destructive">{configurationError}</p>}
+          {message && (
+            <div role="alert" className="rounded-lg border border-destructive p-4 text-destructive">
+              <p>{message}</p>
+              {message === CHECKOUT_CONFLICT
+                ? <Button variant="outline" disabled={Boolean(busy)} onClick={close} className="mt-3"><ArrowLeft className="h-4 w-4" />{busy === 'close' ? 'Closing…' : 'Close unfinished checkout'}</Button>
+                : message.includes('waiver') ? <Button asChild variant="link" className="px-0"><Link to="/member/contracts">Open Contracts</Link></Button> : null}
+            </div>
+          )}
+          {result && <p role="status" className="flex items-start gap-2 text-primary"><CheckCircle className="h-5 w-5 shrink-0" />{result}</p>}
+          {(isLoading || extras.isLoading) && <Loader2 aria-label="Loading membership" className="h-6 w-6 animate-spin" />}
+
+          {extras.data && extras.data.balanceDueCents > 0 && (
+            <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 sm:flex-row sm:items-center">
+              <AlertTriangle className="h-5 w-5 shrink-0 text-destructive" />
+              <p className="flex-1 text-sm"><strong>{usd(extras.data.balanceDueCents)} is due.</strong> Pay it now to keep booking without interruption.</p>
+              {extras.data.payUrl
+                ? <Button asChild size="sm"><a href={extras.data.payUrl} target="_blank" rel="noopener noreferrer">Pay now</a></Button>
+                : <Button size="sm" disabled={Boolean(busy)} onClick={portal}>Update payment method</Button>}
+            </div>
+          )}
+
+          {clientSecret && environment ? (
+            <section className="space-y-4">
+              <Button variant="ghost" disabled={Boolean(busy)} onClick={close}><ArrowLeft className="h-4 w-4" />Back</Button>
+              <EmbeddedCheckoutProvider stripe={getStripe()} options={{ clientSecret }}><EmbeddedCheckout /></EmbeddedCheckoutProvider>
+            </section>
+          ) : extras.data && environment && (
+            <>
+              <MembershipCard membership={membership} extras={extras.data} environment={environment} busy={busy} onPortal={portal} />
+              {extras.data.policy && (!unlimited || needsPolicy) && <PolicyConsent policy={extras.data.policy} acceptedAt={extras.data.policyAcceptedAt} />}
+              <PurchaseOptions products={extras.data.products} showMemberships={!subscribed} showPacks={!unlimited} busy={busy} onCheckout={checkout}
+                blockedReason={needsPolicy ? 'Tick the box above to accept the studio policies, then choose an option.' : error ? 'Purchases are unavailable until your membership details load.' : null} />
+              <ConsultationCard latest={extras.data.consultation} />
+            </>
+          )}
+
+          {user && <BillingHistory userId={user.id} />}
+          <CommunicationPreferences />
+        </div>
+      </MemberLayout>
+    </>
+  );
 }

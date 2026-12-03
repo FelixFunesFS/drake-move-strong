@@ -134,6 +134,13 @@
       "when": 1796276504877,
       "tag": "0018_billing_completion_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796276663466,
+      "tag": "0019_memberships_single_plan_link",
+      "breakpoints": true
     }
   ]
 }

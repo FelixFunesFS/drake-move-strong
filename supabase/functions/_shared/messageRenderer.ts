@@ -101,4 +101,5 @@ export const SAMPLE_VARS: TemplateVars = {
   refund_line: "Your class credit has been returned to your account.", amount_paid: "$250.00", amount_due: "$250.00", amount_line: " of $250.00",
   plan_line: " for Longevity / VIP Unlimited", plan_name: "Longevity / VIP Unlimited", price: "$250.00", renewal_date: "Thursday, December 31",
   credits: 2, expires_on: "June 30", milestone: 50, years: 1, pay_url: `${APP_URL}/member/billing`,
+  hold_start: "Thursday, December 31", hold_end: "Thursday, January 28", effective_date: "Thursday, December 31", new_plan: "Foundation / Gold", note: "",
 };

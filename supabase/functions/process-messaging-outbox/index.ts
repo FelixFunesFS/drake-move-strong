@@ -115,6 +115,11 @@ async function buildContext(db: Db, event: DomainEvent, firstName: string | null
   if (payload.milestone != null) vars.milestone = Number(payload.milestone);
   if (payload.years != null) vars.years = Number(payload.years);
   if (typeof payload.expires_at === "string") vars.expires_on = formatStudio(payload.expires_at, { month: "long", day: "numeric" });
+  if (typeof payload.hold_start === "string") vars.hold_start = formatStudio(payload.hold_start, { weekday: "long", month: "long", day: "numeric" });
+  if (typeof payload.hold_end === "string") vars.hold_end = formatStudio(payload.hold_end, { weekday: "long", month: "long", day: "numeric" });
+  if (typeof payload.effective_date === "string") vars.effective_date = formatStudio(payload.effective_date, { weekday: "long", month: "long", day: "numeric" });
+  if (typeof payload.new_plan === "string") vars.new_plan = payload.new_plan;
+  vars.note = typeof payload.note === "string" && payload.note.trim() ? `Note from the studio: ${payload.note.trim()}` : "";
 
   if (typeof payload.invoice_id === "string") {
     const { data: invoice } = await db.from("invoices").select("status,amount_due,amount_paid,hosted_invoice_url,description,membership_id,memberships(membership_plans(name))").eq("id", payload.invoice_id).maybeSingle();

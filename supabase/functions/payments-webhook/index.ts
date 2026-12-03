@@ -1,5 +1,6 @@
 import { createStripeClient, verifyWebhook } from '../_shared/stripe.ts';
 import { corsHeaders, database, json } from '../_shared/billing.ts';
+import { sendOpsAlert } from '../_shared/opsAlerts.ts';
 
 const iso = (value: number | undefined) => value ? new Date(value * 1000).toISOString() : null;
 const objectId = (value: any): string | null => typeof value === 'string' ? value : value?.id || null;
@@ -25,6 +26,8 @@ Deno.serve(async req => {
     let subscription: any = null;
     let invoice: any = null;
     let introReference = null;
+    let purchase: { product_key: string; reference: string; payment_intent: string | null } | null = null;
+    let refund: { payment_intent: string | null; amount_refunded: number } | null = null;
     let subscriptionId: string | null = null;
     if (event.type.startsWith('customer.subscription.')) subscriptionId = object.id;
     if (event.type.startsWith('invoice.')) {
@@ -35,7 +38,12 @@ Deno.serve(async req => {
     if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
       subscriptionId = objectId(object.subscription);
       if (object.payment_status !== 'unpaid' && object.metadata?.price_key === 'drake_intro_free') introReference = object.id;
+      // One-time class packs and drop-ins: grant once the payment is final.
+      else if (object.payment_status !== 'unpaid' && object.mode === 'payment' && typeof object.metadata?.price_key === 'string') {
+        purchase = { product_key: object.metadata.price_key, reference: object.id, payment_intent: objectId(object.payment_intent) };
+      }
     }
+    if (event.type === 'charge.refunded') refund = { payment_intent: objectId(object.payment_intent), amount_refunded: Number(object.amount_refunded) || 0 };
     if (subscriptionId) {
       // Always reconcile the current subscription, not the potentially stale event snapshot.
       subscription = await stripe.subscriptions.retrieve(subscriptionId);
@@ -57,16 +65,22 @@ Deno.serve(async req => {
       status: invoice.status, hosted_invoice_url: invoice.hosted_invoice_url, invoice_pdf: invoice.invoice_pdf,
       period_start: iso(invoice.lines?.data?.[0]?.period?.start || invoice.period_start), period_end: iso(invoice.lines?.data?.[0]?.period?.end || invoice.period_end),
       paid_at: iso(invoice.status_transitions?.paid_at), billing_reason: invoice.billing_reason,
+      description: invoice.description || invoice.lines?.data?.[0]?.description || null,
       payment_intent: objectId(invoice.payments?.data?.find((payment: any) => payment.payment?.type === 'payment_intent')?.payment?.payment_intent || invoice.payment_intent),
     } : null;
     const { data, error } = await db.rpc('process_billing_event', {
       _event_id: event.id, _event_type: event.type, _environment: environment, _event_created: event.created,
       _user_id: userId, _subscription: normalizedSubscription, _invoice: normalizedInvoice, _intro_reference: introReference,
+      _purchase: purchase, _refund: refund,
     });
     if (error) throw error;
     return json({ received: true, result: data });
   } catch (error) {
-    console.error('Payment reconciliation failed:', error instanceof Error ? error.message : error);
+    const reason = error instanceof Error ? error.message : (error as { message?: string })?.message ?? 'Unknown error';
+    console.error('Payment reconciliation failed:', reason);
+    // The provider retries for days; the owner is told (at most every 6 hours) so a stuck payment is not silent.
+    await sendOpsAlert(database(), 'payments-webhook', 'Drake Fitness: a payment update could not be recorded',
+      `<p>A payment event (<strong>${event.type}</strong>, ${environment === 'live' ? 'live' : 'test'} mode) could not be saved. The payment provider will retry automatically.</p><p><strong>Error:</strong> ${String(reason).slice(0, 300).replace(/[<>&]/g, '')}</p><p>See the runbook section “Payment updates failing”.</p>`);
     // Transient failures must be retried; do not record the event as successful.
     return json({ error: 'Payment reconciliation failed; retry required' }, 500);
   }

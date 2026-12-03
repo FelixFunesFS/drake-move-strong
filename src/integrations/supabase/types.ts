@@ -1605,13 +1605,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "memberships_pending_plan_id_fkey"
-            columns: ["pending_plan_id"]
-            isOneToOne: false
-            referencedRelation: "membership_plans"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "memberships_plan_id_fkey"
             columns: ["plan_id"]
             isOneToOne: false

@@ -5,6 +5,16 @@ const safeDatabaseMessages = new Set([
   'You already have a membership. Manage it through Billing.',
   'Your free intro has already been claimed',
   'The first-cycle offer is for new memberships only',
+  'Please review and accept the studio policies before purchasing.',
+  'Your membership already includes unlimited classes.',
+  'Online purchases are open to pilot members only right now. Please purchase at the studio.',
+  'Choose 1 to 12 weeks and tell us briefly why you need the hold.',
+  'A hold needs an active membership.',
+  'Your membership payment needs attention before a hold can be requested.',
+  'Your membership is already set to end, so a hold is not needed.',
+  'Cancel your scheduled plan change before requesting a hold.',
+  'You already have a hold request. Cancel it or contact the studio to change it.',
+  'This hold was already updated. Refresh and try again.',
 ]);
 
 export function billingErrorResponse(error: unknown) {
