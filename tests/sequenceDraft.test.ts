@@ -31,7 +31,7 @@ describe('custom email sequences', () => {
   test('an email needs a subject, a heading and a message', () => {
     expect(stepProblem(email({ subject: ' a ' }), 1, null)).toContain('subject');
     expect(stepProblem(email({ heading: '' }), 1, null)).toContain('heading');
-    expect(stepProblem(email({ body: 'Too short' }), 2, 0)).toContain('Email 2 needs 10 to 4,000 characters');
+    expect(stepProblem(email({ body: 'Too short', delay: '1', unit: 'days' }), 2, 0)).toContain('Email 2 needs 10 to 4,000 characters');
   });
 
   test('a button needs both a label and a page, and is left out when neither is set', () => {
