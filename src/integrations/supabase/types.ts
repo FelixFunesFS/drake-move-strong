@@ -3005,6 +3005,8 @@ export type Database = {
           _event_type: string
           _intro_reference?: string
           _invoice?: Json
+          _purchase?: Json
+          _refund?: Json
           _subscription?: Json
           _user_id: string
         }
@@ -3016,6 +3018,16 @@ export type Database = {
       }
       publish_studio_policy: {
         Args: { _body: string; _title: string }
+        Returns: number
+      }
+      record_admin_refund_internal: {
+        Args: {
+          _actor: string
+          _invoice_id: string
+          _reason: string
+          _refunded_total: number
+          _remove_credits: number
+        }
         Returns: number
       }
       refresh_native_punchpass_schedule: {
