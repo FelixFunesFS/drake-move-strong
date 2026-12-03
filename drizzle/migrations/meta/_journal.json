@@ -113,6 +113,13 @@
       "when": 1796273548881,
       "tag": "0015_booking_checkin_and_session_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796274857799,
+      "tag": "0016_messaging_engine_completion",
+      "breakpoints": true
     }
   ]
 }

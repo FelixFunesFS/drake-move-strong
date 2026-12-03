@@ -322,6 +322,36 @@ export type Database = {
         }
         Relationships: []
       }
+      class_join_links: {
+        Row: {
+          class_id: string
+          join_url: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          join_url: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          class_id?: string
+          join_url?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_join_links_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: true
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_schedules: {
         Row: {
           booked_count: number | null
@@ -587,6 +617,7 @@ export type Database = {
       communication_preferences: {
         Row: {
           consent_version: string | null
+          email_marketing: boolean
           email_opt_in: boolean
           quiet_hours_end: string
           quiet_hours_start: string
@@ -594,12 +625,14 @@ export type Database = {
           sms_opted_in_at: string | null
           sms_opted_out_at: string | null
           sms_phone: string | null
+          unsubscribe_token: string
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           consent_version?: string | null
+          email_marketing?: boolean
           email_opt_in?: boolean
           quiet_hours_end?: string
           quiet_hours_start?: string
@@ -607,11 +640,13 @@ export type Database = {
           sms_opted_in_at?: string | null
           sms_opted_out_at?: string | null
           sms_phone?: string | null
+          unsubscribe_token?: string
           updated_at?: string
           user_id: string
         }
         Update: {
           consent_version?: string | null
+          email_marketing?: boolean
           email_opt_in?: boolean
           quiet_hours_end?: string
           quiet_hours_start?: string
@@ -619,6 +654,7 @@ export type Database = {
           sms_opted_in_at?: string | null
           sms_opted_out_at?: string | null
           sms_phone?: string | null
+          unsubscribe_token?: string
           updated_at?: string
           user_id?: string
         }
@@ -902,6 +938,7 @@ export type Database = {
           id: string
           idempotency_key: string
           last_error: string | null
+          locked_at: string | null
           max_attempts: number
           next_attempt_at: string
           payload: NonNullable<Json>
@@ -919,6 +956,7 @@ export type Database = {
           id?: string
           idempotency_key: string
           last_error?: string | null
+          locked_at?: string | null
           max_attempts?: number
           next_attempt_at?: string
           payload?: NonNullable<Json>
@@ -935,6 +973,7 @@ export type Database = {
           id?: string
           idempotency_key?: string
           last_error?: string | null
+          locked_at?: string | null
           max_attempts?: number
           next_attempt_at?: string
           payload?: NonNullable<Json>
@@ -1455,6 +1494,7 @@ export type Database = {
       }
       message_deliveries: {
         Row: {
+          category: string | null
           channel: string
           created_at: string
           domain_event_id: string | null
@@ -1464,12 +1504,14 @@ export type Database = {
           provider_message_id: string | null
           recipient: string
           status: string
+          subject: string | null
           suppression_reason: string | null
           template_key: string
           user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          category?: string | null
           channel: string
           created_at?: string
           domain_event_id?: string | null
@@ -1479,11 +1521,13 @@ export type Database = {
           provider_message_id?: string | null
           recipient: string
           status: string
+          subject?: string | null
           suppression_reason?: string | null
           template_key: string
           user_id?: string | null
         }
         Update: {
+          category?: string | null
           channel?: string
           created_at?: string
           domain_event_id?: string | null
@@ -1493,6 +1537,7 @@ export type Database = {
           provider_message_id?: string | null
           recipient?: string
           status?: string
+          subject?: string | null
           suppression_reason?: string | null
           template_key?: string
           user_id?: string | null
@@ -1523,6 +1568,8 @@ export type Database = {
           name: string
           slug: string
           steps: NonNullable<Json>
+          stop_condition: string
+          trigger_label: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -1534,6 +1581,8 @@ export type Database = {
           name: string
           slug: string
           steps?: NonNullable<Json>
+          stop_condition?: string
+          trigger_label?: string | null
           updated_at?: string
         }
         Update: {
@@ -1544,7 +1593,55 @@ export type Database = {
           name?: string
           slug?: string
           steps?: NonNullable<Json>
+          stop_condition?: string
+          trigger_label?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      message_templates: {
+        Row: {
+          body: string
+          category: string
+          cta_label: string | null
+          cta_path: string | null
+          heading: string
+          is_active: boolean
+          key: string
+          name: string
+          sms_body: string | null
+          subject: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          category: string
+          cta_label?: string | null
+          cta_path?: string | null
+          heading: string
+          is_active?: boolean
+          key: string
+          name: string
+          sms_body?: string | null
+          subject: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body?: string
+          category?: string
+          cta_label?: string | null
+          cta_path?: string | null
+          heading?: string
+          is_active?: boolean
+          key?: string
+          name?: string
+          sms_body?: string | null
+          subject?: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -1943,33 +2040,39 @@ export type Database = {
       sequence_enrollments: {
         Row: {
           completed_at: string | null
+          context: NonNullable<Json>
           current_step: number
           enrolled_at: string
           id: string
           next_send_at: string
           sequence_id: string
           status: string
+          stop_reason: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
           completed_at?: string | null
+          context?: NonNullable<Json>
           current_step?: number
           enrolled_at?: string
           id?: string
           next_send_at?: string
           sequence_id: string
           status?: string
+          stop_reason?: string | null
           user_id: string
         }
         Update: {
           completed_at?: string | null
+          context?: NonNullable<Json>
           current_step?: number
           enrolled_at?: string
           id?: string
           next_send_at?: string
           sequence_id?: string
           status?: string
+          stop_reason?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1984,6 +2087,88 @@ export type Database = {
             foreignKeyName: "sequence_enrollments_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sequence_steps: {
+        Row: {
+          delay_hours: number
+          id: string
+          sequence_id: string
+          step_order: number
+          template_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          delay_hours: number
+          id?: string
+          sequence_id: string
+          step_order: number
+          template_key: string
+        }
+        Update: {
+          delay_hours?: number
+          id?: string
+          sequence_id?: string
+          step_order?: number
+          template_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sequence_steps_sequence_id_fkey"
+            columns: ["sequence_id"]
+            isOneToOne: false
+            referencedRelation: "message_sequences"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sequence_steps_template_key_fkey"
+            columns: ["template_key"]
+            isOneToOne: false
+            referencedRelation: "message_templates"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
+      signup_attribution: {
+        Row: {
+          created_at: string
+          landing_path: string | null
+          referrer: string | null
+          user_id: string
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          landing_path?: string | null
+          referrer?: string | null
+          user_id: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Update: {
+          created_at?: string
+          landing_path?: string | null
+          referrer?: string | null
+          user_id?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signup_attribution_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -2481,6 +2666,14 @@ export type Database = {
         }
         Returns: number
       }
+      advance_sequences_internal: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      apply_unsubscribe: {
+        Args: { _scope: string; _token: string }
+        Returns: string
+      }
       billing_wallet_balance: {
         Args: { _environment: string; _user_id: string }
         Returns: number
@@ -2519,6 +2712,42 @@ export type Database = {
       checkin_booking_atomic: {
         Args: { _booking_id: string; _checked_in?: boolean }
         Returns: Json
+      }
+      claim_domain_events: {
+        Args: { _limit?: number; _user_id?: string }
+        Returns: {
+          attempts: number
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          event_type: string
+          id: string
+          idempotency_key: string
+          last_error: string | null
+          locked_at: string | null
+          max_attempts: number
+          next_attempt_at: string
+          payload: NonNullable<Json>
+          processed_at: string | null
+          status: string
+          user_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "domain_events"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      class_join_link: { Args: { _schedule_id: string }; Returns: string }
+      enroll_in_sequence_internal: {
+        Args: {
+          _context?: Json
+          _restart?: boolean
+          _slug: string
+          _user_id: string
+        }
+        Returns: boolean
       }
       generate_class_sessions: { Args: { _weeks?: number }; Returns: number }
       get_member_credit_balance: { Args: { _user_id: string }; Returns: number }
@@ -2579,6 +2808,7 @@ export type Database = {
         Args: { _prune?: boolean }
         Returns: number
       }
+      register_signup: { Args: { _attribution?: Json }; Returns: Json }
       reserve_billing_checkout: {
         Args: { _environment: string; _price_key: string; _user_id: string }
         Returns: {
@@ -2596,7 +2826,12 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      run_messaging_sweep: { Args: Record<PropertyKey, never>; Returns: Json }
       self_checkin: { Args: { _code: string }; Returns: Json }
+      sequence_stop_reason_internal: {
+        Args: { _condition: string; _enrolled_at: string; _user_id: string }
+        Returns: string
+      }
       set_booking_attendance: {
         Args: { _booking_id: string; _method?: string; _state: string }
         Returns: Json
