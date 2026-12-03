@@ -668,6 +668,51 @@ export type Database = {
           },
         ]
       }
+      consultation_requests: {
+        Row: {
+          admin_notes: string | null
+          availability: string | null
+          created_at: string
+          goals: string
+          handled_by: string | null
+          id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_notes?: string | null
+          availability?: string | null
+          created_at?: string
+          goals: string
+          handled_by?: string | null
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          availability?: string | null
+          created_at?: string
+          goals?: string
+          handled_by?: string | null
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consultation_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_submissions: {
         Row: {
           created_at: string | null
@@ -829,6 +874,7 @@ export type Database = {
           id: string
           product_key: string
           source_reference: string
+          stripe_payment_intent_id: string | null
           user_id: string
         }
         ComputedFields: never
@@ -840,6 +886,7 @@ export type Database = {
           id?: string
           product_key: string
           source_reference: string
+          stripe_payment_intent_id?: string | null
           user_id: string
         }
         Update: {
@@ -850,6 +897,7 @@ export type Database = {
           id?: string
           product_key?: string
           source_reference?: string
+          stripe_payment_intent_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1362,6 +1410,73 @@ export type Database = {
           },
         ]
       }
+      membership_holds: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          ends_at: string | null
+          environment: string
+          id: string
+          membership_id: string
+          reason: string
+          starts_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          weeks: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          ends_at?: string | null
+          environment: string
+          id?: string
+          membership_id: string
+          reason: string
+          starts_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          weeks: number
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          ends_at?: string | null
+          environment?: string
+          id?: string
+          membership_id?: string
+          reason?: string
+          starts_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          weeks?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "membership_holds_membership_id_fkey"
+            columns: ["membership_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "membership_holds_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       membership_plans: {
         Row: {
           billing_interval: string
@@ -1431,6 +1546,8 @@ export type Database = {
           past_due_since: string | null
           pause_reason: string | null
           paused_until: string | null
+          pending_change_at: string | null
+          pending_plan_id: string | null
           plan_id: string
           remaining_credits: number | null
           status: Database["public"]["Enums"]["membership_status"] | null
@@ -1453,6 +1570,8 @@ export type Database = {
           past_due_since?: string | null
           pause_reason?: string | null
           paused_until?: string | null
+          pending_change_at?: string | null
+          pending_plan_id?: string | null
           plan_id: string
           remaining_credits?: number | null
           status?: Database["public"]["Enums"]["membership_status"] | null
@@ -1474,6 +1593,8 @@ export type Database = {
           past_due_since?: string | null
           pause_reason?: string | null
           paused_until?: string | null
+          pending_change_at?: string | null
+          pending_plan_id?: string | null
           plan_id?: string
           remaining_credits?: number | null
           status?: Database["public"]["Enums"]["membership_status"] | null
@@ -1483,6 +1604,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "memberships_pending_plan_id_fkey"
+            columns: ["pending_plan_id"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "memberships_plan_id_fkey"
             columns: ["plan_id"]
@@ -1875,6 +2003,40 @@ export type Database = {
         }
         Relationships: []
       }
+      policy_acceptances: {
+        Row: {
+          accepted_at: string
+          policy_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          policy_id: string
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          policy_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "policy_acceptances_policy_id_fkey"
+            columns: ["policy_id"]
+            isOneToOne: false
+            referencedRelation: "studio_policies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "policy_acceptances_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -2202,6 +2364,34 @@ export type Database = {
           payload?: Json | null
           processed_at?: string
           processing_result?: string | null
+        }
+        Relationships: []
+      }
+      studio_policies: {
+        Row: {
+          body: string
+          id: string
+          published_at: string
+          published_by: string | null
+          title: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          id?: string
+          published_at?: string
+          published_by?: string | null
+          title: string
+          version: number
+        }
+        Update: {
+          body?: string
+          id?: string
+          published_at?: string
+          published_by?: string | null
+          title?: string
+          version?: number
         }
         Relationships: []
       }
@@ -2653,9 +2843,28 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      member_balances: {
+        Row: {
+          balance_due_cents: number | null
+          environment: string | null
+          oldest_due_at: string | null
+          open_invoices: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "invoices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
+      accept_studio_policy: { Args: { _policy_id: string }; Returns: undefined }
       adjust_billing_credits: {
         Args: {
           _delta: number
@@ -2687,7 +2896,7 @@ export type Database = {
         Returns: Json
       }
       booking_entitlement_internal: {
-        Args: { _environment: string; _user_id: string }
+        Args: { _at?: string; _environment: string; _user_id: string }
         Returns: {
           blocked: string
           membership_id: string
@@ -2709,6 +2918,7 @@ export type Database = {
         Args: { _reason: string; _schedule_id: string }
         Returns: Json
       }
+      cancel_hold_request: { Args: { _hold_id: string }; Returns: undefined }
       checkin_booking_atomic: {
         Args: { _booking_id: string; _checked_in?: boolean }
         Returns: Json
@@ -2804,11 +3014,24 @@ export type Database = {
         Args: { _schedule_id: string }
         Returns: number
       }
+      publish_studio_policy: {
+        Args: { _body: string; _title: string }
+        Returns: number
+      }
       refresh_native_punchpass_schedule: {
         Args: { _prune?: boolean }
         Returns: number
       }
       register_signup: { Args: { _attribution?: Json }; Returns: Json }
+      request_membership_hold_internal: {
+        Args: {
+          _environment: string
+          _reason: string
+          _user_id: string
+          _weeks: number
+        }
+        Returns: string
+      }
       reserve_billing_checkout: {
         Args: { _environment: string; _price_key: string; _user_id: string }
         Returns: {
@@ -2835,6 +3058,18 @@ export type Database = {
       set_booking_attendance: {
         Args: { _booking_id: string; _method?: string; _state: string }
         Returns: Json
+      }
+      set_membership_hold_internal: {
+        Args: {
+          _actor: string
+          _ends: string
+          _hold_id: string
+          _note: string
+          _starts: string
+          _status: string
+          _weeks: number
+        }
+        Returns: undefined
       }
       staff_class_roster: { Args: { _schedule_id: string }; Returns: Json }
       sync_credit_cache_internal: {
