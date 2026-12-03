@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import LiteYouTubeEmbed from "react-lite-youtube-embed";
 import "react-lite-youtube-embed/dist/LiteYouTubeEmbed.css";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,18 @@ const YouTubeEmbed = ({
   customThumbnail
 }: YouTubeEmbedProps) => {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [activePoster, setActivePoster] = useState(poster);
+
+  // Older and vertical videos have no HD thumbnail: YouTube answers 404 and the poster would stay black, so fall back to the standard one.
+  useEffect(() => {
+    setActivePoster(poster);
+    if (!videoId || customThumbnail || poster !== "maxresdefault") return;
+    const probe = new Image();
+    probe.onerror = () => setActivePoster("hqdefault");
+    probe.onload = () => { if (probe.naturalWidth <= 120) setActivePoster("hqdefault"); };
+    probe.src = `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
+    return () => { probe.onerror = null; probe.onload = null; };
+  }, [videoId, poster, customThumbnail]);
   
   // Warm YouTube connections on hover for faster playback
   const warmConnections = () => {
@@ -103,7 +115,7 @@ const YouTubeEmbed = ({
       <LiteYouTubeEmbed
         id={videoId}
         title={title}
-        poster={poster}
+        poster={activePoster}
         noCookie={true}
         params="rel=0&vq=hd1080"
       />

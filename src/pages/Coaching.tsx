@@ -198,7 +198,8 @@ const Coaching = () => {
               <p className="text-xl text-center text-muted-foreground mb-8">
                 Watch a personal training session
               </p>
-              <YouTubeEmbed videoId="N047J_Wnj2Q" title="Drake Fitness 1:1 Coaching Demo" />
+              {/* This video has no HD thumbnail on YouTube; the standard one avoids a blank poster. */}
+              <YouTubeEmbed videoId="N047J_Wnj2Q" title="Drake Fitness 1:1 Coaching Demo" poster="sddefault" />
             </div>
           </div>
         </section>

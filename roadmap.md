@@ -38,7 +38,7 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [x] Admin Messaging: sequence on/off and timing, copy editor with preview and test send, enrolled members (pause/remove), delivery log, manual sweep.
 - [x] Checked live (preview, admin account): test email, booking confirmation with invite and cancellation email delivered and logged within seconds; outsiders rejected by every messaging endpoint.
 - [ ] Not yet observed live: each billing-driven email (needs a sandbox renewal / failed card run in M4), a text message (waits on A2P), a real unsubscribe click from an inbox.
-- [x] Admin can add a member to any sequence by hand (Sequences and Enrolled members tabs) and build new sequences of 1 to 8 emails; custom emails are always "tips and offers" (unsubscribe link, daytime only, one a day). Custom sequences can gain or lose their last email and be deleted; built-in ones cannot. Checked in the preview as admin and by a rolled-back database rehearsal (20 cases).
+- [x] Admin can add a member to any sequence by hand (Sequences and Enrolled members tabs) and build new sequences of 1 to 8 emails; custom emails are always "tips and offers" (unsubscribe link, daytime only, one a day). Custom sequences can gain or lose their last email and be deleted; built-in ones cannot. Each email can be previewed while it is being written. Checked in the preview as admin and by a rolled-back database rehearsal (20 cases).
 - [ ] Not yet observed: a custom-sequence email arriving in an inbox. The test send was correctly held until the next morning by the one-a-day limit, and the test sequence was then deleted.
 
 ## M3 Reporting (PRD 7, 9)
@@ -84,17 +84,14 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 ## M7 Verification & cleanup
 - [x] Signed-in end to end. Browser, phone set to Pacific time: book a class, member home shows it, cancel, credit refunded, cancellation email sent (the confirmation was correctly skipped because the booking was cancelled two seconds later). Database rehearsal, rolled back: full class → waiting list → holder cancels → next person gets the spot and is charged one credit → staff check-in and undo → confirmation, cancellation, spot-opened and attended emails queued; a member cannot cancel someone else's booking or use the staff check-in.
 - [x] Removed: legacy `book-class`, `cancel-booking`, `send-notification` services; unused `AuthContext`; the old Notifications screen (now opens Messaging) and the old Analytics screen (now opens Reports; it counted test bookings and duplicated Reports); 14 unreferenced components; 16 unused libraries. 0 unreferenced source files remain.
-- [x] Fixed on this pass: class times in My Bookings and on the coach home followed the device's time zone; the "today's classes" banner and the social graphics tools used the device or UTC date; every public page logged a failed banner request and an image warning. 34 pages opened signed in with no errors.
+- [x] Fixed on this pass: class times in My Bookings and on the coach home followed the device's time zone; the "today's classes" banner, the public weekly schedule and the social graphics tools used the device or UTC date; contract "signed at" times now show in studio time with the zone named; every public page logged a failed banner request and an image warning; the coaching page video had a blank thumbnail (videos without an HD thumbnail now fall back to the standard one). All 72 addresses in the app were opened signed in: no page errors.
 - [ ] Real-device install check after publishing (owner).
 
 ## Ready next (found while building)
 - [ ] Blog articles, Privacy, Terms and the contract viewer use `prose` text styling that has no effect (the typography plugin is not registered). Decide: switch it on (changes how those pages look) or remove the classes.
-- [ ] Contract "signed at" times (member and admin Contracts) show in the viewer's time zone; show them in studio time.
-- [ ] The public weekly schedule highlights "today" by the visitor's device date; use the studio date.
 - [ ] Four studio photos are not used on any page (`hero-mobile-new.jpg`, `group-class-plank-wide.jpg`, `members-double-kettlebell-rack.jpg`, `gym-interior-wide.jpg`, 6.6 MB). Kept as originals; reuse or remove on the owner's word.
 - [ ] After cutover: drop the deprecated `notification_templates` / `notification_log` tables (5 templates, 1 log row from 2025) and retire the "Email Playbook (PunchPass era)" screen.
 - [ ] Workout activity report inside Reports, only if workout logging is used (1 workout logged to date).
-- [ ] Preview a custom sequence email before saving it (today: preview after creating, under Emails & texts).
 
 ## Waiting on the owner
 - [!] New Google Maps listing link for 95 Tall Oak Ave, Suite 102 (map still pins the old spot).
