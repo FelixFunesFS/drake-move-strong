@@ -3049,6 +3049,10 @@ export type Database = {
     }
     Functions: {
       accept_studio_policy: { Args: { _policy_id: string }; Returns: undefined }
+      add_custom_sequence_step_internal: {
+        Args: { _actor: string; _sequence_id: string; _step: Json }
+        Returns: string
+      }
       adjust_billing_credits: {
         Args: {
           _delta: number
@@ -3059,6 +3063,27 @@ export type Database = {
         }
         Returns: number
       }
+      admin_add_sequence_step: {
+        Args: { _sequence_id: string; _step: Json }
+        Returns: string
+      }
+      admin_create_sequence: {
+        Args: {
+          _description: string
+          _name: string
+          _steps: Json
+          _stop_condition: string
+        }
+        Returns: string
+      }
+      admin_delete_sequence: {
+        Args: { _sequence_id: string }
+        Returns: undefined
+      }
+      admin_enroll_member: {
+        Args: { _sequence_id: string; _user_id: string }
+        Returns: boolean
+      }
       admin_import_members: {
         Args: { _environment: string; _rows: Json }
         Returns: Json
@@ -3068,6 +3093,10 @@ export type Database = {
         Returns: number
       }
       admin_remove_member_import: { Args: { _id: string }; Returns: undefined }
+      admin_remove_sequence_step: {
+        Args: { _step_id: string }
+        Returns: undefined
+      }
       admin_report: {
         Args: {
           _environment: string

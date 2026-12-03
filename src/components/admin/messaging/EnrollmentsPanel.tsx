@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Pause, Play, UserMinus } from 'lucide-react';
+import { Loader2, Pause, Play, UserMinus, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { formatStudio } from '@/lib/studioTime';
+import { EnrollMemberDialog } from './SequenceDialogs';
 
 interface Enrollment {
   id: string; status: string; current_step: number; next_send_at: string; enrolled_at: string; stop_reason: string | null; completed_at: string | null;
@@ -16,6 +18,7 @@ const person = (row: Enrollment) => `${row.profiles?.first_name ?? ''} ${row.pro
 
 export default function EnrollmentsPanel() {
   const queryClient = useQueryClient();
+  const [adding, setAdding] = useState(false);
   const enrollments = useQuery({
     queryKey: ['sequence-enrollments'],
     queryFn: async () => {
@@ -45,8 +48,11 @@ export default function EnrollmentsPanel() {
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <h3 className="font-hero text-lg uppercase">In a sequence now ({current.length})</h3>
-        {current.length === 0 ? <Card><CardContent className="py-8 text-center text-muted-foreground">Nobody is in a sequence right now. Members are enrolled automatically when they sign up, attend intro classes, miss a payment or cancel.</CardContent></Card> : (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h3 className="font-hero text-lg uppercase">In a sequence now ({current.length})</h3>
+          <Button onClick={() => setAdding(true)}><UserPlus className="h-4 w-4" />Add a member</Button>
+        </div>
+        {current.length === 0 ? <Card><CardContent className="py-8 text-center text-muted-foreground">Nobody is in a sequence right now. Members are enrolled automatically when they sign up, attend intro classes, miss a payment or cancel. You can also add one by hand.</CardContent></Card> : (
           <ul className="divide-y rounded-lg border bg-card">
             {current.map(row => (
               <li key={row.id} className="flex flex-col gap-3 p-4 md:flex-row md:items-center">
@@ -78,6 +84,7 @@ export default function EnrollmentsPanel() {
           </ul>
         </section>
       )}
+      <EnrollMemberDialog open={adding} onOpenChange={setAdding} />
     </div>
   );
 }

@@ -1,11 +1,16 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Plus, Trash2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
+import { MAX_SEQUENCE_EMAILS, describeDelay } from '@/lib/sequenceDraft';
+import { AddStepDialog, EnrollMemberDialog, NewSequenceDialog } from './SequenceDialogs';
 
 const STOP_LABEL: Record<string, string> = {
   none: 'Runs to the end',
@@ -15,11 +20,15 @@ const STOP_LABEL: Record<string, string> = {
   payment_resolved: 'Stops when the payment goes through',
   resubscribed: 'Stops when they re-subscribe',
 };
-const timing = (hours: number) => hours === 0 ? 'Right away' : hours < 24 ? `After ${hours} h` : `Day ${Math.round(hours / 24)}`;
+const isCustom = (slug: string) => slug.startsWith('custom_');
 
 export default function SequencesPanel() {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['message-sequences'] });
+  const [creating, setCreating] = useState(false);
+  const [enrollInto, setEnrollInto] = useState<string | null>(null);
+  const [addTo, setAddTo] = useState<{ id: string; name: string; lastHours: number; count: number } | null>(null);
+  const [deleting, setDeleting] = useState<{ id: string; name: string; active: number } | null>(null);
   const sequences = useQuery({
     queryKey: ['message-sequences'],
     queryFn: async () => {
@@ -51,10 +60,26 @@ export default function SequencesPanel() {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const removeStep = useMutation({
+    mutationFn: async (id: string) => { const { error } = await supabase.rpc('admin_remove_sequence_step', { _step_id: id }); if (error) throw error; },
+    onSuccess: () => { toast.success('Email removed from the sequence'); void refresh(); void queryClient.invalidateQueries({ queryKey: ['message-templates'] }); },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const remove = useMutation({
+    mutationFn: async (id: string) => { const { error } = await supabase.rpc('admin_delete_sequence', { _sequence_id: id }); if (error) throw error; },
+    onSuccess: () => { toast.success('Sequence deleted'); setDeleting(null); for (const key of ['message-sequences', 'message-templates', 'sequence-enrollments']) void queryClient.invalidateQueries({ queryKey: [key] }); },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   if (sequences.isLoading) return <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading sequences" /></div>;
   if (sequences.isError) return <p role="alert" className="text-destructive">{(sequences.error as Error).message}</p>;
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted-foreground">The built-in sequences start on their own. Sequences you create send to members you add by hand.</p>
+        <Button onClick={() => setCreating(true)} className="shrink-0"><Plus className="h-4 w-4" />New sequence</Button>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
       {(sequences.data ?? []).map(sequence => (
         <Card key={sequence.id} className={sequence.is_active ? undefined : 'opacity-70'}>
           <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
@@ -71,12 +96,12 @@ export default function SequencesPanel() {
               <Badge variant={sequence.active ? 'default' : 'secondary'}>{sequence.active} enrolled now</Badge>
             </div>
             <ol className="divide-y rounded-lg border">
-              {sequence.steps.map(step => {
+              {sequence.steps.map((step, index) => {
                 const template = step.message_templates as unknown as { name: string; is_active: boolean } | null;
                 return (
                   <li key={step.id} className="flex items-center justify-between gap-3 p-3">
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{timing(step.delay_hours)}</p>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{describeDelay(step.delay_hours)}</p>
                       <div className="font-medium">{template?.name ?? step.template_key}{template && !template.is_active && <Badge variant="destructive" className="ml-2">Email off</Badge>}</div>
                     </div>
                     <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
@@ -84,13 +109,44 @@ export default function SequencesPanel() {
                         onBlur={event => { const hours = Number(event.target.value); if (hours !== step.delay_hours) retime.mutate({ id: step.id, hours }); }} />
                       hours in
                     </label>
+                    {isCustom(sequence.slug) && sequence.steps.length > 1 && index === sequence.steps.length - 1 && (
+                      <Button size="icon" variant="ghost" className="shrink-0 text-destructive" disabled={removeStep.isPending} onClick={() => removeStep.mutate(step.id)} aria-label={`Remove ${template?.name ?? 'the last email'}`}><Trash2 className="h-4 w-4" /></Button>
+                    )}
                   </li>
                 );
               })}
             </ol>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => setEnrollInto(sequence.id)}><UserPlus className="h-4 w-4" />Add a member</Button>
+              {isCustom(sequence.slug) && sequence.steps.length < MAX_SEQUENCE_EMAILS && (
+                <Button size="sm" variant="outline" onClick={() => setAddTo({ id: sequence.id, name: sequence.name, count: sequence.steps.length, lastHours: Math.max(0, ...sequence.steps.map(step => step.delay_hours)) })}><Plus className="h-4 w-4" />Add an email</Button>
+              )}
+              {isCustom(sequence.slug) && (
+                <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setDeleting({ id: sequence.id, name: sequence.name, active: sequence.active })}><Trash2 className="h-4 w-4" />Delete</Button>
+              )}
+            </div>
           </CardContent>
         </Card>
       ))}
+      </div>
+      <NewSequenceDialog open={creating} onOpenChange={setCreating} />
+      <AddStepDialog sequence={addTo} onClose={() => setAddTo(null)} />
+      <EnrollMemberDialog open={Boolean(enrollInto)} onOpenChange={open => { if (!open) setEnrollInto(null); }} presetSequenceId={enrollInto ?? undefined} />
+      <Dialog open={Boolean(deleting)} onOpenChange={open => { if (!open) setDeleting(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete {deleting?.name}?</DialogTitle>
+            <DialogDescription>
+              {deleting?.active ? `${deleting.active} ${deleting.active === 1 ? 'member is' : 'members are'} part-way through and will get no more of its emails. ` : ''}
+              The sequence and its emails are removed. Emails already sent stay in Activity. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleting(null)}>Keep it</Button>
+            <Button variant="destructive" disabled={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)}>{remove.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Delete sequence</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

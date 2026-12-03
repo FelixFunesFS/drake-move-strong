@@ -12,15 +12,6 @@ verify_jwt = false
 [functions.manage-promotions]
 verify_jwt = false
 
-[functions.book-class]
-verify_jwt = false
-
-[functions.cancel-booking]
-verify_jwt = false
-
-[functions.send-notification]
-verify_jwt = false
-
 [functions.chat-assistant]
 verify_jwt = false
 
