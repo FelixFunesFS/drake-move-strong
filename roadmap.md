@@ -12,6 +12,7 @@
 - [x] Phase 3 foundation: `domain_events` outbox, `message_deliveries` audit log, automatic booking/cancellation triggers, `messagingPolicy` (9 PM–8 AM ET quiet hours, A2P gate, consent checks), `process-messaging-outbox` worker, and `twilio-inbound-sms` STOP/START webhook.
 - [x] Phase 3 reminders & monitor: `enqueue-class-reminders` (24h/2h idempotent reminder scanner), expanded `process-messaging-outbox` templates (24h/2h reminders, waitlist promotion, failed payment), and `/admin/messaging` monitor UI with on-demand trigger buttons.
 - [x] Phase 3 triggers: automatic DB triggers for `payment.failed` (past_due) and `waitlist.promoted` events.
+- [x] Phase 3 SMS & Drips: Twilio Connector Gateway SMS delivery branch in `process-messaging-outbox` (gated by A2P toggle, opt-in, E.164, 9 PM–8 AM ET quiet hours) and `message_sequences` / `sequence_enrollments` drip engine seeded with Intro Welcome & Promo Follow-Up sequences.
 - [x] Phase 4: Revenue, MRR, intro conversion, schedule fill rate, and CSV sales export at `/admin/reports`.
 - [x] Phase 5 readiness: live PunchPass cutover checklist at `/admin/reports` (owner still needs live Stripe onboarding, Twilio A2P verification, and final PunchPass balance reconciliation before cutover).
 - [ ] Deferred: late cancellation/no-show penalties, family accounts and gift cards.

@@ -91,7 +91,57 @@ Deno.serve(async (req) => {
     else enqueued2h += inserted?.length ?? 0;
   }
 
-  return new Response(JSON.stringify({ enqueued24h, enqueued2h }), {
+  // Also advance due drip sequence enrollments in the same sweep
+  let enqueuedDrips = 0;
+  const { data: dueEnrollments } = await adminClient
+    .from("sequence_enrollments")
+    .select("id, user_id, current_step, sequence_id, message_sequences(steps, is_active)")
+    .eq("status", "active")
+    .lte("next_send_at", new Date().toISOString())
+    .limit(50);
+
+  for (const enr of dueEnrollments ?? []) {
+    const seq = Array.isArray(enr.message_sequences) ? enr.message_sequences[0] : enr.message_sequences;
+    const steps = Array.isArray(seq?.steps) ? seq.steps : [];
+    const step = steps[enr.current_step];
+    if (!seq?.is_active || !step?.template_key) {
+      await adminClient
+        .from("sequence_enrollments")
+        .update({ status: "completed", completed_at: new Date().toISOString() })
+        .eq("id", enr.id);
+      continue;
+    }
+
+    await adminClient.from("domain_events").upsert(
+      {
+        event_type: step.template_key,
+        user_id: enr.user_id,
+        entity_type: "sequence_enrollment",
+        entity_id: enr.id,
+        payload: { enrollment_id: enr.id, step: enr.current_step },
+        idempotency_key: `drip:${enr.id}:step:${enr.current_step}`,
+      },
+      { onConflict: "idempotency_key", ignoreDuplicates: true },
+    );
+    enqueuedDrips += 1;
+
+    const nextStep = steps[enr.current_step + 1];
+    if (!nextStep) {
+      await adminClient
+        .from("sequence_enrollments")
+        .update({ current_step: enr.current_step + 1, status: "completed", completed_at: new Date().toISOString() })
+        .eq("id", enr.id);
+    } else {
+      const deltaDays = Math.max(1, Number(nextStep.day_offset || 1) - Number(step.day_offset || 0));
+      const nextSend = new Date(Date.now() + deltaDays * 24 * 60 * 60 * 1000).toISOString();
+      await adminClient
+        .from("sequence_enrollments")
+        .update({ current_step: enr.current_step + 1, next_send_at: nextSend })
+        .eq("id", enr.id);
+    }
+  }
+
+  return new Response(JSON.stringify({ enqueued24h, enqueued2h, enqueuedDrips }), {
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 });

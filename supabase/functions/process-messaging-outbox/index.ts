@@ -49,7 +49,44 @@ const EMAIL_TEMPLATES: Record<string, { subject: string; heading: string; body: 
     ctaLabel: "Update Payment Method",
     ctaUrl: "https://www.drake.fitness/member/billing",
   },
+  "drip.intro_welcome_day0": {
+    subject: "Welcome to Drake Fitness — Your 2 Free Classes",
+    heading: "Welcome to Drake Fitness",
+    body: "Your 2-Class Intro Experience is ready. Sign up and show up at 95 Tall Oak Ave, Suite 102 (or join us on Zoom).",
+    ctaLabel: "Book Your First Class",
+    ctaUrl: "https://www.drake.fitness/member/bookings",
+  },
+  "drip.intro_checkin_day3": {
+    subject: "Ready for your next class at Drake Fitness?",
+    heading: "Keep Your Momentum Going",
+    body: "Use your remaining intro class credit this week. Reserve your spot in seconds from the member portal.",
+    ctaLabel: "See Upcoming Classes",
+    ctaUrl: "https://www.drake.fitness/member/bookings",
+  },
+  "drip.intro_offer_day7": {
+    subject: "Unlock your first month Unlimited for $125 (50% off)",
+    heading: "First Month Unlimited — $125",
+    body: "Loved your intro classes? Lock in your first 4 weeks of Longevity Unlimited for $125 (50% off the regular $250 rate).",
+    ctaLabel: "Claim $125 First Month",
+    ctaUrl: "https://www.drake.fitness/member/billing",
+  },
+  "drip.promo_welcome": {
+    subject: "You are in — Next steps at Drake Fitness",
+    heading: "Welcome to Drake Fitness",
+    body: "Thanks for signing up! Open the member portal to sign your waiver and reserve your first class.",
+    ctaLabel: "Open Member Portal",
+    ctaUrl: "https://www.drake.fitness/member/dashboard",
+  },
+  "drip.promo_reminder": {
+    subject: "Book your first session at 95 Tall Oak Ave",
+    heading: "Your Spot Is Waiting",
+    body: "Classes are capped at 12 in studio and 10 on Zoom. Reserve your next session right from your phone.",
+    ctaLabel: "Book a Class",
+    ctaUrl: "https://www.drake.fitness/member/bookings",
+  },
 };
+
+const TWILIO_GATEWAY_URL = "https://connector-gateway.lovable.dev/twilio/Messages.json";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -88,10 +125,13 @@ Deno.serve(async (req) => {
 
   const { data: settings } = await adminClient
     .from("app_settings")
-    .select("sms_sending_enabled")
+    .select("sms_sending_enabled, sms_sender_number")
     .limit(1)
     .maybeSingle();
   const smsSendingEnabled = Boolean(settings?.sms_sending_enabled);
+  const smsSenderNumber = settings?.sms_sender_number ?? "";
+  const lovableApiKey = Deno.env.get("LOVABLE_API_KEY");
+  const twilioApiKey = Deno.env.get("TWILIO_API_KEY");
 
   const { data: events, error: fetchErr } = await adminClient
     .from("domain_events")
@@ -206,6 +246,63 @@ Deno.serve(async (req) => {
         .update({ status: "processed", processed_at: new Date().toISOString(), attempts: evt.attempts + 1, last_error: null })
         .eq("id", evt.id);
       processed += 1;
+
+      // Optional SMS delivery (strictly gated by A2P toggle, opt-in, E.164, and 9 PM–8 AM ET quiet hours)
+      const smsRecipient = prefs?.sms_phone ?? profile?.phone ?? null;
+      const isMarketing = evt.event_type.startsWith("drip.");
+      const smsDecision = canSendMessage({
+        channel: "sms",
+        category: isMarketing ? "marketing" : "transactional",
+        preferences: prefs
+          ? {
+              sms_transactional: prefs.sms_opt_in,
+              sms_marketing: prefs.sms_opt_in,
+            }
+          : null,
+        smsSendingEnabled,
+        recipient: smsRecipient,
+      });
+
+      if (smsDecision.allowed && smsSenderNumber && lovableApiKey && twilioApiKey) {
+        try {
+          const smsRes = await fetch(TWILIO_GATEWAY_URL, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${lovableApiKey}`,
+              "X-Connection-Api-Key": twilioApiKey,
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: new URLSearchParams({
+              To: smsRecipient!,
+              From: smsSenderNumber,
+              Body: `Drake Fitness: ${template.heading} — ${template.body} Reply STOP to opt out.`,
+            }),
+          });
+          const smsBody = await smsRes.json().catch(() => ({}));
+          if (!smsRes.ok) throw new Error(smsBody?.message || `Twilio HTTP ${smsRes.status}`);
+          await adminClient.from("message_deliveries").insert({
+            domain_event_id: evt.id,
+            user_id: evt.user_id,
+            channel: "sms",
+            template_key: evt.event_type,
+            recipient: smsRecipient!,
+            provider: "twilio",
+            provider_message_id: smsBody?.sid ?? null,
+            status: "sent",
+          });
+        } catch (smsErr) {
+          await adminClient.from("message_deliveries").insert({
+            domain_event_id: evt.id,
+            user_id: evt.user_id,
+            channel: "sms",
+            template_key: evt.event_type,
+            recipient: smsRecipient!,
+            provider: "twilio",
+            status: "failed",
+            error_message: smsErr instanceof Error ? smsErr.message : "SMS send failed",
+          });
+        }
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Delivery failed";
       const nextRetry = new Date(Date.now() + 5 * 60 * 1000 * (evt.attempts + 1)).toISOString();
