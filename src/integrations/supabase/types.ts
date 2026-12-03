@@ -35,6 +35,7 @@ export type Database = {
           updated_at: string | null
           video_id: string | null
         }
+        ComputedFields: never
         Insert: {
           author: string
           category: string
@@ -90,6 +91,7 @@ export type Database = {
           status: Database["public"]["Enums"]["booking_status"] | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           booked_at?: string
           cancellation_reason?: string | null
@@ -132,6 +134,7 @@ export type Database = {
           key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           content: string
@@ -164,6 +167,7 @@ export type Database = {
           start_time: string
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           booked_count?: number | null
           capacity?: number
@@ -227,6 +231,7 @@ export type Database = {
           name: string
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           badge_label?: string | null
           badge_variant?: string | null
@@ -269,6 +274,7 @@ export type Database = {
           location: string | null
           zoom_link: string | null
         }
+        ComputedFields: never
         Insert: {
           class_type_id: string
           coach_id?: string | null
@@ -309,6 +315,7 @@ export type Database = {
           phone: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email: string
@@ -347,6 +354,7 @@ export type Database = {
           updated_at: string
           version: number | null
         }
+        ComputedFields: never
         Insert: {
           content: string
           contract_type?: Database["public"]["Enums"]["contract_type"]
@@ -381,6 +389,7 @@ export type Database = {
           key: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           key: string
@@ -412,6 +421,7 @@ export type Database = {
           updated_at: string
           video_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           cues?: string[] | null
@@ -469,6 +479,7 @@ export type Database = {
           sort_order: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           answer: string
           category: string
@@ -503,6 +514,7 @@ export type Database = {
           source: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           conversation_summary?: string | null
           created_at?: string
@@ -540,6 +552,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -590,6 +603,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string
           coach_id?: string | null
@@ -661,6 +675,7 @@ export type Database = {
           unlimited_classes: boolean | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           billing_interval?: string
           class_credits?: number | null
@@ -711,6 +726,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean | null
           created_at?: string
@@ -765,6 +781,7 @@ export type Database = {
           user_id: string | null
           variables: Json | null
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -815,6 +832,7 @@ export type Database = {
           updated_at: string
           variables: Json | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -852,6 +870,7 @@ export type Database = {
           source_description: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -885,6 +904,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -935,6 +955,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accent_color?: string | null
           background_color?: string | null
@@ -993,6 +1014,7 @@ export type Database = {
           spots_total: number | null
           start_time: string
         }
+        ComputedFields: never
         Insert: {
           class_date: string
           class_name: string
@@ -1043,6 +1065,7 @@ export type Database = {
           source: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           alerted?: boolean
           created_at?: string
@@ -1078,6 +1101,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1103,6 +1127,7 @@ export type Database = {
           slug: string
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -1134,6 +1159,7 @@ export type Database = {
           video_id: string
           watched_seconds: number | null
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean | null
           id?: string
@@ -1182,6 +1208,7 @@ export type Database = {
           view_count: number | null
           youtube_video_id: string
         }
+        ComputedFields: never
         Insert: {
           access_level?:
             | Database["public"]["Enums"]["video_access_level"]
@@ -1254,6 +1281,7 @@ export type Database = {
           schedule_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1295,6 +1323,7 @@ export type Database = {
           user_id: string
           workout_date: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -1361,6 +1390,7 @@ export type Database = {
           superset_group: number | null
           template_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_seconds?: number | null
@@ -1421,6 +1451,7 @@ export type Database = {
           tags: string[] | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           coach_id?: string | null
           created_at?: string
