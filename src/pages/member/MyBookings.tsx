@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { format } from 'date-fns';
 import { Calendar, CheckCircle2, Clock, Loader2, MapPin, Monitor, Users } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -15,7 +14,7 @@ import { bookingWithinWindow } from '@/lib/billingRules';
 import { billingEnvironment } from '@/hooks/useClassBooking';
 import { downloadClassIcs } from '@/lib/classCalendar';
 import { flushQueuedMessages } from '@/lib/messagingClient';
-import { STUDIO_ADDRESS } from '@/lib/studioTime';
+import { STUDIO_ADDRESS, formatClassStart, formatStudio } from '@/lib/studioTime';
 
 interface ScheduleRow {
   id: string;
@@ -175,7 +174,7 @@ export default function MyBookings() {
                             <p className="font-semibold">{b.class_schedules?.classes?.class_types?.name ?? 'Studio Class'}</p>
                             <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
                               <Calendar className="h-4 w-4" />
-                              {b.class_schedules ? format(new Date(b.class_schedules.start_time), 'EEE, MMM d · h:mm a') : ''}
+                              {b.class_schedules ? formatClassStart(b.class_schedules.start_time) : ''}
                             </p>
                           </div>
                           <div className="flex flex-wrap gap-2">
@@ -208,7 +207,7 @@ export default function MyBookings() {
                               <Badge variant="secondary">Position #{w.position}</Badge>
                             </div>
                             <p className="text-sm text-muted-foreground mt-1">
-                              {w.class_schedules ? format(new Date(w.class_schedules.start_time), 'EEE, MMM d · h:mm a') : ''}
+                              {w.class_schedules ? formatClassStart(w.class_schedules.start_time) : ''}
                             </p>
                           </div>
                           <Button variant="ghost" size="sm" disabled={busyId === w.id} onClick={() => handleLeaveWaitlist(w.id)}>
@@ -340,7 +339,7 @@ export default function MyBookings() {
                         <CardContent className="py-3 flex items-center justify-between text-sm">
                           <div>
                             <p className="font-medium">{b.class_schedules?.classes?.class_types?.name ?? 'Studio Class'}</p>
-                            <p className="text-muted-foreground">{b.class_schedules ? format(new Date(b.class_schedules.start_time), 'MMM d, yyyy · h:mm a') : ''}</p>
+                            <p className="text-muted-foreground">{b.class_schedules ? formatStudio(b.class_schedules.start_time, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}</p>
                           </div>
                           <Badge variant={b.checked_in ? 'default' : 'outline'} className="gap-1">
                             {b.checked_in && <CheckCircle2 className="h-3.5 w-3.5" />}

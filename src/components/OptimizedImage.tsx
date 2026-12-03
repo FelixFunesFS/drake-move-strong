@@ -59,7 +59,7 @@ const OptimizedImage = ({
         height={height}
         sizes={sizes}
         loading={priority ? "eager" : "lazy"}
-        fetchPriority={priority ? "high" : "auto"}
+        {...{ fetchpriority: priority ? "high" : "auto" }}
         decoding="async"
         onLoad={() => setIsLoaded(true)}
         style={objectPosition ? { objectPosition } : undefined}

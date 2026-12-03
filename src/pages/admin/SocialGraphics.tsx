@@ -18,6 +18,7 @@ import TemplatePreview from '@/components/admin/social/TemplatePreview';
 import { TemplateThumbnail } from '@/components/admin/social/TemplateThumbnails';
 import SchedulePresets from '@/components/admin/social/SchedulePresets';
 import ContentPackageTab from '@/components/admin/social/ContentPackageTab';
+import { studioDateKey } from '@/lib/studioTime';
 
 const DEFAULT_SLIDE: SlideContent = {
   photo: 0,
@@ -234,7 +235,7 @@ export default function SocialGraphics() {
     if (type === 'weekly-schedule') {
       // Fetch fresh week data directly from DB instead of relying on state
       toast.info('Loading weekly schedule…');
-      const today = new Date().toISOString().split('T')[0];
+      const today = studioDateKey(new Date());
       const endDate = new Date();
       endDate.setDate(endDate.getDate() + 7);
       const end = endDate.toISOString().split('T')[0];

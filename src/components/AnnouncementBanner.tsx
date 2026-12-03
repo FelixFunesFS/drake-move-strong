@@ -62,12 +62,10 @@ const AnnouncementBanner = ({ onVisibilityChange }: AnnouncementBannerProps) => 
           .eq('display_type', 'banner')
           .order('priority', { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
 
-        if (error) {
-          if (error.code !== 'PGRST116') {
-            console.error('Error fetching promotion:', error);
-          }
+        if (error || !data) {
+          if (error) console.error('Error fetching promotion:', error);
           setPromotion(null);
         } else {
           setPromotion(data);

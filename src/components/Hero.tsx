@@ -91,7 +91,7 @@ const Hero = ({
                     <img 
                       src={img} 
                       alt="" 
-                      fetchPriority="high"
+                      {...{ fetchpriority: "high" }}
                       loading="eager"
                       decoding="sync"
                       style={{ objectPosition: imagePositionMobile ?? "center 30%" }}

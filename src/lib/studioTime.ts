@@ -42,5 +42,7 @@ export const formatStudio = (value: DateInput, options: Intl.DateTimeFormatOptio
 export const formatClassDay = (value: DateInput) => formatStudio(value, { weekday: 'short', month: 'short', day: 'numeric' });
 export const formatClassDayLong = (value: DateInput) => formatStudio(value, { weekday: 'long', month: 'long', day: 'numeric' });
 export const formatClassTime = (value: DateInput) => formatStudio(value, { hour: 'numeric', minute: '2-digit' });
+/** "Mon, Dec 7 · 8:00 AM": a class start in studio time, whatever the device's time zone. */
+export const formatClassStart = (value: DateInput) => `${formatClassDay(value)} · ${formatClassTime(value)}`;
 export const formatClassRange = (start: DateInput, end: DateInput) =>
   `${formatClassDay(start)} · ${formatClassTime(start)} – ${formatStudio(end, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}`;

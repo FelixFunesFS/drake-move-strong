@@ -5,6 +5,7 @@ import { Calendar, Users, Clock, Filter, CheckSquare, Square, ChevronDown } from
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ScheduleClass } from './types';
 import { toast } from 'sonner';
+import { studioDateKey } from '@/lib/studioTime';
 
 interface SchedulePresetsProps {
   onApplyPreset: (data: {
@@ -29,7 +30,7 @@ export default function SchedulePresets({ onApplyPreset }: SchedulePresetsProps)
   const fetchSchedule = async () => {
     setLoading(true);
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = studioDateKey(new Date());
       const endDate = new Date();
       if (dateRange === 'week') endDate.setDate(endDate.getDate() + 7);
       const end = endDate.toISOString().split('T')[0];
@@ -79,7 +80,7 @@ export default function SchedulePresets({ onApplyPreset }: SchedulePresetsProps)
   };
 
   const applyTodaysClasses = () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = studioDateKey(new Date());
     const todayClasses = selectedClasses.filter(c => c.class_date === today);
     if (todayClasses.length === 0) {
       toast.error('No classes selected for today');
@@ -99,7 +100,7 @@ export default function SchedulePresets({ onApplyPreset }: SchedulePresetsProps)
   };
 
   const applyTodaysCrew = () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = studioDateKey(new Date());
     const todayClasses = selectedClasses.filter(c => c.class_date === today);
     const instructors = [...new Set(todayClasses.map(c => c.instructor).filter(Boolean))];
     onApplyPreset({

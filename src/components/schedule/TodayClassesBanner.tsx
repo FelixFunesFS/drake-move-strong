@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BookingModal } from "./BookingModal";
+import { addDaysToKey, studioDateKey, studioTimeKey } from "@/lib/studioTime";
 
 interface ScheduleClass {
   id: string;
@@ -35,9 +36,10 @@ export function TodayClassesBanner() {
 
   const fetchTodayClasses = async () => {
     try {
+      // "Today" and "now" are the studio's, so a visitor in another time zone sees the same classes.
       const now = new Date();
-      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:00`;
+      const today = studioDateKey(now);
+      const currentTime = `${studioTimeKey(now)}:00`;
 
       // Lazy load the schedule reader to keep it out of the initial bundle
       const { fetchPublicSchedule } = await import('@/lib/publicSchedule');
@@ -49,9 +51,7 @@ export function TodayClassesBanner() {
         setClasses(todayClasses);
         setIsTomorrow(false);
       } else {
-        const tomorrow = new Date(now);
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        const tomorrowDate = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+        const tomorrowDate = addDaysToKey(today, 1);
         setClasses((await fetchPublicSchedule(tomorrowDate, tomorrowDate, { studioOnly: true })).slice(0, 3));
         setIsTomorrow(true);
       }

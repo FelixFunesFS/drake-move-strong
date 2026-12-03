@@ -94,7 +94,6 @@ const AdminVideos = lazy(() => import("./pages/admin/Videos"));
 const AdminContracts = lazy(() => import("./pages/admin/Contracts"));
 const AdminExercises = lazy(() => import("./pages/admin/Exercises"));
 const WorkoutBuilder = lazy(() => import("./pages/admin/WorkoutBuilder"));
-const AdminAnalytics = lazy(() => import("./pages/admin/Analytics"));
 const AdminBlog = lazy(() => import("./pages/admin/Blog"));
 const AdminOGImages = lazy(() => import("./pages/admin/OGImages"));
 const AdminSocialGraphics = lazy(() => import("./pages/admin/SocialGraphics"));
@@ -313,11 +312,7 @@ const AppLayout = () => {
                 <WorkoutBuilder />
               </ProtectedRoute>
             } />
-            <Route path="/admin/analytics" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <AdminAnalytics />
-              </ProtectedRoute>
-            } />
+            <Route path="/admin/analytics" element={<Navigate to="/admin/reports" replace />} />
             <Route path="/admin/blog" element={
               <ProtectedRoute requiredRoles={['admin']}>
                 <AdminBlog />

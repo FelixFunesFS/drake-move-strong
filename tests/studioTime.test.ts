@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildClassIcs } from '../src/lib/classCalendar';
-import { addDaysToKey, studioDateKey, studioTimeKey, studioToUtc } from '../src/lib/studioTime';
+import { addDaysToKey, formatClassStart, studioDateKey, studioTimeKey, studioToUtc } from '../src/lib/studioTime';
 
 test('studio wall-clock times convert to the right instant in winter and summer', () => {
   expect(studioToUtc('2026-12-05', '10:00').toISOString()).toBe('2026-12-05T15:00:00.000Z');
@@ -12,6 +12,19 @@ test('class dates and times are read in Eastern time, not the device time zone',
   expect(studioDateKey('2026-12-06T02:30:00Z')).toBe('2026-12-05');
   expect(studioTimeKey('2026-12-06T02:30:00Z')).toBe('21:30');
   expect(addDaysToKey('2026-12-31', 1)).toBe('2027-01-01');
+});
+
+test('a booked class shows its studio start time on a device in another time zone', () => {
+  const deviceZone = process.env.TZ;
+  process.env.TZ = 'America/Los_Angeles';
+  try {
+    // 8:00 AM Eastern on Monday; a Pacific phone would otherwise show 5:00 AM.
+    expect(formatClassStart('2026-12-07T13:00:00Z')).toBe('Mon, Dec 7 · 8:00 AM');
+    // 9:30 PM Eastern on Saturday is already Sunday in UTC.
+    expect(formatClassStart('2026-12-06T02:30:00Z')).toBe('Sat, Dec 5 · 9:30 PM');
+  } finally {
+    if (deviceZone === undefined) delete process.env.TZ; else process.env.TZ = deviceZone;
+  }
 });
 
 test('calendar invite carries the class time, studio address and a 2-hour reminder', () => {

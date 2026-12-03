@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Link } from 'react-router-dom';
 import { Loader2, Users, Calendar, ClipboardList, TrendingUp, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
+import { formatClassStart } from '@/lib/studioTime';
 
 interface DashboardStats {
   assignedMembers: number;
@@ -231,7 +232,7 @@ export default function CoachDashboard() {
                         <div>
                           <p className="font-medium">{cls.class_name}</p>
                           <p className="text-sm text-muted-foreground">
-                            {format(new Date(cls.start_time), 'EEE, MMM d • h:mm a')}
+                            {formatClassStart(cls.start_time)}
                           </p>
                         </div>
                         <Badge variant="outline">
