@@ -1,330 +1,273 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { canSendMessage } from "../_shared/messagingPolicy.ts";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
+import { canSendMessage, marketingCapReached, nextQuietHoursEnd, studioDayStart } from "../_shared/messagingPolicy.ts";
+import {
+  APP_URL, SAMPLE_VARS, STUDIO_ADDRESS, buildClassIcs, formatStudio, formatUsd, renderEmail, renderSms,
+  type MessageTemplate, type TemplateVars,
+} from "../_shared/messageRenderer.ts";
+import { createStripeClient } from "../_shared/stripe.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+const EMAIL_GATEWAY = "https://connector-gateway.lovable.dev/resend/emails";
+const SMS_GATEWAY = "https://connector-gateway.lovable.dev/twilio/Messages.json";
+const FROM = "Drake Fitness <members@drake.fitness>";
+const REPLY_TO = "ddrake311@gmail.com";
 
-const EMAIL_TEMPLATES: Record<string, { subject: string; heading: string; body: string }> = {
-  "booking.confirmed": {
-    subject: "You're booked for class at Drake Fitness",
-    heading: "Class Spot Confirmed",
-    body: "Your spot is reserved. View or manage your upcoming classes anytime in the Drake Fitness member portal.",
-    ctaLabel: "Open My Bookings",
-    ctaUrl: "https://www.drake.fitness/member/bookings",
-  },
-  "booking.cancelled": {
-    subject: "Class reservation cancelled — Drake Fitness",
-    heading: "Reservation Cancelled",
-    body: "Your class reservation has been cancelled and any eligible class credit has been returned to your account.",
-    ctaLabel: "Open My Bookings",
-    ctaUrl: "https://www.drake.fitness/member/bookings",
-  },
-  "class.reminder_24h": {
-    subject: "Reminder: Your Drake Fitness class is tomorrow",
-    heading: "Class Tomorrow",
-    body: "Just a friendly reminder that you're signed up for class tomorrow at 95 Tall Oak Ave, Suite 102 (or Zoom if online). Need to adjust? Manage your spot in the member portal.",
-    ctaLabel: "View My Bookings",
-    ctaUrl: "https://www.drake.fitness/member/bookings",
-  },
-  "class.reminder_2h": {
-    subject: "Starting soon: Your Drake Fitness class is in 2 hours",
-    heading: "See You Soon",
-    body: "Your class starts in about 2 hours. Bring water and arrive a few minutes early so we can get started on time.",
-    ctaLabel: "View Class Details",
-    ctaUrl: "https://www.drake.fitness/member/bookings",
-  },
-  "waitlist.promoted": {
-    subject: "You're in! A spot opened up at Drake Fitness",
-    heading: "Moved Off the Waitlist",
-    body: "Good news — a spot opened up and you've been automatically moved into the class. View your reservation anytime in the member portal.",
-    ctaLabel: "View My Bookings",
-    ctaUrl: "https://www.drake.fitness/member/bookings",
-  },
-  "payment.failed": {
-    subject: "Action needed: Update your Drake Fitness payment method",
-    heading: "Membership Payment Issue",
-    body: "We couldn't process your latest membership renewal. Please update your payment method in the billing portal so your class bookings stay uninterrupted.",
-    ctaLabel: "Update Payment Method",
-    ctaUrl: "https://www.drake.fitness/member/billing",
-  },
-  "drip.intro_welcome_day0": {
-    subject: "Welcome to Drake Fitness — Your 2 Free Classes",
-    heading: "Welcome to Drake Fitness",
-    body: "Your 2-Class Intro Experience is ready. Sign up and show up at 95 Tall Oak Ave, Suite 102 (or join us on Zoom).",
-    ctaLabel: "Book Your First Class",
-    ctaUrl: "https://www.drake.fitness/member/bookings",
-  },
-  "drip.intro_checkin_day3": {
-    subject: "Ready for your next class at Drake Fitness?",
-    heading: "Keep Your Momentum Going",
-    body: "Use your remaining intro class credit this week. Reserve your spot in seconds from the member portal.",
-    ctaLabel: "See Upcoming Classes",
-    ctaUrl: "https://www.drake.fitness/member/bookings",
-  },
-  "drip.intro_offer_day7": {
-    subject: "Unlock your first month Unlimited for $125 (50% off)",
-    heading: "First Month Unlimited — $125",
-    body: "Loved your intro classes? Lock in your first 4 weeks of Longevity Unlimited for $125 (50% off the regular $250 rate).",
-    ctaLabel: "Claim $125 First Month",
-    ctaUrl: "https://www.drake.fitness/member/billing",
-  },
-  "drip.promo_welcome": {
-    subject: "You are in — Next steps at Drake Fitness",
-    heading: "Welcome to Drake Fitness",
-    body: "Thanks for signing up! Open the member portal to sign your waiver and reserve your first class.",
-    ctaLabel: "Open Member Portal",
-    ctaUrl: "https://www.drake.fitness/member/dashboard",
-  },
-  "drip.promo_reminder": {
-    subject: "Book your first session at 95 Tall Oak Ave",
-    heading: "Your Spot Is Waiting",
-    body: "Classes are capped at 12 in studio and 10 on Zoom. Reserve your next session right from your phone.",
-    ctaLabel: "Book a Class",
-    ctaUrl: "https://www.drake.fitness/member/bookings",
-  },
-};
+type Db = SupabaseClient;
+interface DomainEvent { id: string; event_type: string; user_id: string | null; entity_type: string; payload: Record<string, unknown>; attempts: number; max_attempts: number }
+interface StoredTemplate extends MessageTemplate { is_active: boolean }
 
-const TWILIO_GATEWAY_URL = "https://connector-gateway.lovable.dev/twilio/Messages.json";
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+const bodySchema = z.object({
+  action: z.enum(["process", "preview", "test"]).default("process"),
+  template_key: z.string().regex(/^[a-z0-9_.]+$/).max(80).optional(),
+  draft: z.object({
+    subject: z.string().min(3).max(200), heading: z.string().min(2).max(120), body: z.string().min(10).max(4000),
+    cta_label: z.string().max(60).nullable(), cta_path: z.string().max(200).nullable(), sms_body: z.string().max(300).nullable(),
+  }).optional(),
+});
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+async function authorize(req: Request, db: Db, serviceKey: string) {
+  const header = req.headers.get("Authorization") ?? "";
+  if (header === `Bearer ${serviceKey}` || authenticateCronRequest(req) === null) return { all: true, admin: true, email: null as string | null, userId: null as string | null };
+  const { data, error } = await db.auth.getUser(header.replace(/^Bearer\s+/i, ""));
+  if (error || !data.user) return null;
+  const { data: roles } = await db.from("user_roles").select("role").eq("user_id", data.user.id);
+  const held = new Set((roles ?? []).map(row => row.role));
+  // Members may only flush their own queued messages (instant booking confirmations).
+  return { all: held.has("admin") || held.has("coach"), admin: held.has("admin"), email: data.user.email ?? null, userId: data.user.id };
+}
+
+async function sendEmail(message: { to: string; subject: string; html: string; text: string; headers?: Record<string, string>; attachments?: { filename: string; content: string }[] }) {
+  const lovableKey = Deno.env.get("LOVABLE_API_KEY");
+  const resendKey = Deno.env.get("RESEND_API_KEY");
+  if (!lovableKey || !resendKey) throw new Error("Email connection is not configured");
+  const response = await fetch(EMAIL_GATEWAY, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": resendKey },
+    body: JSON.stringify({ from: FROM, reply_to: REPLY_TO, to: [message.to], subject: message.subject, html: message.html, text: message.text, headers: message.headers, attachments: message.attachments }),
+  });
+  const raw = await response.text();
+  if (!response.ok) throw new Error(`Email provider [${response.status}]: ${raw.slice(0, 300)}`);
+  try { return (JSON.parse(raw) as { id?: string }).id ?? null; } catch { return null; }
+}
+
+async function sendSms(to: string, from: string, text: string) {
+  const lovableKey = Deno.env.get("LOVABLE_API_KEY");
+  const twilioKey = Deno.env.get("TWILIO_API_KEY");
+  if (!lovableKey || !twilioKey) throw new Error("Text message connection is not configured");
+  const response = await fetch(SMS_GATEWAY, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": twilioKey, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ To: to, From: from, Body: text }),
+  });
+  const raw = await response.text();
+  if (!response.ok) throw new Error(`Text provider [${response.status}]: ${raw.slice(0, 300)}`);
+  try { return (JSON.parse(raw) as { sid?: string }).sid ?? null; } catch { return null; }
+}
+
+/** Gathers what a template needs. `skip` means the message is no longer relevant (class cancelled, invoice paid, ...). */
+async function buildContext(db: Db, event: DomainEvent, firstName: string | null) {
+  const payload = event.payload ?? {};
+  const vars: TemplateVars = { first_name: firstName?.trim() || "there" };
+  let templateKey = event.event_type;
+  let ics: string | null = null;
+
+  if (event.entity_type === "sequence_enrollment" && typeof payload.enrollment_id === "string") {
+    const { data: enrollment } = await db.from("sequence_enrollments").select("status").eq("id", payload.enrollment_id).maybeSingle();
+    if (!enrollment || ["cancelled", "paused"].includes(enrollment.status)) return { skip: "sequence_stopped" as const };
   }
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const resendApiKey = Deno.env.get("RESEND_API_KEY");
-  const authHeader = req.headers.get("Authorization") ?? "";
-
-  const adminClient = createClient(supabaseUrl, serviceRoleKey);
-
-  // Require service role key or authenticated admin user
-  const isServiceCall = authHeader === `Bearer ${serviceRoleKey}`;
-  if (!isServiceCall) {
-    const token = authHeader.replace(/^Bearer\s+/i, "");
-    const { data: userData, error: userErr } = await adminClient.auth.getUser(token);
-    if (userErr || !userData.user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+  if (typeof payload.schedule_id === "string") {
+    const { data: session } = await db.from("class_schedules")
+      .select("id,start_time,end_time,status,instructor_name,class_id,classes(is_online,class_types(name))").eq("id", payload.schedule_id).maybeSingle();
+    if (!session) return { skip: "class_removed" as const };
+    const cls = session.classes as unknown as { is_online: boolean | null; class_types: { name: string } | null } | null;
+    if (event.event_type.startsWith("class.reminder") || event.event_type === "booking.confirmed" || event.event_type === "waitlist.promoted") {
+      if (session.status !== "scheduled") return { skip: "class_not_running" as const };
+      if (typeof payload.booking_id === "string") {
+        const { data: booking } = await db.from("bookings").select("status").eq("id", payload.booking_id).maybeSingle();
+        if (booking?.status !== "confirmed") return { skip: "booking_no_longer_active" as const };
+      }
     }
-    const { data: isAdmin } = await adminClient.rpc("has_role", {
-      _user_id: userData.user.id,
-      _role: "admin",
-    });
-    if (!isAdmin) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const online = Boolean(cls?.is_online);
+    let joinUrl: string | null = null;
+    if (online && !["class.cancelled", "booking.cancelled"].includes(event.event_type)) {
+      const { data: link } = await db.from("class_join_links").select("join_url").eq("class_id", session.class_id).maybeSingle();
+      joinUrl = link?.join_url ?? null;
+    }
+    vars.class_name = cls?.class_types?.name ?? "your class";
+    vars.class_day = formatStudio(session.start_time, { weekday: "short", month: "short", day: "numeric" });
+    vars.class_time = formatStudio(session.start_time, { hour: "numeric", minute: "2-digit" });
+    vars.instructor = session.instructor_name || "your Drake Fitness instructor";
+    vars.class_location = online ? (joinUrl ? `Where: Zoom. Join link: ${joinUrl}` : "Where: Zoom (online).") : `Where: ${STUDIO_ADDRESS}. Arrive a few minutes early.`;
+    if (typeof payload.previous_start === "string") vars.old_time = `${formatStudio(payload.previous_start, { weekday: "short", month: "short", day: "numeric" })} at ${formatStudio(payload.previous_start, { hour: "numeric", minute: "2-digit" })}`;
+    if (["booking.confirmed", "waitlist.promoted"].includes(event.event_type) && typeof payload.booking_id === "string") {
+      ics = buildClassIcs({ uid: payload.booking_id, title: `${vars.class_name} — Drake Fitness`, start: session.start_time, end: session.end_time, location: online ? (joinUrl ?? "Zoom (online)") : STUDIO_ADDRESS });
     }
   }
+  vars.reason = typeof payload.reason === "string" && payload.reason.trim() ? `Reason: ${payload.reason.trim().replace(/\.$/, "")}.` : "";
+  vars.refund_line = Number(payload.refunded_credits) > 0 ? "Your class credit has been returned to your account." : "";
+  if (payload.credits != null) vars.credits = Number(payload.credits);
+  if (payload.milestone != null) vars.milestone = Number(payload.milestone);
+  if (payload.years != null) vars.years = Number(payload.years);
+  if (typeof payload.expires_at === "string") vars.expires_on = formatStudio(payload.expires_at, { month: "long", day: "numeric" });
 
-  const { data: settings } = await adminClient
-    .from("app_settings")
-    .select("sms_sending_enabled, sms_sender_number")
-    .limit(1)
-    .maybeSingle();
-  const smsSendingEnabled = Boolean(settings?.sms_sending_enabled);
-  const smsSenderNumber = settings?.sms_sender_number ?? "";
-  const lovableApiKey = Deno.env.get("LOVABLE_API_KEY");
-  const twilioApiKey = Deno.env.get("TWILIO_API_KEY");
-
-  const { data: events, error: fetchErr } = await adminClient
-    .from("domain_events")
-    .select("*")
-    .in("status", ["pending", "failed"])
-    .lte("next_attempt_at", new Date().toISOString())
-    .lt("attempts", 5)
-    .order("created_at", { ascending: true })
-    .limit(25);
-
-  if (fetchErr) {
-    return new Response(JSON.stringify({ error: fetchErr.message }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+  if (typeof payload.invoice_id === "string") {
+    const { data: invoice } = await db.from("invoices").select("status,amount_due,amount_paid,hosted_invoice_url,description,membership_id,memberships(membership_plans(name))").eq("id", payload.invoice_id).maybeSingle();
+    if (!invoice) return { skip: "invoice_removed" as const };
+    if (event.event_type === "balance.due" && invoice.status !== "open") return { skip: "balance_settled" as const };
+    const planName = (invoice.memberships as unknown as { membership_plans: { name: string } | null } | null)?.membership_plans?.name ?? invoice.description ?? null;
+    vars.amount_paid = formatUsd(invoice.amount_paid);
+    vars.amount_due = formatUsd(Math.max(0, invoice.amount_due - invoice.amount_paid));
+    vars.plan_line = planName ? ` for ${planName}` : "";
+    vars.pay_url = invoice.hosted_invoice_url;
   }
 
-  let processed = 0;
-  let suppressed = 0;
-  let failed = 0;
-
-  for (const evt of events ?? []) {
-    const template = EMAIL_TEMPLATES[evt.event_type];
-    if (!template || !evt.user_id) {
-      await adminClient
-        .from("domain_events")
-        .update({ status: "skipped", processed_at: new Date().toISOString() })
-        .eq("id", evt.id);
-      continue;
+  if (typeof payload.membership_id === "string") {
+    const { data: membership } = await db.from("memberships")
+      .select("id,status,environment,billing_period_end,cancel_at_period_end,stripe_subscription_id,membership_plans(name,price)").eq("id", payload.membership_id).maybeSingle();
+    if (!membership) return { skip: "membership_removed" as const };
+    const plan = membership.membership_plans as unknown as { name: string; price: number } | null;
+    vars.plan_name = plan?.name ?? "Drake Fitness";
+    vars.price = plan ? formatUsd(Math.round(Number(plan.price) * 100)) : "";
+    if (membership.billing_period_end) vars.renewal_date = formatStudio(membership.billing_period_end, { weekday: "long", month: "long", day: "numeric" });
+    if (event.event_type.startsWith("billing.failed")) {
+      if (membership.status !== "past_due") return { skip: "payment_resolved" as const };
+      const { data: open } = await db.from("invoices").select("amount_due,amount_paid").eq("membership_id", membership.id).eq("status", "open").order("created_at", { ascending: false }).limit(1).maybeSingle();
+      vars.amount_line = open ? ` of ${formatUsd(Math.max(0, open.amount_due - open.amount_paid))}` : "";
     }
-
-    const [{ data: profile }, { data: prefs }] = await Promise.all([
-      adminClient.from("profiles").select("email, first_name, phone").eq("id", evt.user_id).maybeSingle(),
-      adminClient.from("communication_preferences").select("*").eq("user_id", evt.user_id).maybeSingle(),
-    ]);
-
-    const emailDecision = canSendMessage({
-      channel: "email",
-      category: "transactional",
-      preferences: prefs,
-      smsSendingEnabled,
-      recipient: profile?.email,
-    });
-
-    if (!emailDecision.allowed) {
-      await adminClient.from("message_deliveries").insert({
-        domain_event_id: evt.id,
-        user_id: evt.user_id,
-        channel: "email",
-        template_key: evt.event_type,
-        recipient: profile?.email ?? "",
-        provider: "system",
-        status: "suppressed",
-        suppression_reason: emailDecision.reason,
-      });
-      await adminClient
-        .from("domain_events")
-        .update({ status: "processed", processed_at: new Date().toISOString(), attempts: evt.attempts + 1 })
-        .eq("id", evt.id);
-      suppressed += 1;
-      continue;
-    }
-
-    if (!resendApiKey) {
-      await adminClient.from("message_deliveries").insert({
-        domain_event_id: evt.id,
-        user_id: evt.user_id,
-        channel: "email",
-        template_key: evt.event_type,
-        recipient: profile!.email,
-        provider: "resend",
-        status: "suppressed",
-        suppression_reason: "missing_resend_api_key",
-      });
-      await adminClient
-        .from("domain_events")
-        .update({ status: "processed", processed_at: new Date().toISOString(), attempts: evt.attempts + 1 })
-        .eq("id", evt.id);
-      suppressed += 1;
-      continue;
-    }
-
-    try {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendApiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: "Drake Fitness <noreply@drake.fitness>",
-          to: [profile!.email],
-          subject: template.subject,
-          html: `<h2>${template.heading}</h2><p>Hi ${profile?.first_name || "there"},</p><p>${template.body}</p><p><a href="${template.ctaUrl ?? "https://www.drake.fitness/member/bookings"}">${template.ctaLabel ?? "Open Member Portal"}</a></p>`,
-        }),
-      });
-      const resBody = await res.json();
-      if (!res.ok) throw new Error(resBody?.message || `Resend HTTP ${res.status}`);
-
-      await adminClient.from("message_deliveries").insert({
-        domain_event_id: evt.id,
-        user_id: evt.user_id,
-        channel: "email",
-        template_key: evt.event_type,
-        recipient: profile!.email,
-        provider: "resend",
-        provider_message_id: resBody?.id ?? null,
-        status: "sent",
-      });
-      await adminClient
-        .from("domain_events")
-        .update({ status: "processed", processed_at: new Date().toISOString(), attempts: evt.attempts + 1, last_error: null })
-        .eq("id", evt.id);
-      processed += 1;
-
-      // Optional SMS delivery (strictly gated by A2P toggle, opt-in, E.164, and 9 PM–8 AM ET quiet hours)
-      const smsRecipient = prefs?.sms_phone ?? profile?.phone ?? null;
-      const isMarketing = evt.event_type.startsWith("drip.");
-      const smsDecision = canSendMessage({
-        channel: "sms",
-        category: isMarketing ? "marketing" : "transactional",
-        preferences: prefs
-          ? {
-              sms_transactional: prefs.sms_opt_in,
-              sms_marketing: prefs.sms_opt_in,
-            }
-          : null,
-        smsSendingEnabled,
-        recipient: smsRecipient,
-      });
-
-      if (smsDecision.allowed && smsSenderNumber && lovableApiKey && twilioApiKey) {
+    if (event.event_type === "billing.renewal_notice") {
+      if (membership.status !== "active" || membership.cancel_at_period_end) return { skip: "not_renewing" as const };
+      // Same notice slot: if the saved card expires before the renewal date, warn about that instead.
+      if (membership.stripe_subscription_id && (membership.environment === "sandbox" || membership.environment === "live")) {
         try {
-          const smsRes = await fetch(TWILIO_GATEWAY_URL, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${lovableApiKey}`,
-              "X-Connection-Api-Key": twilioApiKey,
-              "Content-Type": "application/x-www-form-urlencoded",
-            },
-            body: new URLSearchParams({
-              To: smsRecipient!,
-              From: smsSenderNumber,
-              Body: `Drake Fitness: ${template.heading} — ${template.body} Reply STOP to opt out.`,
-            }),
-          });
-          const smsBody = await smsRes.json().catch(() => ({}));
-          if (!smsRes.ok) throw new Error(smsBody?.message || `Twilio HTTP ${smsRes.status}`);
-          await adminClient.from("message_deliveries").insert({
-            domain_event_id: evt.id,
-            user_id: evt.user_id,
-            channel: "sms",
-            template_key: evt.event_type,
-            recipient: smsRecipient!,
-            provider: "twilio",
-            provider_message_id: smsBody?.sid ?? null,
-            status: "sent",
-          });
-        } catch (smsErr) {
-          await adminClient.from("message_deliveries").insert({
-            domain_event_id: evt.id,
-            user_id: evt.user_id,
-            channel: "sms",
-            template_key: evt.event_type,
-            recipient: smsRecipient!,
-            provider: "twilio",
-            status: "failed",
-            error_message: smsErr instanceof Error ? smsErr.message : "SMS send failed",
-          });
+          const subscription = await createStripeClient(membership.environment).subscriptions.retrieve(membership.stripe_subscription_id, { expand: ["default_payment_method", "customer.invoice_settings.default_payment_method"] });
+          // deno-lint-ignore no-explicit-any
+          const method: any = subscription.default_payment_method ?? (subscription.customer as any)?.invoice_settings?.default_payment_method;
+          if (method?.card && Date.UTC(method.card.exp_year, method.card.exp_month, 1) <= new Date(membership.billing_period_end!).getTime()) templateKey = "billing.card_expiring";
+        } catch (error) {
+          console.warn("Card expiry check skipped:", error instanceof Error ? error.message : error);
         }
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Delivery failed";
-      const nextRetry = new Date(Date.now() + 5 * 60 * 1000 * (evt.attempts + 1)).toISOString();
-      await adminClient.from("message_deliveries").insert({
-        domain_event_id: evt.id,
-        user_id: evt.user_id,
-        channel: "email",
-        template_key: evt.event_type,
-        recipient: profile!.email,
-        provider: "resend",
-        status: "failed",
-        error_message: msg,
-      });
-      await adminClient
-        .from("domain_events")
-        .update({ status: "failed", attempts: evt.attempts + 1, next_attempt_at: nextRetry, last_error: msg })
-        .eq("id", evt.id);
-      failed += 1;
+    }
+  }
+  return { vars, templateKey, ics };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey) return json({ error: "Messaging service unavailable" }, 500);
+  const db = createClient(supabaseUrl, serviceKey);
+
+  const caller = await authorize(req, db, serviceKey);
+  if (!caller) return json({ error: "Unauthorized" }, 401);
+  const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
+  if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400);
+  const { action, template_key: templateKey, draft } = parsed.data;
+
+  const { data: templateRows, error: templateError } = await db.from("message_templates").select("key,category,subject,heading,body,cta_label,cta_path,sms_body,is_active");
+  if (templateError) return json({ error: "Templates unavailable" }, 500);
+  const templates = new Map((templateRows as StoredTemplate[]).map(row => [row.key, row]));
+
+  if (action !== "process") {
+    if (!caller.admin) return json({ error: "Admin access required" }, 403);
+    const stored = templateKey ? templates.get(templateKey) : undefined;
+    if (!stored) return json({ error: "Template not found" }, 404);
+    const template = draft ? { ...stored, ...draft } : stored;
+    const rendered = renderEmail(template, SAMPLE_VARS, { unsubscribeUrl: `${APP_URL}/unsubscribe?token=sample` });
+    if (action === "preview") return json({ subject: rendered.subject, html: rendered.html, sms: renderSms(template, SAMPLE_VARS) });
+    if (!caller.email) return json({ error: "Sign in as an admin to send a test" }, 400);
+    try {
+      await sendEmail({ to: caller.email, subject: `[Test] ${rendered.subject}`, html: rendered.html, text: rendered.text });
+      return json({ sent: true, to: caller.email });
+    } catch (error) {
+      console.error("Test email failed:", error instanceof Error ? error.message : error);
+      return json({ error: error instanceof Error ? error.message : "Test email failed" }, 502);
     }
   }
 
-  return new Response(JSON.stringify({ processed, suppressed, failed, total: events?.length ?? 0 }), {
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+  const { data: settings } = await db.from("app_settings").select("sms_sending_enabled,sms_sender_number,marketing_daily_cap").eq("id", 1).maybeSingle();
+  const { data: claimed, error: claimError } = await db.rpc("claim_domain_events", { _limit: caller.all ? 40 : 10, _user_id: caller.all ? null : caller.userId });
+  if (claimError) { console.error("Claim failed:", claimError.message); return json({ error: "Could not read the message queue" }, 500); }
+
+  const counts = { claimed: (claimed ?? []).length, sent: 0, suppressed: 0, deferred: 0, skipped: 0, failed: 0 };
+  const finish = (id: string, status: "processed" | "skipped", note: string | null = null) =>
+    db.from("domain_events").update({ status, processed_at: new Date().toISOString(), locked_at: null, last_error: note }).eq("id", id);
+  const defer = (event: DomainEvent, until: Date) =>
+    db.from("domain_events").update({ status: "pending", locked_at: null, next_attempt_at: until.toISOString(), attempts: Math.max(0, event.attempts - 1) }).eq("id", event.id);
+
+  for (const event of (claimed ?? []) as DomainEvent[]) {
+    let recipient = "";
+    let activeKey = event.event_type;
+    try {
+      if (!event.user_id || !templates.has(event.event_type)) { await finish(event.id, "skipped", "no_template"); counts.skipped++; continue; }
+      const [{ data: profile }, { data: prefs }] = await Promise.all([
+        db.from("profiles").select("email,first_name").eq("id", event.user_id).maybeSingle(),
+        db.from("communication_preferences").select("email_opt_in,email_marketing,sms_opt_in,sms_phone,unsubscribe_token").eq("user_id", event.user_id).maybeSingle(),
+      ]);
+      recipient = profile?.email ?? "";
+      const context = await buildContext(db, event, profile?.first_name ?? null);
+      if ("skip" in context) { await finish(event.id, "skipped", context.skip); counts.skipped++; continue; }
+      activeKey = context.templateKey;
+      const template = templates.get(activeKey);
+      if (!template || !template.is_active) { await finish(event.id, "skipped", "template_off"); counts.skipped++; continue; }
+
+      const now = new Date();
+      const decision = canSendMessage({ channel: "email", category: template.category, preferences: prefs, smsSendingEnabled: Boolean(settings?.sms_sending_enabled), recipient, now });
+      if (!decision.allowed) {
+        if (decision.retryAt) { await defer(event, decision.retryAt); counts.deferred++; continue; }
+        await db.from("message_deliveries").insert({ domain_event_id: event.id, user_id: event.user_id, channel: "email", template_key: activeKey, recipient, provider: "system", status: "suppressed", suppression_reason: decision.reason, category: template.category });
+        await finish(event.id, "processed", decision.reason ?? null);
+        counts.suppressed++;
+        continue;
+      }
+      if (template.category === "marketing") {
+        const { count } = await db.from("message_deliveries").select("id", { count: "exact", head: true })
+          .eq("user_id", event.user_id).eq("channel", "email").eq("category", "marketing").eq("status", "sent").gte("created_at", studioDayStart(now).toISOString());
+        if (marketingCapReached(count ?? 0, settings?.marketing_daily_cap ?? 1)) {
+          await defer(event, nextQuietHoursEnd(new Date(studioDayStart(now).getTime() + 24 * 3_600_000 + 60_000)));
+          counts.deferred++;
+          continue;
+        }
+      }
+
+      const unsubscribeUrl = prefs?.unsubscribe_token ? `${APP_URL}/unsubscribe?token=${prefs.unsubscribe_token}` : null;
+      const rendered = renderEmail(template, context.vars, { unsubscribeUrl });
+      const headers = template.category !== "essential" && prefs?.unsubscribe_token
+        ? { "List-Unsubscribe": `<${supabaseUrl}/functions/v1/email-unsubscribe?token=${prefs.unsubscribe_token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+        : undefined;
+      const providerId = await sendEmail({
+        to: recipient, subject: rendered.subject, html: rendered.html, text: rendered.text, headers,
+        attachments: context.ics ? [{ filename: "drake-fitness-class.ics", content: btoa(context.ics) }] : undefined,
+      });
+      await db.from("message_deliveries").insert({ domain_event_id: event.id, user_id: event.user_id, channel: "email", template_key: activeKey, recipient, provider: "resend", provider_message_id: providerId, status: "sent", category: template.category, subject: rendered.subject });
+      await finish(event.id, "processed");
+      counts.sent++;
+
+      // Text message, only for templates that have one and members who opted in.
+      const smsText = renderSms(template, context.vars);
+      const smsDecision = smsText ? canSendMessage({ channel: "sms", category: template.category, preferences: prefs, smsSendingEnabled: Boolean(settings?.sms_sending_enabled), recipient: prefs?.sms_phone, now }) : { allowed: false };
+      if (smsText && smsDecision.allowed && settings?.sms_sender_number && prefs?.sms_phone) {
+        try {
+          const sid = await sendSms(prefs.sms_phone, settings.sms_sender_number, smsText);
+          await db.from("message_deliveries").insert({ domain_event_id: event.id, user_id: event.user_id, channel: "sms", template_key: activeKey, recipient: prefs.sms_phone, provider: "twilio", provider_message_id: sid, status: "sent", category: template.category });
+        } catch (smsError) {
+          await db.from("message_deliveries").insert({ domain_event_id: event.id, user_id: event.user_id, channel: "sms", template_key: activeKey, recipient: prefs.sms_phone, provider: "twilio", status: "failed", error_message: smsError instanceof Error ? smsError.message : "Text failed", category: template.category });
+        }
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Delivery failed";
+      console.error(`Message ${event.id} (${event.event_type}) failed:`, message);
+      await db.from("message_deliveries").insert({ domain_event_id: event.id, user_id: event.user_id, channel: "email", template_key: activeKey, recipient, provider: "resend", status: "failed", error_message: message.slice(0, 500) });
+      // Retries back off; after the last attempt the event stays failed and the hourly health check alerts.
+      await db.from("domain_events").update({ status: "failed", locked_at: null, last_error: message.slice(0, 500), next_attempt_at: new Date(Date.now() + event.attempts * 10 * 60_000).toISOString() }).eq("id", event.id);
+      counts.failed++;
+    }
+  }
+  return json(counts);
 });
