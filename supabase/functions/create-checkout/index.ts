@@ -1,4 +1,5 @@
 import { createStripeClient } from '../_shared/stripe.ts';
+import { requireUsdPrice, USD_CHECKOUT_OPTIONS } from '../_shared/checkoutCurrency.ts';
 import { authenticatedUser, database, endpoint, environmentSchema, json, returnOrigin, z } from '../_shared/billing.ts';
 
 async function resolveOrCreateCustomer(
@@ -43,8 +44,9 @@ endpoint(async req => {
   try {
     if (reservation.session_id) {
       const existing = await stripe.checkout.sessions.retrieve(reservation.session_id);
-      if (existing.status === 'open' && existing.client_secret) return json({ clientSecret: existing.client_secret });
-      throw new Error('This checkout has completed or expired. Reload Billing to continue.');
+      if (existing.status !== 'open') throw new Error('This checkout has completed or expired. Reload Billing to continue.');
+      if (existing.currency === 'usd' && existing.adaptive_pricing?.enabled === false && existing.client_secret) return json({ clientSecret: existing.client_secret });
+      await stripe.checkout.sessions.expire(existing.id);
     }
     const customer = await resolveOrCreateCustomer(stripe, { userId: user.id, email: user.email });
     const subscriptions = await stripe.subscriptions.list({ customer, status: 'all', limit: 100 });
@@ -54,6 +56,7 @@ endpoint(async req => {
     const prices = await stripe.prices.list({ lookup_keys: [key], active: true });
     const price = prices.data[0];
     if (!price) throw new Error('This plan is not available in this payment environment yet.');
+    requireUsdPrice(price.currency);
     const recurring = price.type === 'recurring';
     if (recurring && (price.recurring?.interval !== 'week' || price.recurring.interval_count !== 4)) throw new Error('Membership billing must be configured for four-week cycles before checkout.');
     let coupon: string | undefined;
@@ -68,6 +71,7 @@ endpoint(async req => {
     }
     const product = recurring ? null : await stripe.products.retrieve(typeof price.product === 'string' ? price.product : price.product.id);
     const session = await stripe.checkout.sessions.create({
+      ...USD_CHECKOUT_OPTIONS,
       customer,
       line_items: [{ price: price.id, quantity: 1 }],
       mode: recurring ? 'subscription' : 'payment',
@@ -79,7 +83,7 @@ endpoint(async req => {
       ...(coupon ? { discounts: [{ coupon }] } : {}),
       automatic_tax: { enabled: true },
       customer_update: { address: 'auto' },
-    }, { idempotencyKey: reservation.request_id });
+    }, { idempotencyKey: `${reservation.request_id}-usd-only` });
     const saved = await db.from('billing_checkouts').update({ session_id: session.id, expires_at: new Date(session.expires_at * 1000).toISOString() }).eq('user_id', user.id).eq('environment', environment).eq('request_id', reservation.request_id);
     if (saved.error) throw saved.error;
     return json({ clientSecret: session.client_secret });

@@ -18,6 +18,7 @@
 - [ ] Reconcile PunchPass reservations at cutover; native portal counts are not PunchPass attendance or sales history.
 
 ## Review at every pass
+- [x] Disable checkout currency conversion, reject non-USD catalog prices, and replace older open converting sessions; regression tests added.
 - [x] Corrected payment origin allowlist for the hosted lovableproject.com preview, shared by checkout and customer portal, with regression/security tests.
 - Catalog review caught weekly rather than four-week prices: replaced and archived weekly prices; checkout refuses any interval other than four weeks. Verify the same interval again after live catalog sync.
 - Security review caught inherited write grants: explicitly revoked member/anonymous financial writes and verified privileges plus RLS.
