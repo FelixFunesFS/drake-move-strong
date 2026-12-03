@@ -69,7 +69,7 @@ export function Bars({ title, items, format }: { title: string; items: { label: 
       {items.length === 0 ? <p className="text-sm text-muted-foreground">Nothing in this period yet.</p> : (
         <ul className="space-y-2 rounded-xl border bg-card p-4">
           {items.map(item => (
-            <li key={item.label} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 text-sm">
+            <li key={item.label} className="grid grid-cols-[minmax(6.5rem,9rem)_1fr_auto] items-center gap-3 text-sm">
               <span className="text-muted-foreground">{item.label}</span>
               <span className="h-3 overflow-hidden rounded-full bg-muted" aria-hidden><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(2, (item.value / max) * 100)}%` }} /></span>
               <span className="font-medium tabular-nums">{format(item.value)}{item.hint ? <span className="ml-2 font-normal text-muted-foreground">{item.hint}</span> : null}</span>

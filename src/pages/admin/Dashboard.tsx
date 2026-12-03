@@ -1,238 +1,115 @@
-import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { SEO } from '@/components/SEO';
-import AdminLayout from '@/components/admin/AdminLayout';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Calendar, CreditCard, TrendingUp, Loader2 } from 'lucide-react';
+import { AlertTriangle, CalendarDays, CheckCircle2, ChevronRight, ClipboardCheck, Monitor, Users } from 'lucide-react';
+import AdminLayout from '@/components/admin/AdminLayout';
+import { ReportState, Stat, useAdminReport, type ReportScope } from '@/components/admin/reports/shared';
+import { SEO } from '@/components/SEO';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { centsToUsd } from '@/lib/reportingMetrics';
+import { getStripeEnvironment } from '@/lib/stripe';
+import { formatClassTime, formatStudio } from '@/lib/studioTime';
 
-interface DashboardStats {
-  totalMembers: number;
-  activeMembers: number;
-  todayClasses: number;
-  totalBookingsToday: number;
+interface TodayClass { id: string; start_time: string; end_time: string; capacity: number; status: string; instructor: string; class_type: string; online: boolean; booked: number; checked_in: number; waitlist: number }
+interface Today {
+  classes: TodayClass[]; hold_requests: number; consultation_requests: number; failed_messages: number; outstanding_cents: number;
+  past_due: { user_id: string; member: string; email: string; since: string | null; plan: string }[];
+  active_members: number; recurring_cents: number; collected_7d_cents: number; signups_7d: number; checkins_7d: number;
+  recent_signups: { id: string; member: string; email: string; created_at: string; source: string }[];
+}
+function todayScope(): ReportScope {
+  let environment: 'sandbox' | 'live' = 'live';
+  try { environment = getStripeEnvironment(); } catch { /* live numbers when payments are not configured */ }
+  const now = new Date();
+  return { environment, from: new Date(now.getTime() - 86_400_000), to: now };
 }
 
+/** The admin home: what is happening today and what needs a person. */
 export default function AdminDashboard() {
-  const [stats, setStats] = useState<DashboardStats>({
-    totalMembers: 0,
-    activeMembers: 0,
-    todayClasses: 0,
-    totalBookingsToday: 0,
-  });
-  const [recentMembers, setRecentMembers] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  const fetchDashboardData = async () => {
-    try {
-      // Fetch total members
-      const { count: totalMembers } = await supabase
-        .from('profiles')
-        .select('*', { count: 'exact', head: true });
-
-      // Fetch active memberships
-      const { count: activeMembers } = await supabase
-        .from('memberships')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'active');
-
-      // Fetch today's classes
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-
-      const { count: todayClasses } = await supabase
-        .from('class_schedules')
-        .select('*', { count: 'exact', head: true })
-        .gte('start_time', today.toISOString())
-        .lt('start_time', tomorrow.toISOString());
-
-      // Fetch today's bookings
-      const { count: totalBookingsToday } = await supabase
-        .from('bookings')
-        .select('*, class_schedules!inner(*)', { count: 'exact', head: true })
-        .eq('status', 'confirmed')
-        .gte('class_schedules.start_time', today.toISOString())
-        .lt('class_schedules.start_time', tomorrow.toISOString());
-
-      setStats({
-        totalMembers: totalMembers || 0,
-        activeMembers: activeMembers || 0,
-        todayClasses: todayClasses || 0,
-        totalBookingsToday: totalBookingsToday || 0,
-      });
-
-      // Fetch recent members
-      const { data: recent } = await supabase
-        .from('profiles')
-        .select('id, email, first_name, last_name, created_at')
-        .order('created_at', { ascending: false })
-        .limit(5);
-
-      setRecentMembers(recent || []);
-    } catch (error) {
-      console.error('Error fetching dashboard data:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <AdminLayout>
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      </AdminLayout>
-    );
-  }
+  const scope = useMemo(todayScope, []);
+  const query = useAdminReport<Today>('today', scope);
+  const data = query.data;
+  const attention = data ? [
+    data.hold_requests > 0 && { label: `${data.hold_requests} membership hold request${data.hold_requests === 1 ? '' : 's'} to review`, to: '/admin/billing-settings?tab=requests' },
+    data.consultation_requests > 0 && { label: `${data.consultation_requests} new consultation request${data.consultation_requests === 1 ? '' : 's'}`, to: '/admin/billing-settings?tab=requests' },
+    ...data.past_due.map(member => ({ label: `${member.member || member.email}: payment past due${member.since ? ` since ${formatStudio(member.since, { month: 'short', day: 'numeric' })}` : ''}`, to: `/admin/members/${member.user_id}` })),
+    data.outstanding_cents > 0 && { label: `${centsToUsd(data.outstanding_cents)} in unpaid invoices`, to: '/admin/reports?tab=revenue' },
+    data.failed_messages > 0 && { label: `${data.failed_messages} email${data.failed_messages === 1 ? '' : 's'} failed to send in the last 2 days`, to: '/admin/messaging?tab=activity' },
+  ].filter((item): item is { label: string; to: string } => Boolean(item)) : [];
 
   return (
     <>
-      <SEO 
-        title="Admin Dashboard" 
-        description="Drake Fitness admin dashboard - manage members, classes, and schedules."
-      />
-      
+      <SEO title="Today" description="Today's classes, items needing attention and key numbers." />
       <AdminLayout>
         <div className="space-y-8">
-          <div>
-            <h1 className="font-hero text-3xl md:text-4xl uppercase">Dashboard</h1>
-            <p className="text-muted-foreground mt-1">
-              Overview of your fitness studio
-            </p>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 className="font-hero text-3xl uppercase md:text-4xl">Today</h1>
+              <p className="mt-1 text-muted-foreground">{formatStudio(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}{scope.environment === 'sandbox' ? ' · payment numbers are test mode' : ''}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline"><Link to="/kiosk"><ClipboardCheck className="h-4 w-4" />Front desk check-in</Link></Button>
+              <Button asChild variant="outline"><Link to="/admin/schedule"><CalendarDays className="h-4 w-4" />Schedule</Link></Button>
+              <Button asChild variant="outline"><Link to="/admin/members"><Users className="h-4 w-4" />Members</Link></Button>
+            </div>
           </div>
+          <ReportState query={query}>
+            {data && <>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+                <Stat label="Active members" value={data.active_members} />
+                <Stat label="Recurring / 4 weeks" value={centsToUsd(data.recurring_cents)} />
+                <Stat label="Collected, 7 days" value={centsToUsd(data.collected_7d_cents)} />
+                <Stat label="New sign-ups, 7 days" value={data.signups_7d} />
+                <Stat label="Check-ins, 7 days" value={data.checkins_7d} />
+              </div>
 
-          {/* Stats Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card className="shadow-card">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Total Members
-                </CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <p className="text-3xl font-bold">{stats.totalMembers}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Registered accounts
-                </p>
-              </CardContent>
-            </Card>
+              <div className="grid gap-8 xl:grid-cols-[3fr_2fr]">
+                <section aria-labelledby="today-classes" className="space-y-3">
+                  <h2 id="today-classes" className="font-hero text-xl uppercase">Today's classes ({data.classes.length})</h2>
+                  {data.classes.length === 0 ? <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">No classes are scheduled today.</p> : (
+                    <ul className="divide-y rounded-xl border bg-card">
+                      {data.classes.map(item => (
+                        <li key={item.id}>
+                          <Link to="/coach/classes" className="flex items-center gap-4 p-4 transition-colors hover:bg-muted/60">
+                            <div className="w-20 shrink-0 text-sm font-medium tabular-nums">{formatClassTime(item.start_time)}<span className="block font-normal text-muted-foreground">to {formatClassTime(item.end_time)}</span></div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2 font-medium">{item.class_type}{item.online && <Badge variant="outline"><Monitor className="mr-1 h-3 w-3" />Zoom</Badge>}{item.status === 'cancelled' && <Badge variant="destructive">Cancelled</Badge>}</div>
+                              <p className="text-sm text-muted-foreground">{item.instructor} · {item.booked} of {item.capacity} booked{item.waitlist ? ` · ${item.waitlist} waiting` : ''}{item.checked_in ? ` · ${item.checked_in} checked in` : ''}</p>
+                            </div>
+                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
 
-            <Card className="shadow-card">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Active Memberships
-                </CardTitle>
-                <CreditCard className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <p className="text-3xl font-bold text-primary">{stats.activeMembers}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Paying members
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-card">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Classes Today
-                </CardTitle>
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <p className="text-3xl font-bold">{stats.todayClasses}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Scheduled sessions
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-card">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Bookings Today
-                </CardTitle>
-                <TrendingUp className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <p className="text-3xl font-bold text-accent">{stats.totalBookingsToday}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Confirmed reservations
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Quick Actions & Recent Members */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Quick Actions */}
-            <Card className="shadow-card">
-              <CardHeader>
-                <CardTitle className="font-hero text-xl uppercase">Quick Actions</CardTitle>
-                <CardDescription>Common admin tasks</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Button asChild className="w-full justify-start">
-                  <Link to="/admin/members">
-                    <Users className="mr-2 h-4 w-4" />
-                    Manage Members
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="w-full justify-start">
-                  <Link to="/admin/schedule">
-                    <Calendar className="mr-2 h-4 w-4" />
-                    Create Class Schedule
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="w-full justify-start">
-                  <Link to="/admin/class-types">
-                    <CreditCard className="mr-2 h-4 w-4" />
-                    Manage Class Types
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* Recent Members */}
-            <Card className="shadow-card">
-              <CardHeader>
-                <CardTitle className="font-hero text-xl uppercase">Recent Signups</CardTitle>
-                <CardDescription>Newest member accounts</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {recentMembers.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">No members yet</p>
-                ) : (
-                  <div className="space-y-3">
-                    {recentMembers.map((member) => (
-                      <div key={member.id} className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">
-                            {member.first_name || member.last_name 
-                              ? `${member.first_name || ''} ${member.last_name || ''}`.trim()
-                              : 'No name'}
-                          </p>
-                          <p className="text-sm text-muted-foreground">{member.email}</p>
-                        </div>
-                        <Button asChild variant="ghost" size="sm">
-                          <Link to={`/admin/members/${member.id}`}>View</Link>
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+                <div className="space-y-8">
+                  <section aria-labelledby="needs-attention" className="space-y-3">
+                    <h2 id="needs-attention" className="font-hero text-xl uppercase">Needs attention</h2>
+                    {attention.length === 0 ? <p className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm"><CheckCircle2 className="h-5 w-5 text-primary" />All clear. Nothing is waiting on you.</p> : (
+                      <ul className="divide-y rounded-xl border bg-card">
+                        {attention.map(item => (
+                          <li key={item.label}><Link to={item.to} className="flex items-center gap-3 p-4 text-sm transition-colors hover:bg-muted/60"><AlertTriangle className="h-4 w-4 shrink-0 text-destructive" /><span className="flex-1">{item.label}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></Link></li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                  <section aria-labelledby="recent-signups" className="space-y-3">
+                    <h2 id="recent-signups" className="font-hero text-xl uppercase">Newest accounts</h2>
+                    <ul className="divide-y rounded-xl border bg-card">
+                      {data.recent_signups.map(person => (
+                        <li key={person.id}><Link to={`/admin/members/${person.id}`} className="flex items-center gap-3 p-4 text-sm transition-colors hover:bg-muted/60">
+                          <span className="min-w-0 flex-1"><span className="block truncate font-medium">{person.member || person.email}</span><span className="block truncate text-muted-foreground">{formatStudio(person.created_at, { month: 'short', day: 'numeric' })} · from {person.source}</span></span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        </Link></li>
+                      ))}
+                    </ul>
+                  </section>
+                </div>
+              </div>
+            </>}
+          </ReportState>
         </div>
       </AdminLayout>
     </>
