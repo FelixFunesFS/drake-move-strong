@@ -31,6 +31,7 @@
 - Carry a PunchPass member over only through `member_imports` and `claim_member_import` (confirmed matching email); import never creates a membership or a charge, and checkout starts billing on the imported renewal date via `transferBillingStart`, so nobody pays twice or is billed without adding a card.
 - Delete a member by anonymising in place through `privacy-actions` → `anonymize_member_internal`; never delete the auth user or profile row, because payments, ledger and memberships cascade from it and must be retained.
 - Gate the `sandbox` environment with `environment_access_internal` (staff and `test_accounts`) in every function that takes a client-supplied environment and creates credits, bookings or checkouts; previews share the production database, so test credits could otherwise book real classes.
+- Keep `app_settings`, `chatbot_knowledge` and `contact_submissions` closed to the browser (admins excepted); expose a single public fact through a narrow function such as `public_schedule_source()` and write through the owning Edge Function.
 - Match allow-lists (`pilot_members`, `test_accounts`) on the confirmed `auth.users` email, never `profiles.email`; the profile row is member-editable.
 - Decide content access through `can_access_video` and `membership_plans.vip_access` (client: `useContentAccess`); never compare plan names.
 - Keep `member_contracts` insert-only and guarded by the `enforce_contract_signature` trigger (current version, drawn signature, server time); it is the legal record behind the booking and checkout waiver gate.

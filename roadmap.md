@@ -95,6 +95,7 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [x] Videos and workout plans unlock by plan setting (`vip_access`) instead of the old plan name, so Longevity / VIP Unlimited members get VIP content; a member can only ask about their own access. Rehearsed for Foundation, Longevity, overdue, cancelled and the legacy VIP plan.
 - [x] Waiver record integrity (see M6), signed documents hidden from coach accounts, two internal routines closed to outside callers.
 - [x] Database advisor reviewed: every routine members can call checks who is calling. Remaining advisor notes are expected (member-callable routines that guard themselves; `cron_keys` locked to the service).
+- [x] Security scan warnings closed: studio settings are readable by admins only (the public site asks one narrow question: which schedule to show); the chatbot's notes are read by its service only; contact form entries can only be written by the contact form service. Checked as an outside visitor: settings, notes, test accounts and signed documents are refused, the schedule still loads, and the chatbot still answers with the studio's address and the 2-class intro.
 - [ ] Not yet observed: an unlisted member being refused test mode on screen (needs a second, non-staff sign-in in the preview; enforced and rehearsed in the database).
 - [ ] Accepted for now: `has_role` and `has_signed_required_contracts` answer for any member id (yes/no only, ids are not exposed to members). Tighten if member ids ever become visible to other members.
 
@@ -102,6 +103,7 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [ ] Blog articles, Privacy, Terms and the contract viewer use `prose` text styling that has no effect (the typography plugin is not registered). Decide: switch it on (changes how those pages look) or remove the classes.
 - [ ] Four studio photos are not used on any page (`hero-mobile-new.jpg`, `group-class-plank-wide.jpg`, `members-double-kettlebell-rack.jpg`, `gym-interior-wide.jpg`, 6.6 MB). Kept as originals; reuse or remove on the owner's word.
 - [ ] After cutover: drop the deprecated `notification_templates` / `notification_log` tables (5 templates, 1 log row from 2025) and retire the "Email Playbook (PunchPass era)" screen.
+- [ ] The three public image folders (blog images, share images, email images) let anyone list their file names (the files are public by link anyway). Remove the listing rule and confirm blog and share-image uploads still work.
 - [ ] Workout activity report inside Reports, only if workout logging is used (1 workout logged to date).
 
 ## Waiting on the owner
