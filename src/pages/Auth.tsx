@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/LazyAuthContext';
+import { useStaffMode } from '@/hooks/useStaffMode';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,6 +20,7 @@ export default function Auth() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, signIn, signUp, isLoading: authLoading } = useAuth();
+  const { isStaff, defaultHomePath, isLoading: staffModeLoading } = useStaffMode();
   
   const [isLoading, setIsLoading] = useState(false);
   // An activation invite opens the sign-up form with the invited email filled in.
@@ -37,14 +39,22 @@ export default function Auth() {
   const [signupLastName, setSignupLastName] = useState('');
 
   // Get the intended destination
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/member/dashboard';
+  const explicitFrom = (location.state as { from?: { pathname: string } })?.from?.pathname;
 
   // Redirect if already logged in
   useEffect(() => {
     if (user && !authLoading) {
-      navigate(from, { replace: true });
+      if (explicitFrom) {
+        navigate(explicitFrom, { replace: true });
+        return;
+      }
+      if (isStaff) {
+        if (!staffModeLoading) navigate(defaultHomePath, { replace: true });
+        return;
+      }
+      navigate('/member/dashboard', { replace: true });
     }
-  }, [user, authLoading, navigate, from]);
+  }, [user, authLoading, isStaff, staffModeLoading, defaultHomePath, navigate, explicitFrom]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, CheckCircle2, HeartPulse, Loader2, MapPin, Monitor, Sparkles, Undo2, UserX, Users } from 'lucide-react';
+import { Calendar, CheckCircle2, DollarSign, HeartPulse, Loader2, MapPin, Monitor, Sparkles, Undo2, UserX, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import CoachLayout from '@/components/coach/CoachLayout';
@@ -25,7 +25,7 @@ interface RosterEntry { booking_id: string; name: string; status: string; checke
 interface Roster { bookings: RosterEntry[]; waitlist: { waitlist_id: string; position: number; name: string }[] }
 type AttendanceState = 'checked_in' | 'no_show' | 'reset';
 
-function SessionRoster({ session, started }: { session: Session; started: boolean }) {
+function SessionRoster({ session, started, isAdmin }: { session: Session; started: boolean; isAdmin: boolean }) {
   const queryClient = useQueryClient();
   const roster = useQuery({
     queryKey: ['staff-roster', session.id],
@@ -59,7 +59,14 @@ function SessionRoster({ session, started }: { session: Session; started: boolea
         <>
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">{entries.filter(entry => entry.checked_in).length} of {entries.length} checked in</p>
-            {pending.length > 1 && <Button size="sm" variant="outline" disabled={mark.isPending} onClick={() => mark.mutate(pending.map(entry => ({ bookingId: entry.booking_id, state: 'checked_in' as const })))}>Check in all {pending.length}</Button>}
+            <div className="flex items-center gap-2">
+              {isAdmin && (
+                <Button size="sm" variant="ghost" asChild>
+                  <Link to="/admin/reports"><DollarSign className="h-3.5 w-3.5 mr-1" />Class revenue</Link>
+                </Button>
+              )}
+              {pending.length > 1 && <Button size="sm" variant="outline" disabled={mark.isPending} onClick={() => mark.mutate(pending.map(entry => ({ bookingId: entry.booking_id, state: 'checked_in' as const })))}>Check in all {pending.length}</Button>}
+            </div>
           </div>
           <ul className="divide-y">
             {entries.map(entry => (
@@ -71,6 +78,11 @@ function SessionRoster({ session, started }: { session: Session; started: boolea
                   {entry.status === 'no_show' && <Badge variant="destructive">No-show</Badge>}
                 </div>
                 <div className="flex gap-2">
+                  {isAdmin && (
+                    <Button size="sm" variant="ghost" asChild>
+                      <Link to="/admin/members">Billing</Link>
+                    </Button>
+                  )}
                   {entry.checked_in || entry.status === 'no_show' ? (
                     <Button size="sm" variant="ghost" disabled={mark.isPending} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'reset' }])}><Undo2 className="h-4 w-4" />{entry.checked_in ? 'Checked in · Undo' : 'Undo'}</Button>
                   ) : (
@@ -100,7 +112,7 @@ export default function CoachClasses() {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const view = params.get('view') === 'recent' ? 'recent' : 'upcoming';
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => params.get('active'));
   const [cancelTarget, setCancelTarget] = useState<Session | null>(null);
   const [reason, setReason] = useState('');
 
@@ -193,7 +205,7 @@ export default function CoachClasses() {
                           </div>
                         )}
                       </div>
-                      {openId === session.id && !cancelled && <SessionRoster session={session} started={started} />}
+                      {openId === session.id && !cancelled && <SessionRoster session={session} started={started} isAdmin={isAdmin} />}
                     </CardContent>
                   </Card>
                 );

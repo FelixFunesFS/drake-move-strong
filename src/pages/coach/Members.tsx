@@ -23,7 +23,7 @@ interface AssignedMember {
 }
 
 export default function CoachMembers() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [members, setMembers] = useState<AssignedMember[]>([]);
   const [filteredMembers, setFilteredMembers] = useState<AssignedMember[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -188,9 +188,16 @@ export default function CoachMembers() {
                           </span>
                         </div>
                       </div>
-                      <Button asChild>
-                        <Link to={`/coach/progress?member=${member.id}`}>View Progress</Link>
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        {isAdmin && (
+                          <Button variant="outline" asChild>
+                            <Link to="/admin/members">Open Billing</Link>
+                          </Button>
+                        )}
+                        <Button asChild>
+                          <Link to={`/coach/progress?member=${member.id}`}>View Progress</Link>
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>

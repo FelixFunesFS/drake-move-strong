@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { Button } from '@/components/ui/button';
+import { StaffMobileDock, StaffModeSwitcher } from '@/components/staff/StaffModeSwitcher';
 import { 
   LayoutDashboard, 
   Users, 
@@ -57,10 +58,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     <div className="portal-light min-h-screen bg-muted">
       {/* Mobile Header */}
       <header className="md:hidden bg-primary text-primary-foreground sticky top-0 z-50">
-        <div className="flex items-center justify-between px-4 py-3">
+        <div className="flex items-center justify-between gap-2 px-4 py-2.5">
           <Link to="/admin/dashboard" className="font-hero text-lg uppercase">
-            Admin Portal
+            Owner
           </Link>
+          <StaffModeSwitcher currentMode="owner" compact />
           <Button
             variant="ghost"
             size="icon"
@@ -102,10 +104,6 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               <LogOut className="h-5 w-5" />
               Sign Out
             </button>
-            <div className="pt-2 mt-2 border-t border-primary-foreground/10 space-y-1">
-              <Link to="/coach/dashboard" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 text-sm text-primary-foreground/80 hover:text-primary-foreground">Switch to Coach Portal</Link>
-              <Link to="/member/dashboard" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 text-sm text-primary-foreground/80 hover:text-primary-foreground">Switch to Member View</Link>
-            </div>
           </nav>
         )}
       </header>
@@ -113,13 +111,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       <div className="flex">
         {/* Desktop Sidebar */}
         <aside className="hidden md:flex flex-col w-64 h-screen overflow-y-auto bg-primary text-primary-foreground fixed left-0 top-0">
-          <div className="p-6 border-b border-primary-foreground/10">
+          <div className="p-5 border-b border-primary-foreground/10 space-y-3">
             <Link to="/admin/dashboard" className="font-hero text-xl uppercase">
-              Admin Portal
+              Drake Fitness
             </Link>
             <p className="text-sm text-primary-foreground/70 mt-1">
               {profile?.first_name || 'Admin'}
             </p>
+            <StaffModeSwitcher currentMode="owner" />
           </div>
           
           <nav className="flex-1 p-4 space-y-1">
@@ -146,10 +145,6 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           </nav>
           
           <div className="p-4 border-t border-primary-foreground/10">
-            <div className="space-y-1 pb-3 mb-3 border-b border-primary-foreground/10">
-              <Link to="/coach/dashboard" className="block px-4 py-1.5 text-sm text-primary-foreground/80 hover:text-primary-foreground">Coach Portal</Link>
-              <Link to="/member/dashboard" className="block px-4 py-1.5 text-sm text-primary-foreground/80 hover:text-primary-foreground">Member View</Link>
-            </div>
             <Button
               variant="ghost"
               onClick={signOut}
@@ -168,12 +163,13 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 md:ml-64 p-6 md:p-8">
+        <main className="flex-1 md:ml-64 p-6 pb-24 md:p-8">
           <div className="max-w-7xl mx-auto">
             {children}
           </div>
         </main>
       </div>
+      <StaffMobileDock mode="owner" onOpenMore={() => setMobileMenuOpen(true)} />
     </div>
   );
 }

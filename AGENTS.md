@@ -37,3 +37,4 @@
 - Keep `member_contracts` insert-only and guarded by the `enforce_contract_signature` trigger (current version, drawn signature, server time); it is the legal record behind the booking and checkout waiver gate.
 - Create and change owner-built sequences only through the `admin_*sequence*` functions; their emails are always `marketing` templates keyed `custom.*`, and sequences without a `custom_` slug are started by app code, so they must not be deleted.
 - Format every class time with `formatStudio` / `formatClassStart`, and take "today" from `studioDateKey`; never use date-fns `format` or the device clock for class rows.
+- Staff mode is presentation only; access is decided by roles in the database.
