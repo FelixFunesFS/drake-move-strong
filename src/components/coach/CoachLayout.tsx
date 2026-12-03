@@ -1,4 +1,5 @@
 import { ReactNode, useState } from 'react';
+import OfflineNotice from '@/components/OfflineNotice';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/LazyAuthContext';
@@ -139,6 +140,7 @@ export default function CoachLayout({ children }: CoachLayoutProps) {
 
         {/* Main Content */}
         <main className="flex-1 md:ml-64 p-6 md:p-8">
+          <OfflineNotice action="Check-in and roster changes" className="mb-5" />
           <div className="max-w-7xl mx-auto">
             {children}
           </div>

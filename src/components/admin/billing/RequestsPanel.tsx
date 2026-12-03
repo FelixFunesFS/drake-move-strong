@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { billingRequest } from '@/lib/billingClient';
 import { formatStudio } from '@/lib/studioTime';
+import DeletionRequests from './DeletionRequests';
 
 interface Person { first_name: string | null; last_name: string | null; email: string }
 interface Hold { id: string; user_id: string; weeks: number; reason: string; status: string; environment: string; starts_at: string | null; ends_at: string | null; created_at: string; profiles: Person | null; memberships: { billing_period_end: string | null } | null }
@@ -25,7 +26,7 @@ const NEXT_STATUS: Record<string, { label: string; to: string }[]> = {
   contacted: [{ label: 'Mark scheduled', to: 'scheduled' }, { label: 'Close', to: 'closed' }],
 };
 
-/** Member requests that need a person: membership holds (approve, decline, end early) and free consultation requests. */
+/** Member requests that need a person: membership holds (approve, decline, end early), free consultation requests and account deletion requests. */
 export default function RequestsPanel() {
   const queryClient = useQueryClient();
   const [decision, setDecision] = useState<Decision | null>(null);
@@ -120,6 +121,8 @@ export default function RequestsPanel() {
           </ul>
         )}
       </section>
+
+      <DeletionRequests />
 
       <Dialog open={Boolean(decision)} onOpenChange={next => { if (!next && !decide.isPending) setDecision(null); }}>
         <DialogContent>

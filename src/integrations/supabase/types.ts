@@ -14,6 +14,61 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_requests: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          kind: string
+          reason: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          kind?: string
+          reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          kind?: string
+          reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_settings: {
         Row: {
           booking_cutoff_minutes: number
@@ -3026,6 +3081,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      anonymize_member_internal: {
+        Args: { _actor: string; _request_id: string; _user_id: string }
+        Returns: Json
+      }
       apply_unsubscribe: {
         Args: { _scope: string; _token: string }
         Returns: string
@@ -3055,6 +3114,10 @@ export type Database = {
           _access_level: Database["public"]["Enums"]["video_access_level"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      cancel_account_deletion: {
+        Args: Record<PropertyKey, never>
         Returns: boolean
       }
       cancel_booking_atomic: {
@@ -3098,6 +3161,10 @@ export type Database = {
       }
       claim_member_import: { Args: { _environment: string }; Returns: Json }
       class_join_link: { Args: { _schedule_id: string }; Returns: string }
+      decline_account_deletion_internal: {
+        Args: { _actor: string; _note: string; _request_id: string }
+        Returns: undefined
+      }
       enroll_in_sequence_internal: {
         Args: {
           _context?: Json
@@ -3107,6 +3174,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      export_member_data: { Args: { _user_id?: string }; Returns: Json }
       generate_class_sessions: { Args: { _weeks?: number }; Returns: number }
       get_member_credit_balance: { Args: { _user_id: string }; Returns: number }
       get_user_role: {
@@ -3202,6 +3270,10 @@ export type Database = {
         Returns: Json
       }
       report_today_internal: { Args: { _env: string }; Returns: Json }
+      request_account_deletion_internal: {
+        Args: { _actor?: string; _reason: string; _user_id: string }
+        Returns: string
+      }
       request_membership_hold_internal: {
         Args: {
           _environment: string

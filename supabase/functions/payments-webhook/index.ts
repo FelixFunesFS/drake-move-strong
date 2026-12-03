@@ -2,6 +2,7 @@ import { createStripeClient, verifyWebhook } from '../_shared/stripe.ts';
 import { effectiveBillingReason } from '../_shared/billingPolicy.ts';
 import { corsHeaders, database, json } from '../_shared/billing.ts';
 import { sendOpsAlert } from '../_shared/opsAlerts.ts';
+import { deliverQueuedMessages } from '../_shared/outbox.ts';
 
 const iso = (value: number | undefined) => value ? new Date(value * 1000).toISOString() : null;
 const objectId = (value: any): string | null => typeof value === 'string' ? value : value?.id || null;
@@ -12,13 +13,6 @@ function invoiceLabel(invoice: any): string | null {
   const lines = [...(invoice.lines?.data ?? [])].sort((a: any, b: any) => (b.amount ?? 0) - (a.amount ?? 0));
   const label = String(lines[0]?.description ?? '').replace(/^\d+ × /, '').replace(/ \(at .*\)$/, '').trim();
   return label || null;
-}
-/** Sends anything the event queued (receipts, payment-failed notices) without waiting for the hourly run. */
-function deliverQueuedMessages() {
-  const url = Deno.env.get('SUPABASE_URL'), key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (!url || !key) return;
-  const work = fetch(`${url}/functions/v1/process-messaging-outbox`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}' }).then(response => response.body?.cancel()).catch(() => undefined);
-  (globalThis as any).EdgeRuntime?.waitUntil?.(work);
 }
 const status = (value: string) => ({ trialing: 'active', active: 'active', past_due: 'past_due', incomplete: 'pending', incomplete_expired: 'expired', canceled: 'cancelled', unpaid: 'past_due', paused: 'paused' }[value] || 'pending');
 

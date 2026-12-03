@@ -1,3 +1,4 @@
+import { downloadFile } from '@/lib/download';
 import { addDaysToKey, studioDateKey, studioToUtc } from '@/lib/studioTime';
 
 export type RangePreset = 'last7' | 'last28' | 'last84' | 'year' | 'custom';
@@ -38,9 +39,5 @@ export function toCsv(headers: string[], rows: (string | number | null | undefin
 }
 
 export function downloadCsv(filename: string, headers: string[], rows: (string | number | null | undefined)[][]) {
-  const url = URL.createObjectURL(new Blob([toCsv(headers, rows)], { type: 'text/csv;charset=utf-8;' }));
-  const link = document.createElement('a');
-  link.href = url; link.download = filename;
-  document.body.appendChild(link); link.click(); link.remove();
-  URL.revokeObjectURL(url);
+  downloadFile(filename, toCsv(headers, rows), 'text/csv;charset=utf-8;');
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import OfflineNotice from '@/components/OfflineNotice';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Circle, Loader2, LogOut, Monitor, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -71,6 +72,7 @@ export default function Kiosk() {
         </header>
 
         <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-8">
+          <OfflineNotice action="Check-in" />
           <div>
             <h1 className="font-hero text-3xl uppercase sm:text-4xl">Class Check-In</h1>
             <p className="mt-1 text-muted-foreground">Tap your name to check in. Tap again to undo.</p>

@@ -15,6 +15,11 @@ const safeDatabaseMessages = new Set([
   'Cancel your scheduled plan change before requesting a hold.',
   'You already have a hold request. Cancel it or contact the studio to change it.',
   'This hold was already updated. Refresh and try again.',
+  'Staff accounts are removed by the studio owner. Ask them to remove your staff access first.',
+  'You already have an open deletion request.',
+  'This request was already handled. Refresh and try again.',
+  "Remove this person's staff access before deleting their account.",
+  'Member not found',
 ]);
 
 export function billingErrorResponse(error: unknown) {

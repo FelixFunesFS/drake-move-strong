@@ -190,6 +190,13 @@
       "when": 1796319191361,
       "tag": "0026_transfer_classes_last_day",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796319730548,
+      "tag": "0027_member_privacy_requests",
+      "breakpoints": true
     }
   ]
 }

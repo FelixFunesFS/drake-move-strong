@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { Loader2, Save } from 'lucide-react';
 import MemberLayout from '@/components/member/MemberLayout';
 import AppInstall from '@/components/member/AppInstall';
+import PrivacyCard from '@/components/member/PrivacyCard';
 
 interface ProfileData {
   first_name: string;
@@ -266,6 +267,7 @@ export default function MemberProfile() {
               </Button>
             </div>
           </form>
+          {user && <PrivacyCard userId={user.id} />}
         </div>
       </MemberLayout>
     </>

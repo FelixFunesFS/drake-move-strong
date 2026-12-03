@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import MemberPrivacyPanel from '@/components/admin/MemberPrivacyPanel';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
@@ -486,6 +487,7 @@ export default function MemberDetail() {
                   </div>
                 </CardContent>
               </Card>
+              {id && <MemberPrivacyPanel userId={id} memberName={`${profile.first_name || ''} ${profile.last_name || ''}`.trim() || profile.email} />}
             </TabsContent>
 
             {/* Membership Tab */}

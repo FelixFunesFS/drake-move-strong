@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, CalendarDays, CheckCircle2, ChevronRight, ClipboardCheck, Monitor, Users } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { ReportState, Stat, useAdminReport, type ReportScope } from '@/components/admin/reports/shared';
 import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
 import { centsToUsd } from '@/lib/reportingMetrics';
 import { getStripeEnvironment } from '@/lib/stripe';
 import { formatClassTime, formatStudio } from '@/lib/studioTime';
@@ -29,7 +31,12 @@ export default function AdminDashboard() {
   const scope = useMemo(todayScope, []);
   const query = useAdminReport<Today>('today', scope);
   const data = query.data;
+  const deletions = useQuery({
+    queryKey: ['admin-requests', 'deletion-count'],
+    queryFn: async () => { const { count, error } = await supabase.from('account_requests').select('id', { count: 'exact', head: true }).eq('status', 'requested'); if (error) throw error; return count ?? 0; },
+  });
   const attention = data ? [
+    (deletions.data ?? 0) > 0 && { label: `${deletions.data} account deletion request${deletions.data === 1 ? '' : 's'} to complete within 30 days`, to: '/admin/billing-settings?tab=requests' },
     data.hold_requests > 0 && { label: `${data.hold_requests} membership hold request${data.hold_requests === 1 ? '' : 's'} to review`, to: '/admin/billing-settings?tab=requests' },
     data.consultation_requests > 0 && { label: `${data.consultation_requests} new consultation request${data.consultation_requests === 1 ? '' : 's'}`, to: '/admin/billing-settings?tab=requests' },
     ...data.past_due.map(member => ({ label: `${member.member || member.email}: payment past due${member.since ? ` since ${formatStudio(member.since, { month: 'short', day: 'numeric' })}` : ''}`, to: `/admin/members/${member.user_id}` })),

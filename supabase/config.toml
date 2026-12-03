@@ -68,3 +68,6 @@ verify_jwt = false
 
 [functions.weekly-owner-digest]
 verify_jwt = false
+
+[functions.privacy-actions]
+verify_jwt = false

@@ -4,6 +4,7 @@ import { createStripeClient } from '../_shared/stripe.ts';
 import { authenticatedUser, database, endpoint, environmentSchema, json, z } from '../_shared/billing.ts';
 import { holdEndAction, holdWindow, PLAN_KEYS, planChangeKind, refundableCents } from '../_shared/billingPolicy.ts';
 import { sendOpsAlert } from '../_shared/opsAlerts.ts';
+import { deliverQueuedMessages } from '../_shared/outbox.ts';
 
 const uuid = z.string().uuid();
 const note = z.string().trim().max(500).optional();
@@ -51,11 +52,7 @@ async function memberName(db: Db, userId: string) {
 async function notifyMember(db: Db, eventType: string, userId: string, entityId: string, payload: Record<string, unknown>) {
   const { error } = await db.from('domain_events').insert({ event_type: eventType, user_id: userId, entity_type: 'membership', entity_id: entityId, payload, idempotency_key: `${eventType}:${entityId}:${Date.now()}` });
   if (error) { console.error(`Could not queue ${eventType}:`, error.message); return; }
-  const url = Deno.env.get('SUPABASE_URL'), key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (!url || !key) return;
-  const work = fetch(`${url}/functions/v1/process-messaging-outbox`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}' }).then(response => response.body?.cancel()).catch(() => undefined);
-  // deno-lint-ignore no-explicit-any
-  (globalThis as any).EdgeRuntime?.waitUntil?.(work);
+  deliverQueuedMessages();
 }
 
 endpoint(async req => {

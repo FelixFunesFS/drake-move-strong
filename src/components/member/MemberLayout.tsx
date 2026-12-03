@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerTrigger, DrawerClose } from '@/components/ui/drawer';
 import AppInstall from './AppInstall';
+import OfflineNotice from '@/components/OfflineNotice';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { readAttribution } from '@/lib/attribution';
@@ -102,6 +103,7 @@ export default function MemberLayout({ children }: MemberLayoutProps) {
           <div className="mt-auto space-y-2 border-t pt-5"><AppInstall /><Button asChild variant="ghost" className="min-h-12 w-full justify-start text-muted-foreground normal-case tracking-normal"><Link to="/">Studio website<ArrowUpRight /></Link></Button></div>
         </aside>
         <main id="member-content" className="member-content flex-1 min-w-0 p-4 sm:p-6 md:p-8 lg:p-10">
+          <OfflineNotice action="Booking and payments" className="mx-auto mb-5 max-w-5xl" />
           {showTransferBanner && (
             <Link to="/member/billing" className="mx-auto mb-5 flex max-w-5xl items-center gap-3 rounded-2xl border border-accent bg-accent/10 p-4 text-sm text-foreground transition-colors hover:bg-accent/20">
               <CreditCard className="h-5 w-5 shrink-0 text-accent" />
