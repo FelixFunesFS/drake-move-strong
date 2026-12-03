@@ -254,7 +254,7 @@ export default function TemplatePreview({ template, photo, secondPhoto, thirdPho
         {/* Diagonal gold strip */}
         <div style={{
           position: 'absolute', top: '25%', left: '-10%', right: '-10%', height: 140 * s,
-          background: `linear-gradient(135deg, ${GOLD} 0%, #E5A635 100%)`,
+          background: `linear-gradient(135deg, ${GOLD} 0%, hsl(var(--drake-gold-hover)) 100%)`,
           transform: 'rotate(-12deg)', transformOrigin: 'center',
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           boxShadow: `0 ${8 * s}px ${40 * s}px rgba(0,0,0,0.5)`,
@@ -455,7 +455,7 @@ export default function TemplatePreview({ template, photo, secondPhoto, thirdPho
           top: '50%', left: 0, right: 0,
           transform: 'translateY(-50%)',
           height: isVertical ? 180 * s : 130 * s,
-          background: `linear-gradient(135deg, ${GOLD} 0%, #E5A635 50%, ${GOLD} 100%)`,
+          background: `linear-gradient(135deg, ${GOLD} 0%, hsl(var(--drake-gold-hover)) 50%, ${GOLD} 100%)`,
           boxShadow: `0 ${8 * s}px ${40 * s}px rgba(0,0,0,0.4), 0 -${4 * s}px ${20 * s}px rgba(0,0,0,0.2)`,
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           borderTop: `${3 * s}px solid rgba(255,255,255,0.3)`,

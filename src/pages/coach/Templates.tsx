@@ -22,10 +22,10 @@ interface WorkoutTemplate {
 }
 
 const difficultyColors: Record<string, string> = {
-  beginner: 'bg-green-100 text-green-800',
-  intermediate: 'bg-yellow-100 text-yellow-800',
-  advanced: 'bg-red-100 text-red-800',
-  all_levels: 'bg-blue-100 text-blue-800',
+  beginner: 'border-success/25 bg-success/10 text-success',
+  intermediate: 'border-warning/25 bg-warning/10 text-warning',
+  advanced: 'border-danger/25 bg-danger/10 text-danger',
+  all_levels: 'border-info/25 bg-info/10 text-info',
 };
 
 const focusLabels: Record<string, string> = {

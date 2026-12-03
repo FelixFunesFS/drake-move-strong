@@ -38,6 +38,16 @@ All colors MUST be HSL.
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
+    /* Semantic status tokens (WCAG AA >= 4.5:1 on white and with foreground) */
+    --success: 166 76% 24%;
+    --success-foreground: 0 0% 100%;
+    --warning: 36 92% 31%;
+    --warning-foreground: 0 0% 100%;
+    --danger: 0 72% 45%;
+    --danger-foreground: 0 0% 100%;
+    --info: 182 78% 28%;
+    --info-foreground: 0 0% 100%;
+
     --border: 0 0% 90%;
     --input: 0 0% 90%;
     --ring: 184 80% 18%;
@@ -48,6 +58,7 @@ All colors MUST be HSL.
     --drake-teal: 184 80% 18%;        /* #0B4A52 */
     --drake-teal-light: 182 78% 28%;  /* #10757E */
     --drake-gold: 40 87% 61%;         /* #F2B544 */
+    --drake-gold-hover: 40 85% 53%;   /* Darker hover state for Drake Gold */
     --drake-dark: 0 0% 10%;           /* #1A1A1A */
     --drake-light: 0 0% 96%;          /* #F4F4F4 */
     --drake-cool-gray: 204 12% 87%;   /* #DDE1E4 */
@@ -90,6 +101,15 @@ All colors MUST be HSL.
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 98%;
 
+    --success: 166 60% 45%;
+    --success-foreground: 0 0% 10%;
+    --warning: 40 87% 61%;
+    --warning-foreground: 0 0% 10%;
+    --danger: 0 78% 63%;
+    --danger-foreground: 0 0% 10%;
+    --info: 185 55% 62%;
+    --info-foreground: 0 0% 10%;
+
     --border: 220 15% 25%;
     --input: 220 15% 25%;
     --ring: 185 85% 45%;
@@ -107,6 +127,14 @@ All colors MUST be HSL.
   --primary: var(--drake-teal-light);
   --ring: var(--drake-gold);
   --radius: 0.75rem;
+  --success: 166 60% 45%;
+  --success-foreground: 0 0% 10%;
+  --warning: 40 87% 61%;
+  --warning-foreground: 0 0% 10%;
+  --danger: 0 78% 63%;
+  --danger-foreground: 0 0% 10%;
+  --info: 185 55% 62%;
+  --info-foreground: 0 0% 10%;
   /* Teal lightened for small text and links on the dark surface (9:1); buttons keep the brand teal. */
   --member-link: 185 55% 62%;
   letter-spacing: 0;
@@ -122,6 +150,14 @@ All colors MUST be HSL.
   --input: var(--drake-cool-gray);
   --primary: var(--drake-teal);
   --destructive: 0 72% 45%;
+  --success: 166 76% 24%;
+  --success-foreground: 0 0% 100%;
+  --warning: 36 92% 31%;
+  --warning-foreground: 0 0% 100%;
+  --danger: 0 72% 45%;
+  --danger-foreground: 0 0% 100%;
+  --info: 182 78% 28%;
+  --info-foreground: 0 0% 100%;
 }
 /* Light staff surfaces: a red that passes contrast as text on white and behind white text. */
 .portal-light { --destructive: 0 72% 45%; }

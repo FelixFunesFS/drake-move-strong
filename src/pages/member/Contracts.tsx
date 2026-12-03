@@ -109,15 +109,15 @@ export default function MemberContracts() {
         </div>
 
         {requiredPending.length > 0 && (
-          <Card className="border-amber-500 bg-amber-50">
+          <Card className="border-warning/40 bg-warning/10">
             <CardHeader className="pb-2">
-              <CardTitle className="text-lg flex items-center gap-2 text-amber-800">
+              <CardTitle className="text-lg flex items-center gap-2 text-warning">
                 <AlertTriangle className="w-5 h-5" />
                 Action Required
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-amber-700 mb-4">
+              <p className="text-foreground mb-4">
                 You have {requiredPending.length} required document{requiredPending.length !== 1 ? "s" : ""} to sign before booking classes.
               </p>
               <div className="flex flex-wrap gap-2">
@@ -151,7 +151,7 @@ export default function MemberContracts() {
             {pendingContracts.length === 0 ? (
               <Card>
                 <CardContent className="py-12 text-center">
-                  <FileCheck className="w-12 h-12 mx-auto text-green-500 mb-4" />
+                  <FileCheck className="w-12 h-12 mx-auto text-success mb-4" />
                   <p className="text-lg font-medium">All documents signed!</p>
                   <p className="text-muted-foreground">You're all caught up.</p>
                 </CardContent>
@@ -202,7 +202,7 @@ export default function MemberContracts() {
                     <CardHeader>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <FileCheck className="w-8 h-8 text-green-500" />
+                          <FileCheck className="w-8 h-8 text-success" />
                           <div>
                             <CardTitle className="text-lg">
                               {contract.contract_templates.name}

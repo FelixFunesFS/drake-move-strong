@@ -860,7 +860,7 @@ export default function WorkoutBuilder() {
                     <Badge variant="outline">{template.focus_area}</Badge>
                     <Badge variant="secondary">{template.difficulty_level}</Badge>
                     {template.is_public && (
-                      <Badge className="bg-green-100 text-green-800">Public</Badge>
+                      <Badge variant="success">Public</Badge>
                     )}
                   </div>
                   <div className="flex items-center gap-4 text-sm text-muted-foreground">

@@ -358,7 +358,7 @@ export default function CoachProgress() {
                               </span>
                             )}
                             {log.completed_at ? (
-                              <Badge variant="default" className="bg-green-600">Completed</Badge>
+                              <Badge variant="success">Completed</Badge>
                             ) : (
                               <Badge variant="outline">Scheduled</Badge>
                             )}

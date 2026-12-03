@@ -495,7 +495,7 @@ export default function WorkoutSession() {
                       <div
                         className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium ${
                           completedExercises.has(ex.id)
-                            ? "bg-green-500 text-white"
+                            ? "bg-success text-success-foreground"
                             : index === currentExerciseIndex
                             ? "bg-primary text-primary-foreground"
                             : "bg-muted"
@@ -535,7 +535,7 @@ export default function WorkoutSession() {
 
             <div className="space-y-6">
               <div className="text-center py-4">
-                <CheckCircle className="h-16 w-16 mx-auto mb-4 text-green-500" />
+                <CheckCircle className="h-16 w-16 mx-auto mb-4 text-success" />
                 <p className="text-lg font-semibold">Great job!</p>
                 <p className="text-muted-foreground">
                   You completed {completedExercises.size} of {totalExercises} exercises

@@ -322,7 +322,7 @@ export default function OGImages() {
                               <ImageIcon className="h-3.5 w-3.5" /> AI Cropped
                             </span>
                           ) : post.og_image ? (
-                            <span className="text-sm text-amber-600">Raw (uncropped)</span>
+                            <span className="text-sm text-warning">Raw (uncropped)</span>
                           ) : (
                             <span className="text-sm text-muted-foreground">Missing</span>
                           )}

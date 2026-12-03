@@ -509,8 +509,7 @@ export default function MemberDetail() {
                           <p className="text-muted-foreground">${membership.plan.price}/month</p>
                         </div>
                         <Badge 
-                          variant={membership.status === 'active' ? 'default' : 'secondary'}
-                          className={membership.status === 'active' ? 'bg-green-600' : ''}
+                          variant={membership.status === 'active' ? 'success' : 'secondary'}
                         >
                           {membership.status}
                         </Badge>
@@ -701,7 +700,7 @@ export default function MemberDetail() {
                   {activePlans.length > 0 && (
                     <div>
                       <h3 className="font-semibold mb-3 flex items-center gap-2">
-                        <Play className="h-4 w-4 text-green-600" />
+                        <Play className="h-4 w-4 text-success" />
                         Active Plans
                       </h3>
                       <div className="grid gap-4">
@@ -727,7 +726,7 @@ export default function MemberDetail() {
                   {pausedPlans.length > 0 && (
                     <div>
                       <h3 className="font-semibold mb-3 flex items-center gap-2">
-                        <Pause className="h-4 w-4 text-yellow-600" />
+                        <Pause className="h-4 w-4 text-warning" />
                         Paused Plans
                       </h3>
                       <div className="grid gap-4">
@@ -809,7 +808,7 @@ function WorkoutPlanCard({
                     ? 'secondary'
                     : 'outline'
                 }
-                className={plan.status === 'active' ? 'bg-green-600' : ''}
+                className={plan.status === 'active' ? 'border-success/25 bg-success/10 text-success' : ''}
               >
                 {plan.status}
               </Badge>

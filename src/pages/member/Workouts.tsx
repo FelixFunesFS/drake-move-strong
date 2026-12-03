@@ -185,8 +185,8 @@ export default function MemberWorkouts() {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="p-3 rounded-lg bg-green-500/10">
-                  <Flame className="h-6 w-6 text-green-500" />
+                <div className="p-3 rounded-lg bg-success/10">
+                  <Flame className="h-6 w-6 text-success" />
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Total Workouts</p>
@@ -293,8 +293,8 @@ export default function MemberWorkouts() {
                     <CardContent className="py-4">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <div className="p-2 rounded-lg bg-green-500/10">
-                            <CheckCircle className="h-5 w-5 text-green-500" />
+                          <div className="p-2 rounded-lg bg-success/10">
+                            <CheckCircle className="h-5 w-5 text-success" />
                           </div>
                           <div>
                             <p className="font-medium">
@@ -340,7 +340,7 @@ function WorkoutPlanCard({ plan, logs }: { plan: MemberWorkoutPlan; logs: Workou
                     ? "secondary"
                     : "outline"
                 }
-                className={plan.status === "active" ? "bg-green-600" : ""}
+                className={plan.status === "active" ? "border-success/25 bg-success/10 text-success" : ""}
               >
                 {plan.status}
               </Badge>

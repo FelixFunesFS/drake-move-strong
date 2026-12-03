@@ -59,9 +59,9 @@ function slugify(text: string) {
 }
 
 const categoryColors: Record<string, string> = {
-  education: 'bg-blue-600',
-  trust: 'bg-green-600',
-  conversion: 'bg-amber-600',
+  education: 'bg-info text-info-foreground',
+  trust: 'bg-success text-success-foreground',
+  conversion: 'bg-warning text-warning-foreground',
 };
 
 export default function BlogAdmin() {
@@ -187,7 +187,7 @@ export default function BlogAdmin() {
                 <TableRow key={post.id}>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      {post.featured && <Star className="w-4 h-4 text-amber-500 fill-amber-500 flex-shrink-0" />}
+                      {post.featured && <Star className="w-4 h-4 text-drake-gold fill-drake-gold flex-shrink-0" />}
                       <span className="font-medium line-clamp-1">{post.title}</span>
                     </div>
                   </TableCell>
@@ -202,7 +202,7 @@ export default function BlogAdmin() {
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
                     {post.is_active ? (
-                      <Badge variant="outline" className="text-green-600 border-green-600">
+                      <Badge variant="success">
                         <Eye className="w-3 h-3 mr-1" /> Live
                       </Badge>
                     ) : (

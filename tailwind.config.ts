@@ -37,6 +37,22 @@ export default {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
         },
+        success: {
+          DEFAULT: "hsl(var(--success))",
+          foreground: "hsl(var(--success-foreground))",
+        },
+        warning: {
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(var(--warning-foreground))",
+        },
+        danger: {
+          DEFAULT: "hsl(var(--danger))",
+          foreground: "hsl(var(--danger-foreground))",
+        },
+        info: {
+          DEFAULT: "hsl(var(--info))",
+          foreground: "hsl(var(--info-foreground))",
+        },
         muted: {
           DEFAULT: "hsl(var(--muted))",
           foreground: "hsl(var(--muted-foreground))",
@@ -57,6 +73,7 @@ export default {
           teal: "hsl(var(--drake-teal))",
           "teal-light": "hsl(var(--drake-teal-light))",
           gold: "hsl(var(--drake-gold))",
+          "gold-hover": "hsl(var(--drake-gold-hover))",
           dark: "hsl(var(--drake-dark))",
           light: "hsl(var(--drake-light))",
           "cool-gray": "hsl(var(--drake-cool-gray))",

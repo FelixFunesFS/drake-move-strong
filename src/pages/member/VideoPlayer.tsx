@@ -229,7 +229,7 @@ export default function VideoPlayer() {
             )}
 
             {progress?.completed && (
-              <div className="flex items-center gap-2 text-green-500">
+              <div className="flex items-center gap-2 text-success">
                 <CheckCircle className="h-5 w-5" />
                 <span className="font-medium">Completed</span>
               </div>

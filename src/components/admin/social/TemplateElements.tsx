@@ -8,7 +8,7 @@ interface ScaleProps {
 export function FreeBadge({ style, s = 1 }: { style?: React.CSSProperties; s?: number }) {
   return (
     <div style={{
-      background: `linear-gradient(135deg, ${GOLD} 0%, #E5A635 100%)`,
+      background: `linear-gradient(135deg, ${GOLD} 0%, hsl(var(--drake-gold-hover)) 100%)`,
       color: DARK,
       padding: `${10 * s}px ${22 * s}px`,
       fontFamily: "'Oswald', sans-serif",
