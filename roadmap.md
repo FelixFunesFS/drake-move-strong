@@ -8,8 +8,9 @@
 - [ ] Payments live onboarding: owner must claim test account and complete Payments live steps.
 - [x] Phase 2: atomic booking (`book_class_atomic`), cancellation with credit refund & waitlist auto-promotion (`cancel_booking_atomic`), 30-day/15-minute window enforcement, member booking UI (`/member/bookings`), and coach check-in roster (`/coach/classes`).
 - [x] Member portal class links consolidated: sidebar/mobile nav "Classes & Bookings" and dashboard buttons go to `/member/bookings`; public PunchPass schedule reachable only from the bookings empty state.
-- [ ] Member dashboard "Upcoming Classes" card still shows a hard-coded 0 instead of the member's real booked count.
-- [ ] Phase 3: consent-aware email/SMS drips, reminders, STOP callbacks, dunning and delivery reporting.
+- [x] Member dashboard "Upcoming Classes" card wired to live confirmed bookings and next class date; 12 unused UI wrapper files removed.
+- [x] Phase 3 foundation: `domain_events` outbox, `message_deliveries` audit log, automatic booking/cancellation triggers, `messagingPolicy` (9 PM–8 AM ET quiet hours, A2P gate, consent checks), `process-messaging-outbox` worker, and `twilio-inbound-sms` STOP/START webhook.
+- [ ] Phase 3 remaining: scheduled 24h/2h class reminders, waitlist promotion & dunning event emitters, and admin messaging monitor UI.
 - [ ] Phase 4: attendance, revenue and retention reporting.
 - [ ] Phase 5: migration rehearsal, billing-date and balance reconciliation, pilot and cutover by January 1, 2027 (target, subject to readiness).
 - [ ] Deferred: late cancellation/no-show penalties, family accounts and gift cards.

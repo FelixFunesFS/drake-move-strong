@@ -671,6 +671,66 @@ export type Database = {
         }
         Relationships: []
       }
+      domain_events: {
+        Row: {
+          attempts: number
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          event_type: string
+          id: string
+          idempotency_key: string
+          last_error: string | null
+          max_attempts: number
+          next_attempt_at: string
+          payload: NonNullable<Json>
+          processed_at: string | null
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          event_type: string
+          id?: string
+          idempotency_key: string
+          last_error?: string | null
+          max_attempts?: number
+          next_attempt_at?: string
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          event_type?: string
+          id?: string
+          idempotency_key?: string
+          last_error?: string | null
+          max_attempts?: number
+          next_attempt_at?: string
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "domain_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercises: {
         Row: {
           created_at: string
@@ -1114,6 +1174,67 @@ export type Database = {
             columns: ["plan_id"]
             isOneToOne: false
             referencedRelation: "membership_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_deliveries: {
+        Row: {
+          channel: string
+          created_at: string
+          domain_event_id: string | null
+          error_message: string | null
+          id: string
+          provider: string
+          provider_message_id: string | null
+          recipient: string
+          status: string
+          suppression_reason: string | null
+          template_key: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          created_at?: string
+          domain_event_id?: string | null
+          error_message?: string | null
+          id?: string
+          provider: string
+          provider_message_id?: string | null
+          recipient: string
+          status: string
+          suppression_reason?: string | null
+          template_key: string
+          user_id?: string | null
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          domain_event_id?: string | null
+          error_message?: string | null
+          id?: string
+          provider?: string
+          provider_message_id?: string | null
+          recipient?: string
+          status?: string
+          suppression_reason?: string | null
+          template_key?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_deliveries_domain_event_id_fkey"
+            columns: ["domain_event_id"]
+            isOneToOne: false
+            referencedRelation: "domain_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_deliveries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
