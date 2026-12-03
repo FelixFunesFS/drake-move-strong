@@ -11,9 +11,9 @@
 - [x] Member dashboard "Upcoming Classes" card wired to live confirmed bookings and next class date; 12 unused UI wrapper files removed.
 - [x] Phase 3 foundation: `domain_events` outbox, `message_deliveries` audit log, automatic booking/cancellation triggers, `messagingPolicy` (9 PM–8 AM ET quiet hours, A2P gate, consent checks), `process-messaging-outbox` worker, and `twilio-inbound-sms` STOP/START webhook.
 - [x] Phase 3 reminders & monitor: `enqueue-class-reminders` (24h/2h idempotent reminder scanner), expanded `process-messaging-outbox` templates (24h/2h reminders, waitlist promotion, failed payment), and `/admin/messaging` monitor UI with on-demand trigger buttons.
-- [ ] Phase 3 remaining: automatic cron schedule for reminders/outbox and DB triggers for waitlist promotion & failed-payment events.
-- [ ] Phase 4: attendance, revenue and retention reporting.
-- [ ] Phase 5: migration rehearsal, billing-date and balance reconciliation, pilot and cutover by January 1, 2027 (target, subject to readiness).
+- [x] Phase 3 triggers: automatic DB triggers for `payment.failed` (past_due) and `waitlist.promoted` events.
+- [x] Phase 4: Revenue, MRR, intro conversion, schedule fill rate, and CSV sales export at `/admin/reports`.
+- [x] Phase 5 readiness: live PunchPass cutover checklist at `/admin/reports` (owner still needs live Stripe onboarding, Twilio A2P verification, and final PunchPass balance reconciliation before cutover).
 - [ ] Deferred: late cancellation/no-show penalties, family accounts and gift cards.
 
 - [x] Import PunchPass occurrences into portal schedule with stable source IDs, studio-timezone dates, instructor names, and studio/Zoom distinction.

@@ -30,6 +30,7 @@ interface AdminLayoutProps {
 const navItems = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+  { href: '/admin/reports', label: 'Revenue & Cutover', icon: BarChart3 },
   { href: '/admin/members', label: 'Members', icon: Users },
   { href: '/admin/billing-settings', label: 'Membership Settings', icon: Layers },
   { href: '/admin/schedule', label: 'Schedule', icon: Calendar },
