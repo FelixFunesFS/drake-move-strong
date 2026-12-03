@@ -14,6 +14,96 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          booking_cutoff_minutes: number
+          booking_window_days: number
+          credit_rollover_enabled: boolean
+          credit_rollover_max: number
+          id: number
+          late_cancel_enabled: boolean
+          late_cancel_hours: number
+          timezone: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          booking_cutoff_minutes?: number
+          booking_window_days?: number
+          credit_rollover_enabled?: boolean
+          credit_rollover_max?: number
+          id?: number
+          late_cancel_enabled?: boolean
+          late_cancel_hours?: number
+          timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          booking_cutoff_minutes?: number
+          booking_window_days?: number
+          credit_rollover_enabled?: boolean
+          credit_rollover_max?: number
+          id?: number
+          late_cancel_enabled?: boolean
+          late_cancel_hours?: number
+          timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          metadata: NonNullable<Json>
+          reason: string | null
+          target_id: string | null
+          target_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          reason?: string | null
+          target_id?: string | null
+          target_type: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          reason?: string | null
+          target_id?: string | null
+          target_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       blog_posts: {
         Row: {
           author: string
@@ -303,6 +393,48 @@ export type Database = {
           },
         ]
       }
+      communication_preferences: {
+        Row: {
+          email_opt_in: boolean
+          quiet_hours_end: string
+          quiet_hours_start: string
+          sms_opt_in: boolean
+          sms_opted_in_at: string | null
+          sms_opted_out_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          email_opt_in?: boolean
+          quiet_hours_end?: string
+          quiet_hours_start?: string
+          sms_opt_in?: boolean
+          sms_opted_in_at?: string | null
+          sms_opted_out_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          email_opt_in?: boolean
+          quiet_hours_end?: string
+          quiet_hours_start?: string
+          sms_opt_in?: boolean
+          sms_opted_in_at?: string | null
+          sms_opted_out_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_submissions: {
         Row: {
           created_at: string | null
@@ -382,6 +514,65 @@ export type Database = {
           version?: number | null
         }
         Relationships: []
+      }
+      credit_ledger: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          delta: number
+          entry_type: string
+          id: string
+          membership_id: string | null
+          reason: string | null
+          reference_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          delta: number
+          entry_type: string
+          id?: string
+          membership_id?: string | null
+          reason?: string | null
+          reference_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          delta?: number
+          entry_type?: string
+          id?: string
+          membership_id?: string | null
+          reason?: string | null
+          reference_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_ledger_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_ledger_membership_id_fkey"
+            columns: ["membership_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_ledger_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cron_keys: {
         Row: {
@@ -501,6 +692,76 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      invoices: {
+        Row: {
+          amount_due: number
+          amount_paid: number
+          created_at: string
+          currency: string
+          hosted_invoice_url: string | null
+          id: string
+          invoice_pdf: string | null
+          membership_id: string | null
+          paid_at: string | null
+          period_end: string | null
+          period_start: string | null
+          status: string
+          stripe_invoice_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_due?: number
+          amount_paid?: number
+          created_at?: string
+          currency?: string
+          hosted_invoice_url?: string | null
+          id?: string
+          invoice_pdf?: string | null
+          membership_id?: string | null
+          paid_at?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          status: string
+          stripe_invoice_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_due?: number
+          amount_paid?: number
+          created_at?: string
+          currency?: string
+          hosted_invoice_url?: string | null
+          id?: string
+          invoice_pdf?: string | null
+          membership_id?: string | null
+          paid_at?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          status?: string
+          stripe_invoice_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_membership_id_fkey"
+            columns: ["membership_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       leads: {
         Row: {
@@ -889,6 +1150,58 @@ export type Database = {
         }
         Relationships: []
       }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          failure_message: string | null
+          id: string
+          invoice_id: string | null
+          status: string
+          stripe_payment_intent_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          failure_message?: string | null
+          id?: string
+          invoice_id?: string | null
+          status: string
+          stripe_payment_intent_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          failure_message?: string | null
+          id?: string
+          invoice_id?: string | null
+          status?: string
+          stripe_payment_intent_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1048,6 +1361,31 @@ export type Database = {
           spots_remaining?: number | null
           spots_total?: number | null
           start_time?: string
+        }
+        Relationships: []
+      }
+      stripe_events: {
+        Row: {
+          environment: string
+          event_type: string
+          id: string
+          payload: Json | null
+          processed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          environment?: string
+          event_type: string
+          id: string
+          payload?: Json | null
+          processed_at?: string
+        }
+        Update: {
+          environment?: string
+          event_type?: string
+          id?: string
+          payload?: Json | null
+          processed_at?: string
         }
         Relationships: []
       }
@@ -1506,6 +1844,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      get_member_credit_balance: { Args: { _user_id: string }; Returns: number }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
@@ -1534,6 +1873,7 @@ export type Database = {
         | "cancelled"
         | "expired"
         | "pending"
+        | "past_due"
       video_access_level: "public" | "member" | "vip"
       workout_status: "active" | "completed" | "paused"
     }
@@ -1674,6 +2014,7 @@ export const Constants = {
         "cancelled",
         "expired",
         "pending",
+        "past_due",
       ],
       video_access_level: ["public", "member", "vip"],
       workout_status: ["active", "completed", "paused"],
