@@ -13,8 +13,9 @@ export function getPublicScheduleSource(): Promise<PublicScheduleSource> {
   if (!cachedSource || Date.now() - cachedSource.at > 60_000) {
     cachedSource = {
       at: Date.now(),
-      value: Promise.resolve(supabase.from('app_settings').select('public_schedule_source').eq('id', 1).maybeSingle())
-        .then(({ data }) => (data?.public_schedule_source === 'native' ? 'native' : 'punchpass') as PublicScheduleSource)
+      // Studio settings are private; this function exposes only which schedule the public site should show.
+      value: Promise.resolve(supabase.rpc('public_schedule_source'))
+        .then(({ data }) => (data === 'native' ? 'native' : 'punchpass') as PublicScheduleSource)
         .catch(() => 'punchpass' as PublicScheduleSource),
     };
   }

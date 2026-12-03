@@ -97,8 +97,8 @@ serve(async (req) => {
       console.error("Error fetching FAQs:", faqError);
     }
 
-    // Get chatbot knowledge
-    const { data: knowledge, error: knowledgeError } = await supabase
+    // Get chatbot knowledge (service-only table: the assistant's notes are not readable from the browser)
+    const { data: knowledge, error: knowledgeError } = await supabaseAdmin
       .from('chatbot_knowledge')
       .select('key, category, content');
 

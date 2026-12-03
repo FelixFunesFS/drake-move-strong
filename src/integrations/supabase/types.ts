@@ -3290,6 +3290,10 @@ export type Database = {
         Args: { _schedule_id: string }
         Returns: number
       }
+      public_schedule_source: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       publish_studio_policy: {
         Args: { _body: string; _title: string }
         Returns: number

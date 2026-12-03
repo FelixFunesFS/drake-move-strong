@@ -54,3 +54,27 @@ test.skipIf(!url)('VIP videos and workout plans follow the plan, not its name', 
     await sql.end();
   }
 });
+
+test.skipIf(!url)('visitors cannot read studio settings or the assistant notes, or write contact entries directly', async () => {
+  if (!url) return;
+  const sql = postgres(url, { max: 1, prepare: false });
+  try {
+    const [grants] = await sql`
+      select has_table_privilege('anon', 'public.app_settings', 'SELECT') as settings,
+             has_table_privilege('anon', 'public.chatbot_knowledge', 'SELECT') as notes,
+             has_table_privilege('anon', 'public.contact_submissions', 'INSERT') as contact_visitor,
+             has_table_privilege('authenticated', 'public.contact_submissions', 'INSERT') as contact_member,
+             has_function_privilege('anon', 'public.public_schedule_source()', 'EXECUTE') as schedule_switch`;
+    expect(grants).toEqual({ settings: false, notes: false, contact_visitor: false, contact_member: false, schedule_switch: true });
+    const policies = await sql`
+      select tablename, cmd, roles::text[] as roles, coalesce(qual, with_check) as rule from pg_policies
+       where schemaname = 'public' and tablename in ('app_settings', 'chatbot_knowledge', 'contact_submissions')`;
+    expect(policies.length).toBe(4);
+    for (const policy of policies) {
+      expect(policy.roles).toEqual(['authenticated']);
+      expect(policy.rule).toContain("has_role(auth.uid(), 'admin'");
+    }
+  } finally {
+    await sql.end();
+  }
+});
