@@ -4,14 +4,22 @@ import { Link, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 
-const HIDDEN_PATHS = ['/try-free-charleston', '/intro', '/intake'];
+const HIDDEN_PATHS = ['/try-free-charleston', '/intro', '/intake', '/auth'];
+const HIDDEN_PREFIXES = ['/member', '/admin', '/coach'];
 
 const MobileContactBar = () => {
   const isMobile = useIsMobile();
   const location = useLocation();
   const [isVisible, setIsVisible] = useState(false);
+  const isHiddenRoute =
+    HIDDEN_PATHS.includes(location.pathname) ||
+    HIDDEN_PREFIXES.some((prefix) => location.pathname === prefix || location.pathname.startsWith(`${prefix}/`));
 
   useEffect(() => {
+    if (!isMobile || isHiddenRoute) {
+      setIsVisible(false);
+      return;
+    }
     let rafId = 0;
     const handleScroll = () => {
       if (rafId) return;
@@ -25,9 +33,9 @@ const MobileContactBar = () => {
       window.removeEventListener('scroll', handleScroll);
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, []);
-  
-  if (!isMobile || HIDDEN_PATHS.includes(location.pathname)) return null;
+  }, [isMobile, isHiddenRoute]);
+
+  if (!isMobile || isHiddenRoute) return null;
 
   const isCommunityPage = location.pathname === '/community-class';
   
