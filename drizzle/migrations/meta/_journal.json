@@ -50,6 +50,20 @@
       "when": 1796267292601,
       "tag": "0006_phase2_atomic_booking_engine",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796268378436,
+      "tag": "0007_punchpass_native_schedule_bridge",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796268389918,
+      "tag": "0008_native_sync_enforce_caller_permissions",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { format } from 'date-fns';
-import { Calendar, CheckCircle2, Clock, Loader2, MapPin, Users } from 'lucide-react';
+import { Calendar, CheckCircle2, Clock, Loader2, MapPin, Monitor, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import MemberLayout from '@/components/member/MemberLayout';
@@ -20,7 +20,9 @@ interface ScheduleRow {
   capacity: number;
   booked_count: number | null;
   status: string | null;
-  classes: { location: string | null; class_types: { name: string } | null } | null;
+  instructor_name: string | null;
+  source_spots_remaining: number | null;
+  classes: { is_online: boolean | null; location: string | null; class_types: { name: string } | null } | null;
 }
 
 interface BookingRow {
@@ -56,27 +58,28 @@ export default function MyBookings() {
     setLoading(true);
     const nowIso = new Date().toISOString();
     const horizonIso = new Date(Date.now() + 30 * 86400_000).toISOString();
-    const [{ data: bData }, { data: wData }, { data: sData }] = await Promise.all([
+    const [{ data: bData, error: bError }, { data: wData, error: wError }, { data: sData, error: sError }] = await Promise.all([
       supabase
         .from('bookings')
-        .select('id,schedule_id,status,checked_in,credits_used,class_schedules(id,start_time,end_time,capacity,booked_count,status,classes(location,class_types(name)))')
+        .select('id,schedule_id,status,checked_in,credits_used,class_schedules(id,start_time,end_time,capacity,booked_count,status,instructor_name,source_spots_remaining,classes(is_online,location,class_types(name)))')
         .eq('user_id', user.id)
         .order('booked_at', { ascending: false })
         .limit(40),
       supabase
         .from('waitlist')
-        .select('id,schedule_id,position,class_schedules(id,start_time,end_time,capacity,booked_count,status,classes(location,class_types(name)))')
+        .select('id,schedule_id,position,class_schedules(id,start_time,end_time,capacity,booked_count,status,instructor_name,source_spots_remaining,classes(is_online,location,class_types(name)))')
         .eq('user_id', user.id)
         .order('created_at', { ascending: true }),
       supabase
         .from('class_schedules')
-        .select('id,start_time,end_time,capacity,booked_count,status,classes(location,class_types(name))')
-        .eq('status', 'scheduled')
+        .select('id,start_time,end_time,capacity,booked_count,status,instructor_name,source_spots_remaining,classes(is_online,location,class_types(name))')
+        .in('status', ['scheduled', 'pending_capacity'])
         .gte('start_time', nowIso)
         .lte('start_time', horizonIso)
         .order('start_time', { ascending: true })
-        .limit(30),
+        .limit(200),
     ]);
+    if (bError || wError || sError) toast.error('Unable to load classes. Please try again.');
     setBookings((bData as unknown as BookingRow[]) ?? []);
     setWaitlist((wData as unknown as WaitlistRow[]) ?? []);
     setUpcomingClasses((sData as unknown as ScheduleRow[]) ?? []);
@@ -211,8 +214,8 @@ export default function MyBookings() {
                   <div className="grid gap-3">
                     {upcomingClasses.map(cls => {
                       const booked = cls.booked_count ?? 0;
-                      const full = booked >= cls.capacity;
-                      const open = bookingWithinWindow(new Date(cls.start_time), new Date());
+                      const full = booked >= cls.capacity || cls.source_spots_remaining === 0;
+                      const open = cls.status === 'scheduled' && bookingWithinWindow(new Date(cls.start_time), new Date());
                       const alreadyBooked = bookedScheduleIds.has(cls.id);
                       const onWaitlist = waitlistedIds.has(cls.id);
                       return (
@@ -220,10 +223,11 @@ export default function MyBookings() {
                           <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="space-y-1">
                               <p className="font-semibold">{cls.classes?.class_types?.name ?? 'Studio Class'}</p>
+                              {cls.instructor_name && <Badge variant="outline">{cls.instructor_name}</Badge>}
                               <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
-                                <span className="flex items-center gap-1"><Clock className="h-4 w-4" />{format(new Date(cls.start_time), 'EEE, MMM d · h:mm a')}</span>
-                                <span className="flex items-center gap-1"><Users className="h-4 w-4" />{booked}/{cls.capacity}</span>
-                                <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{cls.classes?.location || 'Drake Fitness Studio'}</span>
+                                <span className="flex items-center gap-1"><Clock className="h-4 w-4" />{new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(cls.start_time))} – {new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(cls.end_time))}</span>
+                                <span className="flex items-center gap-1"><Users className="h-4 w-4" />{cls.capacity > 0 ? `${booked}/${cls.capacity} portal reservations` : 'Capacity pending'}</span>
+                                <span className="flex items-center gap-1">{cls.classes?.is_online ? <Monitor className="h-4 w-4" /> : <MapPin className="h-4 w-4" />}{cls.classes?.is_online ? 'Zoom · Online' : cls.classes?.location || 'Drake Fitness Studio'}</span>
                               </div>
                             </div>
                             <Button
@@ -232,7 +236,7 @@ export default function MyBookings() {
                               disabled={!open || alreadyBooked || onWaitlist || busyId === cls.id}
                               onClick={() => handleBook(cls.id)}
                             >
-                              {alreadyBooked ? 'Booked' : onWaitlist ? 'Waitlisted' : !open ? 'Closed' : busyId === cls.id ? 'Working…' : full ? 'Join Waitlist' : 'Book Spot'}
+                              {alreadyBooked ? 'Booked' : onWaitlist ? 'Waitlisted' : !open ? cls.status === 'pending_capacity' ? 'Opening Soon' : 'Closed' : busyId === cls.id ? 'Working…' : full ? 'Join Waitlist' : 'Book Spot'}
                             </Button>
                           </CardContent>
                         </Card>

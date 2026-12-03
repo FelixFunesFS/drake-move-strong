@@ -1,0 +1,1 @@
+DO $$ DECLARE definition text; BEGIN SELECT pg_get_functiondef('public.refresh_native_punchpass_schedule(boolean)'::regprocedure) INTO definition; definition:=replace(definition, ' AND current_user <> ''postgres''', ''); EXECUTE definition; END $$;

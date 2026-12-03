@@ -12,6 +12,11 @@
 - [ ] Phase 5: migration rehearsal, billing-date and balance reconciliation, pilot and cutover by January 1, 2027 (target, subject to readiness).
 - [ ] Deferred: late cancellation/no-show penalties, family accounts and gift cards.
 
+- [x] Import PunchPass occurrences into portal schedule with stable source IDs, studio-timezone dates, instructor names, and studio/Zoom distinction.
+- [ ] Confirm studio/Zoom maximum capacity before enabling imported sessions; PunchPass list exposes remaining spots, not total capacity.
+- [ ] Assign imported instructor names to verified coach accounts before coach roster access (no matching David/Gavin staff accounts exist yet).
+- [ ] Reconcile PunchPass reservations at cutover; native portal counts are not PunchPass attendance or sales history.
+
 ## Review at every pass
 - Catalog review caught weekly rather than four-week prices: replaced and archived weekly prices; checkout refuses any interval other than four weeks. Verify the same interval again after live catalog sync.
 - Security review caught inherited write grants: explicitly revoked member/anonymous financial writes and verified privileges plus RLS.

@@ -56,8 +56,9 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const supabaseUrl = Deno.env.get('SUPABASE_URL');
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!supabaseUrl || !serviceRoleKey) return new Response(JSON.stringify({ error: 'Sync configuration missing' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
 
   try {
@@ -83,6 +84,15 @@ Deno.serve(async (req) => {
         .maybeSingle();
       const expected = (keyRow?.key as string) || Deno.env.get('CRON_SECRET') || '';
       if (expected && presentedSecret === expected) isCronRequest = true;
+    }
+
+    if (!isCronRequest) {
+      const token = authHeader?.replace(/^Bearer /, '');
+      if (!token) return new Response(JSON.stringify({ error: 'Authentication required' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      const { data: authData, error: authError } = await supabaseAdmin.auth.getUser(token);
+      if (authError || !authData.user) return new Response(JSON.stringify({ error: 'Invalid session' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      const { data: roles } = await supabaseAdmin.from('user_roles').select('role').eq('user_id', authData.user.id).eq('role', 'admin');
+      if (!roles?.length) return new Response(JSON.stringify({ error: 'Admin required' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     console.log(
@@ -191,6 +201,9 @@ Deno.serve(async (req) => {
       }
     }
 
+    const { data: nativeCount, error: nativeError } = await supabaseAdmin.rpc('refresh_native_punchpass_schedule', { _prune: !degraded });
+    if (nativeError) throw new Error(`Portal schedule refresh failed: ${nativeError.message}`);
+
     const rowsWritten = upsertData?.length || classes.length;
 
     await recordStatus(supabaseAdmin, {
@@ -221,6 +234,7 @@ Deno.serve(async (req) => {
         success: true,
         message: 'Schedule synced successfully',
         classes_synced: rowsWritten,
+        native_classes_synced: nativeCount,
         dates: uniqueDates.length,
         source,
         last_synced: new Date().toISOString(),

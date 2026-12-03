@@ -5,3 +5,5 @@
 - Apply payment event records, invoice reconciliation and credit grants in one locked database transaction; failed work must roll back and retries must not duplicate credits.
 - Treat credit ledger entries as immutable financial history and route adjustments through the audited admin RPC; never trust a client-provided balance.
 - Keep the public PunchPass schedule and purchase links until the native booking cutover is verified; Phase 1 billing alone is not the replacement schedule.
+- Bridge PunchPass occurrences by their source class URL, convert times in the studio timezone, preserve native reservations, and keep unknown-capacity sessions pending; this avoids duplicate imports and guessed booking limits.
+- Preserve source instructor names separately from staff account assignments; imported names must never create accounts or grant coach privileges.

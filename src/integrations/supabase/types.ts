@@ -23,9 +23,11 @@ export type Database = {
           id: number
           late_cancel_enabled: boolean
           late_cancel_hours: number
+          online_class_capacity: number
           sms_registration_verified: boolean
           sms_sender_number: string
           sms_sending_enabled: boolean
+          studio_class_capacity: number
           timezone: string
           updated_at: string
           updated_by: string | null
@@ -39,9 +41,11 @@ export type Database = {
           id?: number
           late_cancel_enabled?: boolean
           late_cancel_hours?: number
+          online_class_capacity?: number
           sms_registration_verified?: boolean
           sms_sender_number?: string
           sms_sending_enabled?: boolean
+          studio_class_capacity?: number
           timezone?: string
           updated_at?: string
           updated_by?: string | null
@@ -54,9 +58,11 @@ export type Database = {
           id?: number
           late_cancel_enabled?: boolean
           late_cancel_hours?: number
+          online_class_capacity?: number
           sms_registration_verified?: boolean
           sms_sender_number?: string
           sms_sending_enabled?: boolean
+          studio_class_capacity?: number
           timezone?: string
           updated_at?: string
           updated_by?: string | null
@@ -295,10 +301,14 @@ export type Database = {
           created_at: string
           end_time: string
           id: string
+          instructor_name: string | null
           is_recurring: boolean | null
           notes: string | null
           parent_schedule_id: string | null
+          punchpass_source_key: string | null
           recurrence_rule: string | null
+          source_spots_remaining: number | null
+          source_synced_at: string | null
           start_time: string
           status: string | null
         }
@@ -311,10 +321,14 @@ export type Database = {
           created_at?: string
           end_time: string
           id?: string
+          instructor_name?: string | null
           is_recurring?: boolean | null
           notes?: string | null
           parent_schedule_id?: string | null
+          punchpass_source_key?: string | null
           recurrence_rule?: string | null
+          source_spots_remaining?: number | null
+          source_synced_at?: string | null
           start_time: string
           status?: string | null
         }
@@ -326,10 +340,14 @@ export type Database = {
           created_at?: string
           end_time?: string
           id?: string
+          instructor_name?: string | null
           is_recurring?: boolean | null
           notes?: string | null
           parent_schedule_id?: string | null
+          punchpass_source_key?: string | null
           recurrence_rule?: string | null
+          source_spots_remaining?: number | null
+          source_synced_at?: string | null
           start_time?: string
           status?: string | null
         }
@@ -364,6 +382,7 @@ export type Database = {
           id: string
           is_active: boolean | null
           name: string
+          punchpass_type_key: string | null
           sort_order: number | null
         }
         ComputedFields: never
@@ -380,6 +399,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           name: string
+          punchpass_type_key?: string | null
           sort_order?: number | null
         }
         Update: {
@@ -395,6 +415,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           name?: string
+          punchpass_type_key?: string | null
           sort_order?: number | null
         }
         Relationships: []
@@ -407,6 +428,7 @@ export type Database = {
           id: string
           is_online: boolean | null
           location: string | null
+          punchpass_template_key: string | null
           zoom_link: string | null
         }
         ComputedFields: never
@@ -417,6 +439,7 @@ export type Database = {
           id?: string
           is_online?: boolean | null
           location?: string | null
+          punchpass_template_key?: string | null
           zoom_link?: string | null
         }
         Update: {
@@ -426,6 +449,7 @@ export type Database = {
           id?: string
           is_online?: boolean | null
           location?: string | null
+          punchpass_template_key?: string | null
           zoom_link?: string | null
         }
         Relationships: [
@@ -1973,6 +1997,10 @@ export type Database = {
           _user_id: string
         }
         Returns: string
+      }
+      refresh_native_punchpass_schedule: {
+        Args: { _prune?: boolean }
+        Returns: number
       }
       reserve_billing_checkout: {
         Args: { _environment: string; _price_key: string; _user_id: string }
