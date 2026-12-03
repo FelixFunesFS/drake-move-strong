@@ -1685,6 +1685,7 @@ export type Database = {
           stripe_product_id: string | null
           unlimited_classes: boolean | null
           updated_at: string
+          vip_access: boolean
         }
         ComputedFields: never
         Insert: {
@@ -1703,6 +1704,7 @@ export type Database = {
           stripe_product_id?: string | null
           unlimited_classes?: boolean | null
           updated_at?: string
+          vip_access?: boolean
         }
         Update: {
           billing_interval?: string
@@ -1720,6 +1722,7 @@ export type Database = {
           stripe_product_id?: string | null
           unlimited_classes?: boolean | null
           updated_at?: string
+          vip_access?: boolean
         }
         Relationships: []
       }
@@ -2622,6 +2625,28 @@ export type Database = {
         }
         Relationships: []
       }
+      test_accounts: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          email: string
+          note: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          email: string
+          note?: string | null
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          email?: string
+          note?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -3201,6 +3226,10 @@ export type Database = {
           _slug: string
           _user_id: string
         }
+        Returns: boolean
+      }
+      environment_access_internal: {
+        Args: { _environment: string; _user_id: string }
         Returns: boolean
       }
       export_member_data: { Args: { _user_id?: string }; Returns: Json }

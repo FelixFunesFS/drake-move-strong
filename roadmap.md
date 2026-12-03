@@ -89,6 +89,15 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [x] Fixed on this pass: class times in My Bookings and on the coach home followed the device's time zone; the "today's classes" banner, the public weekly schedule and the social graphics tools used the device or UTC date; contract "signed at" times now show in studio time with the zone named; every public page logged a failed banner request and an image warning; the coaching page video had a blank thumbnail (videos without an HD thumbnail now fall back to the standard one). All 72 addresses in the app were opened signed in: no page errors.
 - [ ] Real-device install check after publishing (owner).
 
+## M8 Launch security review
+- [x] Test mode is limited to staff and a "test accounts" list (Admin → Launch & Migration → Pilot & test accounts; the demo account is on it). Before this, any signed-in member could have asked for test mode, paid with a test card and booked real classes with test credits. The check sits in the booking, purchase and carry-over functions. Rehearsed (rolled back): unlisted member refused, listed member and staff allowed, live unaffected.
+- [x] Pilot and test lists match the confirmed sign-in email; a member can no longer change the email on their own profile (it could be used to borrow someone's pilot access or redirect studio emails).
+- [x] Videos and workout plans unlock by plan setting (`vip_access`) instead of the old plan name, so Longevity / VIP Unlimited members get VIP content; a member can only ask about their own access. Rehearsed for Foundation, Longevity, overdue, cancelled and the legacy VIP plan.
+- [x] Waiver record integrity (see M6), signed documents hidden from coach accounts, two internal routines closed to outside callers.
+- [x] Database advisor reviewed: every routine members can call checks who is calling. Remaining advisor notes are expected (member-callable routines that guard themselves; `cron_keys` locked to the service).
+- [ ] Not yet observed: an unlisted member being refused test mode on screen (needs a second, non-staff sign-in in the preview; enforced and rehearsed in the database).
+- [ ] Accepted for now: `has_role` and `has_signed_required_contracts` answer for any member id (yes/no only, ids are not exposed to members). Tighten if member ids ever become visible to other members.
+
 ## Ready next (found while building)
 - [ ] Blog articles, Privacy, Terms and the contract viewer use `prose` text styling that has no effect (the typography plugin is not registered). Decide: switch it on (changes how those pages look) or remove the classes.
 - [ ] Four studio photos are not used on any page (`hero-mobile-new.jpg`, `group-class-plank-wide.jpg`, `members-double-kettlebell-rack.jpg`, `gym-interior-wide.jpg`, 6.6 MB). Kept as originals; reuse or remove on the owner's word.

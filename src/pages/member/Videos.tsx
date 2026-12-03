@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/LazyAuthContext";
-import { useVideoAccess } from "@/hooks/useVideoAccess";
+import { useContentAccess } from "@/hooks/useContentAccess";
 import MemberLayout from "@/components/member/MemberLayout";
 import VideoCard from "@/components/video/VideoCard";
 import VideoFilters from "@/components/video/VideoFilters";
@@ -11,7 +11,7 @@ import { PlayCircle, Star, Clock } from "lucide-react";
 
 export default function MemberVideos() {
   const { user } = useAuth();
-  const { canAccessVideo } = useVideoAccess();
+  const { canAccessVideo } = useContentAccess();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);

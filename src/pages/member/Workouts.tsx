@@ -15,6 +15,7 @@ import {
   TrendingUp, Target, Flame, Lock
 } from "lucide-react";
 import { format, differenceInDays, startOfWeek, endOfWeek, isWithinInterval } from "date-fns";
+import { useContentAccess } from "@/hooks/useContentAccess";
 
 interface WorkoutTemplate {
   id: string;
@@ -92,23 +93,7 @@ export default function MemberWorkouts() {
     enabled: !!user,
   });
 
-  // Check VIP membership
-  const { data: membership } = useQuery({
-    queryKey: ["my-membership", user?.id],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("memberships")
-        .select("*, membership_plans(name)")
-        .eq("user_id", user!.id)
-        .eq("status", "active")
-        .single();
-
-      return data;
-    },
-    enabled: !!user,
-  });
-
-  const isVIP = (membership?.membership_plans as any)?.name === "VIP Unlimited";
+  const { isVIP } = useContentAccess();
   const activePlans = workoutPlans?.filter((p) => p.status === "active") || [];
   const completedPlans = workoutPlans?.filter((p) => p.status === "completed") || [];
 

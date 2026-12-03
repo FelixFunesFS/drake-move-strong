@@ -2,7 +2,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/LazyAuthContext";
-import { useVideoAccess } from "@/hooks/useVideoAccess";
+import { useContentAccess } from "@/hooks/useContentAccess";
 import MemberLayout from "@/components/member/MemberLayout";
 import YouTubeEmbed from "@/components/YouTubeEmbed";
 import VideoCard from "@/components/video/VideoCard";
@@ -16,7 +16,7 @@ export default function VideoPlayer() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { canAccessVideo } = useVideoAccess();
+  const { canAccessVideo } = useContentAccess();
   const queryClient = useQueryClient();
 
   // Fetch video details

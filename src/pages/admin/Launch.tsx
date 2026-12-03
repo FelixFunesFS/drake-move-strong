@@ -5,13 +5,14 @@ import { ChecklistPanel } from '@/components/admin/launch/ChecklistPanel';
 import { ImportedMembersPanel } from '@/components/admin/launch/ImportedMembersPanel';
 import { ImportPanel } from '@/components/admin/launch/ImportPanel';
 import { PilotPanel } from '@/components/admin/launch/PilotPanel';
+import { TestAccountsPanel } from '@/components/admin/launch/TestAccountsPanel';
 import { SEO } from '@/components/SEO';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getStripeEnvironment } from '@/lib/stripe';
 
-const TABS = [{ value: 'checklist', label: 'Checklist' }, { value: 'import', label: 'Import members' }, { value: 'members', label: 'Imported members' }, { value: 'pilot', label: 'Pilot group' }];
+const TABS = [{ value: 'checklist', label: 'Checklist' }, { value: 'import', label: 'Import members' }, { value: 'members', label: 'Imported members' }, { value: 'pilot', label: 'Pilot & test accounts' }];
 function defaultEnvironment(): 'sandbox' | 'live' {
   try { return getStripeEnvironment(); } catch { return 'live'; }
 }
@@ -47,7 +48,7 @@ export default function Launch() {
             <TabsContent value="checklist" className="mt-6"><ChecklistPanel /></TabsContent>
             <TabsContent value="import" className="mt-6"><ImportPanel environment={environment} /></TabsContent>
             <TabsContent value="members" className="mt-6"><ImportedMembersPanel environment={environment} /></TabsContent>
-            <TabsContent value="pilot" className="mt-6"><PilotPanel /></TabsContent>
+            <TabsContent value="pilot" className="mt-6 space-y-6"><PilotPanel /><TestAccountsPanel /></TabsContent>
           </Tabs>
         </div>
       </AdminLayout>

@@ -8,6 +8,7 @@ const safeDatabaseMessages = new Set([
   'Please review and accept the studio policies before purchasing.',
   'Your membership already includes unlimited classes.',
   'Online purchases are open to pilot members only right now. Please purchase at the studio.',
+  'Test mode is only available to studio test accounts.',
   'Choose 1 to 12 weeks and tell us briefly why you need the hold.',
   'A hold needs an active membership.',
   'Your membership payment needs attention before a hold can be requested.',
