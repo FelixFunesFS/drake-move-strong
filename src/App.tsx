@@ -201,6 +201,7 @@ const AppLayout = () => {
             <Route path="/reset-week-charleston" element={<Navigate to="/try-free-charleston" replace />} />
             
             {/* Member Portal (Protected) */}
+            <Route path="/member" element={<Navigate to="/member/dashboard" replace />} />
             <Route path="/member/billing" element={<ProtectedRoute><MemberBilling /></ProtectedRoute>} />
             <Route path="/admin/billing-settings" element={<ProtectedRoute requiredRoles={['admin']}><AdminBillingSettings /></ProtectedRoute>} />
             <Route path="/admin/messaging" element={<ProtectedRoute requiredRoles={['admin']}><AdminMessagingMonitor /></ProtectedRoute>} />

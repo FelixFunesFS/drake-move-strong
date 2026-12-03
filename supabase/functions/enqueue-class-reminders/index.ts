@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,7 +17,8 @@ Deno.serve(async (req) => {
   const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
   const isServiceCall = authHeader === `Bearer ${serviceRoleKey}`;
-  if (!isServiceCall) {
+  const isCronCall = authenticateCronRequest(req) === null;
+  if (!isServiceCall && !isCronCall) {
     const token = authHeader.replace(/^Bearer\s+/i, "");
     const { data: userData, error: userErr } = await adminClient.auth.getUser(token);
     if (userErr || !userData.user) {
@@ -141,7 +143,26 @@ Deno.serve(async (req) => {
     }
   }
 
-  return new Response(JSON.stringify({ enqueued24h, enqueued2h, enqueuedDrips }), {
+  let outboxResult: unknown = null;
+  try {
+    const outboxRes = await fetch(`${supabaseUrl}/functions/v1/process-messaging-outbox`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${serviceRoleKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({}),
+    });
+    if (outboxRes.ok) {
+      outboxResult = await outboxRes.json();
+    } else {
+      console.error("process-messaging-outbox trigger failed:", outboxRes.status, await outboxRes.text());
+    }
+  } catch (err) {
+    console.error("process-messaging-outbox trigger error:", err);
+  }
+
+  return new Response(JSON.stringify({ enqueued24h, enqueued2h, enqueuedDrips, outboxResult }), {
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 });
