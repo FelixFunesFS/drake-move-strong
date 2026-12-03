@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicSchedule } from '@/lib/publicSchedule';
 import { Button } from "@/components/ui/button";
 import { ChevronRight, Calendar, ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -21,6 +21,7 @@ interface ScheduleClass {
   spots_total: number | null;
   is_online: boolean;
   punchpass_url: string | null;
+  native_id?: string;
 }
 
 interface GroupedClasses {
@@ -54,19 +55,7 @@ export function UpcomingClassesWidget() {
       endDate.setDate(endDate.getDate() + 7);
       const endDateStr = endDate.toISOString().split('T')[0];
 
-      const { data, error } = await supabase
-        .from('punchpass_schedule')
-        .select('*')
-        .gte('class_date', todayStr)
-        .lte('class_date', endDateStr)
-        .order('class_date', { ascending: true })
-        .order('start_time', { ascending: true })
-        .limit(12);
-
-      if (error) {
-        console.error('Error fetching upcoming classes:', error);
-        return;
-      }
+      const data = (await fetchPublicSchedule(todayStr, endDateStr)).slice(0, 12);
 
       // Group by date
       const grouped: Record<string, ScheduleClass[]> = {};

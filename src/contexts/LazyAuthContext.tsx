@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useState, ReactNode, useCallback,
 import { User, Session, SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 
-type AppRole = 'admin' | 'coach' | 'member';
+type AppRole = 'admin' | 'coach' | 'front_desk' | 'member';
+const ROLE_PRIORITY: AppRole[] = ['admin', 'coach', 'front_desk', 'member'];
 
 interface Profile {
   id: string;
@@ -62,17 +63,11 @@ export function LazyAuthProvider({ children }: { children: ReactNode }) {
       }
 
       // Fetch role
-      const { data: roleData } = await client
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', userId)
-        .order('role')
-        .limit(1)
-        .maybeSingle();
-
-      if (roleData) {
-        setRole(roleData.role as AppRole);
-      }
+      // A person can hold several roles; the portal follows the most senior one.
+      const { data: roleRows } = await client.from('user_roles').select('role').eq('user_id', userId);
+      const held = new Set((roleRows ?? []).map(row => row.role as AppRole));
+      const resolved = ROLE_PRIORITY.find(candidate => held.has(candidate));
+      if (resolved) setRole(resolved);
     } catch (error) {
       console.error('Error fetching user data:', error);
     } finally {
@@ -133,6 +128,7 @@ export function LazyAuthProvider({ children }: { children: ReactNode }) {
     const needsAuthNow = window.location.pathname.startsWith('/member/') || 
                           window.location.pathname.startsWith('/admin/') || 
                           window.location.pathname.startsWith('/coach/') ||
+                          window.location.pathname === '/kiosk' ||
                           window.location.pathname === '/auth';
     if (needsAuthNow) {
       initAuth();

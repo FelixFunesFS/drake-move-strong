@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { Loader2 } from 'lucide-react';
 
-type AppRole = 'admin' | 'coach' | 'member';
+type AppRole = 'admin' | 'coach' | 'front_desk' | 'member';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -36,7 +36,7 @@ export default function ProtectedRoute({ children, requiredRoles }: ProtectedRou
     
     if (!hasRequiredRole) {
       // User is logged in but doesn't have required role
-      return <Navigate to="/member/dashboard" replace />;
+      return <Navigate to={role === 'front_desk' ? '/kiosk' : '/member/dashboard'} replace />;
     }
   }
 

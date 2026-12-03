@@ -1,0 +1,46 @@
+/** Studio wall-clock helpers. Every class time is shown in Eastern Time, whatever the device is set to. */
+export const STUDIO_TZ = 'America/New_York';
+export const STUDIO_ADDRESS = '95 Tall Oak Ave, Suite 102, Charleston, SC 29407';
+
+type DateInput = string | number | Date;
+
+function wallClock(value: DateInput) {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: STUDIO_TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  const map = Object.fromEntries(formatter.formatToParts(new Date(value)).map(part => [part.type, part.value]));
+  return { date: `${map.year}-${map.month}-${map.day}`, time: `${map.hour}:${map.minute}` };
+}
+
+/** yyyy-MM-dd of the instant in studio time. */
+export const studioDateKey = (value: DateInput) => wallClock(value).date;
+/** HH:mm (24h) of the instant in studio time. */
+export const studioTimeKey = (value: DateInput) => wallClock(value).time;
+
+/** Converts a studio wall-clock date and time to the matching instant, across daylight-saving changes. */
+export function studioToUtc(dateKey: string, time: string): Date {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const [hour, minute] = time.split(':').map(Number);
+  const target = Date.UTC(year, month - 1, day, hour, minute);
+  let guess = target;
+  for (let pass = 0; pass < 3; pass++) {
+    const shown = wallClock(guess);
+    const [sy, sm, sd] = shown.date.split('-').map(Number);
+    const [sh, smin] = shown.time.split(':').map(Number);
+    guess += target - Date.UTC(sy, sm - 1, sd, sh, smin);
+  }
+  return new Date(guess);
+}
+
+export function addDaysToKey(dateKey: string, days: number) {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+export const formatStudio = (value: DateInput, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('en-US', { timeZone: STUDIO_TZ, ...options }).format(new Date(value));
+export const formatClassDay = (value: DateInput) => formatStudio(value, { weekday: 'short', month: 'short', day: 'numeric' });
+export const formatClassDayLong = (value: DateInput) => formatStudio(value, { weekday: 'long', month: 'long', day: 'numeric' });
+export const formatClassTime = (value: DateInput) => formatStudio(value, { hour: 'numeric', minute: '2-digit' });
+export const formatClassRange = (start: DateInput, end: DateInput) =>
+  `${formatClassDay(start)} · ${formatClassTime(start)} – ${formatStudio(end, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}`;

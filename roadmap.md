@@ -11,7 +11,7 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [x] Member shell: home-screen manifest, mobile dock, class detail sheet.
 
 ## Defects found in the PRD audit (fix first)
-- [ ] Members can insert/update `bookings` and `waitlist` rows directly, bypassing credits, capacity and the waiver; lock both to the atomic functions.
+- [x] Members can insert/update `bookings` and `waitlist` rows directly, bypassing credits, capacity and the waiver; lock both to the atomic functions.
 - [ ] Outbox worker calls Resend directly with a connector key (never delivered); route through the email connector like the intake form.
 - [ ] Outbox consent check reads columns that do not exist (`email_transactional`, `sms_marketing`); STOP webhook writes the same missing columns and accepts unsigned requests.
 - [ ] Nobody is ever enrolled in a drip; steps have no stop conditions; emails are unbranded with no unsubscribe link.
@@ -41,7 +41,8 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 ## M4 Billing completion (PRD 4)
 - [ ] Credit pools: packs separate from cycle credits, pack expiry, intro expiry at 30 days.
 - [ ] Drop-in ($40) and 10-class pack ($350, 6 months) purchases; receipts in billing history.
-- [!] 5-class pack price/validity and 1:1 coaching packages (asked).
+- [x] Packs decided by owner: only the 10-class pack ($350, 6 months); no 5-class pack (hidden row stays inactive).
+- [ ] 1:1 coaching: in-app "Request a free mobility consultation" (owner answer: no online coaching packages).
 - [ ] Plan change: Foundation ↔ Unlimited (upgrade now with proration, downgrade at renewal).
 - [ ] Holds: member request + admin approve, pauses billing and booking for a set window.
 - [ ] Admin refunds (full/partial) and comps with audit trail; `member_balances` view; balance-due banner.

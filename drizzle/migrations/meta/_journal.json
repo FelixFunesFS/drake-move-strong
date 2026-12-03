@@ -99,6 +99,20 @@
       "when": 1796272934567,
       "tag": "0013_add_front_desk_role",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796273080089,
+      "tag": "0014_booking_integrity_and_schedule_structure",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796273548881,
+      "tag": "0015_booking_checkin_and_session_rules",
+      "breakpoints": true
     }
   ]
 }

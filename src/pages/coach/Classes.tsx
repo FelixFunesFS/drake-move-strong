@@ -1,242 +1,219 @@
-import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/LazyAuthContext';
-import { SEO } from '@/components/SEO';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Calendar, CheckCircle2, HeartPulse, Loader2, MapPin, Monitor, Sparkles, Undo2, UserX, Users } from 'lucide-react';
+import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import CoachLayout from '@/components/coach/CoachLayout';
-import { Card, CardContent } from '@/components/ui/card';
+import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, Calendar, Users, Clock, MapPin, CheckCircle2 } from 'lucide-react';
-import { format } from 'date-fns';
-import { toast } from 'sonner';
+import { Card, CardContent } from '@/components/ui/card';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { useAuth } from '@/contexts/LazyAuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { formatClassDayLong, formatClassTime, studioDateKey } from '@/lib/studioTime';
 
-interface ScheduledClass {
-  id: string;
-  start_time: string;
-  end_time: string;
-  capacity: number;
-  booked_count: number;
-  status: string;
-  class_name: string;
-  badge_label: string;
-  location: string;
+interface Session {
+  id: string; start_time: string; end_time: string; capacity: number; booked_count: number | null; status: string | null;
+  instructor_name: string | null; coach_id: string | null; cancellation_reason: string | null;
+  classes: { coach_id: string | null; is_online: boolean | null; location: string | null; class_types: { name: string } };
 }
+interface RosterEntry { booking_id: string; name: string; status: string; checked_in: boolean; first_class: boolean; has_health_notes: boolean }
+interface Roster { bookings: RosterEntry[]; waitlist: { waitlist_id: string; position: number; name: string }[] }
+type AttendanceState = 'checked_in' | 'no_show' | 'reset';
 
-interface RosterEntry {
-  id: string;
-  user_id: string;
-  status: string | null;
-  checked_in: boolean | null;
-  member_name: string;
+function SessionRoster({ session, started }: { session: Session; started: boolean }) {
+  const queryClient = useQueryClient();
+  const roster = useQuery({
+    queryKey: ['staff-roster', session.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('staff_class_roster', { _schedule_id: session.id });
+      if (error) throw error;
+      return data as unknown as Roster;
+    },
+  });
+  const mark = useMutation({
+    mutationFn: async (changes: { bookingId: string; state: AttendanceState }[]) => {
+      for (const change of changes) {
+        const { error } = await supabase.rpc('set_booking_attendance', { _booking_id: change.bookingId, _state: change.state, _method: 'coach' });
+        if (error) throw error;
+      }
+      return changes.length;
+    },
+    onSuccess: count => { toast.success(count > 1 ? `${count} members checked in` : 'Attendance saved'); },
+    onError: (error: Error) => toast.error(error.message),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['staff-roster', session.id] }),
+  });
+
+  if (roster.isLoading) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary" aria-label="Loading roster" /></div>;
+  if (roster.isError) return <p role="alert" className="py-4 text-sm text-destructive">{(roster.error as Error).message}</p>;
+  const entries = roster.data?.bookings ?? [];
+  const pending = entries.filter(entry => entry.status === 'confirmed');
+
+  return (
+    <div className="mt-4 space-y-3 border-t pt-4">
+      {entries.length === 0 ? <p className="text-sm text-muted-foreground">No members booked for this class yet.</p> : (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">{entries.filter(entry => entry.checked_in).length} of {entries.length} checked in</p>
+            {pending.length > 1 && <Button size="sm" variant="outline" disabled={mark.isPending} onClick={() => mark.mutate(pending.map(entry => ({ bookingId: entry.booking_id, state: 'checked_in' as const })))}>Check in all {pending.length}</Button>}
+          </div>
+          <ul className="divide-y">
+            {entries.map(entry => (
+              <li key={entry.booking_id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{entry.name}</span>
+                  {entry.first_class && <Badge variant="secondary" className="gap-1"><Sparkles className="h-3 w-3" />First class</Badge>}
+                  {entry.has_health_notes && <Badge variant="outline" className="gap-1"><HeartPulse className="h-3 w-3" />Health note on file</Badge>}
+                  {entry.status === 'no_show' && <Badge variant="destructive">No-show</Badge>}
+                </div>
+                <div className="flex gap-2">
+                  {entry.checked_in || entry.status === 'no_show' ? (
+                    <Button size="sm" variant="ghost" disabled={mark.isPending} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'reset' }])}><Undo2 className="h-4 w-4" />{entry.checked_in ? 'Checked in · Undo' : 'Undo'}</Button>
+                  ) : (
+                    <>
+                      <Button size="sm" disabled={mark.isPending} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'checked_in' }])}><CheckCircle2 className="h-4 w-4" />Check in</Button>
+                      {started && <Button size="sm" variant="outline" disabled={mark.isPending} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'no_show' }])}><UserX className="h-4 w-4" />No-show</Button>}
+                    </>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {(roster.data?.waitlist.length ?? 0) > 0 && (
+        <div className="rounded-lg bg-muted p-3 text-sm">
+          <p className="font-medium">Waitlist</p>
+          <ol className="mt-1 list-inside list-decimal text-muted-foreground">{roster.data!.waitlist.map(entry => <li key={entry.waitlist_id}>{entry.name}</li>)}</ol>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function CoachClasses() {
-  const { user } = useAuth();
-  const [classes, setClasses] = useState<ScheduledClass[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [roster, setRoster] = useState<Record<string, RosterEntry[]>>({});
-  const [busyBookingId, setBusyBookingId] = useState<string | null>(null);
+  const { user, isAdmin } = useAuth();
+  const queryClient = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view') === 'recent' ? 'recent' : 'upcoming';
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Session | null>(null);
+  const [reason, setReason] = useState('');
 
-  useEffect(() => {
-    if (user) {
-      fetchClasses();
-    }
-  }, [user]);
-
-  const fetchClasses = async () => {
-    try {
-      const { data } = await supabase
+  const sessions = useQuery({
+    queryKey: ['coach-sessions', user?.id, isAdmin],
+    enabled: Boolean(user?.id),
+    queryFn: async () => {
+      const { data, error } = await supabase
         .from('class_schedules')
-        .select(`
-          id, start_time, end_time, capacity, booked_count, status,
-          classes!inner(coach_id, location, class_types!inner(name, badge_label))
-        `)
-        .eq('classes.coach_id', user?.id)
-        .gte('start_time', new Date().toISOString())
-        .order('start_time')
-        .limit(50);
+        .select('id,start_time,end_time,capacity,booked_count,status,instructor_name,coach_id,cancellation_reason,classes!inner(coach_id,is_online,location,class_types!inner(name))')
+        .gte('start_time', new Date(Date.now() - 7 * 86_400_000).toISOString())
+        .lte('start_time', new Date(Date.now() + 21 * 86_400_000).toISOString())
+        .in('status', ['scheduled', 'cancelled'])
+        .order('start_time');
+      if (error) throw error;
+      // Coaches see the sessions assigned to them; admins see every session.
+      return ((data ?? []) as unknown as Session[]).filter(session => isAdmin || session.coach_id === user!.id || session.classes.coach_id === user!.id);
+    },
+  });
 
-      const formattedClasses = (data || []).map((c: any) => ({
-        id: c.id,
-        start_time: c.start_time,
-        end_time: c.end_time,
-        capacity: c.capacity,
-        booked_count: c.booked_count,
-        status: c.status,
-        class_name: c.classes.class_types.name,
-        badge_label: c.classes.class_types.badge_label,
-        location: c.classes.location || 'Drake Fitness Studio',
-      }));
+  const cancelClass = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc('cancel_class_session', { _schedule_id: cancelTarget!.id, _reason: reason });
+      if (error) throw error;
+      return data as { cancelled_bookings: number; refunded_credits: number };
+    },
+    onSuccess: result => {
+      toast.success(`Class cancelled. ${result.cancelled_bookings} member${result.cancelled_bookings === 1 ? '' : 's'} notified, ${result.refunded_credits} credit${result.refunded_credits === 1 ? '' : 's'} returned.`);
+      setCancelTarget(null); setReason('');
+      void queryClient.invalidateQueries({ queryKey: ['coach-sessions'] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
 
-      setClasses(formattedClasses);
-    } catch (error) {
-      console.error('Error fetching classes:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const toggleRoster = async (scheduleId: string) => {
-    if (expandedId === scheduleId) { setExpandedId(null); return; }
-    setExpandedId(scheduleId);
-    const { data: bookingRows } = await supabase
-      .from('bookings')
-      .select('id,user_id,status,checked_in')
-      .eq('schedule_id', scheduleId)
-      .in('status', ['confirmed', 'completed']);
-    const ids = (bookingRows ?? []).map(r => r.user_id);
-    const { data: profiles } = ids.length
-      ? await supabase.from('profiles').select('id,first_name,last_name,email').in('id', ids)
-      : { data: [] };
-    const byId = new Map((profiles ?? []).map(p => [p.id, `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() || p.email]));
-    setRoster(prev => ({
-      ...prev,
-      [scheduleId]: (bookingRows ?? []).map(r => ({
-        id: r.id,
-        user_id: r.user_id,
-        status: r.status,
-        checked_in: r.checked_in,
-        member_name: byId.get(r.user_id) ?? 'Member',
-      })),
-    }));
-  };
-
-  const handleCheckIn = async (scheduleId: string, entry: RosterEntry) => {
-    setBusyBookingId(entry.id);
-    const nextState = !entry.checked_in;
-    const { error } = await supabase.rpc('checkin_booking_atomic', { _booking_id: entry.id, _checked_in: nextState });
-    setBusyBookingId(null);
-    if (error) { toast.error(error.message); return; }
-    toast.success(nextState ? `${entry.member_name} checked in` : `Check-in undone for ${entry.member_name}`);
-    setRoster(prev => ({
-      ...prev,
-      [scheduleId]: (prev[scheduleId] ?? []).map(r => r.id === entry.id ? { ...r, checked_in: nextState } : r),
-    }));
-  };
-
-  // Group classes by date
-  const classesByDate = classes.reduce((acc, cls) => {
-    const date = format(new Date(cls.start_time), 'yyyy-MM-dd');
-    if (!acc[date]) acc[date] = [];
-    acc[date].push(cls);
-    return acc;
-  }, {} as Record<string, ScheduledClass[]>);
-
-  if (isLoading) {
-    return (
-      <CoachLayout>
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      </CoachLayout>
-    );
-  }
+  const now = Date.now();
+  const shown = (sessions.data ?? []).filter(session => view === 'upcoming' ? new Date(session.end_time).getTime() >= now : new Date(session.end_time).getTime() < now);
+  const ordered = view === 'recent' ? [...shown].reverse() : shown;
+  const days = ordered.reduce<Record<string, Session[]>>((groups, session) => { (groups[studioDateKey(session.start_time)] ??= []).push(session); return groups; }, {});
 
   return (
     <>
-      <SEO 
-        title="My Classes" 
-        description="View your scheduled classes."
-      />
-      
+      <SEO title="My Classes" description="Class rosters and check-in for Drake Fitness coaches." />
       <CoachLayout>
         <div className="space-y-6">
-          <div>
-            <h1 className="font-hero text-3xl md:text-4xl uppercase">My Classes</h1>
-            <p className="text-muted-foreground mt-1">
-              {classes.length} upcoming class{classes.length !== 1 ? 'es' : ''}
-            </p>
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+              <h1 className="font-hero text-3xl uppercase md:text-4xl">{isAdmin ? 'All Classes' : 'My Classes'}</h1>
+              <p className="mt-1 text-muted-foreground">Open a roster to check members in, mark no-shows, or cancel a class.</p>
+            </div>
+            <Tabs value={view} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('view', value); return next; })}>
+              <TabsList><TabsTrigger value="upcoming">Upcoming</TabsTrigger><TabsTrigger value="recent">Past 7 days</TabsTrigger></TabsList>
+            </Tabs>
           </div>
 
-          {/* Classes by Date */}
-          <div className="space-y-6">
-            {Object.keys(classesByDate).length === 0 ? (
-              <Card className="shadow-card">
-                <CardContent className="py-12 text-center">
-                  <Calendar className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">No upcoming classes assigned to you</p>
-                  <p className="text-sm text-muted-foreground mt-2">
-                    Contact an admin to be assigned as coach for classes.
-                  </p>
-                </CardContent>
-              </Card>
-            ) : (
-              Object.entries(classesByDate).map(([date, dayClasses]) => (
-                <div key={date}>
-                  <h3 className="font-hero text-lg uppercase mb-3">
-                    {format(new Date(date), 'EEEE, MMMM d')}
-                  </h3>
-                  <div className="grid gap-3">
-                    {dayClasses.map((cls) => (
-                      <Card key={cls.id} className="shadow-card">
-                        <CardContent className="py-4">
-                          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-3 mb-2">
-                                <p className="font-semibold text-lg">{cls.class_name}</p>
-                                <Badge variant="secondary">{cls.badge_label}</Badge>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                                <span className="flex items-center gap-1">
-                                  <Clock className="h-4 w-4" />
-                                  {format(new Date(cls.start_time), 'h:mm a')} - {format(new Date(cls.end_time), 'h:mm a')}
-                                </span>
-                                <span className="flex items-center gap-1">
-                                  <Users className="h-4 w-4" />
-                                  {cls.booked_count}/{cls.capacity} booked
-                                </span>
-                                <span className="flex items-center gap-1">
-                                  <MapPin className="h-4 w-4" />
-                                  {cls.location}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Badge 
-                                variant={cls.booked_count >= cls.capacity ? 'destructive' : 'outline'}
-                              >
-                                {cls.booked_count >= cls.capacity 
-                                  ? 'Full' 
-                                  : `${cls.capacity - cls.booked_count} spots left`}
-                              </Badge>
-                              <Button size="sm" variant="outline" onClick={() => toggleRoster(cls.id)}>
-                                {expandedId === cls.id ? 'Hide Roster' : 'Check-in Roster'}
-                              </Button>
-                            </div>
+          {sessions.isLoading && <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading classes" /></div>}
+          {sessions.isError && <p role="alert" className="text-destructive">{(sessions.error as Error).message}</p>}
+          {sessions.data && shown.length === 0 && (
+            <Card className="shadow-card"><CardContent className="py-12 text-center">
+              <Calendar className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
+              <p className="font-medium">{view === 'upcoming' ? 'No upcoming classes are assigned to you' : 'No classes in the past 7 days'}</p>
+              <p className="mt-2 text-sm text-muted-foreground">An admin links your coach account to your name on the schedule under Schedule → Instructors.</p>
+            </CardContent></Card>
+          )}
+
+          {Object.entries(days).map(([day, daySessions]) => (
+            <section key={day} className="space-y-3">
+              <h2 className="font-hero text-lg uppercase">{formatClassDayLong(daySessions[0].start_time)}</h2>
+              {daySessions.map(session => {
+                const booked = session.booked_count ?? 0;
+                const started = new Date(session.start_time).getTime() <= now;
+                const cancelled = session.status === 'cancelled';
+                return (
+                  <Card key={session.id} className="shadow-card">
+                    <CardContent className="py-4">
+                      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                        <div>
+                          <p className="text-lg font-semibold">{session.classes.class_types.name}</p>
+                          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                            <span>{formatClassTime(session.start_time)} – {formatClassTime(session.end_time)} ET</span>
+                            <span className="flex items-center gap-1"><Users className="h-4 w-4" />{booked}/{session.capacity} booked</span>
+                            <span className="flex items-center gap-1">{session.classes.is_online ? <Monitor className="h-4 w-4" /> : <MapPin className="h-4 w-4" />}{session.classes.is_online ? 'Zoom' : 'Studio'}</span>
+                            {session.instructor_name && <span>{session.instructor_name}</span>}
                           </div>
-                          {expandedId === cls.id && (
-                            <div className="mt-4 pt-4 border-t space-y-2">
-                              {(roster[cls.id] ?? []).length === 0 ? (
-                                <p className="text-sm text-muted-foreground">No members booked for this class yet.</p>
-                              ) : (
-                                (roster[cls.id] ?? []).map(entry => (
-                                  <div key={entry.id} className="flex items-center justify-between text-sm py-1">
-                                    <span className="font-medium">{entry.member_name}</span>
-                                    <Button
-                                      size="sm"
-                                      variant={entry.checked_in ? 'default' : 'outline'}
-                                      disabled={busyBookingId === entry.id}
-                                      onClick={() => handleCheckIn(cls.id, entry)}
-                                      className="gap-1.5"
-                                    >
-                                      <CheckCircle2 className="h-4 w-4" />
-                                      {entry.checked_in ? 'Checked In' : 'Check In'}
-                                    </Button>
-                                  </div>
-                                ))
-                              )}
-                            </div>
-                          )}
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+                          {cancelled && <p className="mt-2 text-sm text-destructive">Cancelled: {session.cancellation_reason}</p>}
+                        </div>
+                        {cancelled ? <Badge variant="destructive">Cancelled</Badge> : (
+                          <div className="flex flex-wrap gap-2">
+                            <Button size="sm" variant={openId === session.id ? 'default' : 'outline'} aria-expanded={openId === session.id} onClick={() => setOpenId(openId === session.id ? null : session.id)}>{openId === session.id ? 'Hide roster' : 'Roster & check-in'}</Button>
+                            {!started && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setCancelTarget(session)}>Cancel class</Button>}
+                          </div>
+                        )}
+                      </div>
+                      {openId === session.id && !cancelled && <SessionRoster session={session} started={started} />}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </section>
+          ))}
         </div>
+
+        <ConfirmDialog
+          open={Boolean(cancelTarget)}
+          onOpenChange={open => { if (!open) { setCancelTarget(null); setReason(''); } }}
+          title="Cancel this class?"
+          description={cancelTarget ? `${cancelTarget.classes.class_types.name}, ${formatClassDayLong(cancelTarget.start_time)} at ${formatClassTime(cancelTarget.start_time)}. Everyone booked or waitlisted is emailed and every credit is returned. This cannot be undone.` : ''}
+          confirmLabel="Cancel class and notify members"
+          destructive
+          busy={cancelClass.isPending}
+          confirmDisabled={reason.trim().length < 3}
+          onConfirm={() => cancelClass.mutate()}
+        >
+          <Textarea value={reason} onChange={event => setReason(event.target.value)} maxLength={300} placeholder="Reason members will see, e.g. Coach is unwell" aria-label="Reason members will see" />
+        </ConfirmDialog>
       </CoachLayout>
     </>
   );

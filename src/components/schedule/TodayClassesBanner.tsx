@@ -39,46 +39,21 @@ export function TodayClassesBanner() {
       const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:00`;
 
-      // Lazy load Supabase to reduce initial bundle
-      const { supabase } = await import('@/integrations/supabase/client');
-      const { data, error } = await supabase
-        .from('punchpass_schedule')
-        .select('*')
-        .eq('class_date', today)
-        .eq('is_online', false)
-        .gte('start_time', currentTime)
-        .order('start_time', { ascending: true })
-        .limit(3);
+      // Lazy load the schedule reader to keep it out of the initial bundle
+      const { fetchPublicSchedule } = await import('@/lib/publicSchedule');
+      const todayClasses = (await fetchPublicSchedule(today, today, { studioOnly: true }))
+        .filter(cls => cls.start_time >= currentTime)
+        .slice(0, 3);
 
-      if (error) {
-        console.error('Error fetching today classes:', error);
-        return;
-      }
-
-      if (data && data.length > 0) {
-        setClasses(data);
+      if (todayClasses.length > 0) {
+        setClasses(todayClasses);
         setIsTomorrow(false);
       } else {
-        // Fallback: fetch tomorrow's classes
         const tomorrow = new Date(now);
         tomorrow.setDate(tomorrow.getDate() + 1);
         const tomorrowDate = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
-
-        const { data: tomorrowData, error: tomorrowError } = await supabase
-          .from('punchpass_schedule')
-          .select('*')
-        .eq('class_date', tomorrowDate)
-        .eq('is_online', false)
-        .order('start_time', { ascending: true })
-          .limit(3);
-
-        if (tomorrowError) {
-          console.error('Error fetching tomorrow classes:', tomorrowError);
-          setClasses([]);
-        } else {
-          setClasses(tomorrowData || []);
-          setIsTomorrow(true);
-        }
+        setClasses((await fetchPublicSchedule(tomorrowDate, tomorrowDate, { studioOnly: true })).slice(0, 3));
+        setIsTomorrow(true);
       }
 
       setLastUpdated(new Date());

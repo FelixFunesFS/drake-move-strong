@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { format, addDays, isSameDay, isToday } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicSchedule, getPublicScheduleSource } from "@/lib/publicSchedule";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChevronLeft, ChevronRight, ExternalLink, Calendar, Monitor, RefreshCw } from "lucide-react";
@@ -42,6 +42,7 @@ interface ScheduleClass {
   instructor: string | null;
   is_online: boolean;
   punchpass_url: string | null;
+  native_id?: string;
 }
 
 export function NativeWeeklySchedule() {
@@ -59,7 +60,11 @@ export function NativeWeeklySchedule() {
   const [selectedDay, setSelectedDay] = useState<Date>(new Date());
   const [refreshing, setRefreshing] = useState(false);
   const isMobile = useIsMobile();
-  const staleness = useScheduleStaleness(24);
+  const punchpassStaleness = useScheduleStaleness(24);
+  const [nativeSource, setNativeSource] = useState(false);
+  useEffect(() => { void getPublicScheduleSource().then(source => setNativeSource(source === 'native')); }, []);
+  // The sync-freshness warning only applies while PunchPass is the schedule source.
+  const staleness = nativeSource ? { ...punchpassStaleness, isStale: false } : punchpassStaleness;
 
 
   const handleRefresh = async () => {
@@ -91,16 +96,7 @@ export function NativeWeeklySchedule() {
   const fetchClasses = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('punchpass_schedule')
-        .select('*')
-        .gte('class_date', format(weekStart, 'yyyy-MM-dd'))
-        .lte('class_date', format(weekEnd, 'yyyy-MM-dd'))
-        .order('class_date')
-        .order('start_time');
-
-      if (error) throw error;
-      setClasses(data || []);
+      setClasses(await fetchPublicSchedule(format(weekStart, 'yyyy-MM-dd'), format(weekEnd, 'yyyy-MM-dd')));
     } catch (error) {
       console.error('Error fetching schedule:', error);
     } finally {

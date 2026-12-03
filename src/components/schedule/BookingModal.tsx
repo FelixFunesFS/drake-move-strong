@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, ExternalLink, User } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { trackMetaEvent } from "@/hooks/useMetaPixel";
+import { Link } from "react-router-dom";
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -27,6 +28,9 @@ interface BookingModalProps {
     instructor?: string | null;
     is_online?: boolean;
     punchpass_url?: string | null;
+    native_id?: string;
+    class_date?: string;
+    spots_remaining?: number | null;
   } | null;
 }
 
@@ -56,6 +60,33 @@ export function BookingModal({ isOpen, onClose, classData }: BookingModalProps) 
   };
 
   const embedUrl = getEmbedUrl();
+
+  // Native schedule: booking happens in the member app, where credits, the waiver and the waitlist are checked.
+  if (classData?.native_id) {
+    const full = classData.spots_remaining === 0;
+    return (
+      <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-hero text-xl uppercase">{classData.class_name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span className="flex items-center gap-1.5 font-medium text-foreground"><Clock className="h-4 w-4 text-primary" />{formatTime(classData.start_time)} ET</span>
+              {classData.instructor && <span className="flex items-center gap-1"><User className="h-3.5 w-3.5" />{classData.instructor}</span>}
+              {classData.is_online && <Badge variant="secondary" className="text-xs">ZOOM</Badge>}
+              {typeof classData.spots_remaining === 'number' && <Badge variant={full ? 'destructive' : 'outline'} className="text-xs">{full ? 'Full · waitlist open' : `${classData.spots_remaining} spots left`}</Badge>}
+            </div>
+            <p className="text-sm text-muted-foreground">Sign up and show up. Book with your Drake Fitness member account — new members start with 2 free classes.</p>
+            <div className="grid gap-2">
+              <Button asChild className="w-full"><Link to={`/member/bookings?class=${classData.native_id}`} onClick={onClose}>{full ? 'Join the waitlist' : 'Book this class'}</Link></Button>
+              <Button asChild variant="outline" className="w-full"><Link to="/auth" onClick={onClose}>Create a free account</Link></Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   const HeaderContent = () => (
     <div className="min-w-0">

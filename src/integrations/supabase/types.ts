@@ -20,10 +20,16 @@ export type Database = {
           booking_window_days: number
           credit_rollover_enabled: boolean
           credit_rollover_max: number
+          dunning_grace_days: number
           id: number
           late_cancel_enabled: boolean
           late_cancel_hours: number
+          marketing_daily_cap: number
           online_class_capacity: number
+          pilot_mode: boolean
+          public_schedule_source: string
+          self_checkin_opens_minutes: number
+          session_generation_weeks: number
           sms_registration_verified: boolean
           sms_sender_number: string
           sms_sending_enabled: boolean
@@ -38,10 +44,16 @@ export type Database = {
           booking_window_days?: number
           credit_rollover_enabled?: boolean
           credit_rollover_max?: number
+          dunning_grace_days?: number
           id?: number
           late_cancel_enabled?: boolean
           late_cancel_hours?: number
+          marketing_daily_cap?: number
           online_class_capacity?: number
+          pilot_mode?: boolean
+          public_schedule_source?: string
+          self_checkin_opens_minutes?: number
+          session_generation_weeks?: number
           sms_registration_verified?: boolean
           sms_sender_number?: string
           sms_sending_enabled?: boolean
@@ -55,10 +67,16 @@ export type Database = {
           booking_window_days?: number
           credit_rollover_enabled?: boolean
           credit_rollover_max?: number
+          dunning_grace_days?: number
           id?: number
           late_cancel_enabled?: boolean
           late_cancel_hours?: number
+          marketing_daily_cap?: number
           online_class_capacity?: number
+          pilot_mode?: boolean
+          public_schedule_source?: string
+          self_checkin_opens_minutes?: number
+          session_generation_weeks?: number
           sms_registration_verified?: boolean
           sms_sender_number?: string
           sms_sending_enabled?: boolean
@@ -221,12 +239,16 @@ export type Database = {
       }
       bookings: {
         Row: {
+          attendance_marked_at: string | null
+          attendance_marked_by: string | null
           booked_at: string
           cancellation_reason: string | null
           cancelled_at: string | null
           checked_in: boolean | null
           checked_in_at: string | null
+          checkin_method: string | null
           credits_used: number | null
+          environment: string | null
           id: string
           schedule_id: string
           status: Database["public"]["Enums"]["booking_status"] | null
@@ -234,24 +256,32 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attendance_marked_at?: string | null
+          attendance_marked_by?: string | null
           booked_at?: string
           cancellation_reason?: string | null
           cancelled_at?: string | null
           checked_in?: boolean | null
           checked_in_at?: string | null
+          checkin_method?: string | null
           credits_used?: number | null
+          environment?: string | null
           id?: string
           schedule_id: string
           status?: Database["public"]["Enums"]["booking_status"] | null
           user_id: string
         }
         Update: {
+          attendance_marked_at?: string | null
+          attendance_marked_by?: string | null
           booked_at?: string
           cancellation_reason?: string | null
           cancelled_at?: string | null
           checked_in?: boolean | null
           checked_in_at?: string | null
+          checkin_method?: string | null
           credits_used?: number | null
+          environment?: string | null
           id?: string
           schedule_id?: string
           status?: Database["public"]["Enums"]["booking_status"] | null
@@ -295,6 +325,8 @@ export type Database = {
       class_schedules: {
         Row: {
           booked_count: number | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
           capacity: number
           class_id: string
           coach_id: string | null
@@ -304,6 +336,7 @@ export type Database = {
           instructor_name: string | null
           is_recurring: boolean | null
           notes: string | null
+          original_instructor_name: string | null
           parent_schedule_id: string | null
           punchpass_source_key: string | null
           recurrence_rule: string | null
@@ -311,10 +344,14 @@ export type Database = {
           source_synced_at: string | null
           start_time: string
           status: string | null
+          template_id: string | null
+          zoom_link: string | null
         }
         ComputedFields: never
         Insert: {
           booked_count?: number | null
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
           capacity?: number
           class_id: string
           coach_id?: string | null
@@ -324,6 +361,7 @@ export type Database = {
           instructor_name?: string | null
           is_recurring?: boolean | null
           notes?: string | null
+          original_instructor_name?: string | null
           parent_schedule_id?: string | null
           punchpass_source_key?: string | null
           recurrence_rule?: string | null
@@ -331,9 +369,13 @@ export type Database = {
           source_synced_at?: string | null
           start_time: string
           status?: string | null
+          template_id?: string | null
+          zoom_link?: string | null
         }
         Update: {
           booked_count?: number | null
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
           capacity?: number
           class_id?: string
           coach_id?: string | null
@@ -343,6 +385,7 @@ export type Database = {
           instructor_name?: string | null
           is_recurring?: boolean | null
           notes?: string | null
+          original_instructor_name?: string | null
           parent_schedule_id?: string | null
           punchpass_source_key?: string | null
           recurrence_rule?: string | null
@@ -350,6 +393,8 @@ export type Database = {
           source_synced_at?: string | null
           start_time?: string
           status?: string | null
+          template_id?: string | null
+          zoom_link?: string | null
         }
         Relationships: [
           {
@@ -364,6 +409,83 @@ export type Database = {
             columns: ["parent_schedule_id"]
             isOneToOne: false
             referencedRelation: "class_schedules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_schedules_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "class_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      class_templates: {
+        Row: {
+          capacity: number
+          class_id: string
+          coach_id: string | null
+          created_at: string
+          duration_minutes: number
+          ends_on: string | null
+          id: string
+          instructor_name: string | null
+          is_active: boolean
+          month_week: number | null
+          notes: string | null
+          start_time: string
+          starts_on: string
+          updated_at: string
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          capacity: number
+          class_id: string
+          coach_id?: string | null
+          created_at?: string
+          duration_minutes?: number
+          ends_on?: string | null
+          id?: string
+          instructor_name?: string | null
+          is_active?: boolean
+          month_week?: number | null
+          notes?: string | null
+          start_time: string
+          starts_on?: string
+          updated_at?: string
+          weekday: number
+        }
+        Update: {
+          capacity?: number
+          class_id?: string
+          coach_id?: string | null
+          created_at?: string
+          duration_minutes?: number
+          ends_on?: string | null
+          id?: string
+          instructor_name?: string | null
+          is_active?: boolean
+          month_week?: number | null
+          notes?: string | null
+          start_time?: string
+          starts_on?: string
+          updated_at?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_templates_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_templates_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -599,6 +721,7 @@ export type Database = {
           environment: string
           id: string
           membership_id: string | null
+          pack_id: string | null
           reason: string | null
           reference_id: string | null
           user_id: string
@@ -612,6 +735,7 @@ export type Database = {
           environment?: string
           id?: string
           membership_id?: string | null
+          pack_id?: string | null
           reason?: string | null
           reference_id?: string | null
           user_id: string
@@ -624,6 +748,7 @@ export type Database = {
           environment?: string
           id?: string
           membership_id?: string | null
+          pack_id?: string | null
           reason?: string | null
           reference_id?: string | null
           user_id?: string
@@ -644,6 +769,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "credit_ledger_pack_id_fkey"
+            columns: ["pack_id"]
+            isOneToOne: false
+            referencedRelation: "credit_packs"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "credit_ledger_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
@@ -651,6 +783,95 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      credit_packs: {
+        Row: {
+          created_at: string
+          credits_total: number
+          environment: string
+          expires_at: string
+          id: string
+          product_key: string
+          source_reference: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          credits_total: number
+          environment: string
+          expires_at: string
+          id?: string
+          product_key: string
+          source_reference: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          credits_total?: number
+          environment?: string
+          expires_at?: string
+          id?: string
+          product_key?: string
+          source_reference?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_packs_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "credit_products"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "credit_packs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_products: {
+        Row: {
+          created_at: string
+          credits: number
+          description: string | null
+          is_active: boolean
+          name: string
+          price_cents: number
+          product_key: string
+          sort_order: number
+          updated_at: string
+          valid_days: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          credits: number
+          description?: string | null
+          is_active?: boolean
+          name: string
+          price_cents: number
+          product_key: string
+          sort_order?: number
+          updated_at?: string
+          valid_days: number
+        }
+        Update: {
+          created_at?: string
+          credits?: number
+          description?: string | null
+          is_active?: boolean
+          name?: string
+          price_cents?: number
+          product_key?: string
+          sort_order?: number
+          updated_at?: string
+          valid_days?: number
+        }
+        Relationships: []
       }
       cron_keys: {
         Row: {
@@ -831,12 +1052,46 @@ export type Database = {
         }
         Relationships: []
       }
+      instructor_assignments: {
+        Row: {
+          coach_id: string
+          created_at: string
+          created_by: string | null
+          instructor_key: string
+          instructor_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          coach_id: string
+          created_at?: string
+          created_by?: string | null
+          instructor_key: string
+          instructor_name: string
+        }
+        Update: {
+          coach_id?: string
+          created_at?: string
+          created_by?: string | null
+          instructor_key?: string
+          instructor_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instructor_assignments_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoices: {
         Row: {
           amount_due: number
           amount_paid: number
           created_at: string
           currency: string
+          description: string | null
           environment: string
           hosted_invoice_url: string | null
           id: string
@@ -845,6 +1100,8 @@ export type Database = {
           paid_at: string | null
           period_end: string | null
           period_start: string | null
+          receipt_url: string | null
+          refunded_amount: number
           status: string
           stripe_invoice_id: string | null
           updated_at: string
@@ -856,6 +1113,7 @@ export type Database = {
           amount_paid?: number
           created_at?: string
           currency?: string
+          description?: string | null
           environment?: string
           hosted_invoice_url?: string | null
           id?: string
@@ -864,6 +1122,8 @@ export type Database = {
           paid_at?: string | null
           period_end?: string | null
           period_start?: string | null
+          receipt_url?: string | null
+          refunded_amount?: number
           status: string
           stripe_invoice_id?: string | null
           updated_at?: string
@@ -874,6 +1134,7 @@ export type Database = {
           amount_paid?: number
           created_at?: string
           currency?: string
+          description?: string | null
           environment?: string
           hosted_invoice_url?: string | null
           id?: string
@@ -882,6 +1143,8 @@ export type Database = {
           paid_at?: string | null
           period_end?: string | null
           period_start?: string | null
+          receipt_url?: string | null
+          refunded_amount?: number
           status?: string
           stripe_invoice_id?: string | null
           updated_at?: string
@@ -1119,12 +1382,16 @@ export type Database = {
         Row: {
           billing_period_end: string | null
           cancel_at_period_end: boolean | null
+          cancelled_at: string | null
           created_at: string
           current_period_end: string | null
           current_period_start: string | null
           environment: string | null
           id: string
           notes: string | null
+          past_due_since: string | null
+          pause_reason: string | null
+          paused_until: string | null
           plan_id: string
           remaining_credits: number | null
           status: Database["public"]["Enums"]["membership_status"] | null
@@ -1137,12 +1404,16 @@ export type Database = {
         Insert: {
           billing_period_end?: string | null
           cancel_at_period_end?: boolean | null
+          cancelled_at?: string | null
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
           environment?: string | null
           id?: string
           notes?: string | null
+          past_due_since?: string | null
+          pause_reason?: string | null
+          paused_until?: string | null
           plan_id: string
           remaining_credits?: number | null
           status?: Database["public"]["Enums"]["membership_status"] | null
@@ -1154,12 +1425,16 @@ export type Database = {
         Update: {
           billing_period_end?: string | null
           cancel_at_period_end?: boolean | null
+          cancelled_at?: string | null
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
           environment?: string | null
           id?: string
           notes?: string | null
+          past_due_since?: string | null
+          pause_reason?: string | null
+          paused_until?: string | null
           plan_id?: string
           remaining_credits?: number | null
           status?: Database["public"]["Enums"]["membership_status"] | null
@@ -1367,6 +1642,37 @@ export type Database = {
         }
         Relationships: []
       }
+      ops_settings: {
+        Row: {
+          alert_email: string
+          checkin_code: string
+          id: number
+          owner_digest_email: string
+          updated_at: string
+          updated_by: string | null
+          weekly_digest_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          alert_email?: string
+          checkin_code?: string
+          id?: number
+          owner_digest_email?: string
+          updated_at?: string
+          updated_by?: string | null
+          weekly_digest_enabled?: boolean
+        }
+        Update: {
+          alert_email?: string
+          checkin_code?: string
+          id?: number
+          owner_digest_email?: string
+          updated_at?: string
+          updated_by?: string | null
+          weekly_digest_enabled?: boolean
+        }
+        Relationships: []
+      }
       page_og_images: {
         Row: {
           created_at: string | null
@@ -1449,6 +1755,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      pilot_members: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          email: string
+          note: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          email: string
+          note?: string | null
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          email?: string
+          note?: string | null
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -1916,6 +2244,7 @@ export type Database = {
       waitlist: {
         Row: {
           created_at: string
+          environment: string | null
           id: string
           notified_at: string | null
           position: number
@@ -1925,6 +2254,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          environment?: string | null
           id?: string
           notified_at?: string | null
           position: number
@@ -1933,6 +2263,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          environment?: string | null
           id?: string
           notified_at?: string | null
           position?: number
@@ -2154,9 +2485,21 @@ export type Database = {
         Args: { _environment: string; _user_id: string }
         Returns: number
       }
+      billing_wallet_breakdown: {
+        Args: { _environment: string; _user_id: string }
+        Returns: Json
+      }
       book_class_atomic: {
         Args: { _environment?: string; _schedule_id: string }
         Returns: Json
+      }
+      booking_entitlement_internal: {
+        Args: { _environment: string; _user_id: string }
+        Returns: {
+          blocked: string
+          membership_id: string
+          unlimited: boolean
+        }[]
       }
       can_access_video: {
         Args: {
@@ -2169,10 +2512,15 @@ export type Database = {
         Args: { _booking_id: string; _environment?: string; _reason?: string }
         Returns: Json
       }
+      cancel_class_session: {
+        Args: { _reason: string; _schedule_id: string }
+        Returns: Json
+      }
       checkin_booking_atomic: {
         Args: { _booking_id: string; _checked_in?: boolean }
         Returns: Json
       }
+      generate_class_sessions: { Args: { _weeks?: number }; Returns: number }
       get_member_credit_balance: { Args: { _user_id: string }; Returns: number }
       get_user_role: {
         Args: { _user_id: string }
@@ -2189,6 +2537,27 @@ export type Database = {
         Args: { _user_id: string }
         Returns: boolean
       }
+      kiosk_roster: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          booking_id: string
+          booking_status: string
+          capacity: number
+          checked_in: boolean
+          class_name: string
+          display_name: string
+          end_time: string
+          instructor_name: string
+          is_online: boolean
+          schedule_id: string
+          start_time: string
+        }[]
+      }
+      membership_pool_balance_internal: {
+        Args: { _environment: string; _user_id: string }
+        Returns: number
+      }
+      pilot_access_internal: { Args: { _user_id: string }; Returns: boolean }
       process_billing_event: {
         Args: {
           _environment: string
@@ -2201,6 +2570,10 @@ export type Database = {
           _user_id: string
         }
         Returns: string
+      }
+      promote_waitlist_internal: {
+        Args: { _schedule_id: string }
+        Returns: number
       }
       refresh_native_punchpass_schedule: {
         Args: { _prune?: boolean }
@@ -2222,6 +2595,38 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      self_checkin: { Args: { _code: string }; Returns: Json }
+      set_booking_attendance: {
+        Args: { _booking_id: string; _method?: string; _state: string }
+        Returns: Json
+      }
+      staff_class_roster: { Args: { _schedule_id: string }; Returns: Json }
+      sync_credit_cache_internal: {
+        Args: { _environment: string; _user_id: string }
+        Returns: undefined
+      }
+      update_class_session: {
+        Args: {
+          _capacity?: number
+          _clear_coach?: boolean
+          _coach_id?: string
+          _end_time?: string
+          _instructor_name?: string
+          _notes?: string
+          _schedule_id: string
+          _start_time?: string
+          _zoom_link?: string
+        }
+        Returns: Json
+      }
+      usable_pack_internal: {
+        Args: { _environment: string; _user_id: string }
+        Returns: string
+      }
+      wallet_balance_internal: {
+        Args: { _environment: string; _user_id: string }
+        Returns: number
       }
     }
     Enums: {

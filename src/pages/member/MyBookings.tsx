@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { Calendar, CheckCircle2, Clock, Loader2, MapPin, Monitor, Users } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import MemberLayout from '@/components/member/MemberLayout';
 import { SEO } from '@/components/SEO';
@@ -12,7 +12,9 @@ import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, Dr
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { bookingWithinWindow } from '@/lib/billingRules';
-import { getStripeEnvironment } from '@/lib/stripe';
+import { billingEnvironment } from '@/hooks/useClassBooking';
+import { downloadClassIcs } from '@/lib/classCalendar';
+import { STUDIO_ADDRESS } from '@/lib/studioTime';
 
 interface ScheduleRow {
   id: string;
@@ -51,9 +53,9 @@ export default function MyBookings() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedClass, setSelectedClass] = useState<ScheduleRow | null>(null);
 
-  const env = (() => {
-    try { return getStripeEnvironment(); } catch { return 'sandbox' as const; }
-  })();
+  const env = billingEnvironment();
+  const [params, setParams] = useSearchParams();
+  const linkedClassId = params.get('class');
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -89,6 +91,14 @@ export default function MyBookings() {
   }, [user]);
 
   useEffect(() => { void load(); }, [load]);
+
+  // A class picked on the public schedule opens straight into its booking sheet.
+  useEffect(() => {
+    if (!linkedClassId || upcomingClasses.length === 0) return;
+    const linked = upcomingClasses.find(cls => cls.id === linkedClassId);
+    if (linked) setSelectedClass(linked);
+    setParams(previous => { const next = new URLSearchParams(previous); next.delete('class'); return next; }, { replace: true });
+  }, [linkedClassId, upcomingClasses, setParams]);
 
   const handleBook = async (scheduleId: string) => {
     setBusyId(scheduleId);
@@ -165,9 +175,16 @@ export default function MyBookings() {
                               {b.class_schedules ? format(new Date(b.class_schedules.start_time), 'EEE, MMM d · h:mm a') : ''}
                             </p>
                           </div>
-                          <Button variant="outline" size="sm" disabled={busyId === b.id} onClick={() => handleCancel(b.id)}>
-                            {busyId === b.id ? 'Cancelling…' : 'Cancel Booking'}
-                          </Button>
+                          <div className="flex flex-wrap gap-2">
+                            {b.class_schedules && (
+                              <Button variant="ghost" size="sm" onClick={() => downloadClassIcs({ uid: b.id, title: `${b.class_schedules!.classes?.class_types?.name ?? 'Class'} — Drake Fitness`, start: b.class_schedules!.start_time, end: b.class_schedules!.end_time, location: b.class_schedules!.classes?.is_online ? 'Zoom (online)' : STUDIO_ADDRESS })}>
+                                Add to calendar
+                              </Button>
+                            )}
+                            <Button variant="outline" size="sm" disabled={busyId === b.id} onClick={() => handleCancel(b.id)}>
+                              {busyId === b.id ? 'Cancelling…' : 'Cancel Booking'}
+                            </Button>
+                          </div>
                         </CardContent>
                       </Card>
                     ))}
@@ -206,7 +223,7 @@ export default function MyBookings() {
                 {upcomingClasses.length === 0 ? (
                   <Card className="shadow-card">
                     <CardContent className="py-8 text-center text-muted-foreground">
-                      No native classes scheduled in the next 30 days yet.
+                      No classes are scheduled in the next 30 days yet.
                       <div className="mt-3">
                         <Link to="/schedule" className="text-sm underline">See the full public schedule</Link>
                       </div>
@@ -232,7 +249,7 @@ export default function MyBookings() {
                               {cls.instructor_name && <Badge variant="outline">{cls.instructor_name}</Badge>}
                               <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
                                 <span className="flex items-center gap-1"><Clock className="h-4 w-4" />{new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(cls.start_time))} – {new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(cls.end_time))}</span>
-                                <span className="flex items-center gap-1"><Users className="h-4 w-4" />{cls.capacity > 0 ? `${booked}/${cls.capacity} portal reservations` : 'Capacity pending'}</span>
+                                <span className="flex items-center gap-1"><Users className="h-4 w-4" />{cls.capacity > 0 ? `${booked}/${cls.capacity} booked` : 'Capacity pending'}</span>
                                 <span className="flex items-center gap-1">{cls.classes?.is_online ? <Monitor className="h-4 w-4" /> : <MapPin className="h-4 w-4" />}{cls.classes?.is_online ? 'Zoom · Online' : cls.classes?.location || 'Drake Fitness Studio'}</span>
                               </div>
                             </div>
@@ -285,7 +302,7 @@ export default function MyBookings() {
                           </div>
                           <div className="flex items-center gap-2 text-foreground">
                             <Users className="h-4 w-4 text-primary shrink-0" />
-                            <span>{selectedClass.capacity > 0 ? `${booked} of ${selectedClass.capacity} portal spots reserved` : 'Capacity pending'}</span>
+                            <span>{selectedClass.capacity > 0 ? `${booked} of ${selectedClass.capacity} spots reserved` : 'Capacity pending'}</span>
                           </div>
                         </div>
                         <DrawerFooter>
@@ -324,7 +341,7 @@ export default function MyBookings() {
                           </div>
                           <Badge variant={b.checked_in ? 'default' : 'outline'} className="gap-1">
                             {b.checked_in && <CheckCircle2 className="h-3.5 w-3.5" />}
-                            {b.checked_in ? 'Checked In' : b.status ?? 'completed'}
+                            {b.checked_in ? 'Checked In' : b.status === 'no_show' ? 'Missed' : b.status === 'cancelled' ? 'Cancelled' : 'Not marked'}
                           </Badge>
                         </CardContent>
                       </Card>
