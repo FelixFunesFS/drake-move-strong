@@ -1,40 +1,79 @@
-# Drake Fitness member platform
-- [x] Current pass: manifest-only home-screen setup, installation helper, layered member shell, mobile dock and reduced-motion transitions; removed five confirmed unused UI wrappers and recorded the continuation plan in member-app-plan.md.
-- [ ] Home-screen release gate: publish, then verify actual iPhone/Android installation, authenticated reopening, safe areas and Stripe return navigation on real devices; browser simulation cannot establish OS installation behavior.
-- [x] Phase 1 implementation: embedded checkout, billing event transaction, environment-scoped credit wallet, audited admin settings/adjustments, waiver gate and SMS preferences.
-- [x] Verification: 8 pricing/booking/security checks passed; signed-in waiver gate and signature flow, admin rollover save/read-back, desktop/mobile layouts checked.
-- [x] Phase 1 release gate (paid test checkout): Foundation ($225) test purchase completed end-to-end in preview; webhook processed `checkout.session.completed`, `customer.subscription.created`, and `invoice.paid`, granting 8 credits and displaying active membership + $225 invoice on `/member/billing`. Declined/3DS test cards still to check manually if desired.
-- [ ] Twilio sender: use confirmed SMS-capable +18542200587; awaiting US A2P registration verification; configure SMS Pumping Protection and geo permissions before sending.
-- [ ] Payments live onboarding: owner must claim test account and complete Payments live steps.
-- [x] Phase 2: atomic booking (`book_class_atomic`), cancellation with credit refund & waitlist auto-promotion (`cancel_booking_atomic`), 30-day/15-minute window enforcement, member booking UI (`/member/bookings`), and coach check-in roster (`/coach/classes`).
-- [x] Member portal class links consolidated: sidebar/mobile nav "Classes & Bookings" and dashboard buttons go to `/member/bookings`; public PunchPass schedule reachable only from the bookings empty state.
-- [x] Member dashboard "Upcoming Classes" card wired to live confirmed bookings and next class date; 12 unused UI wrapper files removed.
-- [x] Phase 3 foundation: `domain_events` outbox, `message_deliveries` audit log, automatic booking/cancellation triggers, `messagingPolicy` (9 PM–8 AM ET quiet hours, A2P gate, consent checks), `process-messaging-outbox` worker, and `twilio-inbound-sms` STOP/START webhook.
-- [x] Phase 3 reminders & monitor: `enqueue-class-reminders` (24h/2h idempotent reminder scanner), expanded `process-messaging-outbox` templates (24h/2h reminders, waitlist promotion, failed payment), and `/admin/messaging` monitor UI with on-demand trigger buttons.
-- [x] Phase 3 triggers: automatic DB triggers for `payment.failed` (past_due) and `waitlist.promoted` events.
-- [x] Phase 3 SMS & Drips: Twilio Connector Gateway SMS delivery branch in `process-messaging-outbox` (gated by A2P toggle, opt-in, E.164, 9 PM–8 AM ET quiet hours) and `message_sequences` / `sequence_enrollments` drip engine seeded with Intro Welcome & Promo Follow-Up sequences.
-- [x] Phase 3 automatic schedule: single consolidated hourly cron job (`messaging-hourly-sweep`) running `enqueue-class-reminders` (24h/2h reminders + drip progression + outbox delivery); `/member` shortcut route added.
-- [x] Member app polish: swipeable Vaul class-detail bottom sheet on `/member/bookings` verified on mobile with zero console errors.
-- [x] Phase 4: Revenue, MRR, intro conversion, schedule fill rate, and CSV sales export at `/admin/reports`.
-- [x] Phase 5 readiness: live PunchPass cutover checklist at `/admin/reports` (owner still needs live Stripe onboarding, Twilio A2P verification, and final PunchPass balance reconciliation before cutover).
-- [ ] Deferred: late cancellation/no-show penalties, family accounts and gift cards.
+# Drake Fitness member platform — PRD completion roadmap
 
-- [x] Import PunchPass occurrences into portal schedule with stable source IDs, studio-timezone dates, instructor names, and studio/Zoom distinction.
-- [x] Confirmed capacity: 12 in studio / 10 Zoom; imported sessions opened, with future syncs capped by owner settings.
-- [ ] Assign imported instructor names to verified coach accounts before coach roster access (no matching David/Gavin staff accounts exist yet).
-- [ ] Reconcile PunchPass reservations at cutover; native portal counts are not PunchPass attendance or sales history.
+Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
+Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
+
+## Done before this run
+- [x] Phase 1 billing: embedded USD-only checkout, webhook transaction, credit ledger, rollover toggle, waiver gate, customer portal, paid Foundation test purchase.
+- [x] Phase 2 core: atomic booking / cancel / waitlist promotion, 30-day / 15-minute window, PunchPass session bridge (12 studio / 10 Zoom), member booking page, coach roster.
+- [x] Phase 3 base: outbox + delivery log, 24h/2h reminders, hourly sweep, two seeded drips, STOP/START webhook.
+- [x] Phase 4 base: MRR, collected revenue, intro conversion, fill rate, sales CSV.
+- [x] Member shell: home-screen manifest, mobile dock, class detail sheet.
+
+## Defects found in the PRD audit (fix first)
+- [ ] Members can insert/update `bookings` and `waitlist` rows directly, bypassing credits, capacity and the waiver; lock both to the atomic functions.
+- [ ] Outbox worker calls Resend directly with a connector key (never delivered); route through the email connector like the intake form.
+- [ ] Outbox consent check reads columns that do not exist (`email_transactional`, `sms_marketing`); STOP webhook writes the same missing columns and accepts unsigned requests.
+- [ ] Nobody is ever enrolled in a drip; steps have no stop conditions; emails are unbranded with no unsubscribe link.
+- [ ] Member dashboard upcoming-class query selects `classes(name)`, which does not exist.
+- [ ] Coach roster only lists sessions whose class template has `coach_id`; imported sessions never appear.
+
+## M1 Scheduling & check-in (PRD 5, 3)
+- [ ] Booking integrity migration (policies, grants, `bookings.environment`, past-due grace).
+- [ ] Recurring class templates + rolling session generator (4–8 weeks) + admin UI.
+- [ ] Single-session overrides: sub instructor, capacity, time change, studio cancel with refunds and member alerts.
+- [ ] Instructor name → coach account assignments; coach portal lists assigned sessions; admins see all.
+- [ ] Attendance: coach/admin check-in, no-show, bulk and retroactive; member QR self check-in; front-desk kiosk role and page.
+- [ ] Public `/schedule` native view behind an owner cutover switch (PunchPass stays default until switched).
+- [ ] Member home: next class, one-tap booking list, credits, renewal date and balance due pinned on top.
+
+## M2 Messaging (PRD 6)
+- [ ] Branded email layout, template registry with class details, calendar invite on confirmation, per-template admin overrides.
+- [ ] Consent model: transactional vs marketing, one-click unsubscribe page + header, daily marketing cap, quiet hours, verified STOP/START.
+- [ ] All 13 triggers with auto-stop: sign-up, promo/lead sign-up (UTM), intro class 1 and 2, booking + reminders, waitlist, class cancelled/changed, inactive 14/30, renewal notice / receipt / card expiring / dunning day 0-3-7, balance due, credits low / pack expiring, milestones + birthday + anniversary, cancellation survey + win-back 30/60/90.
+- [ ] Admin Sequence Manager: toggle, edit copy and delays, preview, enrollments, pause/remove a member, send test.
+
+## M3 Reporting (PRD 7, 9)
+- [ ] Reports: revenue (new/expansion/contraction/churned MRR, failed, outstanding), memberships, intro funnel by UTM, attendance & utilization, retention cohorts + LTV, coach payroll; CSV on every table.
+- [ ] Weekly Monday digest email to the owner.
+- [ ] Admin "Today" command center.
+
+## M4 Billing completion (PRD 4)
+- [ ] Credit pools: packs separate from cycle credits, pack expiry, intro expiry at 30 days.
+- [ ] Drop-in ($40) and 10-class pack ($350, 6 months) purchases; receipts in billing history.
+- [!] 5-class pack price/validity and 1:1 coaching packages (asked).
+- [ ] Plan change: Foundation ↔ Unlimited (upgrade now with proration, downgrade at renewal).
+- [ ] Holds: member request + admin approve, pauses billing and booking for a set window.
+- [ ] Admin refunds (full/partial) and comps with audit trail; `member_balances` view; balance-due banner.
+- [ ] Versioned studio policies accepted before checkout.
+- [ ] Verify declined and 3-D Secure cards, cancel at period end, failed renewal → dunning → recovery.
+
+## M5 Migration, pilot, cutover (PRD 4.4, 11)
+- [ ] PunchPass member import (CSV): plan, remaining credits, next billing date; activation invites; first charge aligned to the PunchPass renewal date.
+- [ ] Pilot mode (allow-list) and cutover checklist with live checks.
+- [!] Live payments claim (expires Feb 1, 2027); US A2P registration + pumping protection + geo limits for (854) 220-0587.
+
+## M6 Privacy, monitoring, resilience (PRD 8)
+- [ ] Member data export and account deletion request workflow.
+- [ ] Failure alerts for webhook / outbox / sweep; runbook document.
+- [ ] Offline notice in the member app (no private caching).
+- [ ] Accessibility pass on member, coach, kiosk pages (contrast, 44px targets, focus order).
+
+## M7 Verification & cleanup
+- [ ] Signed-in end-to-end: book → waitlist → cancel → promote → check-in → emails logged.
+- [ ] Remove legacy `book-class`, `cancel-booking`, `send-notification`, unused `AuthContext`, dead pages after confirming no references.
+- [ ] Real-device install check after publishing (owner).
+
+## Waiting on the owner
+- [!] New Google Maps listing link for 95 Tall Oak Ave, Suite 102 (map still pins the old spot).
+- [!] Rename the PunchPass intro pass to 2 classes; refresh win-back emails already pushed to Resend.
+- [!] David / Gavin staff accounts to assign as coaches.
+
+## Deferred by owner decision
+- Late-cancel / no-show penalties, family accounts, gift cards, referral credits.
 
 ## Review at every pass
-- [x] Existing checkout conflict now preserves the safe database message and offers an explicit close action after reload; checkout reservations and duplicate-purchase protections remain intact.
-- [x] Disable checkout currency conversion, reject non-USD catalog prices, and replace older open converting sessions; regression tests added.
-- [x] Corrected payment origin allowlist for the hosted lovableproject.com preview, shared by checkout and customer portal, with regression/security tests.
-- Catalog review caught weekly rather than four-week prices: replaced and archived weekly prices; checkout refuses any interval other than four weeks. Verify the same interval again after live catalog sync.
-- Security review caught inherited write grants: explicitly revoked member/anonymous financial writes and verified privileges plus RLS.
-- Tax setup required a studio head-office address: configured the Tall Oak address for test payments; verify live tax setup after claiming.
-- Cancellation is end-of-cycle; mid-cycle plan changes/proration remain disabled until their policy is agreed.
-- Rollover starts off; cap defaults to four only when enabled and can be edited by admin. Booking values are saved now; enforcement follows in Phase 2.
-- Sandbox/live isolation; webhook duplicate, concurrent and out-of-order delivery; failed writes roll back.
-- Renewal credits vs proration; half-price eligibility and repeat purchases; signed waiver.
-- Least-privilege member/admin/coach access and audited staff actions.
-- Mobile/tablet layout, errors and signed-in end-to-end checks.
-- Outstanding external items: map listing URL, PunchPass intro naming, Resend win-back refresh.
+- Sandbox/live isolation; idempotent webhooks; failed writes roll back; ledger is immutable history.
+- Least privilege for member / coach / front desk / admin; staff actions audited.
+- Four-week intervals, USD only, half-price first cycle eligibility, signed waiver.
+- Mobile and tablet layout, loading / empty / error states, signed-in browser checks.
