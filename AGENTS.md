@@ -1,6 +1,8 @@
 # Member platform architecture
 - Normalize expected database billing errors through the shared safe-message helper and offer explicit recovery for checkout conflicts; this preserves purchase locks without hiding actionable errors or exposing SQL details.
-- Enqueue transactional and drip notifications through the `domain_events` outbox and enforce consent, A2P SMS readiness, and 9 PM–8 AM ET quiet hours in `_shared/messagingPolicy.ts`; this guarantees idempotent delivery, auditability, and TCPA compliance.
+- Enqueue every member notification through the `domain_events` outbox with an idempotency key; only `process-messaging-outbox` sends, deciding by template category (essential / reminder / marketing) in `_shared/messagingPolicy.ts` and rendering through `_shared/messageRenderer.ts`; this keeps delivery idempotent, audited and consent-safe.
+- Keep message copy in `message_templates` and timing in `sequence_steps`, edited in Admin → Messaging; do not hard-code email wording in functions, so the owner can change it without a deploy.
+- Store online class join links only in `class_join_links` and read them through `class_join_link()`; schedule tables are publicly readable.
 - Keep home-screen support manifest-only unless offline use is explicitly requested; this prevents stale app-shell caches in previews and avoids caching private member data.
 - Isolate member surface tokens in MemberLayout and use the existing motion and drawer primitives; this preserves public pages and avoids adding competing UI libraries.
 - Use the existing lazy authentication provider and separate role table for private portal access; this avoids duplicate providers and privilege escalation.

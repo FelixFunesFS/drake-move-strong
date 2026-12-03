@@ -51,7 +51,7 @@ export default function EnrollmentsPanel() {
             {current.map(row => (
               <li key={row.id} className="flex flex-col gap-3 p-4 md:flex-row md:items-center">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{person(row)} <Badge variant={row.status === 'paused' ? 'secondary' : 'default'} className="ml-1">{row.status === 'paused' ? 'Paused' : 'Active'}</Badge></p>
+                  <div className="font-medium">{person(row)} <Badge variant={row.status === 'paused' ? 'secondary' : 'default'} className="ml-1">{row.status === 'paused' ? 'Paused' : 'Active'}</Badge></div>
                   <p className="text-sm text-muted-foreground">{row.message_sequences?.name} · step {row.current_step + 1} · {row.status === 'paused' ? 'on hold' : `next email ${when(row.next_send_at)}`}</p>
                 </div>
                 <div className="flex gap-2">

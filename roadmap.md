@@ -12,9 +12,9 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 
 ## Defects found in the PRD audit (fix first)
 - [x] Members can insert/update `bookings` and `waitlist` rows directly, bypassing credits, capacity and the waiver; lock both to the atomic functions.
-- [ ] Outbox worker calls Resend directly with a connector key (never delivered); route through the email connector like the intake form.
-- [ ] Outbox consent check reads columns that do not exist (`email_transactional`, `sms_marketing`); STOP webhook writes the same missing columns and accepts unsigned requests.
-- [ ] Nobody is ever enrolled in a drip; steps have no stop conditions; emails are unbranded with no unsubscribe link.
+- [x] Outbox worker calls Resend directly with a connector key (never delivered); route through the email connector like the intake form.
+- [x] Outbox consent check reads columns that do not exist (`email_transactional`, `sms_marketing`); STOP webhook writes the same missing columns and accepts unsigned requests.
+- [x] Nobody is ever enrolled in a drip; steps have no stop conditions; emails are unbranded with no unsubscribe link.
 - [x] Member dashboard upcoming-class query selects `classes(name)`, which does not exist.
 - [x] Coach roster only lists sessions whose class template has `coach_id`; imported sessions never appear.
 
@@ -28,14 +28,17 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [x] Member home: next class, one-tap booking list, credits, renewal date and balance due pinned on top.
 
 - [x] Verified signed in (preview): one-tap book, cancel with credit return, staff roster check-in/undo, front-desk screen, all schedule admin tabs, public schedule. Waitlist promotion and QR self check-in are covered by rules/tests, not yet by a two-member browser run.
-- [ ] Zoom links: move to a booked-members-only store (public tables are world-readable); deliver in confirmation/reminder emails.
-- [ ] Audit trail for staff role changes.
+- [x] Zoom links: move to a booked-members-only store (public tables are world-readable); deliver in confirmation/reminder emails.
+- [x] Audit trail for staff role changes.
 
 ## M2 Messaging (PRD 6)
-- [ ] Branded email layout, template registry with class details, calendar invite on confirmation, per-template admin overrides.
-- [ ] Consent model: transactional vs marketing, one-click unsubscribe page + header, daily marketing cap, quiet hours, verified STOP/START.
-- [ ] All 13 triggers with auto-stop: sign-up, promo/lead sign-up (UTM), intro class 1 and 2, booking + reminders, waitlist, class cancelled/changed, inactive 14/30, renewal notice / receipt / card expiring / dunning day 0-3-7, balance due, credits low / pack expiring, milestones + birthday + anniversary, cancellation survey + win-back 30/60/90.
-- [ ] Admin Sequence Manager: toggle, edit copy and delays, preview, enrollments, pause/remove a member, send test.
+- [x] Branded email layout, 36 editable templates with class details, calendar invite on confirmations, private Zoom link for booked members.
+- [x] Consent: essential / reminder / marketing categories, unsubscribe page + one-click header, daily marketing cap, 9 PM–8 AM deferral, STOP/START verified against Twilio.
+- [x] Triggers with auto-stop: sign-up, campaign sign-up (UTM), intro class 1 and 2, booking + 24h/2h reminders, waitlist, class cancelled/changed, inactive 14/30, renewal notice, receipt, card expiring, failed payment day 0/3/7, balance due, low credits, pack expiring, cancellation + win-back 30/60/90, milestones.
+- [x] Admin Messaging: sequence on/off and timing, copy editor with preview and test send, enrolled members (pause/remove), delivery log, manual sweep.
+- [x] Checked live (preview, admin account): test email, booking confirmation with invite and cancellation email delivered and logged within seconds; outsiders rejected by every messaging endpoint.
+- [ ] Not yet observed live: each billing-driven email (needs a sandbox renewal / failed card run in M4), a text message (waits on A2P), a real unsubscribe click from an inbox.
+- [ ] Admin can add a member to a sequence by hand and create a brand-new sequence (today: the six built-in ones are editable).
 
 ## M3 Reporting (PRD 7, 9)
 - [ ] Reports: revenue (new/expansion/contraction/churned MRR, failed, outstanding), memberships, intro funnel by UTM, attendance & utilization, retention cohorts + LTV, coach payroll; CSV on every table.
@@ -60,7 +63,7 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 
 ## M6 Privacy, monitoring, resilience (PRD 8)
 - [ ] Member data export and account deletion request workflow.
-- [ ] Failure alerts for webhook / outbox / sweep; runbook document.
+- [~] Failure alerts: hourly sweep emails the owner when messages fail or stall (done); payment-webhook failure alert and runbook document still to do.
 - [ ] Offline notice in the member app (no private caching).
 - [ ] Accessibility pass on member, coach, kiosk pages (contrast, 44px targets, focus order).
 

@@ -18,6 +18,8 @@ type Db = SupabaseClient;
 interface DomainEvent { id: string; event_type: string; user_id: string | null; entity_type: string; payload: Record<string, unknown>; attempts: number; max_attempts: number }
 interface StoredTemplate extends MessageTemplate { is_active: boolean }
 
+/** Base64 of the UTF-8 bytes; btoa alone rejects characters such as dashes and accents in class names. */
+const toBase64 = (text: string) => btoa(Array.from(new TextEncoder().encode(text), byte => String.fromCharCode(byte)).join(""));
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const bodySchema = z.object({
   action: z.enum(["process", "preview", "test"]).default("process"),
@@ -243,7 +245,7 @@ Deno.serve(async (req) => {
         : undefined;
       const providerId = await sendEmail({
         to: recipient, subject: rendered.subject, html: rendered.html, text: rendered.text, headers,
-        attachments: context.ics ? [{ filename: "drake-fitness-class.ics", content: btoa(context.ics) }] : undefined,
+        attachments: context.ics ? [{ filename: "drake-fitness-class.ics", content: toBase64(context.ics) }] : undefined,
       });
       await db.from("message_deliveries").insert({ domain_event_id: event.id, user_id: event.user_id, channel: "email", template_key: activeKey, recipient, provider: "resend", provider_message_id: providerId, status: "sent", category: template.category, subject: rendered.subject });
       await finish(event.id, "processed");

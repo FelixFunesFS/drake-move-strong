@@ -74,13 +74,15 @@ export default function SequencesPanel() {
               {sequence.steps.map(step => {
                 const template = step.message_templates as unknown as { name: string; is_active: boolean } | null;
                 return (
-                  <li key={step.id} className="flex flex-wrap items-center gap-3 p-3">
-                    <span className="w-24 shrink-0 font-medium">{timing(step.delay_hours)}</span>
-                    <span className="min-w-0 flex-1">{template?.name ?? step.template_key}{template && !template.is_active && <Badge variant="destructive" className="ml-2">Email off</Badge>}</span>
-                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                      Hours after start
-                      <Input type="number" min={0} max={4320} defaultValue={step.delay_hours} className="h-8 w-20" aria-label={`Hours after start for ${template?.name ?? step.template_key}`}
+                  <li key={step.id} className="flex items-center justify-between gap-3 p-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{timing(step.delay_hours)}</p>
+                      <div className="font-medium">{template?.name ?? step.template_key}{template && !template.is_active && <Badge variant="destructive" className="ml-2">Email off</Badge>}</div>
+                    </div>
+                    <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                      <Input type="number" min={0} max={4320} defaultValue={step.delay_hours} className="h-9 w-20" aria-label={`Hours after start for ${template?.name ?? step.template_key}`}
                         onBlur={event => { const hours = Number(event.target.value); if (hours !== step.delay_hours) retime.mutate({ id: step.id, hours }); }} />
+                      hours in
                     </label>
                   </li>
                 );

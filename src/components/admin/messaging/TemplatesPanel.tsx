@@ -84,7 +84,7 @@ export default function TemplatesPanel() {
             {group.items.map(item => (
               <li key={item.key} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{item.name} {item.sms_body && <Badge variant="outline" className="ml-1">+ text</Badge>}</p>
+                  <div className="font-medium">{item.name} {item.sms_body && <Badge variant="outline" className="ml-1">+ text</Badge>}</div>
                   <p className="truncate text-sm text-muted-foreground">{item.subject}</p>
                 </div>
                 <label className="flex items-center gap-2 text-sm"><Switch checked={item.is_active} disabled={toggle.isPending} onCheckedChange={() => toggle.mutate(item)} />{item.is_active ? 'On' : 'Off'}</label>
