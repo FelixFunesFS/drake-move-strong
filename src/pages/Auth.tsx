@@ -214,6 +214,7 @@ export default function Auth() {
                 
                 <TabsContent value="signup">
                   <form onSubmit={handleSignup} className="space-y-4">
+                    {invitedEmail && <p className="rounded-lg bg-muted p-3 text-sm">Create your account with <strong>{invitedEmail}</strong> so we can match your PunchPass membership.</p>}
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="signup-firstname">First Name</Label>

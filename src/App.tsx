@@ -70,6 +70,7 @@ const MemberBilling = lazy(() => import("./pages/member/Billing"));
 const AdminBillingSettings = lazy(() => import("./pages/admin/BillingSettings"));
 const AdminMessagingMonitor = lazy(() => import("./pages/admin/MessagingMonitor"));
 const AdminRevenueReports = lazy(() => import("./pages/admin/RevenueReports"));
+const AdminLaunch = lazy(() => import("./pages/admin/Launch"));
 const MemberProfile = lazy(() => import("./pages/member/Profile"));
 const MyBookings = lazy(() => import("./pages/member/MyBookings"));
 const MemberVideos = lazy(() => import("./pages/member/Videos"));
@@ -214,6 +215,7 @@ const AppLayout = () => {
             <Route path="/admin/billing-settings" element={<ProtectedRoute requiredRoles={['admin']}><AdminBillingSettings /></ProtectedRoute>} />
             <Route path="/admin/messaging" element={<ProtectedRoute requiredRoles={['admin']}><AdminMessagingMonitor /></ProtectedRoute>} />
             <Route path="/admin/reports" element={<ProtectedRoute requiredRoles={['admin']}><AdminRevenueReports /></ProtectedRoute>} />
+            <Route path="/admin/launch" element={<ProtectedRoute requiredRoles={['admin']}><AdminLaunch /></ProtectedRoute>} />
             <Route path="/member/dashboard" element={
               <ProtectedRoute>
                 <MemberDashboard />

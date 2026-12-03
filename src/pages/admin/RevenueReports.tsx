@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { AttendancePanel, FunnelPanel, PayrollPanel } from '@/components/admin/reports/ActivityPanels';
 import { MembershipsPanel, RetentionPanel, RevenuePanel } from '@/components/admin/reports/FinancePanels';
-import { CutoverPanel } from '@/components/admin/reports/CutoverPanel';
 import type { ReportScope } from '@/components/admin/reports/shared';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
@@ -23,9 +22,9 @@ import { addDaysToKey, formatStudio, studioDateKey } from '@/lib/studioTime';
 
 const TABS = [
   { value: 'revenue', label: 'Revenue' }, { value: 'memberships', label: 'Memberships' }, { value: 'funnel', label: 'Intro funnel' },
-  { value: 'attendance', label: 'Attendance' }, { value: 'retention', label: 'Retention' }, { value: 'payroll', label: 'Payroll' }, { value: 'cutover', label: 'Cutover' },
+  { value: 'attendance', label: 'Attendance' }, { value: 'retention', label: 'Retention' }, { value: 'payroll', label: 'Payroll' },
 ];
-const usesDates = (tab: string) => !['memberships', 'retention', 'cutover'].includes(tab);
+const usesDates = (tab: string) => !['memberships', 'retention'].includes(tab);
 
 function defaultEnvironment(): 'sandbox' | 'live' {
   try { return getStripeEnvironment(); } catch { return 'live'; }
@@ -87,7 +86,7 @@ export default function Reports() {
             ) : (
               <p className="self-end pb-2 text-sm text-muted-foreground">{usesDates(tab)
                 ? `${formatStudio(scope.from, { month: 'short', day: 'numeric', year: 'numeric' })} – ${formatStudio(new Date(scope.to.getTime() - 1), { month: 'short', day: 'numeric', year: 'numeric' })}`
-                : tab === 'cutover' ? 'The checklist always shows the current state.' : 'This report always shows the full history to today.'}</p>
+                : 'This report always shows the full history to today.'}</p>
             )}
             <div className="space-y-1.5">
               <Label htmlFor="report-environment">Payments</Label>
@@ -114,7 +113,6 @@ export default function Reports() {
             <TabsContent value="attendance" className="mt-6"><AttendancePanel scope={scope} /></TabsContent>
             <TabsContent value="retention" className="mt-6"><RetentionPanel scope={scope} /></TabsContent>
             <TabsContent value="payroll" className="mt-6"><PayrollPanel scope={scope} /></TabsContent>
-            <TabsContent value="cutover" className="mt-6"><CutoverPanel /></TabsContent>
           </Tabs>
         </div>
       </AdminLayout>

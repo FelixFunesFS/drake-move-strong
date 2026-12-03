@@ -2,7 +2,9 @@ import { ReactNode, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { LayoutDashboard, Calendar, User, PlayCircle, FileText, Dumbbell, CreditCard, MoreHorizontal, ArrowUpRight } from 'lucide-react';
+import { LayoutDashboard, Calendar, User, PlayCircle, FileText, Dumbbell, CreditCard, MoreHorizontal, ArrowUpRight, ChevronRight } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerTrigger, DrawerClose } from '@/components/ui/drawer';
 import AppInstall from './AppInstall';
@@ -10,6 +12,9 @@ import { useAuth } from '@/contexts/LazyAuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { readAttribution } from '@/lib/attribution';
 import { flushQueuedMessages } from '@/lib/messagingClient';
+import { transferNeedsCard, useMemberTransfer } from '@/hooks/useMemberTransfer';
+import { getStripeEnvironment } from '@/lib/stripe';
+import { formatStudio, studioDateKey } from '@/lib/studioTime';
 import logo from '@/assets/drake-fitness-logo2.png';
 
 interface MemberLayoutProps {
@@ -37,6 +42,27 @@ export default function MemberLayout({ children }: MemberLayoutProps) {
     try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch { return; }
     void supabase.rpc('register_signup', { _attribution: readAttribution() }).then(({ data }) => { if ((data as { enrolled?: boolean } | null)?.enrolled) flushQueuedMessages(); });
   }, [user]);
+  const queryClient = useQueryClient();
+  const transfer = useMemberTransfer(user?.id);
+  // Once per browser session: a PunchPass member who signs in with their confirmed email gets their classes and plan carried over.
+  useEffect(() => {
+    if (!user) return;
+    let environment: 'sandbox' | 'live';
+    try { environment = getStripeEnvironment(); } catch { return; }
+    const flag = `drake_transfer_checked:${user.id}`;
+    try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch { return; }
+    void supabase.rpc('claim_member_import', { _environment: environment }).then(({ data }) => {
+      const result = data as { claimed?: boolean; credits?: number } | null;
+      if (!result?.claimed) return;
+      flushQueuedMessages();
+      void queryClient.invalidateQueries();
+      toast.success('Welcome over from PunchPass', {
+        description: result.credits ? `Your ${result.credits} remaining class${result.credits === 1 ? ' is' : 'es are'} in your account.` : 'Your membership details are in Membership & Billing.',
+      });
+    });
+  }, [user, queryClient]);
+  const renewal = transfer.data?.next_billing_date ?? null;
+  const showTransferBanner = transferNeedsCard(transfer.data) && !location.pathname.startsWith('/member/billing');
   const active = (href: string) => location.pathname === href || location.pathname.startsWith(`${href}/`);
   const dockItems = [navItems[0], navItems[2], navItems[3], navItems[1], navItems[6]];
   const dockLabels = ['Home', 'Classes', 'Workouts', 'Billing', 'Profile'];
@@ -76,6 +102,13 @@ export default function MemberLayout({ children }: MemberLayoutProps) {
           <div className="mt-auto space-y-2 border-t pt-5"><AppInstall /><Button asChild variant="ghost" className="min-h-12 w-full justify-start text-muted-foreground normal-case tracking-normal"><Link to="/">Studio website<ArrowUpRight /></Link></Button></div>
         </aside>
         <main id="member-content" className="member-content flex-1 min-w-0 p-4 sm:p-6 md:p-8 lg:p-10">
+          {showTransferBanner && (
+            <Link to="/member/billing" className="mx-auto mb-5 flex max-w-5xl items-center gap-3 rounded-2xl border border-accent bg-accent/10 p-4 text-sm text-foreground transition-colors hover:bg-accent/20">
+              <CreditCard className="h-5 w-5 shrink-0 text-accent" />
+              <span className="flex-1"><strong>Finish moving your membership.</strong> Add your card to keep it going{renewal && renewal >= studioDateKey(new Date()) ? `. Nothing is charged before ${formatStudio(`${renewal}T17:00:00Z`, { month: 'long', day: 'numeric' })}` : ''}.</span>
+              <ChevronRight className="h-4 w-4 shrink-0" />
+            </Link>
+          )}
           <motion.div key={location.pathname} initial={reducedMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="max-w-5xl mx-auto">
             {children}
           </motion.div>

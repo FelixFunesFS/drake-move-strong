@@ -100,6 +100,8 @@ endpoint(async req => {
 
     const stripe = createStripeClient(input.environment);
     const subscription = await stripe.subscriptions.retrieve(membership.stripe_subscription_id as string);
+    // A membership carried over from PunchPass has not been charged here yet; changing plan now would hand out weeks nobody paid for.
+    if (subscription.status === 'trialing') throw new Error('You can change plans after your first payment here.');
     const item = subscription.items.data[0];
     const price = (await stripe.prices.list({ lookup_keys: [input.target], active: true })).data[0];
     if (!item || !price) throw new Error('That plan is not available in this payment environment yet.');

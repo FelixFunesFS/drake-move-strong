@@ -19,8 +19,7 @@ import {
   Dumbbell,
   ClipboardList,
   BarChart3,
-  BookOpen
-} from 'lucide-react';
+  BookOpen, Rocket } from 'lucide-react';
 import { useState } from 'react';
 
 interface AdminLayoutProps {
@@ -31,6 +30,7 @@ const navItems = [
   { href: '/admin/dashboard', label: 'Today', icon: LayoutDashboard },
   { href: '/admin/analytics', label: 'Website Analytics', icon: BarChart3 },
   { href: '/admin/reports', label: 'Reports', icon: BarChart3 },
+  { href: '/admin/launch', label: 'Launch & Migration', icon: Rocket },
   { href: '/admin/members', label: 'Members', icon: Users },
   { href: '/admin/billing-settings', label: 'Membership Settings', icon: Layers },
   { href: '/admin/schedule', label: 'Schedule', icon: Calendar },
