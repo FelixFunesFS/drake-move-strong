@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { Loader2, Save } from 'lucide-react';
 import MemberLayout from '@/components/member/MemberLayout';
+import AppInstall from '@/components/member/AppInstall';
 
 interface ProfileData {
   first_name: string;
@@ -131,6 +132,7 @@ export default function MemberProfile() {
             </p>
           </div>
 
+          <AppInstall />
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Personal Information */}
             <Card className="shadow-card">

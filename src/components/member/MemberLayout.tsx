@@ -1,7 +1,12 @@
 import { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { LayoutDashboard, Calendar, User, PlayCircle, FileText, Dumbbell, CreditCard } from 'lucide-react';
+import { LayoutDashboard, Calendar, User, PlayCircle, FileText, Dumbbell, CreditCard, MoreHorizontal, ArrowUpRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerTrigger, DrawerClose } from '@/components/ui/drawer';
+import AppInstall from './AppInstall';
+import logo from '@/assets/drake-fitness-logo2.png';
 
 interface MemberLayoutProps {
   children: ReactNode;
@@ -19,69 +24,60 @@ const navItems = [
 
 export default function MemberLayout({ children }: MemberLayoutProps) {
   const location = useLocation();
+  const reducedMotion = useReducedMotion();
+  const active = (href: string) => location.pathname === href || location.pathname.startsWith(`${href}/`);
+  const dockItems = [navItems[0], navItems[2], navItems[3], navItems[1], navItems[6]];
+  const dockLabels = ['Home', 'Classes', 'Workouts', 'Billing', 'Profile'];
 
   return (
-    <div className="min-h-screen bg-muted">
-      {/* Mobile Navigation */}
-      <nav className="md:hidden bg-background border-b sticky top-0 z-40">
-        <div className="flex overflow-x-auto py-2 px-4 gap-2">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = location.pathname === item.href;
-            
-            return (
-              <Link
-                key={item.href}
-                to={item.href}
-                className={cn(
-                  "flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap text-sm font-medium transition-colors",
-                  isActive 
-                    ? "bg-primary text-primary-foreground" 
-                    : "bg-muted hover:bg-muted/80"
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-
-      <div className="flex">
-        {/* Desktop Sidebar */}
-        <aside className="hidden md:flex flex-col w-64 min-h-[calc(100vh-4rem)] bg-background border-r p-6">
-          <nav className="space-y-2">
+    <MotionConfig reducedMotion="user">
+    <div className="member-shell min-h-dvh bg-background text-foreground">
+      <a href="#member-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-accent focus:text-accent-foreground focus:p-3">Skip to content</a>
+      <header className="member-topbar sticky top-0 z-40 flex min-h-20 items-center justify-between gap-3 border-b bg-background/95 px-4 backdrop-blur-xl md:hidden">
+        <Link to="/member/dashboard" aria-label="Drake Fitness member home"><img src={logo} alt="Drake Fitness" className="w-36" /></Link>
+        <Drawer shouldScaleBackground={false}>
+          <DrawerTrigger asChild><Button variant="ghost" size="icon" aria-label="More member options" className="h-12 w-12 text-foreground"><MoreHorizontal /></Button></DrawerTrigger>
+          <DrawerContent className="pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <DrawerHeader><DrawerTitle className="font-hero text-2xl uppercase tracking-normal">Your member account</DrawerTitle><DrawerDescription>Drake Fitness</DrawerDescription></DrawerHeader>
+            <div className="mx-auto grid w-full max-w-md gap-2 px-4 pb-4">
+              {navItems.slice(4, 6).map(item => <DrawerClose asChild key={item.href}><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to={item.href}><item.icon />{item.label}</Link></Button></DrawerClose>)}
+              <DrawerClose asChild><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to="/member/profile"><User />Profile & app installation</Link></Button></DrawerClose>
+              <DrawerClose asChild><Button asChild variant="ghost" className="min-h-12 normal-case tracking-normal"><Link to="/">Studio website<ArrowUpRight /></Link></Button></DrawerClose>
+            </div>
+          </DrawerContent>
+        </Drawer>
+      </header>
+      <div className="flex min-h-dvh">
+        <aside className="member-sidebar sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-background p-5 md:flex lg:w-64 lg:p-6">
+          <Link to="/member/dashboard" aria-label="Drake Fitness member home" className="mb-2 block py-4"><img src={logo} alt="Drake Fitness" className="w-44" /></Link>
+          <p className="mb-8 text-xs text-muted-foreground">MEMBER PORTAL</p>
+          <nav aria-label="Member navigation" className="space-y-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const isActive = location.pathname === item.href;
-              
               return (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  className={cn(
-                    "flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors",
-                    isActive 
-                      ? "bg-primary text-primary-foreground" 
-                      : "hover:bg-muted"
-                  )}
-                >
-                  <Icon className="h-5 w-5" />
-                  {item.label}
-                </Link>
+                <Button key={item.href} asChild variant="ghost" className={cn('relative min-h-12 w-full justify-start gap-3 px-3 text-sm normal-case tracking-normal', active(item.href) ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+                  <Link to={item.href} aria-current={active(item.href) ? 'page' : undefined}><Icon className="h-5 w-5" />{item.label}</Link>
+                </Button>
               );
             })}
           </nav>
+          <div className="mt-auto space-y-2 border-t pt-5"><AppInstall /><Button asChild variant="ghost" className="min-h-12 w-full justify-start text-muted-foreground normal-case tracking-normal"><Link to="/">Studio website<ArrowUpRight /></Link></Button></div>
         </aside>
-
-        {/* Main Content */}
-        <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-8">
-          <div className="max-w-5xl mx-auto">
+        <main id="member-content" className="member-content flex-1 min-w-0 p-4 sm:p-6 md:p-8 lg:p-10">
+          <motion.div key={location.pathname} initial={reducedMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="max-w-5xl mx-auto">
             {children}
-          </div>
+          </motion.div>
         </main>
       </div>
+      <nav aria-label="Member quick navigation" className="member-dock fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background/95 px-2 pt-2 backdrop-blur-xl md:hidden">
+        {dockItems.map((item, index) => <Button asChild key={item.href} variant="ghost" className={cn('relative h-14 min-w-0 flex-col gap-1 px-0 text-[11px] normal-case tracking-normal', active(item.href) ? 'text-accent hover:text-accent hover:bg-muted' : 'text-muted-foreground hover:text-foreground hover:bg-muted')}>
+          <Link to={item.href} aria-current={active(item.href) ? 'page' : undefined}>
+            {active(item.href) && <motion.span layoutId="member-active-tab" className="absolute inset-x-2 inset-y-0 rounded-lg bg-accent/10" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+            <item.icon className="relative h-5 w-5" /><span className="relative">{dockLabels[index]}</span>
+          </Link>
+        </Button>)}
+      </nav>
     </div>
+    </MotionConfig>
   );
 }

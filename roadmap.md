@@ -1,4 +1,6 @@
 # Drake Fitness member platform
+- [x] Current pass: manifest-only home-screen setup, installation helper, layered member shell, mobile dock and reduced-motion transitions; removed five confirmed unused UI wrappers and recorded the continuation plan in member-app-plan.md.
+- [ ] Home-screen release gate: publish, then verify actual iPhone/Android installation, authenticated reopening, safe areas and Stripe return navigation on real devices; browser simulation cannot establish OS installation behavior.
 - [x] Phase 1 implementation: embedded checkout, billing event transaction, environment-scoped credit wallet, audited admin settings/adjustments, waiver gate and SMS preferences.
 - [x] Verification: 8 pricing/booking/security checks passed; signed-in waiver gate and signature flow, admin rollover save/read-back, desktop/mobile layouts checked.
 - [x] Phase 1 release gate (paid test checkout): Foundation ($225) test purchase completed end-to-end in preview; webhook processed `checkout.session.completed`, `customer.subscription.created`, and `invoice.paid`, granting 8 credits and displaying active membership + $225 invoice on `/member/billing`. Declined/3DS test cards still to check manually if desired.
