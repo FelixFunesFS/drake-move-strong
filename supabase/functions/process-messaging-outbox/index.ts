@@ -4,7 +4,7 @@ import { z } from "npm:zod@3";
 import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 import { canSendMessage, marketingCapReached, nextQuietHoursEnd, studioDayStart } from "../_shared/messagingPolicy.ts";
 import {
-  APP_URL, SAMPLE_VARS, STUDIO_ADDRESS, buildClassIcs, formatStudio, formatUsd, renderEmail, renderSms,
+  APP_URL, SAMPLE_VARS, STUDIO_ADDRESS, buildClassIcs, formatStudio, formatUsd, renderEmail, renderSms, transferVars,
   type MessageTemplate, type TemplateVars,
 } from "../_shared/messageRenderer.ts";
 import { createStripeClient } from "../_shared/stripe.ts";
@@ -121,6 +121,14 @@ async function buildContext(db: Db, event: DomainEvent, firstName: string | null
   if (typeof payload.new_plan === "string") vars.new_plan = payload.new_plan;
   vars.note = typeof payload.note === "string" && payload.note.trim() ? `Note from the studio: ${payload.note.trim()}` : "";
 
+  if (typeof payload.import_id === "string") {
+    const { data: transfer } = await db.from("member_imports").select("email,status,plan_key,credits,next_billing_date,credits_expire_on,billing_started_at").eq("id", payload.import_id).maybeSingle();
+    if (!transfer) return { skip: "import_removed" as const };
+    if (event.event_type === "migration.invite" && transfer.status === "claimed") return { skip: "already_activated" as const };
+    const { data: plan } = transfer.plan_key ? await db.from("membership_plans").select("name,price,unlimited_classes").eq("billing_price_key", transfer.plan_key).maybeSingle() : { data: null };
+    Object.assign(vars, transferVars(transfer, plan));
+  }
+
   if (typeof payload.invoice_id === "string") {
     const { data: invoice } = await db.from("invoices").select("status,amount_due,amount_paid,hosted_invoice_url,description,membership_id,memberships(membership_plans(name))").eq("id", payload.invoice_id).maybeSingle();
     if (!invoice) return { skip: "invoice_removed" as const };
@@ -212,11 +220,14 @@ Deno.serve(async (req) => {
     let recipient = "";
     let activeKey = event.event_type;
     try {
-      if (!event.user_id || !templates.has(event.event_type)) { await finish(event.id, "skipped", "no_template"); counts.skipped++; continue; }
-      const [{ data: profile }, { data: prefs }] = await Promise.all([
+      // An activation invite goes to a PunchPass member who has no account yet; every other message needs a member.
+      const invitee = !event.user_id && event.entity_type === "member_import" && typeof event.payload?.import_id === "string"
+        ? (await db.from("member_imports").select("email,first_name").eq("id", event.payload.import_id).maybeSingle()).data : null;
+      if ((!event.user_id && !invitee) || !templates.has(event.event_type)) { await finish(event.id, "skipped", "no_template"); counts.skipped++; continue; }
+      const [{ data: profile }, { data: prefs }] = event.user_id ? await Promise.all([
         db.from("profiles").select("email,first_name").eq("id", event.user_id).maybeSingle(),
         db.from("communication_preferences").select("email_opt_in,email_marketing,sms_opt_in,sms_phone,unsubscribe_token").eq("user_id", event.user_id).maybeSingle(),
-      ]);
+      ]) : [{ data: invitee }, { data: null }];
       recipient = profile?.email ?? "";
       const context = await buildContext(db, event, profile?.first_name ?? null);
       if ("skip" in context) { await finish(event.id, "skipped", context.skip); counts.skipped++; continue; }

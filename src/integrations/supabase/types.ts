@@ -1339,6 +1339,97 @@ export type Database = {
           },
         ]
       }
+      member_imports: {
+        Row: {
+          batch_id: string
+          billing_started_at: string | null
+          claimed_at: string | null
+          claimed_by: string | null
+          created_at: string
+          created_by: string | null
+          credits: number
+          credits_expire_on: string | null
+          email: string
+          environment: string
+          first_name: string | null
+          id: string
+          invite_count: number
+          invited_at: string | null
+          last_name: string | null
+          next_billing_date: string | null
+          pack_id: string | null
+          phone: string | null
+          plan_key: string | null
+          source_pass: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_id: string
+          billing_started_at?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          credits?: number
+          credits_expire_on?: string | null
+          email: string
+          environment: string
+          first_name?: string | null
+          id?: string
+          invite_count?: number
+          invited_at?: string | null
+          last_name?: string | null
+          next_billing_date?: string | null
+          pack_id?: string | null
+          phone?: string | null
+          plan_key?: string | null
+          source_pass?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          batch_id?: string
+          billing_started_at?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          credits?: number
+          credits_expire_on?: string | null
+          email?: string
+          environment?: string
+          first_name?: string | null
+          id?: string
+          invite_count?: number
+          invited_at?: string | null
+          last_name?: string | null
+          next_billing_date?: string | null
+          pack_id?: string | null
+          phone?: string | null
+          plan_key?: string | null
+          source_pass?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_imports_claimed_by_fkey"
+            columns: ["claimed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_imports_pack_id_fkey"
+            columns: ["pack_id"]
+            isOneToOne: false
+            referencedRelation: "credit_packs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_workout_plans: {
         Row: {
           assigned_at: string
@@ -2913,6 +3004,15 @@ export type Database = {
         }
         Returns: number
       }
+      admin_import_members: {
+        Args: { _environment: string; _rows: Json }
+        Returns: Json
+      }
+      admin_queue_import_invites: {
+        Args: { _environment: string; _ids?: string[] }
+        Returns: number
+      }
+      admin_remove_member_import: { Args: { _id: string }; Returns: undefined }
       admin_report: {
         Args: {
           _environment: string
@@ -2996,6 +3096,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_member_import: { Args: { _environment: string }; Returns: Json }
       class_join_link: { Args: { _schedule_id: string }; Returns: string }
       enroll_in_sequence_internal: {
         Args: {

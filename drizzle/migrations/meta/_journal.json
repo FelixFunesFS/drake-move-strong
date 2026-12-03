@@ -176,6 +176,13 @@
       "when": 1796278374397,
       "tag": "0024_reporting_and_today",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796279655509,
+      "tag": "0025_punchpass_member_transfer",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { createStripeClient } from '../_shared/stripe.ts';
 import { requireUsdPrice, USD_CHECKOUT_OPTIONS } from '../_shared/checkoutCurrency.ts';
 import { authenticatedUser, database, endpoint, environmentSchema, json, returnOrigin, z } from '../_shared/billing.ts';
+import { transferFirstChargeAt } from '../_shared/billingPolicy.ts';
 
 async function resolveOrCreateCustomer(
   stripe: ReturnType<typeof createStripeClient>,
@@ -41,6 +42,10 @@ endpoint(async req => {
   const waiver = await db.rpc('has_signed_required_contracts', { _user_id: user.id });
   if (waiver.error) throw waiver.error;
   if (!waiver.data) throw new Error('Please sign your required waiver in Contracts before purchasing.');
+  // A member carried over from PunchPass is an existing member: no new-member offers, and the first charge waits for their PunchPass renewal date.
+  const transfer = (await db.from('member_imports').select('plan_key,next_billing_date,billing_started_at').eq('claimed_by', user.id).eq('environment', environment)
+    .order('claimed_at', { ascending: false }).limit(1).maybeSingle()).data;
+  if (transfer && (priceId === 'drake_intro_free' || priceId === 'drake_longevity_first_cycle')) throw new Error('This offer is for new members. Your membership carried over from PunchPass.');
   const reserved = await db.rpc('reserve_billing_checkout', { _user_id: user.id, _environment: environment, _price_key: priceId });
   if (reserved.error) throw reserved.error;
   const reservation = reserved.data;
@@ -76,6 +81,8 @@ endpoint(async req => {
         coupon = (await stripe.coupons.create({ id: 'drake_first_cycle_half', name: 'First cycle 50% off', percent_off: 50, duration: 'once', applies_to: { products: [product] } }, { idempotencyKey: 'drake-first-cycle-coupon' })).id;
       }
     }
+    const firstChargeAt = recurring && transfer && !transfer.billing_started_at && transfer.plan_key === priceId && transfer.next_billing_date
+      ? transferFirstChargeAt(transfer.next_billing_date) : null;
     const product = recurring ? null : await stripe.products.retrieve(typeof price.product === 'string' ? price.product : price.product.id);
     const session = await stripe.checkout.sessions.create({
       ...USD_CHECKOUT_OPTIONS,
@@ -87,14 +94,14 @@ endpoint(async req => {
       expires_at: Math.floor(Date.now() / 1000) + 1800,
       metadata: { userId: user.id, price_key: key, offer: priceId },
       ...(recurring
-        ? { subscription_data: { metadata: { userId: user.id, offer: priceId } } }
+        ? { subscription_data: { metadata: { userId: user.id, offer: priceId, ...(firstChargeAt ? { transfer: 'punchpass' } : {}) }, ...(firstChargeAt ? { trial_end: firstChargeAt } : {}) } }
         : { payment_intent_data: { description: product?.name, metadata: { userId: user.id, price_key: key } },
             // A paid one-time purchase gets a real invoice, so it appears in billing history with a receipt.
             ...((price.unit_amount ?? 0) > 0 ? { invoice_creation: { enabled: true, invoice_data: { description: product?.name, metadata: { userId: user.id, price_key: key } } } } : {}) }),
       ...(coupon ? { discounts: [{ coupon }] } : {}),
       automatic_tax: { enabled: true },
       customer_update: { address: 'auto' },
-    }, { idempotencyKey: `${reservation.request_id}-usd-only` });
+    }, { idempotencyKey: `${reservation.request_id}-usd-only${firstChargeAt ? `-transfer-${firstChargeAt}` : ''}` });
     const saved = await db.from('billing_checkouts').update({ session_id: session.id, expires_at: new Date(session.expires_at * 1000).toISOString() }).eq('user_id', user.id).eq('environment', environment).eq('request_id', reservation.request_id);
     if (saved.error) throw saved.error;
     return json({ clientSecret: session.client_secret });

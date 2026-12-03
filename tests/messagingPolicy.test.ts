@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { canSendMessage, isInQuietHours, marketingCapReached, nextQuietHoursEnd, parseInboundSmsKeyword, studioDayStart } from "../supabase/functions/_shared/messagingPolicy";
-import { buildClassIcs, fillTemplate, renderEmail, renderSms, resolveCtaUrl, type MessageTemplate } from "../supabase/functions/_shared/messageRenderer";
+import { buildClassIcs, fillTemplate, renderEmail, renderSms, resolveCtaUrl, type MessageTemplate, transferVars } from "../supabase/functions/_shared/messageRenderer";
 
 const optedIn = { email_opt_in: true, email_marketing: true, sms_opt_in: true };
 const daytime = new Date("2026-12-04T18:00:00Z"); // 1:00 PM ET
@@ -82,5 +82,27 @@ describe("message rendering", () => {
     expect(renderSms(template, { class_name: "KB Strong", class_time: "9:00 AM" })).toBe("Drake Fitness: KB Strong at 9:00 AM. Reply STOP to opt out.");
     expect(renderSms({ ...template, sms_body: null }, {})).toBeNull();
     expect(buildClassIcs({ uid: "b1", title: "KB Strong", start: "2026-12-05T14:00:00Z", end: "2026-12-05T15:00:00Z", location: "Zoom" })).toContain("DTSTART:20261205T140000Z");
+  });
+});
+
+describe("PunchPass transfer wording", () => {
+  const base = { email: "pat@example.com", credits: 5, next_billing_date: "2026-12-31", credits_expire_on: null, billing_started_at: null };
+  const foundation = { name: "Foundation / Gold", price: 225, unlimited_classes: false };
+  const at = new Date("2026-12-10T15:00:00Z");
+  test("remaining classes and the first payment date are spelled out", () => {
+    const vars = transferVars(base, foundation, at);
+    expect(vars.transfer_line).toBe("Your 5 remaining classes from PunchPass are waiting in your new account, good through Thursday, December 31.");
+    expect(vars.billing_line).toContain("continues at $225.00 every 4 weeks");
+    expect(vars.billing_line).toContain("first payment here is on Thursday, December 31");
+    expect(vars.recipient_email).toBe("pat@example.com");
+  });
+  test("one class is singular; unlimited members are told their classes carry over", () => {
+    expect(transferVars({ ...base, credits: 1 }, foundation, at).transfer_line).toContain("1 remaining class from PunchPass is waiting");
+    expect(transferVars({ ...base, credits: 0 }, { name: "Longevity / VIP Unlimited", price: 250, unlimited_classes: true }, at).transfer_line).toContain("unlimited classes carry over");
+  });
+  test("no billing sentence once the card is on file or for pack-only members; no date once it has passed", () => {
+    expect(transferVars({ ...base, billing_started_at: "2026-12-11T00:00:00Z" }, foundation, at).billing_line).toBe("");
+    expect(transferVars({ ...base, next_billing_date: null, credits_expire_on: "2027-03-01" }, null, at).billing_line).toBe("");
+    expect(transferVars({ ...base, next_billing_date: "2026-12-01" }, foundation, at).billing_line).not.toContain("first payment here");
   });
 });

@@ -4,10 +4,11 @@ import { usd } from '@/hooks/useMemberBilling';
 import { BILLING_OFFERS } from '@/lib/billingRules';
 
 interface Product { product_key: string; name: string; description: string | null; credits: number; price_cents: number; valid_days: number }
-interface Props { products: Product[]; showMemberships: boolean; showPacks: boolean; blockedReason: string | null; busy: string; onCheckout: (key: string) => void }
+interface Props { products: Product[]; showMemberships: boolean; showPacks: boolean; blockedReason: string | null; busy: string; onCheckout: (key: string) => void; /** Carried over from PunchPass: new-member offers do not apply. */ existingMember?: boolean }
+const NEW_MEMBER_OFFERS = new Set<string>(['drake_intro_free', 'drake_longevity_first_cycle']);
 
 /** Memberships (when the member has none) and one-time class packs. Buttons stay locked until the policies are accepted. */
-export default function PurchaseOptions({ products, showMemberships, showPacks, blockedReason, busy, onCheckout }: Props) {
+export default function PurchaseOptions({ products, showMemberships, showPacks, blockedReason, busy, onCheckout, existingMember = false }: Props) {
   const locked = Boolean(busy) || Boolean(blockedReason);
   return (
     <div className="space-y-8">
@@ -15,7 +16,7 @@ export default function PurchaseOptions({ products, showMemberships, showPacks, 
         <section aria-labelledby="choose-membership">
           <h2 id="choose-membership" className="mb-4 font-hero text-xl uppercase">Choose your membership</h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {BILLING_OFFERS.map(offer => (
+            {BILLING_OFFERS.filter(offer => !existingMember || !NEW_MEMBER_OFFERS.has(offer.key)).map(offer => (
               <article key={offer.key} className="flex flex-col gap-4 rounded-2xl border bg-card p-5 text-foreground shadow-card">
                 <h3 className="font-heading text-lg font-semibold">{offer.name}</h3>
                 <p className="font-hero text-4xl">${offer.price}{offer.renewal ? <span className="ml-2 font-sans text-sm text-muted-foreground">{offer.price === offer.renewal ? '/ 4 weeks' : 'first 4 weeks'}</span> : null}</p>

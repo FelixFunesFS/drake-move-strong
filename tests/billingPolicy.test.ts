@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import postgres from "postgres";
-import { holdEndAction, holdWindow, planChangeKind, refundableCents } from "../supabase/functions/_shared/billingPolicy";
+import { effectiveBillingReason, holdEndAction, holdWindow, planChangeKind, refundableCents, transferFirstChargeAt } from "../supabase/functions/_shared/billingPolicy";
 import { billingErrorResponse } from "../supabase/functions/_shared/billingErrors";
 
 const now = new Date("2026-12-10T15:00:00Z");
@@ -89,3 +89,22 @@ test.skipIf(!url)("booking checks the class time against approved holds, for dir
     expect(trigger.n).toBe(1); // unused membership credits must not outlive a cancelled membership
   } finally { await sql.end(); }
 }, 30_000);
+
+describe("memberships carried over from PunchPass", () => {
+  const at = (iso: string) => Date.parse(iso) / 1000;
+  test("the first charge waits for the PunchPass renewal date", () => {
+    expect(transferFirstChargeAt("2026-12-28", now)).toBe(at("2026-12-28T17:00:00Z"));
+  });
+  test("a renewal date closer than two days is pushed to the provider's 49-hour minimum, never earlier", () => {
+    expect(transferFirstChargeAt("2026-12-11", now)).toBe(at("2026-12-12T16:00:00Z"));
+  });
+  test("a renewal date that has passed, or is unreadable, means the charge is due today", () => {
+    expect(transferFirstChargeAt("2026-12-09", now)).toBeNull();
+    expect(transferFirstChargeAt("12/28/2026", now)).toBeNull();
+  });
+  test("the $0 invoice that starts a carried-over membership is not a paid cycle; real invoices keep their reason", () => {
+    expect(effectiveBillingReason({ billing_reason: "subscription_create", amount_paid: 0 }, "trialing")).toBe("trial_start");
+    expect(effectiveBillingReason({ billing_reason: "subscription_create", amount_paid: 22500 }, "active")).toBe("subscription_create");
+    expect(effectiveBillingReason({ billing_reason: "subscription_cycle", amount_paid: 22500 }, "active")).toBe("subscription_cycle");
+  });
+});

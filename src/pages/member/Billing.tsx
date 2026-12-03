@@ -9,11 +9,13 @@ import ConsultationCard from '@/components/member/billing/ConsultationCard';
 import MembershipCard from '@/components/member/billing/MembershipCard';
 import PolicyConsent from '@/components/member/billing/PolicyConsent';
 import PurchaseOptions from '@/components/member/billing/PurchaseOptions';
+import TransferCard from '@/components/member/billing/TransferCard';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { useBillingData } from '@/hooks/useBillingData';
 import { useMemberBilling, usd } from '@/hooks/useMemberBilling';
+import { transferNeedsCard, useMemberTransfer } from '@/hooks/useMemberTransfer';
 import { billingRequest } from '@/lib/billingClient';
 import { getStripe } from '@/lib/stripe';
 
@@ -23,6 +25,7 @@ export default function Billing() {
   const { user } = useAuth();
   const { data, environment, configurationError, error, isLoading, refetch } = useBillingData(user?.id);
   const extras = useMemberBilling(user?.id);
+  const transfer = useMemberTransfer(user?.id);
   const [params, setParams] = useSearchParams();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
@@ -36,8 +39,9 @@ export default function Billing() {
     billingRequest<{ status: string; paymentStatus: string }>('billing-session', { sessionId, environment })
       .then(async session => {
         if (cancelled) return;
-        setResult(session.status === 'complete' ? session.paymentStatus === 'unpaid' ? 'Payment submitted; awaiting confirmation.' : 'Payment complete. Your classes are updating and will show here in a moment.' : 'Checkout has not completed.');
-        await Promise.all([refetch(), extras.refetch()]);
+        setResult(session.status !== 'complete' ? 'Checkout has not completed.' : session.paymentStatus === 'unpaid' ? 'Payment submitted; awaiting confirmation.'
+          : session.paymentStatus === 'no_payment_required' ? 'All set. Your account is updating and will show here in a moment.' : 'Payment complete. Your classes are updating and will show here in a moment.');
+        await Promise.all([refetch(), extras.refetch(), transfer.refetch()]);
       }).catch((cause: Error) => { if (!cancelled) setFailure(cause.message); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -79,6 +83,10 @@ export default function Billing() {
   const unlimited = Boolean(subscribed && plan?.unlimited_classes);
   const message = failure || error?.message || extras.error?.message || '';
   const needsPolicy = Boolean(extras.data?.policy && !extras.data.policyAcceptedAt);
+  // A member carried over from PunchPass continues their plan instead of choosing a new-member offer.
+  const transferPlan = extras.data?.plans.find(option => option.billing_price_key === transfer.data?.plan_key);
+  const needsCard = Boolean(transferNeedsCard(transfer.data) && !subscribed && transferPlan);
+  const blockedReason = needsPolicy ? 'Tick the box above to accept the studio policies, then choose an option.' : error ? 'Purchases are unavailable until your membership details load.' : null;
 
   return (
     <>
@@ -121,8 +129,8 @@ export default function Billing() {
             <>
               <MembershipCard membership={membership} extras={extras.data} environment={environment} busy={busy} onPortal={portal} />
               {extras.data.policy && (!unlimited || needsPolicy) && <PolicyConsent policy={extras.data.policy} acceptedAt={extras.data.policyAcceptedAt} />}
-              <PurchaseOptions products={extras.data.products} showMemberships={!subscribed} showPacks={!unlimited} busy={busy} onCheckout={checkout}
-                blockedReason={needsPolicy ? 'Tick the box above to accept the studio policies, then choose an option.' : error ? 'Purchases are unavailable until your membership details load.' : null} />
+              {needsCard && transfer.data && transferPlan && <TransferCard transfer={transfer.data} planName={transferPlan.name} price={Number(transferPlan.price)} blockedReason={blockedReason} busy={busy} onCheckout={checkout} />}
+              <PurchaseOptions products={extras.data.products} showMemberships={!subscribed && !needsCard} existingMember={Boolean(transfer.data)} showPacks={!unlimited} busy={busy} onCheckout={checkout} blockedReason={blockedReason} />
               <ConsultationCard latest={extras.data.consultation} />
             </>
           )}

@@ -30,3 +30,21 @@ export function holdEndAction(now: Date, starts: Date, ends: Date): "restore_ren
 export function refundableCents(invoice: { amount_paid: number; refunded_amount: number | null }) {
   return Math.max(0, invoice.amount_paid - (invoice.refunded_amount ?? 0));
 }
+
+/** A $0 first invoice while a carried-over membership waits for its first charge is not a paid cycle, so it must not grant class credits. */
+export function effectiveBillingReason(invoice: { billing_reason?: string | null; amount_paid?: number | null }, subscriptionStatus?: string | null): string | null {
+  if (invoice.billing_reason === "subscription_create" && !invoice.amount_paid && subscriptionStatus === "trialing") return "trial_start";
+  return invoice.billing_reason ?? null;
+}
+
+/**
+ * First charge for a membership carried over from PunchPass: on its PunchPass renewal date, so nobody pays twice for the same weeks.
+ * The payment provider needs at least 48 hours' notice, and a renewal date that has already passed means the charge is due today (null).
+ * Returns a Unix time rounded up to the hour, so a retried checkout asks for the same moment.
+ */
+export function transferFirstChargeAt(nextBillingDate: string, now = new Date()): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(nextBillingDate)) return null;
+  const target = Date.parse(`${nextBillingDate}T17:00:00Z`); // midday in Charleston
+  if (Number.isNaN(target) || target <= now.getTime()) return null;
+  return Math.ceil(Math.max(target, now.getTime() + 49 * 3_600_000) / 3_600_000) * 3600;
+}

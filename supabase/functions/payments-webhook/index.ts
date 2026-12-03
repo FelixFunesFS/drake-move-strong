@@ -1,4 +1,5 @@
 import { createStripeClient, verifyWebhook } from '../_shared/stripe.ts';
+import { effectiveBillingReason } from '../_shared/billingPolicy.ts';
 import { corsHeaders, database, json } from '../_shared/billing.ts';
 import { sendOpsAlert } from '../_shared/opsAlerts.ts';
 
@@ -79,7 +80,7 @@ Deno.serve(async req => {
       id: invoice.id, amount_due: invoice.amount_due, amount_paid: invoice.amount_paid, currency: invoice.currency,
       status: invoice.status, hosted_invoice_url: invoice.hosted_invoice_url, invoice_pdf: invoice.invoice_pdf,
       period_start: iso(invoice.lines?.data?.[0]?.period?.start || invoice.period_start), period_end: iso(invoice.lines?.data?.[0]?.period?.end || invoice.period_end),
-      paid_at: iso(invoice.status_transitions?.paid_at), billing_reason: invoice.billing_reason,
+      paid_at: iso(invoice.status_transitions?.paid_at), billing_reason: effectiveBillingReason(invoice, subscription?.status),
       description: invoiceLabel(invoice),
       payment_intent: objectId(invoice.payments?.data?.find((payment: any) => payment.payment?.type === 'payment_intent')?.payment?.payment_intent || invoice.payment_intent),
     } : null;

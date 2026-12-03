@@ -30,6 +30,7 @@ export function fillTemplate(text: string, vars: TemplateVars): string {
 
 export function resolveCtaUrl(ctaPath: string | null, vars: TemplateVars): string | null {
   if (!ctaPath) return null;
+  if (ctaPath === "activate") return `${APP_URL}/auth?mode=signup${typeof vars.recipient_email === "string" ? `&email=${encodeURIComponent(vars.recipient_email)}` : ""}`;
   if (ctaPath === "pay") return typeof vars.pay_url === "string" && vars.pay_url.startsWith("https://") ? vars.pay_url : `${APP_URL}/member/billing`;
   return ctaPath.startsWith("/") ? `${APP_URL}${ctaPath}` : null;
 }
@@ -107,4 +108,20 @@ export const SAMPLE_VARS: TemplateVars = {
   plan_line: " for Longevity / VIP Unlimited", plan_name: "Longevity / VIP Unlimited", price: "$250.00", renewal_date: "Thursday, December 31",
   credits: 2, expires_on: "June 30", milestone: 50, years: 1, pay_url: `${APP_URL}/member/billing`,
   hold_start: "Thursday, December 31", hold_end: "Thursday, January 28", effective_date: "Thursday, December 31", new_plan: "Foundation / Gold", note: "",
+  transfer_line: "Your 5 remaining classes from PunchPass are waiting in your new account, good through Thursday, December 31.",
+  billing_line: "Your Foundation / Gold membership continues at $225.00 every 4 weeks. Add your card in the app to keep it going. Your first payment here is on Thursday, December 31, your current renewal date, and not before.",
+  recipient_email: "alex@example.com",
 };
+
+export interface TransferSummary { email: string; credits: number; next_billing_date: string | null; credits_expire_on: string | null; billing_started_at: string | null }
+/** The two sentences that tell a PunchPass member what came with them and when they are first charged here. */
+export function transferVars(transfer: TransferSummary, plan: { name: string; price: number | string; unlimited_classes: boolean | null } | null, now = new Date()): TemplateVars {
+  const day = (date: string) => formatStudio(`${date}T17:00:00Z`, { weekday: "long", month: "long", day: "numeric" });
+  const goodThrough = transfer.credits_expire_on ?? transfer.next_billing_date;
+  const transferLine = plan?.unlimited_classes ? "Your unlimited classes carry over, so you can keep booking as usual."
+    : transfer.credits > 0 ? `Your ${transfer.credits} remaining class${transfer.credits === 1 ? "" : "es"} from PunchPass ${transfer.credits === 1 ? "is" : "are"} waiting in your new account${goodThrough ? `, good through ${day(goodThrough)}` : ""}.` : "";
+  const upcoming = Boolean(transfer.next_billing_date) && Date.parse(`${transfer.next_billing_date}T17:00:00Z`) > now.getTime();
+  const billingLine = plan && transfer.next_billing_date && !transfer.billing_started_at
+    ? `Your ${plan.name} membership continues at ${formatUsd(Math.round(Number(plan.price) * 100))} every 4 weeks. Add your card in the app to keep it going.${upcoming ? ` Your first payment here is on ${day(transfer.next_billing_date)}, your current renewal date, and not before.` : ""}` : "";
+  return { transfer_line: transferLine, billing_line: billingLine, recipient_email: transfer.email };
+}
