@@ -31,20 +31,28 @@ export function refundableCents(invoice: { amount_paid: number; refunded_amount:
   return Math.max(0, invoice.amount_paid - (invoice.refunded_amount ?? 0));
 }
 
-/** A $0 first invoice while a carried-over membership waits for its first charge is not a paid cycle, so it must not grant class credits. */
-export function effectiveBillingReason(invoice: { billing_reason?: string | null; amount_paid?: number | null }, subscriptionStatus?: string | null): string | null {
-  if (invoice.billing_reason === "subscription_create" && !invoice.amount_paid && subscriptionStatus === "trialing") return "trial_start";
+type InvoiceLike = { billing_reason?: string | null; amount_paid?: number | null };
+type SubscriptionLike = { status?: string | null; metadata?: Record<string, string> | null } | null | undefined;
+/** The $0 first invoice of a membership carried over from PunchPass is not a paid cycle, so it must not grant class credits. */
+export function effectiveBillingReason(invoice: InvoiceLike, subscription?: SubscriptionLike): string | null {
+  const waitingForFirstCharge = subscription?.status === "trialing" || subscription?.metadata?.transfer === "punchpass";
+  if (invoice.billing_reason === "subscription_create" && !invoice.amount_paid && waitingForFirstCharge) return "transfer_start";
   return invoice.billing_reason ?? null;
 }
 
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+export type TransferBillingStart = { kind: "anchor" | "delay"; at: number };
 /**
- * First charge for a membership carried over from PunchPass: on its PunchPass renewal date, so nobody pays twice for the same weeks.
- * The payment provider needs at least 48 hours' notice, and a renewal date that has already passed means the charge is due today (null).
- * Returns a Unix time rounded up to the hour, so a retried checkout asks for the same moment.
+ * When a membership carried over from PunchPass is first charged here: on its PunchPass renewal date, so nobody pays twice for the same weeks.
+ * - Within the next 27 days: the four-week billing cycle is anchored to that date ("anchor").
+ * - Further out (a longer prepaid term): billing is delayed until then ("delay"); a cycle cannot be anchored more than one period ahead.
+ * - Already passed, or less than two hours away: null, the first payment is due when the card is added.
+ * `at` is a Unix time at midday in Charleston, identical for every retry on the same day.
  */
-export function transferFirstChargeAt(nextBillingDate: string, now = new Date()): number | null {
+export function transferBillingStart(nextBillingDate: string, now = new Date()): TransferBillingStart | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(nextBillingDate)) return null;
-  const target = Date.parse(`${nextBillingDate}T17:00:00Z`); // midday in Charleston
-  if (Number.isNaN(target) || target <= now.getTime()) return null;
-  return Math.ceil(Math.max(target, now.getTime() + 49 * 3_600_000) / 3_600_000) * 3600;
+  const target = Date.parse(`${nextBillingDate}T17:00:00Z`);
+  if (Number.isNaN(target) || target - now.getTime() < 2 * HOUR_MS) return null;
+  return { kind: target - now.getTime() <= 27 * DAY_MS ? "anchor" : "delay", at: target / 1000 };
 }

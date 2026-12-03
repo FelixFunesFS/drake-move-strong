@@ -18,5 +18,5 @@ endpoint(async req => {
   if (!sessionId) throw new Error('Missing checkout session');
   const session = await stripe.checkout.sessions.retrieve(sessionId);
   if (session.metadata?.userId !== user.id) return json({ error: 'Not your checkout session' }, 403);
-  return json({ status: session.status, paymentStatus: session.payment_status });
+  return json({ status: session.status, paymentStatus: session.payment_status, amountTotal: session.amount_total ?? null });
 });

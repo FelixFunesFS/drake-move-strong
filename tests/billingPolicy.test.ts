@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import postgres from "postgres";
-import { effectiveBillingReason, holdEndAction, holdWindow, planChangeKind, refundableCents, transferFirstChargeAt } from "../supabase/functions/_shared/billingPolicy";
+import { effectiveBillingReason, holdEndAction, holdWindow, planChangeKind, refundableCents, transferBillingStart } from "../supabase/functions/_shared/billingPolicy";
 import { billingErrorResponse } from "../supabase/functions/_shared/billingErrors";
 
 const now = new Date("2026-12-10T15:00:00Z");
@@ -92,19 +92,25 @@ test.skipIf(!url)("booking checks the class time against approved holds, for dir
 
 describe("memberships carried over from PunchPass", () => {
   const at = (iso: string) => Date.parse(iso) / 1000;
-  test("the first charge waits for the PunchPass renewal date", () => {
-    expect(transferFirstChargeAt("2026-12-28", now)).toBe(at("2026-12-28T17:00:00Z"));
+  test("the first charge waits for the PunchPass renewal date by anchoring the four-week cycle there", () => {
+    expect(transferBillingStart("2026-12-28", now)).toEqual({ kind: "anchor", at: at("2026-12-28T17:00:00Z") });
+    expect(transferBillingStart("2026-12-11", now)).toEqual({ kind: "anchor", at: at("2026-12-11T17:00:00Z") });
   });
-  test("a renewal date closer than two days is pushed to the provider's 49-hour minimum, never earlier", () => {
-    expect(transferFirstChargeAt("2026-12-11", now)).toBe(at("2026-12-12T16:00:00Z"));
+  test("a renewal date more than one cycle away delays billing instead", () => {
+    expect(transferBillingStart("2027-01-05", now)).toEqual({ kind: "anchor", at: at("2027-01-05T17:00:00Z") }); // 26 days and 2 hours away
+    expect(transferBillingStart("2027-01-06", now)).toEqual({ kind: "delay", at: at("2027-01-06T17:00:00Z") }); // just over 27 days
+    expect(transferBillingStart("2027-02-20", now)).toEqual({ kind: "delay", at: at("2027-02-20T17:00:00Z") });
   });
-  test("a renewal date that has passed, or is unreadable, means the charge is due today", () => {
-    expect(transferFirstChargeAt("2026-12-09", now)).toBeNull();
-    expect(transferFirstChargeAt("12/28/2026", now)).toBeNull();
+  test("a renewal date that has passed, is under two hours away, or is unreadable means the payment is due today", () => {
+    expect(transferBillingStart("2026-12-09", now)).toBeNull();
+    expect(transferBillingStart("2026-12-10", now)).toEqual({ kind: "anchor", at: at("2026-12-10T17:00:00Z") }); // exactly two hours away still waits
+    expect(transferBillingStart("2026-12-10", new Date("2026-12-10T15:00:01Z"))).toBeNull();
+    expect(transferBillingStart("12/28/2026", now)).toBeNull();
   });
   test("the $0 invoice that starts a carried-over membership is not a paid cycle; real invoices keep their reason", () => {
-    expect(effectiveBillingReason({ billing_reason: "subscription_create", amount_paid: 0 }, "trialing")).toBe("trial_start");
-    expect(effectiveBillingReason({ billing_reason: "subscription_create", amount_paid: 22500 }, "active")).toBe("subscription_create");
-    expect(effectiveBillingReason({ billing_reason: "subscription_cycle", amount_paid: 22500 }, "active")).toBe("subscription_cycle");
+    expect(effectiveBillingReason({ billing_reason: "subscription_create", amount_paid: 0 }, { status: "trialing" })).toBe("transfer_start");
+    expect(effectiveBillingReason({ billing_reason: "subscription_create", amount_paid: 0 }, { status: "active", metadata: { transfer: "punchpass" } })).toBe("transfer_start");
+    expect(effectiveBillingReason({ billing_reason: "subscription_create", amount_paid: 22500 }, { status: "active" })).toBe("subscription_create");
+    expect(effectiveBillingReason({ billing_reason: "subscription_cycle", amount_paid: 22500 }, { status: "active", metadata: { transfer: "punchpass" } })).toBe("subscription_cycle");
   });
 });

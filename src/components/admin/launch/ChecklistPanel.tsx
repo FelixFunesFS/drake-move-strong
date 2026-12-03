@@ -40,7 +40,7 @@ export function ChecklistPanel() {
     { label: `PunchPass members imported (${data.imported})`, ready: data.imported > 0 },
     { label: `Carried-over memberships with a card on file (${data.plansWithCard} of ${data.plansImported})`, ready: data.plansImported > 0 && data.plansWithCard === data.plansImported },
     { label: `Members on live memberships (${data.liveMembers})`, ready: data.liveMembers > 0 },
-    { label: 'Pilot finished: online booking and purchases open to every member', ready: data.settings?.pilot_mode === false },
+    { label: 'Online booking and purchases open to every member (pilot mode off)', ready: data.settings?.pilot_mode === false },
     { label: 'Public schedule switched to the new booking system', ready: data.settings?.public_schedule_source === 'native' },
     { label: 'Text messages registered and switched on', ready: Boolean(data.settings?.sms_registration_verified && data.settings?.sms_sending_enabled), optional: true },
   ] : [];

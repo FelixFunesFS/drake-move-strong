@@ -28,3 +28,4 @@
 - Give every `bg-card` container inside the member shell a `text-foreground` class; the card redefines colour tokens, but text colour is inherited from the dark shell.
 - Have payment and membership services trigger `process-messaging-outbox` after queuing a member email; the hourly sweep is only the fallback.
 - Compute every admin report in the database through `admin_report(kind, environment, from, to)` and render it with the shared report table (which owns CSV export); the browser must not aggregate money or attendance from raw rows, so numbers match across screens, exports and the weekly digest.
+- Carry a PunchPass member over only through `member_imports` and `claim_member_import` (confirmed matching email); import never creates a membership or a charge, and checkout starts billing on the imported renewal date via `transferBillingStart`, so nobody pays twice or is billed without adding a card.

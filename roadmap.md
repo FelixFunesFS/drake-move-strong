@@ -60,8 +60,14 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [!] Owner to review the drafted studio policy wording (Admin → Membership Settings → Studio policies).
 
 ## M5 Migration, pilot, cutover (PRD 4.4, 11)
-- [ ] PunchPass member import (CSV): plan, remaining credits, next billing date; activation invites; first charge aligned to the PunchPass renewal date.
-- [ ] Pilot mode (allow-list) and cutover checklist with live checks.
+- [x] PunchPass member import (Admin → Launch & Migration): CSV upload, column matching, pass → plan mapping, review with reasons for left-out rows, re-import updates only people who have not activated.
+- [x] Activation invites (editable email, 20-hour resend guard), invite-all, remove; status list with "needs card" filter and export.
+- [x] Activation: signing in with the confirmed, matching email carries over remaining classes once (good through the PunchPass renewal / expiry date) and fills in missing name and phone.
+- [x] First charge aligned to the PunchPass renewal date: $0 today, cycle anchored to that date (billing delayed instead when it is more than 27 days away; charged at once when the date has passed). New-member offers are hidden for carried-over members; plan changes and holds open after the first payment here.
+- [x] Pilot group: on/off switch and allow-list (staff always allowed). Cutover checklist with live checks.
+- [x] Checked in test mode (admin account): import with 2 ready / 2 left out, invite email delivered, classes carried over on first visit, card added with $0 due today and renewal on the imported date, no credits granted before the first payment, plan change locked, pilot member add/remove and switch on/off. Test data cleaned up afterwards.
+- [ ] Not yet observed: the first real renewal charge on an anchored date (needs the date to arrive or a provider test clock); the "delay" path for renewal dates more than 27 days out (unit-tested only); pilot mode blocking a non-pilot member in the browser (enforced in the booking and checkout functions, covered by database tests).
+- [!] Owner: export active customers from PunchPass (pass, classes remaining, next billing date) and run the import in Live once live payments are claimed; turn off PunchPass renewals only after the checklist is complete.
 - [!] Live payments claim (expires Feb 1, 2027); US A2P registration + pumping protection + geo limits for (854) 220-0587.
 
 ## M6 Privacy, monitoring, resilience (PRD 8)

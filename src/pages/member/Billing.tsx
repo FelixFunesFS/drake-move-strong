@@ -18,6 +18,7 @@ import { useMemberBilling, usd } from '@/hooks/useMemberBilling';
 import { transferNeedsCard, useMemberTransfer } from '@/hooks/useMemberTransfer';
 import { billingRequest } from '@/lib/billingClient';
 import { getStripe } from '@/lib/stripe';
+import { studioDateKey } from '@/lib/studioTime';
 
 const CHECKOUT_CONFLICT = 'A different checkout is already open. Close that checkout first.';
 
@@ -36,11 +37,11 @@ export default function Billing() {
   useEffect(() => {
     if (!sessionId || !environment) return;
     let cancelled = false;
-    billingRequest<{ status: string; paymentStatus: string }>('billing-session', { sessionId, environment })
+    billingRequest<{ status: string; paymentStatus: string; amountTotal: number | null }>('billing-session', { sessionId, environment })
       .then(async session => {
         if (cancelled) return;
         setResult(session.status !== 'complete' ? 'Checkout has not completed.' : session.paymentStatus === 'unpaid' ? 'Payment submitted; awaiting confirmation.'
-          : session.paymentStatus === 'no_payment_required' ? 'All set. Your account is updating and will show here in a moment.' : 'Payment complete. Your classes are updating and will show here in a moment.');
+          : session.amountTotal === 0 || session.paymentStatus === 'no_payment_required' ? 'All set. Nothing was charged today. Your account is updating and will show here in a moment.' : 'Payment complete. Your classes are updating and will show here in a moment.');
         await Promise.all([refetch(), extras.refetch(), transfer.refetch()]);
       }).catch((cause: Error) => { if (!cancelled) setFailure(cause.message); });
     return () => { cancelled = true; };
@@ -86,6 +87,8 @@ export default function Billing() {
   // A member carried over from PunchPass continues their plan instead of choosing a new-member offer.
   const transferPlan = extras.data?.plans.find(option => option.billing_price_key === transfer.data?.plan_key);
   const needsCard = Boolean(transferNeedsCard(transfer.data) && !subscribed && transferPlan);
+  // Until the first payment here, the current period still ends on the PunchPass renewal date.
+  const awaitingFirstPayment = Boolean(subscribed && transfer.data?.billing_started_at && transfer.data.next_billing_date && membership?.billing_period_end && studioDateKey(membership.billing_period_end) <= transfer.data.next_billing_date);
   const blockedReason = needsPolicy ? 'Tick the box above to accept the studio policies, then choose an option.' : error ? 'Purchases are unavailable until your membership details load.' : null;
 
   return (
@@ -127,7 +130,8 @@ export default function Billing() {
             </section>
           ) : extras.data && environment && (
             <>
-              <MembershipCard membership={membership} extras={extras.data} environment={environment} busy={busy} onPortal={portal} />
+              <MembershipCard membership={membership} extras={extras.data} environment={environment} busy={busy} onPortal={portal}
+                changesLockedNote={awaitingFirstPayment ? 'Carried over from PunchPass. Your first payment here is on your renewal date; plan changes and holds open up after that.' : null} />
               {extras.data.policy && (!unlimited || needsPolicy) && <PolicyConsent policy={extras.data.policy} acceptedAt={extras.data.policyAcceptedAt} />}
               {needsCard && transfer.data && transferPlan && <TransferCard transfer={transfer.data} planName={transferPlan.name} price={Number(transferPlan.price)} blockedReason={blockedReason} busy={busy} onCheckout={checkout} />}
               <PurchaseOptions products={extras.data.products} showMemberships={!subscribed && !needsCard} existingMember={Boolean(transfer.data)} showPacks={!unlimited} busy={busy} onCheckout={checkout} blockedReason={blockedReason} />

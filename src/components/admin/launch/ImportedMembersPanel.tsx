@@ -90,7 +90,7 @@ export function ImportedMembersPanel({ environment }: { environment: 'sandbox' |
   return (
     <div className="space-y-6">
       <StatGrid>
-        <Stat label="Imported" value={all.length} hint={`${plans.length} memberships · ${all.length - plans.length} class packs`} />
+        <Stat label="Imported" value={all.length} hint={`${plans.length} membership${plans.length === 1 ? '' : 's'} · ${all.length - plans.length} class pack${all.length - plans.length === 1 ? '' : 's'}`} />
         <Stat label="Not invited yet" value={pending} tone={pending ? 'warn' : undefined} />
         <Stat label="Activated" value={all.filter(row => row.status === 'claimed').length} hint={`${all.filter(row => row.status === 'invited').length} invited and waiting`} />
         <Stat label="Card on file" value={`${plans.filter(row => row.billing_started_at).length} of ${plans.length}`} hint="Memberships ready to renew here" />

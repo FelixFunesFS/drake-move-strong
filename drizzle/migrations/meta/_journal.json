@@ -183,6 +183,13 @@
       "when": 1796279655509,
       "tag": "0025_punchpass_member_transfer",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796319191361,
+      "tag": "0026_transfer_classes_last_day",
+      "breakpoints": true
     }
   ]
 }

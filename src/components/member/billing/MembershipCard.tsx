@@ -14,7 +14,7 @@ import HoldDialog from './HoldDialog';
 import PlanChangeDialog from './PlanChangeDialog';
 
 type Membership = Tables<'memberships'> & { membership_plans: Tables<'membership_plans'> | null };
-interface Props { membership: Membership | null | undefined; extras: NonNullable<ReturnType<typeof useMemberBilling>['data']>; environment: StripeEnv; busy: string; onPortal: () => void }
+interface Props { membership: Membership | null | undefined; extras: NonNullable<ReturnType<typeof useMemberBilling>['data']>; environment: StripeEnv; busy: string; onPortal: () => void; /** Set while plan changes and holds are not available yet, with the reason to show. */ changesLockedNote?: string | null }
 
 const STATUS: Record<string, { label: string; tone: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
   active: { label: 'Active', tone: 'default' }, past_due: { label: 'Payment needed', tone: 'destructive' }, pending: { label: 'Pending', tone: 'secondary' },
@@ -23,7 +23,7 @@ const STATUS: Record<string, { label: string; tone: 'default' | 'secondary' | 'd
 const day = (value: string) => formatStudio(value, { weekday: 'short', month: 'short', day: 'numeric' });
 
 /** The member's plan, class credits by pool, and the changes they can make themselves. */
-export default function MembershipCard({ membership, extras, environment, busy, onPortal }: Props) {
+export default function MembershipCard({ membership, extras, environment, busy, onPortal, changesLockedNote = null }: Props) {
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState<'plan' | 'hold' | null>(null);
   const [working, setWorking] = useState('');
@@ -35,7 +35,7 @@ export default function MembershipCard({ membership, extras, environment, busy, 
   const pendingPlan = membership?.pending_plan_id ? extras.plans.find(item => item.id === membership.pending_plan_id) : null;
   const otherPlan = recurring ? extras.plans.find(item => item.id !== membership!.plan_id) : null;
   const holdActive = hold?.status === 'approved' && hold.starts_at && new Date(hold.starts_at).getTime() <= Date.now();
-  const canChange = recurring && membership!.status === 'active' && !membership!.cancel_at_period_end && !hold && !pendingPlan;
+  const canChange = recurring && membership!.status === 'active' && !membership!.cancel_at_period_end && !hold && !pendingPlan && !changesLockedNote;
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['billing'] });
 
   async function run(key: string, work: () => Promise<unknown>, done: string) {
@@ -98,6 +98,7 @@ export default function MembershipCard({ membership, extras, environment, busy, 
         </div>
       )}
 
+      {recurring && changesLockedNote && <p className="border-t px-5 py-3 text-sm text-muted-foreground sm:px-6">{changesLockedNote}</p>}
       {recurring && (
         <div className="flex flex-col gap-2 border-t p-5 sm:flex-row sm:flex-wrap sm:px-6">
           {membership!.stripe_customer_id && <Button variant="outline" disabled={Boolean(busy)} onClick={onPortal}><ExternalLink className="h-4 w-4" />{busy === 'portal' ? 'Opening…' : 'Manage payments & cancellation'}</Button>}

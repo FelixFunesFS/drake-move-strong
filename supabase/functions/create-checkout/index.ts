@@ -1,7 +1,8 @@
 import { createStripeClient } from '../_shared/stripe.ts';
 import { requireUsdPrice, USD_CHECKOUT_OPTIONS } from '../_shared/checkoutCurrency.ts';
 import { authenticatedUser, database, endpoint, environmentSchema, json, returnOrigin, z } from '../_shared/billing.ts';
-import { transferFirstChargeAt } from '../_shared/billingPolicy.ts';
+import { transferBillingStart } from '../_shared/billingPolicy.ts';
+import { formatStudio } from '../_shared/messageRenderer.ts';
 
 async function resolveOrCreateCustomer(
   stripe: ReturnType<typeof createStripeClient>,
@@ -81,8 +82,8 @@ endpoint(async req => {
         coupon = (await stripe.coupons.create({ id: 'drake_first_cycle_half', name: 'First cycle 50% off', percent_off: 50, duration: 'once', applies_to: { products: [product] } }, { idempotencyKey: 'drake-first-cycle-coupon' })).id;
       }
     }
-    const firstChargeAt = recurring && transfer && !transfer.billing_started_at && transfer.plan_key === priceId && transfer.next_billing_date
-      ? transferFirstChargeAt(transfer.next_billing_date) : null;
+    const carriedOver = Boolean(recurring && transfer && !transfer.billing_started_at && transfer.plan_key === priceId);
+    const start = carriedOver && transfer?.next_billing_date ? transferBillingStart(transfer.next_billing_date) : null;
     const product = recurring ? null : await stripe.products.retrieve(typeof price.product === 'string' ? price.product : price.product.id);
     const session = await stripe.checkout.sessions.create({
       ...USD_CHECKOUT_OPTIONS,
@@ -94,14 +95,19 @@ endpoint(async req => {
       expires_at: Math.floor(Date.now() / 1000) + 1800,
       metadata: { userId: user.id, price_key: key, offer: priceId },
       ...(recurring
-        ? { subscription_data: { metadata: { userId: user.id, offer: priceId, ...(firstChargeAt ? { transfer: 'punchpass' } : {}) }, ...(firstChargeAt ? { trial_end: firstChargeAt } : {}) } }
+        ? { subscription_data: {
+              metadata: { userId: user.id, offer: priceId, ...(start ? { transfer: 'punchpass' } : {}) },
+              // No charge until the PunchPass renewal date: anchor the cycle there, or delay billing when it is more than one cycle away.
+              ...(start?.kind === 'anchor' ? { billing_cycle_anchor: start.at, proration_behavior: 'none' } : start?.kind === 'delay' ? { trial_end: start.at } : {}),
+            },
+            ...(start ? { custom_text: { submit: { message: `Nothing is charged today. Your first payment is on ${formatStudio(new Date(start.at * 1000), { weekday: 'long', month: 'long', day: 'numeric' })}, your PunchPass renewal date.` } } } : {}) }
         : { payment_intent_data: { description: product?.name, metadata: { userId: user.id, price_key: key } },
             // A paid one-time purchase gets a real invoice, so it appears in billing history with a receipt.
             ...((price.unit_amount ?? 0) > 0 ? { invoice_creation: { enabled: true, invoice_data: { description: product?.name, metadata: { userId: user.id, price_key: key } } } } : {}) }),
       ...(coupon ? { discounts: [{ coupon }] } : {}),
       automatic_tax: { enabled: true },
       customer_update: { address: 'auto' },
-    }, { idempotencyKey: `${reservation.request_id}-usd-only${firstChargeAt ? `-transfer-${firstChargeAt}` : ''}` });
+    }, { idempotencyKey: `${reservation.request_id}-usd-only${start ? `-${start.kind}-${start.at}` : ''}` });
     const saved = await db.from('billing_checkouts').update({ session_id: session.id, expires_at: new Date(session.expires_at * 1000).toISOString() }).eq('user_id', user.id).eq('environment', environment).eq('request_id', reservation.request_id);
     if (saved.error) throw saved.error;
     return json({ clientSecret: session.client_secret });
