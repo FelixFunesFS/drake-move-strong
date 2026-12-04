@@ -79,8 +79,8 @@ export default function CoachTemplates() {
   const visibleTabs = TABS.filter(value => value !== 'others' || isAdmin);
   const shown = tab === 'history' ? [] : groups[tab].filter(item => matchesFilters(item, filters));
   const page = shown.slice(0, limit);
-  // The studio library reads as collections, one per class type, until a search or filter narrows it.
-  const sections = tab === 'studio' && !filtering ? groupByClassType(page) : page.length ? [{ label: '', items: page }] : [];
+  // The studio library opens as collections: one tap narrows it to the workouts written for a class type.
+  const collections = tab === 'studio' ? groupByClassType(groups.studio).filter(group => group.label !== 'Any class') : [];
   const selects: { key: keyof typeof FILTER_PARAMS; label: string; any: string; options: [string, string][] }[] = [
     { key: 'focus', label: 'Filter by focus', any: 'Any focus', options: Object.entries(FOCUS_LABELS) },
     { key: 'level', label: 'Filter by level', any: 'Any level', options: Object.entries(LEVEL_LABELS) },
@@ -132,6 +132,23 @@ export default function CoachTemplates() {
                 ))}
               </div>
 
+              {collections.length > 1 && (
+                <div role="group" aria-label="Collections by class type" className="flex flex-wrap gap-2">
+                  {collections.map(collection => {
+                    const active = filters.classType === collection.label;
+                    return (
+                      <button
+                        key={collection.label} type="button" aria-pressed={active}
+                        onClick={() => setParam(FILTER_PARAMS.classType, active ? 'all' : collection.label)}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full border bg-background px-4 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                      >
+                        {collection.label}<span className="text-xs tabular-nums opacity-70">{collection.items.length}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               {templates.isLoading && <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading workouts" /></div>}
               {templates.isError && <p role="alert" className="text-destructive">Workouts could not be loaded. Check your connection and reload the page.</p>}
 
@@ -150,32 +167,22 @@ export default function CoachTemplates() {
                 </Card>
               )}
 
-              {sections.map(section => (
-                <section key={section.label} aria-label={section.label || TAB_LABELS[tab]} className="space-y-3">
-                  {section.label && (
-                    <h2 className="flex items-baseline gap-2 font-hero text-lg uppercase">
-                      {section.label}
-                      <span className="font-sans text-sm font-normal normal-case text-muted-foreground">{section.items.length} workout{section.items.length === 1 ? '' : 's'}</span>
-                    </h2>
-                  )}
-                  <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {section.items.map(item => (
-                      <li key={item.id}>
-                        <WorkoutCard
-                          item={item} userId={user?.id} isAdmin={isAdmin} heading={section.label ? 'h3' : 'h2'}
-                          usage={usage.data?.get(item.id)} favorite={favorites.ids.has(item.id)} busy={duplicate.isPending || archive.isPending}
-                          onFavorite={on => favorites.toggle(item.id, on)}
-                          onPresent={() => setPresentId(item.id)}
-                          onCopy={() => duplicate.mutate(item.id, { onSuccess: id => navigate(`/coach/templates/builder/${id}`) })}
-                          onRestore={() => archive.mutate({ id: item.id, archived: false })}
-                          onArchive={() => setConfirm({ kind: 'archive', template: item })}
-                          onDelete={() => setConfirm({ kind: 'delete', template: item })}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
+              <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {page.map(item => (
+                  <li key={item.id}>
+                    <WorkoutCard
+                      item={item} userId={user?.id} isAdmin={isAdmin}
+                      usage={usage.data?.get(item.id)} favorite={favorites.ids.has(item.id)} busy={duplicate.isPending || archive.isPending}
+                      onFavorite={on => favorites.toggle(item.id, on)}
+                      onPresent={() => setPresentId(item.id)}
+                      onCopy={() => duplicate.mutate(item.id, { onSuccess: id => navigate(`/coach/templates/builder/${id}`) })}
+                      onRestore={() => archive.mutate({ id: item.id, archived: false })}
+                      onArchive={() => setConfirm({ kind: 'archive', template: item })}
+                      onDelete={() => setConfirm({ kind: 'delete', template: item })}
+                    />
+                  </li>
+                ))}
+              </ul>
               {shown.length > limit && (
                 <div className="flex justify-center">
                   <Button variant="outline" className="h-11" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, shown.length - limit)} more of {shown.length}</Button>

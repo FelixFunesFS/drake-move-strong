@@ -33,7 +33,8 @@ export default function Intake() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDone, setIsDone] = useState(false);
-  const [emailed, setEmailed] = useState(false);
+  // Who received the form: the studio and the client, the studio only, or nobody.
+  const [delivery, setDelivery] = useState<'both' | 'studio' | 'none'>('none');
   const [honeypot, setHoneypot] = useState('');
   const topRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -203,7 +204,7 @@ export default function Intake() {
 
       if (error) throw error;
       clientCopySent = Boolean((data as { clientCopySent?: boolean } | null)?.clientCopySent);
-      setEmailed(true);
+      setDelivery(clientCopySent ? 'both' : 'studio');
       try {
         sessionStorage.removeItem(DRAFT_KEY);
       } catch {
@@ -214,7 +215,7 @@ export default function Intake() {
       }
     } catch (err) {
       console.error('Intake submission failed:', err);
-      setEmailed(false);
+      setDelivery('none');
       toast.error("We couldn't email your form — please download your copy and send it to David.");
     } finally {
       setIsSubmitting(false);
@@ -242,7 +243,9 @@ export default function Intake() {
               </div>
               <h1 className="font-hero text-3xl uppercase">Thank you</h1>
               <p className="text-muted-foreground">
-                {emailed
+                {delivery === 'studio'
+                  ? 'Your intake form is on its way to David, with a copy to ddrake311@gmail.com. We could not email your own copy, so download it below for your records. He reviews every form before your first session — expect a note back shortly.'
+                  : delivery === 'both'
                   ? 'Your intake form is on its way to David, with a copy to ddrake311@gmail.com, and a copy has been emailed to you. He reviews every form before your first session — expect a note back shortly.'
                   : `Your form is complete, but the email didn\u2019t go through. Download your copy below and send it to ${STUDIO_EMAIL} and David will take it from there.`}
               </p>

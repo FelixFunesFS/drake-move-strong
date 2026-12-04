@@ -59,7 +59,6 @@ export function NativeWeeklySchedule() {
   const isMobile = useIsMobile();
   const punchpassStaleness = useScheduleStaleness(24);
   const [nativeSource, setNativeSource] = useState(false);
-  useEffect(() => { void getPublicScheduleSource().then(source => setNativeSource(source === 'native')); }, []);
   // The sync-freshness warning only applies while PunchPass is the schedule source.
   const staleness = nativeSource ? { ...punchpassStaleness, isStale: false } : punchpassStaleness;
 
@@ -93,7 +92,10 @@ export function NativeWeeklySchedule() {
   const fetchClasses = async () => {
     setLoading(true);
     try {
-      setClasses(await fetchPublicSchedule(format(weekStart, 'yyyy-MM-dd'), format(weekEnd, 'yyyy-MM-dd')));
+      // The grid, the freshness warning and the outbound link all follow the source resolved for this load.
+      const [source, rows] = await Promise.all([getPublicScheduleSource(), fetchPublicSchedule(format(weekStart, 'yyyy-MM-dd'), format(weekEnd, 'yyyy-MM-dd'))]);
+      setNativeSource(source === 'native');
+      setClasses(rows);
     } catch (error) {
       console.error('Error fetching schedule:', error);
     } finally {
@@ -335,7 +337,7 @@ export function NativeWeeklySchedule() {
           </Button>
         </div>
 
-        <Button asChild variant="outline" size="sm" className="w-fit">
+        {!nativeSource && <Button asChild variant="outline" size="sm" className="w-fit">
           <a 
             href="https://drakefitness.punchpass.com/classes" 
             target="_blank" 
@@ -345,7 +347,7 @@ export function NativeWeeklySchedule() {
             Full Schedule
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
-        </Button>
+        </Button>}
       </div>
 
       {/* Filters */}

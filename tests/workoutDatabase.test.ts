@@ -89,3 +89,68 @@ test.skipIf(!url)('workouts, versions and studio display sessions are closed to 
     await sql.end();
   }
 });
+
+test.skipIf(!url)('favourites, class notes, class plans and coach alerts are limited to the right staff', async () => {
+  if (!url) return;
+  const sql = postgres(url, { max: 1, prepare: false });
+  try {
+    const expected: Record<string, string> = {
+      workout_favorites: 'SELECT,INSERT,DELETE',
+      // Notes and plans are written only through their guarded functions.
+      display_session_logs: 'SELECT',
+      class_workout_plans: 'SELECT',
+    };
+    for (const [table, grants] of Object.entries(expected)) {
+      const [row] = await sql`
+        select has_table_privilege('anon', ${`public.${table}`}, 'SELECT, INSERT, UPDATE, DELETE') as anon, c.relrowsecurity as rls,
+               concat_ws(',',
+                 case when has_table_privilege('authenticated', ${`public.${table}`}, 'SELECT') then 'SELECT' end,
+                 case when has_table_privilege('authenticated', ${`public.${table}`}, 'INSERT') then 'INSERT' end,
+                 case when has_table_privilege('authenticated', ${`public.${table}`}, 'UPDATE') then 'UPDATE' end,
+                 case when has_table_privilege('authenticated', ${`public.${table}`}, 'DELETE') then 'DELETE' end) as member
+          from pg_class c where c.oid = ${`public.${table}`}::regclass`;
+      expect(`${table}: anon ${row.anon}, rls ${row.rls}, member ${row.member}`).toBe(`${table}: anon false, rls true, member ${grants}`);
+    }
+
+    // The coach's note lives outside the session row, so the studio screen payload cannot carry it.
+    const sessionColumns = await sql`select column_name from information_schema.columns where table_schema = 'public' and table_name = 'display_sessions'`;
+    expect(sessionColumns.map(row => row.column_name).filter(name => /note|feel|feedback/.test(name))).toEqual([]);
+
+    const functions = await sql`
+      select p.proname, p.prosecdef, has_function_privilege('anon', p.oid, 'EXECUTE') as anon, has_function_privilege('authenticated', p.oid, 'EXECUTE') as member
+        from pg_proc p
+       where p.pronamespace = 'public'::regnamespace
+         and p.proname in ('can_run_class', 'save_display_session_log', 'plan_class_workout', 'coach_class_summary', 'notify_staff_of_session_change')`;
+    expect(functions).toHaveLength(5);
+    expect(functions.filter(row => row.anon || !row.prosecdef)).toEqual([]);
+    for (const row of functions) expect(`${row.proname}:${row.member}`).toBe(`${row.proname}:${row.proname !== 'notify_staff_of_session_change'}`);
+
+    const source = async (name: string) => (await sql`select prosrc from pg_proc where proname = ${name} and pronamespace = 'public'::regnamespace`)[0].prosrc as string;
+    // A note needs an ended session the caller controls; a plan needs a class the caller runs.
+    const note = await source('save_display_session_log');
+    expect(note).toContain('can_control_display(_session_id)');
+    expect(note).toContain("status = 'ended'");
+    expect(await source('plan_class_workout')).toContain('can_run_class(_schedule_id)');
+    // Presenting another coach's private workout is allowed only as the plan of a class the caller runs.
+    const present = await source('start_display_session');
+    expect(present).toContain('class_workout_plans p WHERE p.schedule_id = _schedule_id AND p.template_id = t.id');
+    expect(present.indexOf('is not assigned to you')).toBeLessThan(present.indexOf('class_workout_plans'));
+    // Coach alerts: direct changes by a signed-in person only, never the person who made the change, never bulk linking or sync.
+    const alert = await source('notify_staff_of_session_change');
+    expect(alert).toContain('actor IS NULL OR pg_trigger_depth() > 1');
+    expect(alert).toContain('target <> actor');
+    expect(alert).toContain('NEW.coach_id <> actor');
+    const templates = await sql`select key, category, is_active from public.message_templates where key like 'staff.%' order by key`;
+    expect(templates.map(row => `${row.key}:${row.category}:${row.is_active}`)).toEqual(['staff.class_assigned:essential:true', 'staff.class_cancelled:essential:true']);
+
+    // Site images open by link; only admins can list a folder.
+    const listing = await sql`
+      select policyname, roles::text[] as roles, qual from pg_policies
+       where schemaname = 'storage' and tablename = 'objects' and cmd = 'SELECT' and qual ~ '(blog-images|og-images|email-assets)'`;
+    expect(listing.map(row => row.policyname)).toEqual(['Admins list site image folders']);
+    expect(listing[0].roles).toEqual(['authenticated']);
+    expect(listing[0].qual).toContain('has_role');
+  } finally {
+    await sql.end();
+  }
+});

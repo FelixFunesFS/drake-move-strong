@@ -12,8 +12,6 @@ interface WorkoutCardProps {
   item: WorkoutTemplate;
   userId: string | undefined;
   isAdmin: boolean;
-  /** Heading level that fits the surrounding page outline. */
-  heading: 'h2' | 'h3';
   usage?: { count: number; last: string };
   favorite: boolean;
   busy: boolean;
@@ -26,7 +24,7 @@ interface WorkoutCardProps {
 }
 
 /** One workout in the coach library: what it is, how often it ran, and the actions this account may take. */
-export function WorkoutCard({ item, userId, isAdmin, heading: Heading, usage, favorite, busy, onFavorite, onPresent, onCopy, onRestore, onArchive, onDelete }: WorkoutCardProps) {
+export function WorkoutCard({ item, userId, isAdmin, usage, favorite, busy, onFavorite, onPresent, onCopy, onRestore, onArchive, onDelete }: WorkoutCardProps) {
   const editable = canEditTemplate(item, userId, isAdmin);
   const steps = countSteps(item.content);
   const archived = item.status === 'archived';
@@ -53,9 +51,9 @@ export function WorkoutCard({ item, userId, isAdmin, heading: Heading, usage, fa
               </button>
             )}
           </div>
-          <Heading className="mt-2 text-lg font-semibold leading-snug">
+          <h2 className="mt-2 text-lg font-semibold leading-snug">
             <Link to={builder} className="rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item.name}</Link>
-          </Heading>
+          </h2>
           {item.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{item.description}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">

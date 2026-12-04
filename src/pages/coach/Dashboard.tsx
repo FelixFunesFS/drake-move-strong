@@ -151,7 +151,7 @@ export default function CoachDashboard() {
                   <CardTitle className="font-hero text-xl uppercase">Coming up</CardTitle>
                   <CardDescription>{isAdmin ? 'Every class in the next 7 days' : 'Your classes in the next 7 days'}</CardDescription>
                 </div>
-                <Button variant="ghost" size="sm" asChild><Link to="/coach/classes">All classes<ChevronRight className="ml-1 h-4 w-4" aria-hidden /></Link></Button>
+                <Button variant="ghost" size="sm" className="shrink-0 whitespace-nowrap" asChild><Link to="/coach/classes">All classes<ChevronRight className="ml-1 h-4 w-4" aria-hidden /></Link></Button>
               </CardHeader>
               <CardContent>
                 {sessions.isLoading && <div className="space-y-3"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>}
@@ -214,7 +214,7 @@ export default function CoachDashboard() {
                 <CardTitle className="font-hero text-xl uppercase">Member training</CardTitle>
                 <CardDescription>Members following a workout plan you assigned</CardDescription>
               </div>
-              <Button variant="ghost" size="sm" asChild><Link to="/coach/progress">Progress<ChevronRight className="ml-1 h-4 w-4" aria-hidden /></Link></Button>
+              <Button variant="ghost" size="sm" className="shrink-0 whitespace-nowrap" asChild><Link to="/coach/progress">Progress<ChevronRight className="ml-1 h-4 w-4" aria-hidden /></Link></Button>
             </CardHeader>
             <CardContent className="space-y-4">
               {training.isLoading && <Skeleton className="h-16 w-full" />}
