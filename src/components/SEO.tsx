@@ -1,5 +1,6 @@
 import { Helmet } from 'react-helmet';
 import { useLocation } from 'react-router-dom';
+import { resolveEditorialOg } from '@/lib/editorialOg';
 
 interface SEOProps {
   title: string;
@@ -36,7 +37,7 @@ export function SEO({
 }: SEOProps) {
   const { pathname } = useLocation();
   const canonicalUrl = resolveCanonicalUrl(pathname, canonical);
-  const absoluteOgImage = toAbsoluteUrl(ogImage);
+  const absoluteOgImage = toAbsoluteUrl(resolveEditorialOg(pathname, ogImage));
   // Use seoTitle for meta tags if available, otherwise fall back to title
   const metaTitle = seoTitle || title;
   const fullTitle = metaTitle.includes('Drake Fitness') ? metaTitle : `${metaTitle} | Drake Fitness`;
@@ -56,6 +57,9 @@ export function SEO({
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={absoluteOgImage} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content={fullTitle} />
 
       {/* Twitter */}
       <meta property="twitter:card" content="summary_large_image" />

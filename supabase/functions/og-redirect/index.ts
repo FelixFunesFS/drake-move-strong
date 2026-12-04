@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { editorialOg } from '../_shared/editorialOg.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -59,10 +60,6 @@ const STATIC_PAGES: Record<string, { title: string; description: string; image?:
     title: 'Training Insights & Blog | Drake Fitness',
     description: 'Expert articles on strength training, mobility, longevity, and fitness for adults 35+. Evidence-based guidance from Charleston coaches.',
   },
-  '/intro': {
-    title: '2-Class Intro Experience | Drake Fitness Charleston',
-    description: 'Try Drake Fitness free with 2 classes over 30 days. No pressure, no contracts. Experience our strength and mobility classes in West Ashley.',
-  },
   '/strength-training-charleston': {
     title: 'Mobility & Strength Training in Charleston, SC | Drake Fitness',
     description: "Train smarter, move better, and get strong without pain. Charleston's premier mobility and strength training studio. Try 2 classes free.",
@@ -100,20 +97,21 @@ Deno.serve(async (req) => {
       .from('page_og_images')
       .select('image_filename')
       .eq('path', pagePath)
-      .single();
+      .maybeSingle();
 
     const customOgUrl = customOg
       ? `${supabaseUrl}/storage/v1/object/public/og-images/${customOg.image_filename}`
       : null;
 
     // Check static pages first
-    const staticMeta = STATIC_PAGES[pagePath];
+    const editorial = editorialOg.find(entry => entry.path === pagePath);
+    const staticMeta = STATIC_PAGES[pagePath] || (editorial && !pagePath.startsWith('/insights/') ? editorial : undefined);
     if (staticMeta) {
       return buildHtmlResponse(
         staticMeta.title,
         staticMeta.description,
         `${SITE_URL}${pagePath === '/' ? '' : pagePath}`,
-        customOgUrl || staticMeta.image || DEFAULT_OG_IMAGE
+        customOgUrl || editorial?.imageUrl || DEFAULT_OG_IMAGE
       );
     }
 
@@ -130,7 +128,7 @@ Deno.serve(async (req) => {
 
       if (post) {
         const canonicalUrl = `${SITE_URL}/insights/${slug}`;
-        const ogImageUrl = `${BLOG_IMAGE_BASE}/${post.og_image}`;
+        const ogImageUrl = post.og_image ? `${BLOG_IMAGE_BASE}/${post.og_image}` : DEFAULT_OG_IMAGE;
         const displayTitle = post.seo_title || post.title;
         const authorName = post.author === 'david' ? 'Coach Drake' : 'Coach Misty';
 
@@ -193,6 +191,7 @@ function buildHtmlResponse(
   <meta property="og:title" content="${safeTitle}">
   <meta property="og:description" content="${safeDesc}">
   <meta property="og:image" content="${imageUrl}">
+  <meta property="og:image:type" content="${imageUrl.endsWith('.jpg') ? 'image/jpeg' : imageUrl.endsWith('.webp') ? 'image/webp' : 'image/png'}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:site_name" content="Drake Fitness">${articleTags}

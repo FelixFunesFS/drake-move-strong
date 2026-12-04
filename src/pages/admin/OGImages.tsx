@@ -10,6 +10,7 @@ import { toast } from '@/hooks/use-toast';
 import { Loader2, ImageIcon, Trash2, Wand2, ExternalLink } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import BucketImagePicker from '@/components/admin/BucketImagePicker';
+import editorialManifest from '@/data/editorial-og.json';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const OG_BUCKET_BASE = `${SUPABASE_URL}/storage/v1/object/public/og-images`;
@@ -21,23 +22,9 @@ interface PageMapping {
   suggestedSource: string;
 }
 
-const PAGE_MAPPINGS: PageMapping[] = [
-  { path: '/', label: 'Home', suggestedSource: 'hero-group-turkish-getup.jpg' },
-  { path: '/about', label: 'About', suggestedSource: 'david-coaching-turkish-getup.jpg' },
-  { path: '/classes', label: 'Classes', suggestedSource: 'classes-hero-outdoor-mace.jpg' },
-  { path: '/coaching', label: 'Coaching', suggestedSource: 'hero-coaching-session.jpg' },
-  { path: '/pricing', label: 'Pricing', suggestedSource: 'pricing-hero-kettlebell.jpg' },
-  { path: '/schedule', label: 'Schedule', suggestedSource: 'schedule-community-group.jpg' },
-  { path: '/contact', label: 'Contact', suggestedSource: 'contact-hero-class-turkish-getup.jpg' },
-  { path: '/success-stories', label: 'Success Stories', suggestedSource: 'testimonial-group-training.jpg' },
-  { path: '/insights', label: 'Insights', suggestedSource: 'insights-hero-turkish-getup-class.jpg' },
-  { path: '/try-free-charleston', label: '2-Class Intro', suggestedSource: 'ruckathon-hero-group.jpg' },
-  { path: '/intro', label: 'Intro (Referral)', suggestedSource: 'ruckathon-hero-group.jpg' },
-  { path: '/strength-training-charleston', label: 'Strength Training Charleston', suggestedSource: 'hero-kettlebell-training.jpg' },
-  { path: '/west-ashley-fitness', label: 'West Ashley Fitness', suggestedSource: 'david-double-kb-storefront-new.jpg' },
-  { path: '/low-impact-fitness-charleston', label: 'Low Impact Fitness', suggestedSource: 'community-plank-rows-group.jpg' },
-  { path: '/faq', label: 'FAQ', suggestedSource: 'community-group-photo-large.jpg' },
-];
+const PAGE_MAPPINGS: PageMapping[] = editorialManifest
+  .filter(entry => !entry.path.startsWith('/insights/'))
+  .map(entry => ({ path: entry.path, label: entry.path === '/' ? 'Home' : entry.path.slice(1).replace(/-/g, ' '), suggestedSource: 'Authentic page hero photography' }));
 
 interface OgRecord {
   path: string;
@@ -179,7 +166,7 @@ export default function OGImages() {
         <div>
           <h1 className="text-3xl font-hero font-bold uppercase">OG Image Manager</h1>
           <p className="text-muted-foreground mt-1">
-            AI-powered social preview images. Generate face-aware 1200×630 crops from hero images.
+            Website and Insights share images
           </p>
         </div>
 
@@ -319,7 +306,7 @@ export default function OGImages() {
                         <TableCell>
                           {record ? (
                             <span className="inline-flex items-center gap-1 text-sm text-primary font-medium">
-                              <ImageIcon className="h-3.5 w-3.5" /> AI Cropped
+                            <ImageIcon className="h-3.5 w-3.5" /> Custom
                             </span>
                           ) : post.og_image ? (
                             <span className="text-sm text-warning">Raw (uncropped)</span>

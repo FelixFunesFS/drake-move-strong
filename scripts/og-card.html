@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><style>
+/* Brand tokens are injected from src/index.css by the renderer. */
+:root { __TOKENS__ }
+__FONTS__
+* { box-sizing:border-box; }
+body { margin:0; letter-spacing:0; }
+.cover { position:relative; width:1200px; height:630px; overflow:hidden; background:hsl(var(--drake-dark)); color:hsl(var(--primary-foreground)); }
+.photo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:__POSITION__; }
+.shade { position:absolute; inset:0; background:linear-gradient(90deg,hsl(var(--drake-dark) / .94) 0%,hsl(var(--drake-dark) / .84) 31%,hsl(var(--drake-dark) / .28) 68%,hsl(var(--drake-dark) / .08) 100%),linear-gradient(0deg,hsl(var(--drake-dark) / .88),transparent 65%); }
+.tint { position:absolute; inset:0; background:hsl(var(--drake-teal) / .18); mix-blend-mode:color; }
+.logo { position:absolute; top:48px; left:60px; width:178px; height:80px; object-fit:contain; object-position:left center; }
+.category { position:absolute; top:67px; right:60px; font:600 17px Montserrat,sans-serif; color:hsl(var(--primary-foreground)); text-transform:uppercase; }
+.copy { position:absolute; left:60px; bottom:105px; width:700px; }
+.kicker { font:600 17px Montserrat,sans-serif; text-transform:uppercase; color:hsl(var(--drake-gold)); margin-bottom:18px; }
+h1 { font:600 66px/1.1 Oswald,sans-serif; text-transform:uppercase; margin:0; letter-spacing:0; text-wrap:balance; }
+.subtitle { font:500 21px/1.5 Montserrat,sans-serif; color:hsl(var(--drake-cool-gray)); max-width:620px; margin:20px 0 0; }
+.footer { position:absolute; left:60px; right:60px; bottom:43px; display:flex; align-items:center; justify-content:space-between; font:500 15px Montserrat,sans-serif; color:hsl(var(--drake-cool-gray)); }
+.signature { display:flex; gap:14px; align-items:center; }
+.rule { width:38px; height:3px; background:hsl(var(--drake-gold)); }
+</style></head><body><article class="cover">
+<img class="photo" src="__PHOTO__" alt=""><div class="tint"></div><div class="shade"></div>
+<img class="logo" src="__LOGO__" alt="Drake Fitness"><div class="category">__CATEGORY__</div>
+<div class="copy"><div class="kicker">__KICKER__</div><h1>__TITLE__</h1><p class="subtitle">__SUBTITLE__</p></div>
+<div class="footer"><div class="signature"><span class="rule"></span>Strength. Mobility. Longevity.</div><span>drake.fitness · Charleston, SC</span></div>
+</article></body></html>
