@@ -38,3 +38,6 @@
 - Create and change owner-built sequences only through the `admin_*sequence*` functions; their emails are always `marketing` templates keyed `custom.*`, and sequences without a `custom_` slug are started by app code, so they must not be deleted.
 - Format every class time with `formatStudio` / `formatClassStart`, and take "today" from `studioDateKey`; never use date-fns `format` or the device clock for class rows.
 - Staff mode is presentation only; access is decided by roles in the database.
+- Workouts: draft in `workout_templates.content`; `publish_workout_template` freezes immutable `workout_template_versions` that plans and display sessions reference. Status, version and owner change only via its functions. Keep `workoutProgram.ts` and `assert_workout_content` in step. One builder: `/coach/templates/builder`.
+- Studio display: clocks use `resolvePosition` (server anchor + elapsed), never a countdown; state changes only via `display_command`/`display_override_step` with `seq`; no member data or coach notes in versions or sessions.
+- Retire columns/tables with a `DEPRECATED` comment; drops need owner permission.

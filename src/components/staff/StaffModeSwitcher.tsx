@@ -58,10 +58,13 @@ export function StaffModeSwitcher({ currentMode, compact = false }: StaffModeSwi
   const [step, setStep] = useState(0);
 
   useEffect(() => {
-    if (isAdmin && !getStaffGuideDismissed()) {
+    // The layout renders this switcher twice (phone header and desktop sidebar). Only the one on screen opens the guide;
+    // two open dialogs would stack and hide each other from screen readers.
+    const onScreen = window.matchMedia('(min-width: 768px)').matches !== compact;
+    if (isAdmin && onScreen && !getStaffGuideDismissed()) {
       setGuideOpen(true);
     }
-  }, [isAdmin]);
+  }, [isAdmin, compact]);
 
   const switchTo = (mode: StaffMode) => {
     setStoredStaffMode(mode);

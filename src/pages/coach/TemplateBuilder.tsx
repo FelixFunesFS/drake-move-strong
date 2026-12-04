@@ -62,19 +62,29 @@ const move = <T,>(items: T[], index: number, direction: -1 | 1): T[] => {
   return next;
 };
 
+// One draft per visit: if the page mounts twice while sign-in settles, both mounts share the same request.
+let pendingDraft: Promise<string> | null = null;
+function createDraftOnce(userId: string): Promise<string> {
+  pendingDraft ??= (async () => {
+    const { data, error } = await supabase.from('workout_templates')
+      .insert({ name: 'Untitled workout', coach_id: userId, content: defaultSkeleton() as unknown as Json })
+      .select('id').single();
+    if (error) throw error;
+    return data.id;
+  })().then(
+    id => { window.setTimeout(() => { pendingDraft = null; }, 5000); return id; },
+    error => { pendingDraft = null; throw error; },
+  );
+  return pendingDraft;
+}
+
 /** New workouts start as a private draft with the four-block class skeleton, then open in the editor. */
 function CreateDraft() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const started = useRef(false);
   const create = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase.from('workout_templates')
-        .insert({ name: 'Untitled workout', coach_id: user!.id, content: defaultSkeleton() as unknown as Json })
-        .select('id').single();
-      if (error) throw error;
-      return data.id;
-    },
+    mutationFn: () => createDraftOnce(user!.id),
     onSuccess: id => navigate(`/coach/templates/builder/${id}`, { replace: true }),
   });
   useEffect(() => {

@@ -111,7 +111,8 @@ function Stage({ sessionId }: { sessionId: string }) {
   // Tell the remote this screen is open.
   useEffect(() => {
     if (!session || status === 'ended') return;
-    const beat = () => { if (navigator.onLine) void supabase.rpc('display_heartbeat', { _session_id: sessionId }); };
+    // A database call is only sent once it is awaited or given a `then`.
+    const beat = () => { if (navigator.onLine) void supabase.rpc('display_heartbeat', { _session_id: sessionId }).then(() => undefined); };
     beat();
     const timer = window.setInterval(beat, 20_000);
     return () => window.clearInterval(timer);

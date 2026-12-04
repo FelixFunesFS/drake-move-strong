@@ -99,7 +99,25 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [ ] Not yet observed: an unlisted member being refused test mode on screen (needs a second, non-staff sign-in in the preview; enforced and rehearsed in the database).
 - [ ] Accepted for now: `has_role` and `has_signed_required_contracts` answer for any member id (yes/no only, ids are not exposed to members). Tighten if member ids ever become visible to other members.
 
+## M9 Coach programming and studio screen (complete-app PRD v2.2, sections 3, 6, 7 and 11)
+- [x] Movement library: 34 foundation movements in six families (breathing and head control, rolling and rocking, crawling, kettlebell ballistics, grinds, carries) with cues, easier and harder options and safety notes; admins edit it under Admin → Movement Library, coaches read it. The placeholder movement is hidden.
+- [x] Workouts for coaches (Coach → Workouts): private drafts on the four-block class skeleton, movement picker (search, family, recently used, one-off), sets, ladders, EMOM, timed intervals, one-side-at-a-time and open stopwatch steps, cues, load guidance, easier option and stop cue per step, move up/down and drag to reorder, duplicate, archive, delete an unpublished draft, live session preview with estimated length.
+- [x] Autosave with Saved / Saving / Offline: saved on this device; edits kept on the device are restored and synced when the connection returns.
+- [x] Private, Studio shared and Official workouts; publishing freezes a numbered version; member assignments and presented classes keep the version they used; copies record where they came from and never carry another coach's notes.
+- [x] One builder for coaches and admins; the old admin-only builder is removed and its address opens Workouts.
+- [x] Studio screen (Workouts → Studio screen): 16:9 layout that scales to the TV, movement, dose, timer, cues and what is next; ready, paused, resumed, offline, complete and ended shown in words; keyboard (Space, arrows, R, M, F), fading on-screen controls, optional tones, full screen, keep-awake where the browser allows. A screen left on the Studio screen page opens the next presented workout by itself and returns there after a session ends.
+- [x] Phone remote: start/pause, previous/next, repeat or skip a movement, jump from the outline, sound, change the wording of the current step for this class only, end with confirmation and a summary; shows whether a studio screen is open; refuses to act while offline.
+- [x] Class roster launcher (Coach → Classes): Present workout on each class, and Workout remote while one is loaded; cancelling a class ends its session.
+- [x] Three official starter workouts (KB Strong, Foundation Flow, Mobility Reset) for David to review and adjust.
+- [x] Checked: 17 timer and notation tests; database rehearsal as admin, coach, another coach, member and signed-out visitor (21 cases, rolled back); browser run of the list, builder, studio screen at 1080p and phone remote.
+- [ ] Not yet observed: Publish clicked on screen (rehearsed in the database; a published check workout could not be removed afterwards), a 30-second Wi-Fi drop on a real TV and phone, tones and keep-awake on the studio TV's own browser, a coach-only account in the browser (no such account exists yet).
+- [!] David to review the starter workouts and the movement cues; they are written to Original Strength- and StrongFirst-inspired principles without using either name or logo in the app.
+
 ## Ready next (found while building)
+- [ ] Workouts: favourite workouts and a post-class note on the session summary (PRD phase D).
+- [ ] Workouts: demonstration clips on the studio screen, only after checking file size, legibility and rights (PRD phase D).
+- [ ] After this version is published: remove the retired `workout_template_exercises` list and the two retired on/off fields on workouts (needs the "backward incompatible changes" permission in Settings → Agent permissions).
+- [ ] Member workout screen: restyle the follow-along session to the member shell and show blocks as sections.
 - [ ] Blog articles, Privacy, Terms and the contract viewer use `prose` text styling that has no effect (the typography plugin is not registered). Decide: switch it on (changes how those pages look) or remove the classes.
 - [ ] Four studio photos are not used on any page (`hero-mobile-new.jpg`, `group-class-plank-wide.jpg`, `members-double-kettlebell-rack.jpg`, `gym-interior-wide.jpg`, 6.6 MB). Kept as originals; reuse or remove on the owner's word.
 - [ ] After cutover: drop the deprecated `notification_templates` / `notification_log` tables (5 templates, 1 log row from 2025) and retire the "Email Playbook (PunchPass era)" screen.
