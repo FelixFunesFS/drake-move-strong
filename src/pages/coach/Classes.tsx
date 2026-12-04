@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, CheckCircle2, DollarSign, HeartPulse, Loader2, MapPin, Monitor, MonitorPlay, Sparkles, Undo2, UserX, Users } from 'lucide-react';
+import { Calendar, CheckCircle2, ClipboardList, DollarSign, HeartPulse, Loader2, MapPin, Monitor, MonitorPlay, Sparkles, Undo2, UserX, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import CoachLayout from '@/components/coach/CoachLayout';
@@ -11,11 +11,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { PlanWorkoutDialog } from '@/components/workouts/PlanWorkoutDialog';
 import { PresentDialog } from '@/components/workouts/PresentDialog';
 import { useAuth } from '@/contexts/LazyAuthContext';
+import { useClassPlans } from '@/hooks/useWorkouts';
 import { supabase } from '@/integrations/supabase/client';
 import { flushQueuedMessages } from '@/lib/messagingClient';
-import { formatClassDayLong, formatClassTime, studioDateKey } from '@/lib/studioTime';
+import { runsSession } from '@/lib/sessionStaff';
+import { formatClassDay, formatClassDayLong, formatClassTime, studioDateKey } from '@/lib/studioTime';
 
 interface Session {
   id: string; start_time: string; end_time: string; capacity: number; booked_count: number | null; status: string | null;
@@ -117,6 +120,8 @@ export default function CoachClasses() {
   const [cancelTarget, setCancelTarget] = useState<Session | null>(null);
   const [reason, setReason] = useState('');
   const [presentFor, setPresentFor] = useState<string | null>(null);
+  const [planFor, setPlanFor] = useState<Session | null>(null);
+  const plans = useClassPlans();
 
   // Workouts currently loaded on the studio screen, by class.
   const displays = useQuery({
@@ -142,7 +147,7 @@ export default function CoachClasses() {
         .order('start_time');
       if (error) throw error;
       // Coaches see the sessions assigned to them; admins see every session.
-      return ((data ?? []) as unknown as Session[]).filter(session => isAdmin || session.coach_id === user!.id || session.classes.coach_id === user!.id);
+      return ((data ?? []) as unknown as Session[]).filter(session => runsSession(session, user!.id, isAdmin));
     },
   });
 
@@ -199,6 +204,7 @@ export default function CoachClasses() {
                 const cancelled = session.status === 'cancelled';
                 const over = new Date(session.end_time).getTime() < now;
                 const live = displays.data?.get(session.id);
+                const plan = plans.data?.get(session.id) ?? null;
                 return (
                   <Card key={session.id} className="shadow-card">
                     <CardContent className="py-4">
@@ -213,6 +219,16 @@ export default function CoachClasses() {
                           </div>
                           {cancelled && <p className="mt-2 text-sm text-destructive">Cancelled: {session.cancellation_reason}</p>}
                           {live && !cancelled && <p className="mt-2 text-sm font-medium text-drake-teal-light">On the studio screen: {live.title}</p>}
+                          {!cancelled && !over && (
+                            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
+                              <ClipboardList className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                              {plan
+                                ? <span><span className="text-muted-foreground">Planned:</span> <span className="font-medium">{plan.title}</span>{plan.minutes ? <span className="text-muted-foreground"> · about {plan.minutes} min</span> : null}</span>
+                                : <span className="text-muted-foreground">No workout planned</span>}
+                              <Button variant="link" className="h-11 px-1 text-drake-teal-light sm:h-9" onClick={() => setPlanFor(session)}>{plan ? 'Change plan' : 'Plan one'}</Button>
+                            </p>
+                          )}
+                          {plan?.note && !cancelled && <p className="mt-1 max-w-prose rounded-lg bg-muted px-3 py-2 text-sm"><span className="font-medium">Handoff note:</span> {plan.note}</p>}
                         </div>
                         {cancelled ? <Badge variant="destructive">Cancelled</Badge> : (
                           <div className="flex flex-wrap gap-2 md:shrink-0 md:justify-end lg:flex-nowrap">
@@ -247,7 +263,15 @@ export default function CoachClasses() {
         >
           <Textarea value={reason} onChange={event => setReason(event.target.value)} maxLength={300} placeholder="Reason members will see, e.g. Coach is unwell" aria-label="Reason members will see" />
         </ConfirmDialog>
-        <PresentDialog open={Boolean(presentFor)} onOpenChange={open => { if (!open) setPresentFor(null); }} scheduleId={presentFor} />
+        <PresentDialog
+          open={Boolean(presentFor)} onOpenChange={open => { if (!open) setPresentFor(null); }} scheduleId={presentFor}
+          planned={presentFor ? plans.data?.get(presentFor) ?? null : null}
+        />
+        <PlanWorkoutDialog
+          open={Boolean(planFor)} onOpenChange={open => { if (!open) setPlanFor(null); }} scheduleId={planFor?.id ?? null}
+          classLabel={planFor ? `${planFor.classes.class_types.name}, ${formatClassDay(planFor.start_time)} at ${formatClassTime(planFor.start_time)}` : ''}
+          plan={planFor ? plans.data?.get(planFor.id) ?? null : null}
+        />
       </CoachLayout>
     </>
   );

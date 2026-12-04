@@ -128,3 +128,129 @@ export function useWorkoutActions() {
   });
   return { duplicate, archive, remove };
 }
+
+const NO_FAVORITES = new Set<string>();
+
+/** Workouts this coach starred. Each account has its own list. */
+export function useFavoriteWorkouts() {
+  const queryClient = useQueryClient();
+  const key = ['workout-favorites'];
+  const favorites = useQuery({
+    queryKey: key,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('workout_favorites').select('template_id');
+      if (error) throw error;
+      return new Set((data ?? []).map(row => row.template_id));
+    },
+  });
+  const toggle = useMutation({
+    mutationFn: async ({ id, on }: { id: string; on: boolean }) => {
+      const { error } = on
+        ? await supabase.from('workout_favorites').upsert({ template_id: id }, { onConflict: 'user_id,template_id', ignoreDuplicates: true })
+        : await supabase.from('workout_favorites').delete().eq('template_id', id);
+      if (error) throw error;
+    },
+    onMutate: async ({ id, on }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<Set<string>>(key);
+      const next = new Set(previous);
+      if (on) next.add(id); else next.delete(id);
+      queryClient.setQueryData(key, next);
+      return { previous };
+    },
+    onError: (_error, _change, context) => {
+      queryClient.setQueryData(key, context?.previous);
+      toast.error('Your favourites could not be updated. Check your connection and try again.');
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
+  return { ids: favorites.data ?? NO_FAVORITES, toggle: (id: string, on: boolean) => toggle.mutate({ id, on }) };
+}
+
+export type SessionFeel = 'easy' | 'right' | 'hard';
+export const FEEL_LABELS: Record<SessionFeel, string> = { easy: 'Too easy', right: 'About right', hard: 'Too hard' };
+
+export interface SessionRecord {
+  id: string; title: string; templateId: string; status: string;
+  createdAt: string; startedAt: string | null; endedAt: string | null;
+  className: string | null; classStart: string | null;
+  feel: SessionFeel | null; note: string | null;
+}
+
+/** The latest studio-screen sessions this account ran or may control, with the coach's post-class note. */
+export function useSessionHistory(enabled = true) {
+  return useQuery({
+    queryKey: ['display-history'],
+    enabled,
+    staleTime: 30_000,
+    queryFn: async (): Promise<SessionRecord[]> => {
+      const { data, error } = await supabase
+        .from('display_sessions')
+        .select('id,title,template_id,status,created_at,started_at,ended_at,schedule:class_schedules(start_time,classes(class_types(name))),log:display_session_logs(feel,note)')
+        .order('created_at', { ascending: false })
+        .limit(60);
+      if (error) throw error;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- joined row
+      return (data ?? []).map((row: any) => {
+        const log = Array.isArray(row.log) ? row.log[0] : row.log;
+        return {
+          id: row.id, title: row.title, templateId: row.template_id, status: row.status,
+          createdAt: row.created_at, startedAt: row.started_at, endedAt: row.ended_at,
+          className: row.schedule?.classes?.class_types?.name ?? null, classStart: row.schedule?.start_time ?? null,
+          feel: log?.feel ?? null, note: log?.note ?? null,
+        };
+      });
+    },
+  });
+}
+
+export function useSaveSessionLog() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ sessionId, feel, note }: { sessionId: string; feel: SessionFeel | null; note: string }) => {
+      const { error } = await supabase.rpc('save_display_session_log', { _session_id: sessionId, _feel: feel ?? '', _note: note });
+      if (error) throw error;
+    },
+    onSuccess: (_result, { sessionId }) => {
+      toast.success('Saved to your class log.');
+      void queryClient.invalidateQueries({ queryKey: ['display-log', sessionId] });
+      void queryClient.invalidateQueries({ queryKey: ['display-history'] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+}
+
+export interface ClassPlan { scheduleId: string; templateId: string; title: string; minutes: number | null; note: string | null }
+
+/** Workouts planned for classes this account runs, by class. */
+export function useClassPlans() {
+  return useQuery({
+    queryKey: ['class-plans'],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('class_workout_plans').select('schedule_id,template_id,title,minutes,handoff_note').order('updated_at', { ascending: false }).limit(300);
+      if (error) throw error;
+      return new Map((data ?? []).map(row => [row.schedule_id, { scheduleId: row.schedule_id, templateId: row.template_id, title: row.title, minutes: row.minutes, note: row.handoff_note } satisfies ClassPlan]));
+    },
+  });
+}
+
+/** Plans a workout for a class, or removes the plan when `templateId` is null. */
+export function usePlanClassWorkout() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ scheduleId, templateId, note }: { scheduleId: string; templateId: string | null; note: string }) => {
+      // The function treats a missing workout as "remove the plan"; the generated type only knows the string case.
+      const { error } = await supabase.rpc('plan_class_workout', { _schedule_id: scheduleId, _template_id: templateId as string, _note: note });
+      if (error) throw error;
+      return templateId;
+    },
+    onSuccess: templateId => {
+      toast.success(templateId ? 'Workout planned for this class.' : 'Plan removed.');
+      void queryClient.invalidateQueries({ queryKey: ['class-plans'] });
+      void queryClient.invalidateQueries({ queryKey: ['workout-templates'] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+}

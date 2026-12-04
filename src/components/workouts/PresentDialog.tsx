@@ -10,8 +10,9 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { canEditTemplate, useWorkoutTemplates } from '@/hooks/useWorkouts';
+import { canEditTemplate, FEEL_LABELS, useFavoriteWorkouts, useSessionHistory, useWorkoutTemplates } from '@/hooks/useWorkouts';
 import { supabase } from '@/integrations/supabase/client';
+import { runsSession } from '@/lib/sessionStaff';
 import { formatClassDay, formatClassTime, studioDateKey } from '@/lib/studioTime';
 import { countSteps, validateProgram } from '@/lib/workoutProgram';
 
@@ -24,24 +25,28 @@ interface PresentDialogProps {
   templateId?: string | null;
   /** Preselected class (from a class roster). */
   scheduleId?: string | null;
+  /** The workout planned for that class. It may be another coach's private workout, known here by its title only. */
+  planned?: { templateId: string; title: string } | null;
 }
 
 /** Puts a workout on the studio screen: pick the workout and the class, then open the screen and the phone remote. */
-export function PresentDialog({ open, onOpenChange, templateId, scheduleId }: PresentDialogProps) {
+export function PresentDialog({ open, onOpenChange, templateId, scheduleId, planned }: PresentDialogProps) {
   const { user, isAdmin } = useAuth();
   const mobile = useIsMobile();
   const queryClient = useQueryClient();
   const templates = useWorkoutTemplates();
+  const favorites = useFavoriteWorkouts();
+  const history = useSessionHistory(open);
   const [template, setTemplate] = useState('');
   const [schedule, setSchedule] = useState(NO_CLASS);
   const [sessionId, setSessionId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setTemplate(templateId ?? '');
+    setTemplate(templateId ?? planned?.templateId ?? '');
     setSchedule(scheduleId ?? NO_CLASS);
     setSessionId(null);
-  }, [open, templateId, scheduleId]);
+  }, [open, templateId, scheduleId, planned?.templateId]);
 
   const classes = useQuery({
     queryKey: ['present-classes', user?.id, isAdmin],
@@ -56,15 +61,23 @@ export function PresentDialog({ open, onOpenChange, templateId, scheduleId }: Pr
         .order('start_time');
       if (error) throw error;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- joined row
-      return (data ?? []).filter((row: any) => isAdmin || row.coach_id === user!.id || row.classes.coach_id === user!.id).map((row: any) => ({
+      return (data ?? []).filter((row: any) => runsSession(row, user!.id, isAdmin)).map((row: any) => ({
         id: row.id as string,
         label: `${studioDateKey(row.start_time) === studioDateKey(new Date()) ? 'Today' : formatClassDay(row.start_time)} ${formatClassTime(row.start_time)} · ${row.classes.class_types.name}${row.classes.is_online ? ' (Zoom)' : ''}`,
       }));
     },
   });
 
-  const options = useMemo(() => (templates.data ?? []).filter(item => item.status !== 'archived' && countSteps(item.content) > 0), [templates.data]);
+  const options = useMemo(
+    () => (templates.data ?? [])
+      .filter(item => item.status !== 'archived' && countSteps(item.content) > 0)
+      .sort((a, b) => Number(favorites.ids.has(b.id)) - Number(favorites.ids.has(a.id))),
+    [templates.data, favorites.ids],
+  );
   const chosen = options.find(item => item.id === template) ?? null;
+  // The planned workout of a class this coach runs can be presented even when it is not in their own list.
+  const handoff = planned && template === planned.templateId && schedule === scheduleId && !chosen ? planned : null;
+  const lastNote = history.data?.find(record => record.templateId === template && (record.feel || record.note)) ?? null;
   const mine = chosen ? canEditTemplate(chosen, user?.id, isAdmin) : false;
   // Authors present their latest edits, so those must be publishable; everyone else presents the published version.
   const issues = chosen && mine && (chosen.unpublishedChanges || !chosen.currentVersionId) ? validateProgram(chosen.content) : [];
@@ -95,7 +108,7 @@ export function PresentDialog({ open, onOpenChange, templateId, scheduleId }: Pr
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-success" aria-hidden />Ready to present</DialogTitle>
               <DialogDescription>
-                {chosen?.name} is loaded and waiting. Nothing starts until you press Start.
+                {chosen?.name ?? handoff?.title} is loaded and waiting. Nothing starts until you press Start.
                 A screen left on the Studio screen page picks it up by itself.
               </DialogDescription>
             </DialogHeader>
@@ -126,10 +139,19 @@ export function PresentDialog({ open, onOpenChange, templateId, scheduleId }: Pr
                 <Select value={template} onValueChange={setTemplate}>
                   <SelectTrigger id="present-template" className="h-11"><SelectValue placeholder={templates.isLoading ? 'Loading workouts…' : 'Choose a workout'} /></SelectTrigger>
                   <SelectContent>
-                    {options.map(item => <SelectItem key={item.id} value={item.id}>{item.name}{item.visibility === 'official' ? ' · Official' : ''}</SelectItem>)}
+                    {planned && !options.some(item => item.id === planned.templateId) && <SelectItem value={planned.templateId}>{planned.title} · planned for this class</SelectItem>}
+                    {options.map(item => <SelectItem key={item.id} value={item.id}>{favorites.ids.has(item.id) ? '★ ' : ''}{item.name}{item.visibility === 'official' ? ' · Official' : ''}</SelectItem>)}
                   </SelectContent>
                 </Select>
-                {templates.data && options.length === 0 && <p className="text-sm text-muted-foreground">No workout has movements yet. Build one under Workouts first.</p>}
+                {templates.data && options.length === 0 && !planned && <p className="text-sm text-muted-foreground">No workout has movements yet. Build one under Workouts first.</p>}
+                {planned && template === planned.templateId && <p className="text-sm text-muted-foreground">This is the workout planned for this class.</p>}
+                {planned && template === planned.templateId && !chosen && schedule !== scheduleId && <p role="alert" className="text-sm text-destructive">The planned workout can only be presented for the class it was planned for.</p>}
+                {lastNote && (
+                  <p className="rounded-lg bg-muted px-3 py-2 text-sm">
+                    <span className="font-medium">Last time, {formatClassDay(lastNote.classStart ?? lastNote.createdAt)}{lastNote.feel ? ` · ${FEEL_LABELS[lastNote.feel].toLowerCase()}` : ''}:</span>{' '}
+                    <span className="text-muted-foreground">{lastNote.note ?? 'no note written.'}</span>
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="present-class">Class</Label>
@@ -154,7 +176,7 @@ export function PresentDialog({ open, onOpenChange, templateId, scheduleId }: Pr
             </div>
             <DialogFooter className="gap-2 sm:gap-2">
               <Button variant="outline" className="h-11" onClick={() => onOpenChange(false)}>Not now</Button>
-              <Button className="h-11" disabled={!chosen || issues.length > 0 || start.isPending} onClick={() => start.mutate()}>
+              <Button className="h-11" disabled={!(chosen || handoff) || issues.length > 0 || start.isPending} onClick={() => start.mutate()}>
                 {start.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Monitor className="mr-2 h-4 w-4" />}Load on the studio screen
               </Button>
             </DialogFooter>

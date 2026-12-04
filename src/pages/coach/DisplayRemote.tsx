@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { MovementPicker } from '@/components/workouts/MovementPicker';
+import { SessionNoteForm } from '@/components/workouts/SessionNoteForm';
 import { SessionOutline } from '@/components/workouts/SessionOutline';
 import { useDisplaySession } from '@/hooks/useDisplaySession';
 import { formatStudioDateTime } from '@/lib/studioTime';
@@ -107,6 +108,12 @@ export default function DisplayRemote() {
             </dl>
           )}
         </section>
+
+        {ended && (
+          <section aria-label="Class note" className="rounded-3xl bg-white/[0.04] p-4">
+            <SessionNoteForm dark sessionId={session.id} />
+          </section>
+        )}
 
         {!ended && (
           <>
