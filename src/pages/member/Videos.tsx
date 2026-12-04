@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/LazyAuthContext";
 import { useContentAccess } from "@/hooks/useContentAccess";
-import MemberLayout from "@/components/member/MemberLayout";
 import VideoCard from "@/components/video/VideoCard";
 import VideoFilters from "@/components/video/VideoFilters";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -96,7 +95,7 @@ export default function MemberVideos() {
   });
 
   return (
-    <MemberLayout>
+    <>
       <div className="space-y-8">
         {/* Header */}
         <div>
@@ -213,6 +212,6 @@ export default function MemberVideos() {
           )}
         </section>
       </div>
-    </MemberLayout>
+    </>
   );
 }

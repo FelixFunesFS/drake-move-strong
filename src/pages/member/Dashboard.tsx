@@ -4,7 +4,6 @@ import { toast } from 'sonner';
 import { AlertTriangle, CalendarPlus, CheckCircle2, ChevronRight, Circle, Dumbbell, LogOut, MapPin, Monitor, PlayCircle, QrCode } from 'lucide-react';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { SEO } from '@/components/SEO';
-import MemberLayout from '@/components/member/MemberLayout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBillingData } from '@/hooks/useBillingData';
@@ -80,7 +79,7 @@ export default function MemberDashboard() {
   return (
     <>
       <SEO title="Member Home" description="Your next class, class credits and membership at Drake Fitness." canonical="https://www.drake.fitness/member/dashboard" />
-      <MemberLayout>
+
         <div className="space-y-6">
           <header className="flex items-end justify-between gap-4">
             <div>
@@ -198,7 +197,7 @@ export default function MemberDashboard() {
             ))}
           </nav>
         </div>
-      </MemberLayout>
+
     </>
   );
 }

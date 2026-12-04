@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/LazyAuthContext";
-import MemberLayout from "@/components/member/MemberLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -99,7 +98,7 @@ export default function MemberContracts() {
   };
 
   return (
-    <MemberLayout>
+    <>
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold">Contracts & Waivers</h1>
@@ -260,6 +259,6 @@ export default function MemberContracts() {
           </DialogContent>
         </Dialog>
       </div>
-    </MemberLayout>
+    </>
   );
 }

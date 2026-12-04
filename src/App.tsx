@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { LazyAuthProvider } from "@/contexts/LazyAuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import MemberLayout from "@/components/member/MemberLayout";
 import Navigation from "./components/Navigation";
 import ScrollToTop from "./components/ScrollToTop";
 import ScrollToTopButton from "./components/ScrollToTopButton";
@@ -207,55 +208,26 @@ const AppLayout = () => {
             <Route path="/try-free-charleston" element={<ResetWeekCharleston />} />
             <Route path="/reset-week-charleston" element={<Navigate to="/try-free-charleston" replace />} />
             
-            {/* Member Portal (Protected) */}
-            <Route path="/member" element={<Navigate to="/member/dashboard" replace />} />
-            <Route path="/member/billing" element={<ProtectedRoute><MemberBilling /></ProtectedRoute>} />
-            <Route path="/member/checkin" element={<ProtectedRoute><MemberCheckIn /></ProtectedRoute>} />
+            {/* Member Portal: one protected shell stays mounted while its screens change. */}
+            <Route path="/member" element={<ProtectedRoute><MemberLayout /></ProtectedRoute>}>
+              <Route index element={<Navigate to="/member/dashboard" replace />} />
+              <Route path="/member/dashboard" element={<MemberDashboard />} />
+              <Route path="/member/billing" element={<MemberBilling />} />
+              <Route path="/member/bookings" element={<MyBookings />} />
+              <Route path="/member/profile" element={<MemberProfile />} />
+              <Route path="/member/videos" element={<MemberVideos />} />
+              <Route path="/member/videos/:id" element={<MemberVideoPlayer />} />
+              <Route path="/member/contracts" element={<MemberContracts />} />
+              <Route path="/member/workouts" element={<MemberWorkouts />} />
+              <Route path="/member/checkin" element={<MemberCheckIn />} />
+            </Route>
+            {/* Follow-along workouts intentionally keep their distraction-free full screen. */}
+            <Route path="/member/workouts/:planId/session" element={<ProtectedRoute><MemberWorkoutSession /></ProtectedRoute>} />
             <Route path="/kiosk" element={<ProtectedRoute requiredRoles={['front_desk', 'coach', 'admin']}><Kiosk /></ProtectedRoute>} />
             <Route path="/admin/billing-settings" element={<ProtectedRoute requiredRoles={['admin']}><AdminBillingSettings /></ProtectedRoute>} />
             <Route path="/admin/messaging" element={<ProtectedRoute requiredRoles={['admin']}><AdminMessagingMonitor /></ProtectedRoute>} />
             <Route path="/admin/reports" element={<ProtectedRoute requiredRoles={['admin']}><AdminRevenueReports /></ProtectedRoute>} />
             <Route path="/admin/launch" element={<ProtectedRoute requiredRoles={['admin']}><AdminLaunch /></ProtectedRoute>} />
-            <Route path="/member/dashboard" element={
-              <ProtectedRoute>
-                <MemberDashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/member/profile" element={
-              <ProtectedRoute>
-                <MemberProfile />
-              </ProtectedRoute>
-            } />
-            <Route path="/member/bookings" element={
-              <ProtectedRoute>
-                <MyBookings />
-              </ProtectedRoute>
-            } />
-            <Route path="/member/videos" element={
-              <ProtectedRoute>
-                <MemberVideos />
-              </ProtectedRoute>
-            } />
-            <Route path="/member/videos/:id" element={
-              <ProtectedRoute>
-                <MemberVideoPlayer />
-              </ProtectedRoute>
-            } />
-            <Route path="/member/contracts" element={
-              <ProtectedRoute>
-                <MemberContracts />
-              </ProtectedRoute>
-            } />
-            <Route path="/member/workouts" element={
-              <ProtectedRoute>
-                <MemberWorkouts />
-              </ProtectedRoute>
-            } />
-            <Route path="/member/workouts/:planId/session" element={
-              <ProtectedRoute>
-                <MemberWorkoutSession />
-              </ProtectedRoute>
-            } />
             
             {/* Admin Routes (Protected - Admin Only) */}
             <Route path="/admin/dashboard" element={

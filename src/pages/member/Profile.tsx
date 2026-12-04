@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { Loader2, Save } from 'lucide-react';
-import MemberLayout from '@/components/member/MemberLayout';
 import AppInstall from '@/components/member/AppInstall';
 import PrivacyCard from '@/components/member/PrivacyCard';
 
@@ -108,11 +107,11 @@ export default function MemberProfile() {
 
   if (isLoading) {
     return (
-      <MemberLayout>
+      <>
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
-      </MemberLayout>
+      </>
     );
   }
 
@@ -124,7 +123,7 @@ export default function MemberProfile() {
         canonical="https://www.drake.fitness/member/profile"
       />
       
-      <MemberLayout>
+      <>
         <div className="space-y-8">
           <div>
             <h1 className="font-hero text-3xl md:text-4xl uppercase">Your Profile</h1>
@@ -269,7 +268,7 @@ export default function MemberProfile() {
           </form>
           {user && <PrivacyCard userId={user.id} />}
         </div>
-      </MemberLayout>
+      </>
     </>
   );
 }

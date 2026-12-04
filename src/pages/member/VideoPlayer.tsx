@@ -3,7 +3,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/LazyAuthContext";
 import { useContentAccess } from "@/hooks/useContentAccess";
-import MemberLayout from "@/components/member/MemberLayout";
 import YouTubeEmbed from "@/components/YouTubeEmbed";
 import VideoCard from "@/components/video/VideoCard";
 import AccessBadge from "@/components/video/AccessBadge";
@@ -132,32 +131,32 @@ export default function VideoPlayer() {
 
   if (isLoading) {
     return (
-      <MemberLayout>
+      <>
         <div className="space-y-6">
           <Skeleton className="h-8 w-48" />
           <Skeleton className="aspect-video w-full rounded-xl" />
           <Skeleton className="h-8 w-3/4" />
           <Skeleton className="h-20 w-full" />
         </div>
-      </MemberLayout>
+      </>
     );
   }
 
   if (!video) {
     return (
-      <MemberLayout>
+      <>
         <div className="text-center py-12">
           <p className="text-muted-foreground">Video not found</p>
           <Button asChild className="mt-4">
             <Link to="/member/videos">Back to Videos</Link>
           </Button>
         </div>
-      </MemberLayout>
+      </>
     );
   }
 
   return (
-    <MemberLayout>
+    <>
       <div className="space-y-6">
         {/* Back button */}
         <Link 
@@ -283,6 +282,6 @@ export default function VideoPlayer() {
           </section>
         )}
       </div>
-    </MemberLayout>
+    </>
   );
 }

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Calendar, CheckCircle2, Clock, Loader2, MapPin, Monitor, Users } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import MemberLayout from '@/components/member/MemberLayout';
 import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -164,7 +163,7 @@ export default function MyBookings() {
   return (
     <>
       <SEO title="My Bookings" description="View and manage your upcoming class reservations at Drake Fitness." canonical="https://www.drake.fitness/member/bookings" />
-      <MemberLayout>
+
         <div className="space-y-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
@@ -380,7 +379,7 @@ export default function MyBookings() {
             </>
           )}
         </div>
-      </MemberLayout>
+
     </>
   );
 }

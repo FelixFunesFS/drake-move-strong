@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Loader2, QrCode, XCircle } from 'lucide-react';
-import MemberLayout from '@/components/member/MemberLayout';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/LazyAuthContext';
@@ -31,7 +30,7 @@ export default function MemberCheckIn() {
   return (
     <>
       <SEO title="Class Check-In" description="Check in to your Drake Fitness class." />
-      <MemberLayout>
+
         <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-5 text-center" aria-live="polite">
           {result.state === 'working' && <><Loader2 className="h-12 w-12 animate-spin text-accent" /><p className="text-lg">Checking you in…</p></>}
           {result.state === 'done' && (
@@ -63,7 +62,7 @@ export default function MemberCheckIn() {
             </>
           )}
         </div>
-      </MemberLayout>
+
     </>
   );
 }

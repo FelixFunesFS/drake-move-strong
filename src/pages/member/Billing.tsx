@@ -4,7 +4,6 @@ import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe
 import { AlertTriangle, ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
 import { BillingHistory } from '@/components/member/BillingHistory';
 import CommunicationPreferences from '@/components/member/CommunicationPreferences';
-import MemberLayout from '@/components/member/MemberLayout';
 import ConsultationCard from '@/components/member/billing/ConsultationCard';
 import MembershipCard from '@/components/member/billing/MembershipCard';
 import PolicyConsent from '@/components/member/billing/PolicyConsent';
@@ -94,7 +93,7 @@ export default function Billing() {
   return (
     <>
       <SEO title="Membership & Billing | Drake Fitness" description="Manage your Drake Fitness membership, credits and payment history." />
-      <MemberLayout>
+
         <div className="space-y-8">
           <header>
             <h1 className="font-hero text-3xl uppercase">Membership & Billing</h1>
@@ -142,7 +141,7 @@ export default function Billing() {
           {user && <BillingHistory userId={user.id} />}
           <CommunicationPreferences />
         </div>
-      </MemberLayout>
+
     </>
   );
 }

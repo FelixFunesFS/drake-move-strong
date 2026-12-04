@@ -3,6 +3,12 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
+## Current request
+- [x] Keep the member header, sidebar and mobile dock mounted across screen changes.
+- [x] Prefetch core member tabs during idle time and on touch, hover or keyboard focus.
+- [x] Replace the white route gap with a branded skeleton and short reduced-motion-aware transitions.
+- [x] Verify signed-in tab navigation on desktop and phone, including a delayed first load.
+
 ## Done before this run
 - [x] Phase 1 billing: embedded USD-only checkout, webhook transaction, credit ledger, rollover toggle, waiver gate, customer portal, paid Foundation test purchase.
 - [x] Phase 2 core: atomic booking / cancel / waitlist promotion, 30-day / 15-minute window, PunchPass session bridge (12 studio / 10 Zoom), member booking page, coach roster.
