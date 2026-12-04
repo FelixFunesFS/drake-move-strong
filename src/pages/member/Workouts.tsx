@@ -199,7 +199,7 @@ export default function MemberWorkouts() {
 
         {/* Active Plan Quick Start */}
         {activePlans.length > 0 && (
-          <Card className="border-primary bg-primary/5">
+          <Card className="border-primary bg-primary/5 text-white">
             <CardContent className="py-6">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>

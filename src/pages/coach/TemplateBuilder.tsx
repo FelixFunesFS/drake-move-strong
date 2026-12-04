@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Reorder } from 'framer-motion';
+import { MotionConfig, Reorder } from 'framer-motion';
 import { Archive, ArrowDown, ArrowLeft, ArrowUp, Check, CloudOff, Copy, Eye, Loader2, Monitor, Plus, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import CoachLayout from '@/components/coach/CoachLayout';
@@ -422,6 +422,7 @@ function Editor({ id }: { id: string }) {
                         )}
                         {showIssues && block.steps.length === 0 && <p role="alert" className="text-sm text-destructive">Add a movement, or remove this block, before publishing.</p>}
 
+                        <MotionConfig reducedMotion="user">
                         <Reorder.Group axis="y" as="ul" values={block.steps} onReorder={steps => changeBlock(block.id, current => ({ ...current, steps }))} className="space-y-2">
                           {block.steps.map((step, stepIndex) => (
                             <StepEditor key={step.id} step={step} open={openStep === step.id} issues={showIssues ? issuesByStep.get(step.id) ?? [] : []}
@@ -434,6 +435,7 @@ function Editor({ id }: { id: string }) {
                               onSwap={() => setPicker({ blockId: block.id, swapStepId: step.id })} />
                           ))}
                         </Reorder.Group>
+                        </MotionConfig>
                         <Button variant="outline" className="h-11 w-full border-dashed" disabled={block.steps.length >= LIMITS.stepsPerBlock} onClick={() => setPicker({ blockId: block.id })}>
                           <Plus className="mr-2 h-4 w-4" />Add movement
                         </Button>

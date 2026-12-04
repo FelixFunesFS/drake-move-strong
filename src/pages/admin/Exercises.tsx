@@ -149,7 +149,7 @@ export default function Exercises() {
       queryClient.invalidateQueries({ queryKey: ["admin-exercises"] });
       // The workout builder's movement picker reads the same library.
       queryClient.invalidateQueries({ queryKey: ["movements"] });
-      toast.success(editingExercise ? "Exercise updated" : "Exercise created");
+      toast.success(editingExercise ? "Movement updated" : "Movement added");
       handleCloseDialog();
     },
     onError: (error) => {
@@ -165,10 +165,10 @@ export default function Exercises() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-exercises"] });
-      toast.success("Exercise deleted");
+      toast.success("Movement deleted");
     },
     onError: (error) => {
-      toast.error("Failed to delete exercise: " + error.message);
+      toast.error("Failed to delete movement: " + error.message);
     },
   });
 
@@ -202,7 +202,7 @@ export default function Exercises() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      toast.error("Exercise name is required");
+      toast.error("Movement name is required");
       return;
     }
     saveMutation.mutate(formData);
@@ -256,15 +256,15 @@ export default function Exercises() {
 
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button onClick={() => setFormData(defaultFormData)}>
+              <Button className="shrink-0" onClick={() => setFormData(defaultFormData)}>
                 <Plus className="h-4 w-4 mr-2" />
-                Add Exercise
+                Add movement
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>
-                  {editingExercise ? "Edit Exercise" : "Add New Exercise"}
+                  {editingExercise ? "Edit movement" : "Add a movement"}
                 </DialogTitle>
               </DialogHeader>
 
@@ -272,7 +272,7 @@ export default function Exercises() {
                 {/* Basic Info */}
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="name">Exercise Name *</Label>
+                    <Label htmlFor="name">Movement name *</Label>
                     <Input
                       id="name"
                       value={formData.name}
@@ -478,7 +478,7 @@ export default function Exercises() {
                     Cancel
                   </Button>
                   <Button type="submit" disabled={saveMutation.isPending}>
-                    {saveMutation.isPending ? "Saving..." : "Save Exercise"}
+                    {saveMutation.isPending ? "Saving..." : "Save movement"}
                   </Button>
                 </div>
               </form>
@@ -493,7 +493,7 @@ export default function Exercises() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search exercises..."
+                  placeholder="Search movements..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-10"
@@ -534,23 +534,23 @@ export default function Exercises() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Dumbbell className="h-5 w-5" />
-              Exercises ({filteredExercises?.length || 0})
+              Movements ({filteredExercises?.length || 0})
             </CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <div className="text-center py-8 text-muted-foreground">
-                Loading exercises...
+                Loading movements...
               </div>
             ) : filteredExercises?.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
-                No exercises found. Add your first exercise to get started.
+                No movements match. Clear the search or add a movement.
               </div>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Exercise</TableHead>
+                    <TableHead>Movement</TableHead>
                     <TableHead>Family</TableHead>
                     <TableHead>Equipment</TableHead>
                     <TableHead>Difficulty</TableHead>
@@ -626,7 +626,7 @@ export default function Exercises() {
                             variant="ghost"
                             size="icon"
                             onClick={() => {
-                              if (confirm("Delete this exercise?")) {
+                              if (confirm("Delete this movement? Workouts that already use it keep their own copy.")) {
                                 deleteMutation.mutate(exercise.id);
                               }
                             }}

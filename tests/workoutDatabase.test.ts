@@ -10,17 +10,26 @@ test.skipIf(!url)('workouts, versions and studio display sessions are closed to 
     const tables = ['exercises', 'workout_templates', 'workout_template_versions', 'display_sessions', 'display_commands'];
 
     // Signed-out visitors reach none of it; signed-in staff can only read versions, sessions and the control log.
-    const grants = await sql`
-      select table_name, grantee, string_agg(privilege_type, ',' order by privilege_type) as privileges
-        from information_schema.role_table_grants
-       where table_schema = 'public' and table_name in ${sql(tables)} and grantee in ('anon', 'authenticated')
-       group by table_name, grantee`;
-    expect(grants.filter(row => row.grantee === 'anon')).toEqual([]);
-    const authenticated = Object.fromEntries(grants.map(row => [row.table_name, row.privileges]));
-    expect(authenticated.workout_template_versions).toBe('SELECT');
-    expect(authenticated.display_sessions).toBe('SELECT');
-    expect(authenticated.display_commands).toBe('SELECT');
-    expect(authenticated.workout_templates).toBe('DELETE,SELECT');
+    const allowed: Record<string, string> = {};
+    for (const table of tables) {
+      const [row] = await sql`
+        select has_table_privilege('anon', ${`public.${table}`}, 'SELECT, INSERT, UPDATE, DELETE') as anon,
+               concat_ws(',',
+                 case when has_table_privilege('authenticated', ${`public.${table}`}, 'SELECT') then 'SELECT' end,
+                 case when has_table_privilege('authenticated', ${`public.${table}`}, 'INSERT') then 'INSERT' end,
+                 case when has_table_privilege('authenticated', ${`public.${table}`}, 'UPDATE') then 'UPDATE' end,
+                 case when has_table_privilege('authenticated', ${`public.${table}`}, 'DELETE') then 'DELETE' end) as member`;
+      expect(`${table}: anon ${row.anon}`).toBe(`${table}: anon false`);
+      allowed[table] = row.member;
+    }
+    expect(allowed).toEqual({
+      exercises: 'SELECT,INSERT,UPDATE,DELETE',
+      // Draft fields are writable column by column; the whole row is not.
+      workout_templates: 'SELECT,DELETE',
+      workout_template_versions: 'SELECT',
+      display_sessions: 'SELECT',
+      display_commands: 'SELECT',
+    });
 
     // Publication state and ownership change only through the guarded functions.
     const [columns] = await sql`

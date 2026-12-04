@@ -449,21 +449,22 @@ export default function WorkoutSession() {
                 )}
 
                 {/* Action Buttons */}
-                <div className="flex gap-3">
+                {/* Phone: the main action on its own row, Previous and Skip beneath it. */}
+                <div className="grid grid-cols-2 gap-3 sm:flex">
                   <Button
                     variant="outline"
-                    className="flex-1"
+                    className="order-2 h-12 sm:order-none sm:h-10 sm:flex-1"
                     disabled={currentExerciseIndex === 0}
                     onClick={handlePreviousExercise}
                   >
                     <ArrowLeft className="h-4 w-4 mr-2" />
                     Previous
                   </Button>
-                  <Button className="flex-1" onClick={handleCompleteSet}>
+                  <Button className="order-1 col-span-2 h-12 sm:order-none sm:h-10 sm:flex-1" onClick={handleCompleteSet}>
                     <CheckCircle className="h-4 w-4 mr-2" />
                     {currentSet < (currentExercise.sets || 1) ? "Complete Set" : "Complete Exercise"}
                   </Button>
-                  <Button variant="outline" onClick={handleSkipExercise}>
+                  <Button variant="outline" className="order-3 h-12 sm:order-none sm:h-10" onClick={handleSkipExercise}>
                     Skip
                     <ArrowRight className="h-4 w-4 ml-2" />
                   </Button>

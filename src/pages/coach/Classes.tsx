@@ -215,7 +215,7 @@ export default function CoachClasses() {
                           {live && !cancelled && <p className="mt-2 text-sm font-medium text-drake-teal-light">On the studio screen: {live.title}</p>}
                         </div>
                         {cancelled ? <Badge variant="destructive">Cancelled</Badge> : (
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex flex-wrap gap-2 md:shrink-0 md:justify-end lg:flex-nowrap">
                             <Button size="sm" variant={openId === session.id ? 'default' : 'outline'} aria-expanded={openId === session.id} onClick={() => setOpenId(openId === session.id ? null : session.id)}>{openId === session.id ? 'Hide roster' : 'Roster & check-in'}</Button>
                             {live
                               ? <Button size="sm" variant="outline" asChild><Link to={`/coach/remote/${live.id}`}><MonitorPlay className="mr-1.5 h-4 w-4" />Workout remote</Link></Button>

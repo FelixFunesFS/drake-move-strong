@@ -79,7 +79,7 @@ export function StaffModeSwitcher({ currentMode, compact = false }: StaffModeSwi
 
   return (
     <>
-      <div className={cn('flex items-center gap-2', compact ? 'flex-wrap' : 'justify-between')}>
+      <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1', !compact && 'justify-between')}>
         {isAdmin ? (
           <div
             role="group"
