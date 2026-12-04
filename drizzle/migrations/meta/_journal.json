@@ -232,6 +232,13 @@
       "when": 1796340877350,
       "tag": "0032_coach_programming_and_studio_display",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796398789664,
+      "tag": "0033_coach_refinement_handoff_and_staff_alerts",
+      "breakpoints": true
     }
   ]
 }

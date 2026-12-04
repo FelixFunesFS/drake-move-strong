@@ -627,6 +627,55 @@ export type Database = {
         }
         Relationships: []
       }
+      class_workout_plans: {
+        Row: {
+          created_at: string
+          handoff_note: string | null
+          minutes: number | null
+          planned_by: string
+          schedule_id: string
+          template_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          handoff_note?: string | null
+          minutes?: number | null
+          planned_by: string
+          schedule_id: string
+          template_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          handoff_note?: string | null
+          minutes?: number | null
+          planned_by?: string
+          schedule_id?: string
+          template_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_workout_plans_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: true
+            referencedRelation: "class_schedules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_workout_plans_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "workout_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       classes: {
         Row: {
           class_type_id: string
@@ -1065,6 +1114,42 @@ export type Database = {
             foreignKeyName: "display_commands_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
+            referencedRelation: "display_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      display_session_logs: {
+        Row: {
+          author_id: string
+          created_at: string
+          feel: string | null
+          note: string | null
+          session_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          created_at?: string
+          feel?: string | null
+          note?: string | null
+          session_id: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          created_at?: string
+          feel?: string | null
+          note?: string | null
+          session_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "display_session_logs_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
             referencedRelation: "display_sessions"
             referencedColumns: ["id"]
           },
@@ -3017,6 +3102,33 @@ export type Database = {
           },
         ]
       }
+      workout_favorites: {
+        Row: {
+          created_at: string
+          template_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          template_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          template_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_favorites_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "workout_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workout_logs: {
         Row: {
           completed_at: string | null
@@ -3423,6 +3535,7 @@ export type Database = {
       }
       can_control_display: { Args: { _session_id: string }; Returns: boolean }
       can_listen_display: { Args: { _topic: string }; Returns: boolean }
+      can_run_class: { Args: { _schedule_id: string }; Returns: boolean }
       cancel_account_deletion: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -3468,6 +3581,7 @@ export type Database = {
       }
       claim_member_import: { Args: { _environment: string }; Returns: Json }
       class_join_link: { Args: { _schedule_id: string }; Returns: string }
+      coach_class_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       decline_account_deletion_internal: {
         Args: { _actor: string; _note: string; _request_id: string }
         Returns: undefined
@@ -3555,6 +3669,10 @@ export type Database = {
         Returns: number
       }
       pilot_access_internal: { Args: { _user_id: string }; Returns: boolean }
+      plan_class_workout: {
+        Args: { _note?: string; _schedule_id: string; _template_id: string }
+        Returns: undefined
+      }
       process_billing_event: {
         Args: {
           _environment: string
@@ -3651,6 +3769,10 @@ export type Database = {
         }
       }
       run_messaging_sweep: { Args: Record<PropertyKey, never>; Returns: Json }
+      save_display_session_log: {
+        Args: { _feel: string; _note: string; _session_id: string }
+        Returns: undefined
+      }
       self_checkin: { Args: { _code: string }; Returns: Json }
       sequence_stop_reason_internal: {
         Args: { _condition: string; _enrolled_at: string; _user_id: string }
