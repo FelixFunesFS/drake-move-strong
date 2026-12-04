@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { doseLabel, LIMITS, parseProgram } from '@/lib/workoutProgram';
 import { formatClock, nextLabel, SEGMENT_HEADLINE, stepOutline } from '@/lib/workoutTimeline';
 
-const shell = 'min-h-[100dvh] bg-drake-dark text-white';
+const shell = 'min-h-[100dvh] bg-drake-dark text-white overscroll-y-contain';
 const pad = 'inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-white/10 px-4 font-medium transition-colors hover:bg-white/15 active:bg-white/20 disabled:opacity-40 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-drake-gold';
 
 /** Phone controller for a studio display session. */
@@ -81,7 +81,7 @@ export default function DisplayRemote() {
         </p>
       </header>
 
-      <main className="mx-auto max-w-md space-y-5 p-4 pb-12">
+      <main className="mx-auto max-w-md space-y-5 p-4 pb-[calc(3rem+env(safe-area-inset-bottom))]">
         {offline && !ended && (
           <p role="alert" className="rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">
             You are offline, so the buttons are paused. The studio screen keeps its timer running. Controls return when your connection does.

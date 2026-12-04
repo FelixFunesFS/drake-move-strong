@@ -70,7 +70,7 @@ export default function MemberLayout({ children }: MemberLayoutProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="member-shell min-h-dvh bg-background text-foreground">
+    <div className="member-shell min-h-dvh bg-background text-foreground overscroll-y-contain">
       <a href="#member-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-accent focus:text-accent-foreground focus:p-3">Skip to content</a>
       <header className="member-topbar sticky top-0 z-40 flex min-h-20 items-center justify-between gap-3 border-b bg-background/95 px-4 backdrop-blur-xl md:hidden">
         <Link to="/member/dashboard" aria-label="Drake Fitness member home"><img src={logo} alt="Drake Fitness" className="w-36" /></Link>

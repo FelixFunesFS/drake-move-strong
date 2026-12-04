@@ -15,6 +15,8 @@ import { billingEnvironment } from '@/hooks/useClassBooking';
 import { downloadClassIcs } from '@/lib/classCalendar';
 import { flushQueuedMessages } from '@/lib/messagingClient';
 import { STUDIO_ADDRESS, formatClassStart, formatStudio } from '@/lib/studioTime';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { isTimeoutError, withTimeout } from '@/lib/withTimeout';
 
 interface ScheduleRow {
   id: string;
@@ -46,6 +48,7 @@ interface WaitlistRow {
 
 export default function MyBookings() {
   const { user } = useAuth();
+  const online = useOnlineStatus();
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [waitlist, setWaitlist] = useState<WaitlistRow[]>([]);
   const [upcomingClasses, setUpcomingClasses] = useState<ScheduleRow[]>([]);
@@ -101,34 +104,55 @@ export default function MyBookings() {
   }, [linkedClassId, upcomingClasses, setParams]);
 
   const handleBook = async (scheduleId: string) => {
+    if (!online) { toast.error("You're offline. Reconnect to book a class."); return; }
     setBusyId(scheduleId);
-    const { data, error } = await supabase.rpc('book_class_atomic', { _schedule_id: scheduleId, _environment: env });
-    setBusyId(null);
-    if (error) { toast.error(error.message); return; }
-    const res = data as { outcome?: string; waitlist_position?: number } | null;
-    toast.success(res?.outcome === 'waitlisted' ? `Added to waitlist (#${res.waitlist_position})` : 'Class booked');
-    flushQueuedMessages();
-    void load();
+    try {
+      const { data, error } = await withTimeout(supabase.rpc('book_class_atomic', { _schedule_id: scheduleId, _environment: env }));
+      if (error) { toast.error(error.message); return; }
+      const res = data as { outcome?: string; waitlist_position?: number } | null;
+      toast.success(res?.outcome === 'waitlisted' ? `Added to waitlist (#${res.waitlist_position})` : 'Class booked');
+      flushQueuedMessages();
+      void load();
+    } catch (cause) {
+      if (isTimeoutError(cause)) toast.error(cause.message, { action: { label: 'Retry', onClick: () => void handleBook(scheduleId) } });
+      else toast.error(cause instanceof Error ? cause.message : 'Could not book class');
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const handleCancel = async (bookingId: string) => {
+    if (!online) { toast.error("You're offline. Reconnect to cancel a booking."); return; }
     setBusyId(bookingId);
-    const { data, error } = await supabase.rpc('cancel_booking_atomic', { _booking_id: bookingId, _environment: env });
-    setBusyId(null);
-    if (error) { toast.error(error.message); return; }
-    const res = data as { refunded_credits?: number } | null;
-    toast.success(res?.refunded_credits ? 'Booking cancelled and credit refunded' : 'Booking cancelled');
-    flushQueuedMessages();
-    void load();
+    try {
+      const { data, error } = await withTimeout(supabase.rpc('cancel_booking_atomic', { _booking_id: bookingId, _environment: env }));
+      if (error) { toast.error(error.message); return; }
+      const res = data as { refunded_credits?: number } | null;
+      toast.success(res?.refunded_credits ? 'Booking cancelled and credit refunded' : 'Booking cancelled');
+      flushQueuedMessages();
+      void load();
+    } catch (cause) {
+      if (isTimeoutError(cause)) toast.error(cause.message, { action: { label: 'Retry', onClick: () => void handleCancel(bookingId) } });
+      else toast.error(cause instanceof Error ? cause.message : 'Could not cancel booking');
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const handleLeaveWaitlist = async (waitlistId: string) => {
+    if (!online) { toast.error("You're offline. Reconnect to update the waitlist."); return; }
     setBusyId(waitlistId);
-    const { error } = await supabase.from('waitlist').delete().eq('id', waitlistId);
-    setBusyId(null);
-    if (error) { toast.error(error.message); return; }
-    toast.success('Removed from waitlist');
-    void load();
+    try {
+      const { error } = await withTimeout(supabase.from('waitlist').delete().eq('id', waitlistId));
+      if (error) { toast.error(error.message); return; }
+      toast.success('Removed from waitlist');
+      void load();
+    } catch (cause) {
+      if (isTimeoutError(cause)) toast.error(cause.message, { action: { label: 'Retry', onClick: () => void handleLeaveWaitlist(waitlistId) } });
+      else toast.error(cause instanceof Error ? cause.message : 'Could not leave waitlist');
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const now = Date.now();
@@ -183,8 +207,8 @@ export default function MyBookings() {
                                 Add to calendar
                               </Button>
                             )}
-                            <Button variant="outline" size="sm" disabled={busyId === b.id} onClick={() => handleCancel(b.id)}>
-                              {busyId === b.id ? 'Cancelling…' : 'Cancel Booking'}
+                            <Button variant="outline" size="sm" disabled={!online || busyId === b.id} title={!online ? "You're offline" : undefined} onClick={() => handleCancel(b.id)}>
+                              {!online ? 'Offline' : busyId === b.id ? 'Cancelling…' : 'Cancel Booking'}
                             </Button>
                           </div>
                         </CardContent>
@@ -210,8 +234,8 @@ export default function MyBookings() {
                               {w.class_schedules ? formatClassStart(w.class_schedules.start_time) : ''}
                             </p>
                           </div>
-                          <Button variant="ghost" size="sm" disabled={busyId === w.id} onClick={() => handleLeaveWaitlist(w.id)}>
-                            Leave Waitlist
+                          <Button variant="ghost" size="sm" disabled={!online || busyId === w.id} title={!online ? "You're offline" : undefined} onClick={() => handleLeaveWaitlist(w.id)}>
+                            {!online ? 'Offline' : 'Leave Waitlist'}
                           </Button>
                         </CardContent>
                       </Card>
@@ -258,10 +282,11 @@ export default function MyBookings() {
                             <Button
                               size="sm"
                               variant={full ? 'secondary' : 'default'}
-                              disabled={!open || alreadyBooked || onWaitlist || busyId === cls.id}
+                              disabled={!online || !open || alreadyBooked || onWaitlist || busyId === cls.id}
+                              title={!online ? "You're offline" : undefined}
                               onClick={(e) => { e.stopPropagation(); void handleBook(cls.id); }}
                             >
-                              {alreadyBooked ? 'Booked' : onWaitlist ? 'Waitlisted' : !open ? cls.status === 'pending_capacity' ? 'Opening Soon' : 'Closed' : busyId === cls.id ? 'Working…' : full ? 'Join Waitlist' : 'Book Spot'}
+                              {!online ? 'Offline' : alreadyBooked ? 'Booked' : onWaitlist ? 'Waitlisted' : !open ? cls.status === 'pending_capacity' ? 'Opening Soon' : 'Closed' : busyId === cls.id ? 'Working…' : full ? 'Join Waitlist' : 'Book Spot'}
                             </Button>
                           </CardContent>
                         </Card>
@@ -310,7 +335,8 @@ export default function MyBookings() {
                         <DrawerFooter>
                           <Button
                             variant={full ? 'secondary' : 'default'}
-                            disabled={!open || alreadyBooked || onWaitlist || busyId === selectedClass.id}
+                            disabled={!online || !open || alreadyBooked || onWaitlist || busyId === selectedClass.id}
+                            title={!online ? "You're offline" : undefined}
                             onClick={async () => {
                               await handleBook(selectedClass.id);
                               setSelectedClass(null);

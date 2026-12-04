@@ -19,6 +19,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { flushQueuedMessages } from '@/lib/messagingClient';
 import { runsSession } from '@/lib/sessionStaff';
 import { formatClassDay, formatClassDayLong, formatClassTime, studioDateKey } from '@/lib/studioTime';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { isTimeoutError, withTimeout } from '@/lib/withTimeout';
 
 interface Session {
   id: string; start_time: string; end_time: string; capacity: number; booked_count: number | null; status: string | null;
@@ -31,6 +33,7 @@ type AttendanceState = 'checked_in' | 'no_show' | 'reset';
 
 function SessionRoster({ session, started, isAdmin }: { session: Session; started: boolean; isAdmin: boolean }) {
   const queryClient = useQueryClient();
+  const online = useOnlineStatus();
   const roster = useQuery({
     queryKey: ['staff-roster', session.id],
     queryFn: async () => {
@@ -42,13 +45,16 @@ function SessionRoster({ session, started, isAdmin }: { session: Session; starte
   const mark = useMutation({
     mutationFn: async (changes: { bookingId: string; state: AttendanceState }[]) => {
       for (const change of changes) {
-        const { error } = await supabase.rpc('set_booking_attendance', { _booking_id: change.bookingId, _state: change.state, _method: 'coach' });
+        const { error } = await withTimeout(supabase.rpc('set_booking_attendance', { _booking_id: change.bookingId, _state: change.state, _method: 'coach' }));
         if (error) throw error;
       }
       return changes.length;
     },
     onSuccess: count => { toast.success(count > 1 ? `${count} members checked in` : 'Attendance saved'); },
-    onError: (error: Error) => toast.error(error.message),
+    onError: (error: Error, variables) => {
+      if (isTimeoutError(error)) toast.error(error.message, { action: { label: 'Retry', onClick: () => mark.mutate(variables) } });
+      else toast.error(error.message);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['staff-roster', session.id] }),
   });
 
@@ -69,7 +75,7 @@ function SessionRoster({ session, started, isAdmin }: { session: Session; starte
                   <Link to="/admin/reports"><DollarSign className="h-3.5 w-3.5 mr-1" />Class revenue</Link>
                 </Button>
               )}
-              {pending.length > 1 && <Button size="sm" variant="outline" disabled={mark.isPending} onClick={() => mark.mutate(pending.map(entry => ({ bookingId: entry.booking_id, state: 'checked_in' as const })))}>Check in all {pending.length}</Button>}
+              {pending.length > 1 && <Button size="sm" variant="outline" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate(pending.map(entry => ({ bookingId: entry.booking_id, state: 'checked_in' as const })))}>Check in all {pending.length}</Button>}
             </div>
           </div>
           <ul className="divide-y">
@@ -88,11 +94,11 @@ function SessionRoster({ session, started, isAdmin }: { session: Session; starte
                     </Button>
                   )}
                   {entry.checked_in || entry.status === 'no_show' ? (
-                    <Button size="sm" variant="ghost" disabled={mark.isPending} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'reset' }])}><Undo2 className="h-4 w-4" />{entry.checked_in ? 'Checked in · Undo' : 'Undo'}</Button>
+                    <Button size="sm" variant="ghost" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'reset' }])}><Undo2 className="h-4 w-4" />{entry.checked_in ? 'Checked in · Undo' : 'Undo'}</Button>
                   ) : (
                     <>
-                      <Button size="sm" disabled={mark.isPending} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'checked_in' }])}><CheckCircle2 className="h-4 w-4" />Check in</Button>
-                      {started && <Button size="sm" variant="outline" disabled={mark.isPending} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'no_show' }])}><UserX className="h-4 w-4" />No-show</Button>}
+                      <Button size="sm" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'checked_in' }])}><CheckCircle2 className="h-4 w-4" />{!online ? 'Offline' : 'Check in'}</Button>
+                      {started && <Button size="sm" variant="outline" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'no_show' }])}><UserX className="h-4 w-4" />No-show</Button>}
                     </>
                   )}
                 </div>

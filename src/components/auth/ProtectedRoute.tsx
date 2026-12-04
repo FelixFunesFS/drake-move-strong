@@ -16,10 +16,11 @@ export default function ProtectedRoute({ children, requiredRoles }: ProtectedRou
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="text-muted-foreground">Loading...</p>
+      <div className="min-h-dvh flex items-center justify-center bg-drake-dark text-white px-6" role="status" aria-live="polite">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <p className="font-hero text-2xl uppercase tracking-[0.18em] text-drake-gold">Drake Fitness</p>
+          <Loader2 className="h-7 w-7 animate-spin text-white/80" aria-hidden />
+          <p className="text-sm text-white/65">Opening your account…</p>
         </div>
       </div>
     );
