@@ -1,19 +1,22 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { Button } from '@/components/ui/button';
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { StaffMobileDock, StaffModeSwitcher } from '@/components/staff/StaffModeSwitcher';
 import { AppThemeProvider } from '@/components/theme/AppThemeProvider';
 import { AppearanceControl } from '@/components/theme/AppearanceControl';
+import logo from '@/assets/drake-fitness-logo2.png';
 import { 
   LayoutDashboard, 
   Users, 
   Calendar, 
   Layers, 
   LogOut, 
-  Menu,
-  X,
+  MoreHorizontal,
+  ArrowUpRight,
+  Eye,
   Image,
   Megaphone,
   PlayCircle,
@@ -23,7 +26,6 @@ import {
   ClipboardList,
   BarChart3,
   BookOpen, Rocket } from 'lucide-react';
-import { useState } from 'react';
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -60,62 +62,79 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     <AppThemeProvider>
     <div className="touch-comfort min-h-screen bg-background text-foreground overscroll-y-contain">
       {/* Mobile Header */}
-      <header className="md:hidden border-b bg-surface-1/95 text-foreground backdrop-blur-xl sticky top-0 z-50">
-        <div className="flex items-center justify-between gap-2 px-4 py-2.5">
-          <Link to="/admin/dashboard" className="font-hero text-lg uppercase">
-            Owner
+      <header className="md:hidden sticky top-0 z-40 border-b bg-surface-1/95 pt-[env(safe-area-inset-top)] text-foreground backdrop-blur-xl">
+        <div className="flex min-h-16 items-center justify-between gap-2 px-4 py-2">
+          <Link to="/admin/dashboard" aria-label="Drake Fitness owner home" className="shrink-0">
+            <img src={logo} alt="Drake Fitness" className="w-28" />
           </Link>
           <StaffModeSwitcher currentMode="owner" compact />
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="More owner options"
             aria-expanded={mobileMenuOpen}
-            className="h-11 w-11 text-foreground hover:bg-muted"
+            className="h-11 w-11 shrink-0 text-foreground hover:bg-muted"
           >
-            {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            <MoreHorizontal className="h-5 w-5" />
           </Button>
         </div>
-        
-        {/* Mobile Menu */}
-        {mobileMenuOpen && (
-          <nav className="px-4 pb-4 space-y-1">
+      </header>
+
+      <Drawer open={mobileMenuOpen} onOpenChange={setMobileMenuOpen} shouldScaleBackground={false}>
+        <DrawerContent className="max-h-[85dvh] pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <DrawerHeader>
+            <DrawerTitle className="font-hero text-2xl uppercase tracking-normal">Owner menu</DrawerTitle>
+            <DrawerDescription>{profile?.first_name || 'Drake Fitness'}</DrawerDescription>
+          </DrawerHeader>
+          <nav aria-label="Owner mobile menu" className="mx-auto flex w-full max-w-md flex-col gap-1.5 overflow-y-auto px-4 pb-4">
+            <div className="pb-2">
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Appearance</p>
+              <AppearanceControl />
+            </div>
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.href;
-              
               return (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={cn(
-                    "flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors",
-                    isActive 
-                      ? "bg-accent text-accent-foreground" 
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}
-                >
-                  <Icon className="h-5 w-5" />
-                  {item.label}
-                </Link>
+                <DrawerClose asChild key={item.href}>
+                  <Link
+                    to={item.href}
+                    className={cn(
+                      'flex min-h-12 items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors',
+                      isActive ? 'bg-accent text-accent-foreground' : 'text-foreground hover:bg-muted',
+                    )}
+                  >
+                    <Icon className="h-5 w-5" />
+                    {item.label}
+                  </Link>
+                </DrawerClose>
               );
             })}
-            <div className="pt-2">
-              <p className="mb-1.5 px-1 text-xs font-medium text-muted-foreground">Appearance</p>
-              <AppearanceControl compact />
+            <div className="mt-2 space-y-1.5 border-t pt-3">
+              <DrawerClose asChild>
+                <Link to="/member/dashboard" className="flex min-h-12 items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <Eye className="h-5 w-5" />
+                  Preview Member View
+                </Link>
+              </DrawerClose>
+              <DrawerClose asChild>
+                <Link to="/" className="flex min-h-12 items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <ArrowUpRight className="h-5 w-5" />
+                  Studio website
+                </Link>
+              </DrawerClose>
+              <button
+                type="button"
+                onClick={() => { setMobileMenuOpen(false); signOut(); }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-lg px-4 py-2.5 text-left text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <LogOut className="h-5 w-5" />
+                Sign Out
+              </button>
             </div>
-            <button
-              onClick={signOut}
-              className="flex items-center gap-3 px-4 py-3 rounded-lg font-medium w-full text-left text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <LogOut className="h-5 w-5" />
-              Sign Out
-            </button>
           </nav>
-        )}
-      </header>
+        </DrawerContent>
+      </Drawer>
 
       <div className="flex">
         {/* Desktop Sidebar */}

@@ -101,7 +101,7 @@ export default function MemberLayout() {
       <MotionConfig reducedMotion="user">
       <div className="member-shell min-h-dvh bg-background text-foreground overscroll-y-contain">
         <a href="#member-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-accent focus:text-accent-foreground focus:p-3">Skip to content</a>
-        <header className="member-topbar sticky top-0 z-40 flex min-h-20 items-center justify-between gap-3 border-b bg-background/95 px-4 backdrop-blur-xl md:hidden">
+        <header className="member-topbar sticky top-0 z-40 flex min-h-20 items-center justify-between gap-3 border-b bg-background/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
           <Link to="/member/dashboard" aria-label="Drake Fitness member home"><img src={logo} alt="Drake Fitness" className="w-36" /></Link>
           <Drawer shouldScaleBackground={false}>
             <DrawerTrigger asChild><Button variant="ghost" size="icon" aria-label="More member options" className="h-12 w-12 text-foreground"><MoreHorizontal /></Button></DrawerTrigger>
@@ -150,7 +150,7 @@ export default function MemberLayout() {
               </div>
             )}
           </aside>
-          <main id="member-content" className="member-content min-w-0 flex-1 p-4 sm:p-6 md:p-8 lg:p-10">
+          <main id="member-content" className="member-content min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 md:p-8 lg:p-10">
             <OfflineNotice action="Booking and payments" className="mx-auto mb-5 max-w-5xl" />
             {showTransferBanner && (
               <Link to="/member/billing" className="mx-auto mb-5 flex max-w-5xl items-center gap-3 rounded-2xl border border-accent bg-accent/10 p-4 text-sm text-foreground transition-colors hover:bg-accent/20">
@@ -173,7 +173,7 @@ export default function MemberLayout() {
             </AnimatePresence>
           </main>
         </div>
-        <nav aria-label="Member quick navigation" className="member-dock fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background/95 px-2 pt-2 backdrop-blur-xl md:hidden">
+        <nav aria-label="Member quick navigation" className="member-dock fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background/95 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl md:hidden">
           {dockItems.map((item, index) => <Button asChild key={item.href} variant="ghost" className={cn('relative h-14 min-w-0 flex-col gap-1 px-0 text-[11px] normal-case tracking-normal', active(item.href) ? 'text-accent hover:bg-muted hover:text-accent' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
             <Link to={item.href} aria-current={active(item.href) ? 'page' : undefined} onPointerEnter={warm(item.href)} onFocus={warm(item.href)} onTouchStart={warm(item.href)}>
               {active(item.href) && <motion.span layoutId="member-active-tab" className="absolute inset-x-2 inset-y-0 rounded-lg bg-accent/10" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}

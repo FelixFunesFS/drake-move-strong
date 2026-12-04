@@ -120,27 +120,29 @@ export function StaffModeSwitcher({ currentMode, compact = false }: StaffModeSwi
           </span>
         )}
 
-        <div className="flex items-center gap-1">
-          <Link
-            to="/member/dashboard"
-            title="Preview Member View"
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <Eye className="h-3.5 w-3.5" />
-            {!compact && <span>Member view</span>}
-          </Link>
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => { setStep(0); setGuideOpen(true); }}
-              aria-label="How Coach and Owner modes work"
-              title="How Coach & Owner modes work"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+        {!compact && (
+          <div className="flex items-center gap-1">
+            <Link
+              to="/member/dashboard"
+              title="Preview Member View"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              <HelpCircle className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+              <Eye className="h-3.5 w-3.5" />
+              <span>Member view</span>
+            </Link>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => { setStep(0); setGuideOpen(true); }}
+                aria-label="How Coach and Owner modes work"
+                title="How Coach & Owner modes work"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <HelpCircle className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <Dialog open={guideOpen} onOpenChange={(open) => { if (!open) dismissGuide(); }}>
@@ -206,13 +208,14 @@ export function StaffMobileDock({
 }) {
   const location = useLocation();
   const items = mode === 'coach' ? COACH_DOCK : OWNER_DOCK;
+  const showMore = Boolean(onOpenMore);
 
   return (
     <nav
       aria-label={mode === 'coach' ? 'Coach navigation' : 'Owner navigation'}
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t bg-surface-1/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl"
     >
-      <div className={cn('grid', mode === 'owner' ? 'grid-cols-5' : 'grid-cols-4')}>
+      <div className={cn('grid', showMore ? 'grid-cols-5' : 'grid-cols-4')}>
         {items.map((item) => {
           const Icon = item.icon;
           const active = location.pathname === item.href || location.pathname.startsWith(`${item.href}/`);
@@ -220,9 +223,10 @@ export function StaffMobileDock({
             <Link
               key={item.href}
               to={item.href}
+              aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition-colors',
-                active ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+                'flex h-14 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-medium transition-colors',
+                active ? 'bg-accent/10 text-accent' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
             >
               <Icon className="h-5 w-5" />
@@ -230,11 +234,11 @@ export function StaffMobileDock({
             </Link>
           );
         })}
-        {mode === 'owner' && onOpenMore && (
+        {showMore && (
           <button
             type="button"
             onClick={onOpenMore}
-            className="flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+            className="flex h-14 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <MoreHorizontal className="h-5 w-5" />
             <span>More</span>
