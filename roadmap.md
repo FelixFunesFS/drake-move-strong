@@ -114,16 +114,27 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [ ] Not yet observed: Publish clicked on screen (rehearsed in the database; a published check workout could not be removed afterwards), a 30-second Wi-Fi drop on a real TV and phone, tones and keep-awake on the studio TV's own browser, a coach-only account in the browser (no such account exists yet).
 - [!] David to review the starter workouts and the movement cues; they are written to Original Strength- and StrongFirst-inspired principles without using either name or logo in the app.
 
+## M10 Coaching refinement, coach alerts and cleanup (complete-app PRD v2.3 phase D, sections 3 and 9.4)
+- [x] Favourite workouts (star on every card, Favourites tab, starred workouts first when presenting or planning); each coach has their own list.
+- [x] Workout library: search plus focus, level, class type and length filters, one-tap collections per class type in the studio library, 24 at a time with "show more", usage count on every card.
+- [x] Class log (Workouts → Class log): every session put on the studio screen with how long it ran; after ending a session the coach rates it (too easy / about right / too hard) and writes a note for next time, from the phone remote or the log. The last note shows when the same workout is presented again. Notes are stored apart from the session, so they cannot reach the studio screen.
+- [x] Substitute handoff: plan a workout and a handoff note for an upcoming class (Coach → Classes → Plan one). Whoever runs the class sees the plan and presents it in one tap, even when it is another coach's private workout; they still cannot open, edit or copy that workout.
+- [x] Coach emails (editable in Admin → Messaging): a class assigned to a coach by hand, and a coach's upcoming class cancelled by someone else. Linking an instructor name to an account and schedule sync stay silent.
+- [x] Coach home rebuilt: next class with headcount and planned workout, the next 7 days, and the coach's own class counts for this month and last month (classes taught, covered for another coach, members checked in). It now uses the same "whose class is it" rule as the class list, so a substitute sees a covered class in both places.
+- [x] Cleanup: 5 unused image files removed (8.9 MB), article / legal / contract text styling switched on (it was written for a text-styling add-on that was installed but never enabled), public schedule now takes its PunchPass link and freshness warning from the same source as the class grid, intake thank-you page no longer says a copy was emailed when only the studio received one, site image folders can be listed by admins only (files still open by link).
+- [x] Checked: 109 tests pass (5 new); database rehearsal as admin, substitute coach and member (25 cases, rolled back); signed-in browser run on desktop and phone: coach home, favourites, collections and filters, plan a class with a handoff note, present the planned workout, end it, save and clear a class note, last-time reminder, admin image picker, Terms, Privacy, an article and the public schedule; no page errors, no sideways scrolling. Test plan, note, favourite and session were removed afterwards.
+- [ ] Not yet observed: a coach email arriving in an inbox (queued and rehearsed; needs a second coach account, since nobody is emailed about their own change), a substitute presenting another coach's private workout on screen (rehearsed in the database; no second coach account exists).
+
 ## Ready next (found while building)
-- [ ] Workouts: favourite workouts and a post-class note on the session summary (PRD phase D).
 - [ ] Workouts: demonstration clips on the studio screen, only after checking file size, legibility and rights (PRD phase D).
 - [ ] After this version is published: remove the retired `workout_template_exercises` list and the two retired on/off fields on workouts (needs the "backward incompatible changes" permission in Settings → Agent permissions).
 - [ ] Member workout screen: restyle the follow-along session to the member shell and show blocks as sections.
-- [ ] Blog articles, Privacy, Terms and the contract viewer use `prose` text styling that has no effect (the typography plugin is not registered). Decide: switch it on (changes how those pages look) or remove the classes.
-- [ ] Four studio photos are not used on any page (`hero-mobile-new.jpg`, `group-class-plank-wide.jpg`, `members-double-kettlebell-rack.jpg`, `gym-interior-wide.jpg`, 6.6 MB). Kept as originals; reuse or remove on the owner's word.
 - [ ] After cutover: drop the deprecated `notification_templates` / `notification_log` tables (5 templates, 1 log row from 2025) and retire the "Email Playbook (PunchPass era)" screen.
-- [ ] The three public image folders (blog images, share images, email images) let anyone list their file names (the files are public by link anyway). Remove the listing rule and confirm blog and share-image uploads still work.
 - [ ] Workout activity report inside Reports, only if workout logging is used (1 workout logged to date).
+
+- [ ] One database rule for "who runs a class": today the browser uses one helper and the database repeats the rule in four functions. Owner's decision; offered, not built.
+- [ ] Terms page: it promises a 12-hour cancellation rule, lost credits for late cancels and 30 days' notice, none of which the app applies (late-cancel rules are postponed), and its "last updated" line always shows today's date. Needs the owner's wording.
+- [ ] Test data to clear before launch: the "Test Template" workout shared with the studio, the demo member's assigned plan and 2 test credits.
 
 ## Waiting on the owner
 - [!] New Google Maps listing link for 95 Tall Oak Ave, Suite 102 (map still pins the old spot).

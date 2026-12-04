@@ -1,6 +1,6 @@
 # Member platform architecture
 - Normalize expected database billing errors through the shared safe-message helper and offer explicit recovery for checkout conflicts; this preserves purchase locks without hiding actionable errors or exposing SQL details.
-- Enqueue every member notification through the `domain_events` outbox with an idempotency key; only `process-messaging-outbox` sends, deciding by template category (essential / reminder / marketing) in `_shared/messagingPolicy.ts` and rendering through `_shared/messageRenderer.ts`; this keeps delivery idempotent, audited and consent-safe.
+- Enqueue every member notification through the `domain_events` outbox with an idempotency key; only `process-messaging-outbox` sends, deciding by template category (essential / reminder / marketing) in `_shared/messagingPolicy.ts` and rendering through `_shared/messageRenderer.ts`.
 - Keep message copy in `message_templates` and timing in `sequence_steps`, edited in Admin → Messaging; do not hard-code email wording in functions, so the owner can change it without a deploy.
 - Store online class join links only in `class_join_links` and read them through `class_join_link()`; schedule tables are publicly readable.
 - Keep home-screen support manifest-only unless offline use is explicitly requested; this prevents stale app-shell caches in previews and avoids caching private member data.
@@ -11,14 +11,14 @@
 - Keep test and live billing rows explicitly environment-scoped and leave legacy manually assigned memberships untouched until migration; previews share the production database.
 - Apply payment event records, invoice reconciliation and credit grants in one locked database transaction; failed work must roll back and retries must not duplicate credits.
 - Treat credit ledger entries as immutable financial history and route adjustments through the audited admin RPC; never trust a client-provided balance.
-- Keep the public PunchPass schedule and purchase links until the native booking cutover is verified; Phase 1 billing alone is not the replacement schedule.
+- Keep the public PunchPass schedule and purchase links until the native booking cutover is verified.
 - Bridge PunchPass occurrences by their source class URL, convert times in the studio timezone, preserve native reservations, and keep unknown-capacity sessions pending; this avoids duplicate imports and guessed booking limits.
 - Preserve source instructor names separately from staff account assignments; imported names must never create accounts or grant coach privileges.
 - Validate payment return origins through the shared pure app-origin allowlist, including this project's hosted preview; this prevents preview failures without allowing arbitrary redirects.
 - Route every booking, cancellation, waitlist promotion and attendance change through the SECURITY DEFINER booking functions; members have no direct write policy on bookings or waitlist, so credits, capacity, the waiver and audit cannot be bypassed.
 - Lock in the order class session → booking → member wallet (`hashtextextended(user||environment)`), shared with the billing transaction; this prevents deadlocks and double-spent credits.
 - Keep purchased pack credits (`credit_ledger.pack_id`) separate from cycle credits and spend cycle credits first; renewals must only expire the membership pool.
-- Show and store class times through `src/lib/studioTime.ts` (America/New_York); device time zones must never shift a class.
+- Show, store and format class times through `src/lib/studioTime.ts` (`formatStudio`, `studioDateKey`); never date-fns `format` or the device clock for class rows.
 - Read the public schedule through `src/lib/publicSchedule.ts`, which follows the owner's `public_schedule_source` switch; do not query `punchpass_schedule` directly in public components.
 - Resolve portal role by priority admin > coach > front_desk > member; the front desk reaches rosters only through names-only functions.
 - Route plan changes, holds, refunds and admin cancellations through the `billing-actions` function: it calls the payment provider first, then records the result through service-only database functions with an audit entry; the browser never writes these tables.
@@ -27,7 +27,7 @@
 - After creating a table, revoke the inherited blanket grants and grant only what its policies allow (`anon` only for public content); this project's default privileges are broader than its access rules.
 - Give every `bg-card` container inside the member shell a `text-foreground` class; the card redefines colour tokens, but text colour is inherited from the dark shell.
 - Have payment and membership services trigger `process-messaging-outbox` after queuing a member email; the hourly sweep is only the fallback.
-- Compute every admin report in the database through `admin_report(kind, environment, from, to)` and render it with the shared report table (which owns CSV export); the browser must not aggregate money or attendance from raw rows, so numbers match across screens, exports and the weekly digest.
+- Compute every admin report in the database through `admin_report(kind, environment, from, to)` and render it with the shared report table (which owns CSV export); the browser must not aggregate money or attendance, so numbers match everywhere.
 - Carry a PunchPass member over only through `member_imports` and `claim_member_import` (confirmed matching email); import never creates a membership or a charge, and checkout starts billing on the imported renewal date via `transferBillingStart`, so nobody pays twice or is billed without adding a card.
 - Delete a member by anonymising in place through `privacy-actions` → `anonymize_member_internal`; never delete the auth user or profile row, because payments, ledger and memberships cascade from it and must be retained.
 - Gate the `sandbox` environment with `environment_access_internal` (staff and `test_accounts`) in every function that takes a client-supplied environment and creates credits, bookings or checkouts; previews share the production database, so test credits could otherwise book real classes.
@@ -36,8 +36,10 @@
 - Decide content access through `can_access_video` and `membership_plans.vip_access` (client: `useContentAccess`); never compare plan names.
 - Keep `member_contracts` insert-only and guarded by the `enforce_contract_signature` trigger (current version, drawn signature, server time); it is the legal record behind the booking and checkout waiver gate.
 - Create and change owner-built sequences only through the `admin_*sequence*` functions; their emails are always `marketing` templates keyed `custom.*`, and sequences without a `custom_` slug are started by app code, so they must not be deleted.
-- Format every class time with `formatStudio` / `formatClassStart`, and take "today" from `studioDateKey`; never use date-fns `format` or the device clock for class rows.
 - Staff mode is presentation only; access is decided by roles in the database.
-- Workouts: draft in `workout_templates.content`; `publish_workout_template` freezes immutable `workout_template_versions` that plans and display sessions reference. Status, version and owner change only via its functions. Keep `workoutProgram.ts` and `assert_workout_content` in step. One builder: `/coach/templates/builder`.
-- Studio display: clocks use `resolvePosition` (server anchor + elapsed), never a countdown; state changes only via `display_command`/`display_override_step` with `seq`; no member data or coach notes in versions or sessions.
+- Workouts: draft in `workout_templates.content`; `publish_workout_template` freezes immutable `workout_template_versions`. Status, version and owner change only via its functions. Keep `workoutProgram.ts` and `assert_workout_content` in step.
+- Studio display: clocks use `resolvePosition`, never a countdown; state changes only via `display_command`/`display_override_step` with `seq`; no member data or notes in versions or sessions (class notes: `display_session_logs`).
+- A session is run by its session coach, class coach or an admin: `sessionStaff.ts` (browser), `can_run_class` (database).
+- Class plans go through `plan_class_workout`; a plan is the only way to present another coach's private workout.
+- Coach emails come only from the `notify_staff_of_session_change` trigger (direct changes, not bulk linking or sync).
 - Retire columns/tables with a `DEPRECATED` comment; drops need owner permission.
