@@ -104,14 +104,17 @@ Deno.serve(async (req) => {
       : null;
 
     // Check static pages first
-    const editorial = editorialOg.find(entry => entry.path === pagePath);
+    const portalPath = ['/admin', '/coach', '/member'].find(root => pagePath === root || pagePath.startsWith(root + '/'));
+    const editorial = editorialOg.find(entry => entry.path === (portalPath || pagePath));
     const staticMeta = STATIC_PAGES[pagePath] || (editorial && !pagePath.startsWith('/insights/') ? editorial : undefined);
     if (staticMeta) {
       return buildHtmlResponse(
         staticMeta.title,
         staticMeta.description,
         `${SITE_URL}${pagePath === '/' ? '' : pagePath}`,
-        customOgUrl || editorial?.imageUrl || DEFAULT_OG_IMAGE
+        portalPath ? editorial?.imageUrl || DEFAULT_OG_IMAGE : customOgUrl || editorial?.imageUrl || DEFAULT_OG_IMAGE,
+        undefined,
+        Boolean(portalPath)
       );
     }
 
@@ -164,7 +167,8 @@ function buildHtmlResponse(
   description: string,
   canonicalUrl: string,
   imageUrl: string,
-  article?: { type: string; publishedAt: string; author: string }
+  article?: { type: string; publishedAt: string; author: string },
+  noindex = false
 ): Response {
   const safeTitle = escapeHtml(title);
   const safeDesc = escapeHtml(description);
@@ -183,6 +187,7 @@ function buildHtmlResponse(
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${safeTitle}</title>
   <meta name="description" content="${safeDesc}">
+  ${noindex ? '<meta name="robots" content="noindex, nofollow">' : ''}
   <link rel="canonical" href="${canonicalUrl}">
 
   <!-- Open Graph -->

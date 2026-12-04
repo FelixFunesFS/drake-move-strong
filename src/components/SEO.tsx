@@ -1,6 +1,6 @@
 import { Helmet } from 'react-helmet';
 import { useLocation } from 'react-router-dom';
-import { resolveEditorialOg } from '@/lib/editorialOg';
+import { resolveEditorialOg, resolvePortalOg } from '@/lib/editorialOg';
 
 interface SEOProps {
   title: string;
@@ -36,6 +36,15 @@ export function SEO({
   article,
 }: SEOProps) {
   const { pathname } = useLocation();
+  const portal = resolvePortalOg(pathname);
+  if (portal) {
+    title = portal.title;
+    seoTitle = portal.title;
+    description = portal.description;
+    noindex = true;
+    article = undefined;
+    ogType = 'website';
+  }
   const canonicalUrl = resolveCanonicalUrl(pathname, canonical);
   const absoluteOgImage = toAbsoluteUrl(resolveEditorialOg(pathname, ogImage));
   // Use seoTitle for meta tags if available, otherwise fall back to title

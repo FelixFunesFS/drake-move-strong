@@ -1,0 +1,26 @@
+[
+  {
+    "path": "/member",
+    "title": "Member Portal",
+    "description": "Your Drake Fitness membership, classes and training in one place. Sign in to your account.",
+    "subtitle": "Your classes. Your training. Your Drake Fitness.",
+    "photo": "member-weighted-vest-band-training.jpg",
+    "category": "Member access"
+  },
+  {
+    "path": "/coach",
+    "title": "Coach Command Center",
+    "description": "The Drake Fitness coaching workspace. Authorized staff sign-in required.",
+    "subtitle": "On the floor. In your corner.",
+    "photo": "david-double-kb-storefront.jpg",
+    "category": "Staff access"
+  },
+  {
+    "path": "/admin",
+    "title": "Studio Admin Console",
+    "description": "The Drake Fitness studio management workspace. Authorized owner sign-in required.",
+    "subtitle": "A stronger studio. A connected community.",
+    "photo": "hero-group-turkish-getup.jpg",
+    "category": "Owner access"
+  }
+]

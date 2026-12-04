@@ -145,6 +145,7 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - Late-cancel / no-show penalties, family accounts, gift cards, referral credits.
 
 ## Review at every pass
+- [x] Distinct member, coach and admin share cards plus refreshed public coaching card; registered four images, verified all three signed-in dashboards and five live sharing links, seven tests pass. Concrete portal URLs emit generic noindex metadata at build time; publication still required. Dynamic record URLs use portal cards in browser/share-link metadata only, retaining the static app fallback.
 - [x] Editorial sharing images: 30 reviewed 1200×630 cards (19 non-redirected public pages, 11 active Insights), authentic hero photos, complete headlines and no controls; script regeneration, immutable storage uploads and existing registry; all 30 live crawler responses/images checked, metadata selection tests pass and admin previews render. Website changes await publishing; standard SPA URLs still need the existing share-link function for crawler-specific metadata. Future articles require rerunning the explicit job.
 - Sandbox/live isolation; idempotent webhooks; failed writes roll back; ledger is immutable history.
 - Least privilege for member / coach / front desk / admin; staff actions audited.

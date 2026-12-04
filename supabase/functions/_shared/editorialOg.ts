@@ -19,15 +19,6 @@ export const editorialOg = [
     "fontSize": 66
   },
   {
-    "path": "/coaching",
-    "title": "PERSONAL TRAINING WITH DAVID DRAKE TAILORED TO YOU",
-    "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
-    "filename": "coaching.jpg",
-    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/coaching-ea024d2c97f9.jpg",
-    "sha256": "ea024d2c97f9c8d1d24949b3381bb970e41d7a0ba276c28b237e249d5f110971",
-    "fontSize": 66
-  },
-  {
     "path": "/community-class",
     "title": "STRONG STARTS HERE.",
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
@@ -269,5 +260,44 @@ export const editorialOg = [
     "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/west-ashley-fitness-78e1506def0c.jpg",
     "sha256": "78e1506def0c818ceb45e879b9fa71583b2d7815b7eca2d441c0ebaeaea01e27",
     "fontSize": 66
+  },
+  {
+    "path": "/admin",
+    "title": "Studio Admin Console",
+    "description": "The Drake Fitness studio management workspace. Authorized owner sign-in required.",
+    "filename": "admin.jpg",
+    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/admin-18cb8de4df17.jpg",
+    "sha256": "18cb8de4df17b11b2eb5d4f1a6eeaa3e8311477198ad96d97116e4e6b44f5925",
+    "fontSize": 66,
+    "noindex": true
+  },
+  {
+    "path": "/coach",
+    "title": "Coach Command Center",
+    "description": "The Drake Fitness coaching workspace. Authorized staff sign-in required.",
+    "filename": "coach.jpg",
+    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/coach-01bd2f779725.jpg",
+    "sha256": "01bd2f7797256e98f4d81c71332334859d5cd3e1b0cf7b2cc06aca17f23c1e6a",
+    "fontSize": 66,
+    "noindex": true
+  },
+  {
+    "path": "/coaching",
+    "title": "PERSONAL TRAINING WITH\nDAVID DRAKE\nTAILORED TO YOU",
+    "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
+    "filename": "coaching.jpg",
+    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/coaching-ea024d2c97f9.jpg",
+    "sha256": "ea024d2c97f9c8d1d24949b3381bb970e41d7a0ba276c28b237e249d5f110971",
+    "fontSize": 66
+  },
+  {
+    "path": "/member",
+    "title": "Member Portal",
+    "description": "Your Drake Fitness membership, classes and training in one place. Sign in to your account.",
+    "filename": "member.jpg",
+    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/member-afc601897dd2.jpg",
+    "sha256": "afc601897dd2d2afb185ff7e98a85dfdbaf17d0a836fdda463fd734c058d3bed",
+    "fontSize": 66,
+    "noindex": true
   }
 ];

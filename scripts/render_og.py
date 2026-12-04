@@ -24,6 +24,7 @@ OUTPUT = ROOT / 'public/og'
 SITE = 'https://www.drake.fitness'
 BASE = 'http://localhost:8080'
 CAMPAIGNS = ['/new-year', '/ruckathon', '/community-class']
+PORTALS = json.loads((ROOT / 'src/data/portal-og.json').read_text())
 
 
 def filename(path):
@@ -119,16 +120,21 @@ async def main():
         }''')
         blog_map = {'/insights/' + post['slug']: post for post in blogs}
         routes = list(dict.fromkeys([r for r in routes if not r.startswith('/insights/')] + CAMPAIGNS + list(blog_map)))
+        routes += [portal['path'] for portal in PORTALS]
         selected = args.path or routes
         if any(path not in routes for path in selected):
-            raise ValueError('Only existing public pages and active Insights can be rendered')
+            raise ValueError('Only public pages, active Insights and curated portal cards can be rendered')
         render_context = await browser.new_context(viewport={'width':1200,'height':630}, device_scale_factor=2)
         card = await render_context.new_page()
         if args.register_only:
             entries = json.loads((OUTPUT / 'manifest.json').read_text())
+            if args.path:
+                entries = [entry for entry in entries if entry['path'] in args.path]
             selected = []
         for path in selected:
-            info = await inspect_page(page, path)
+            portal = next((item for item in PORTALS if item['path'] == path), None)
+            # Never navigate to or capture a private page for a public share card.
+            info = ({**portal, 'source': BASE + '/src/assets/' + portal['photo']} if portal else await inspect_page(page, path))
             if not info['source']:
                 # Text-only FAQ/legal pages borrow the authentic public home hero.
                 info['source'] = BASE + '/src/assets/hero-group-turkish-getup.jpg'
@@ -146,7 +152,7 @@ async def main():
                 category = 'Charleston · Training'
             replacements = {'TOKENS':tokens,'FONTS':font_css,'PHOTO':image,'LOGO':logo,
                 'POSITION': 'center 35%', 'CATEGORY':html.escape(category),
-                'KICKER':'Drake Fitness Insights' if post else 'Strength & mobility · West Ashley',
+                'KICKER':portal['category'] if portal else ('Drake Fitness Insights' if post else 'Strength & mobility · West Ashley'),
                 'TITLE':html.escape(title),'SUBTITLE':html.escape(subtitle)}
             markup = template
             for key,value in replacements.items():
@@ -167,7 +173,8 @@ async def main():
             if file.stat().st_size > 400000:
                 raise RuntimeError('Share image exceeds size budget: '+path)
             entries.append({'path':path,'title':title,'description':info['description'],'filename':file.name,
-                'imageUrl':'/og/'+file.name,'sha256':hashlib.sha256(file.read_bytes()).hexdigest(),'fontSize':size})
+                'imageUrl':'/og/'+file.name,'sha256':hashlib.sha256(file.read_bytes()).hexdigest(),'fontSize':size,
+                **({'noindex': True} if portal else {})})
             print('Rendered:',path, str(file.stat().st_size//1024)+' KB')
         if args.upload:
             await upload(page, entries)

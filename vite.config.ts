@@ -74,6 +74,15 @@ function staticOgPages(): Plugin {
 
       const templateHtml = fs.readFileSync(baseHtmlPath, "utf8");
       const entries = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as StaticOgEntry[];
+      // Concrete protected paths receive only their generic portal card, never page data.
+      const appSource = fs.readFileSync(path.resolve(__dirname, "src/App.tsx"), "utf8");
+      for (const match of appSource.matchAll(/<Route\s+path="(\/(?:member|coach|admin)(?:\/[^" ]*)?)"/g)) {
+        const route = match[1];
+        if (route.includes(':') || entries.some(entry => entry.path === route)) continue;
+        const root = '/' + route.split('/')[1];
+        const portal = entries.find(entry => entry.path === root && entry.noindex);
+        if (portal) entries.push({ ...portal, path: route });
+      }
 
       for (const entry of entries) {
         const cleanPath = entry.path.replace(/^\/+|\/+$/g, "");

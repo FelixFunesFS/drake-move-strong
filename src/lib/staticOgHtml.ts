@@ -3,6 +3,7 @@ export interface StaticOgEntry {
   title: string;
   description: string;
   imageUrl: string;
+  noindex?: boolean;
 }
 
 const SITE_ORIGIN = "https://www.drake.fitness";
@@ -58,10 +59,12 @@ export function buildRouteMetaHtml(
       `<meta property="og:type" content="${ogType}" />`,
     )
     .replace(/<link\s+rel="canonical"[^>]*>\s*/gi, "")
+    .replace(/<meta\s+name="robots"[^>]*>\s*/gi, "")
     .replace(/<meta\s+property="og:(?:url|image(?::[a-z]+)?)"[^>]*>\s*/gi, "")
     .replace(/<meta\s+name="twitter:(?:title|description|image(?::[a-z]+)?)"[^>]*>\s*/gi, "");
 
   const extraTags = [
+    ...(entry.noindex ? ['    <meta name="robots" content="noindex, nofollow" />'] : []),
     `    <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
     `    <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`,
     `    <meta property="og:image" content="${imageUrl}" />`,

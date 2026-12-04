@@ -7,7 +7,7 @@ import manifest from "../src/data/editorial-og.json";
 const templateHtml = fs.readFileSync(path.resolve(import.meta.dir, "../index.html"), "utf8");
 
 test("every non-root editorial route generates a unique og:image, title, and canonical URL", () => {
-  const nonRoot = (manifest as StaticOgEntry[]).filter((entry) => entry.path !== "/");
+  const nonRoot = (manifest as StaticOgEntry[]).filter((entry) => entry.path !== "/" && !entry.noindex);
   expect(nonRoot.length).toBe(29);
 
   const seenImages = new Set<string>();
@@ -33,6 +33,17 @@ test("every non-root editorial route generates a unique og:image, title, and can
 
   expect(seenImages.size).toBe(29);
   expect(seenCanonicals.size).toBe(29);
+});
+
+test('protected direct links expose only generic portal metadata and stay out of indexing', () => {
+  for (const root of ['/member', '/coach', '/admin']) {
+    const entry = (manifest as StaticOgEntry[]).find(item => item.path === root);
+    if (!entry) throw new Error('Missing portal card: ' + root);
+    const html = buildRouteMetaHtml(templateHtml, { ...entry, path: root + '/dashboard' });
+    expect(entry.noindex).toBe(true);
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow" />');
+    expect(html).toContain(`content="${entry.imageUrl}"`);
+  }
 });
 
 test("escapes HTML special characters in titles and descriptions", () => {
