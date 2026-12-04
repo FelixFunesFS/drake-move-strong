@@ -4,3 +4,4 @@
 - Generate the public inventory, app data copy and Edge Function fallback together; the app must import its data copy rather than JSON in public, which Vite serves as a static MIME type.
 - Emit direct-URL social previews at build time via `staticOgPages` in `vite.config.ts`; concrete portal URLs use curated generic cards with noindex, while dynamic URLs retain the app fallback.
 - Render portal cards only from `src/data/portal-og.json` and approved studio photos, never private page captures; this prevents public previews leaking account or workout data.
+- Keep the expanded graphics palette (`src/lib/graphics/palette.ts` and `scripts/graphics-palette.json`) scoped to generated promo cards, email banners and OG cards; never leak it into app UI tokens.

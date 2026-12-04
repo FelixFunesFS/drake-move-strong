@@ -18,6 +18,7 @@ import TemplatePreview from '@/components/admin/social/TemplatePreview';
 import { TemplateThumbnail } from '@/components/admin/social/TemplateThumbnails';
 import SchedulePresets from '@/components/admin/social/SchedulePresets';
 import ContentPackageTab from '@/components/admin/social/ContentPackageTab';
+import { PromoStudioTab } from '@/components/admin/promo/PromoStudioTab';
 import { studioDateKey } from '@/lib/studioTime';
 
 const DEFAULT_SLIDE: SlideContent = {
@@ -411,14 +412,19 @@ export default function SocialGraphics() {
           </div>
         </div>
 
-        <Tabs defaultValue="editor" className="w-full">
+        <Tabs defaultValue="promo" className="w-full">
           <TabsList>
+            <TabsTrigger value="promo">Promo Studio</TabsTrigger>
             <TabsTrigger value="editor">Editor</TabsTrigger>
             <TabsTrigger value="packages">
               <Sparkles className="h-3.5 w-3.5 mr-1" />
               AI Packages
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="promo" className="mt-4">
+            <PromoStudioTab />
+          </TabsContent>
 
           <TabsContent value="editor" className="mt-4">
             {/* SPLIT-PANE LAYOUT */}
