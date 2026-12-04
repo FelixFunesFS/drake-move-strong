@@ -16,6 +16,21 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/favicon.png" />
+    <script>
+      (function(){
+        try {
+          var p = location.pathname;
+          if (!/^\/(member|coach|admin|kiosk)(\/|$)/.test(p) || /^\/coach\/present(\/|$)/.test(p)) return;
+          var stored = localStorage.getItem('drake-app-theme') || 'system';
+          var isDark = stored === 'dark' || (stored === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          root.classList.add('app-shell');
+          root.classList.toggle('dark', isDark);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', isDark ? '#0F1414' : '#F4EFE6');
+        } catch (e) {}
+      })();
+    </script>
     
     <meta name="author" content="Drake Fitness" />
     <meta name="keywords" content="charleston fitness, functional training, mobility training, kettlebell training, west ashley gym, personal training charleston, corrective exercise, strength training">

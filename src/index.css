@@ -116,52 +116,115 @@ All colors MUST be HSL.
   }
 }
 
-/* Private member surfaces are isolated from the public website theme. */
-.member-shell {
-  --background: var(--drake-dark);
-  --foreground: 0 0% 98%;
-  --muted: 0 0% 16%;
-  --muted-foreground: 0 0% 70%;
-  --border: 0 0% 24%;
-  --input: 0 0% 30%;
-  --primary: var(--drake-teal-light);
-  --ring: var(--drake-gold);
-  --radius: 0.75rem;
-  --success: 166 60% 45%;
-  --success-foreground: 0 0% 10%;
-  --warning: 40 87% 61%;
-  --warning-foreground: 0 0% 10%;
-  --danger: 0 78% 63%;
-  --danger-foreground: 0 0% 10%;
-  --info: 185 55% 62%;
-  --info-foreground: 0 0% 10%;
-  /* Teal lightened for small text and links on the dark surface (9:1); buttons keep the brand teal. */
-  --member-link: 185 55% 62%;
-  letter-spacing: 0;
-}
-.member-sidebar { --background: 0 0% 12%; }
-.member-shell .bg-card {
-  box-shadow: var(--member-card-shadow);
-  --background: 0 0% 100%;
-  --foreground: var(--drake-dark);
-  --muted: var(--drake-light);
-  --muted-foreground: var(--drake-slate-gray);
-  --border: var(--drake-cool-gray);
-  --input: var(--drake-cool-gray);
-  --primary: var(--drake-teal);
+/* Harmonized PWA app shell tokens (light default, dark via .app-shell.dark). Public pages remain untouched. */
+.app-shell {
+  --background: 39 39% 93%;
+  --foreground: 180 14% 7%;
+  --card: 0 0% 100%;
+  --card-foreground: 180 14% 7%;
+  --surface-1: 0 0% 100%;
+  --surface-2: 38 44% 97%;
+  --overlay: 0 0% 100%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 180 14% 7%;
+  --muted: 38 28% 91%;
+  --muted-foreground: 180 7% 31%;
+  --border: 38 24% 85%;
+  --input: 38 19% 80%;
+  --primary: 187 76% 18%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 38 28% 91%;
+  --secondary-foreground: 180 14% 7%;
+  --accent: 39 87% 61%;
+  --accent-foreground: 180 14% 7%;
+  --focal: 39 87% 61%;
+  --focal-foreground: 180 14% 7%;
+  --urgency: 20 71% 41%;
+  --urgency-foreground: 0 0% 100%;
+  --link: 185 77% 28%;
+  --support-sage: 146 16% 61%;
+  --support-clay: 24 35% 57%;
+  --support-tide: 181 35% 48%;
   --destructive: 0 72% 45%;
+  --destructive-foreground: 0 0% 100%;
   --success: 166 76% 24%;
   --success-foreground: 0 0% 100%;
-  --warning: 36 92% 31%;
+  --warning: 34 90% 30%;
   --warning-foreground: 0 0% 100%;
   --danger: 0 72% 45%;
   --danger-foreground: 0 0% 100%;
-  --info: 182 78% 28%;
+  --info: 185 77% 28%;
   --info-foreground: 0 0% 100%;
+  --ring: 187 76% 18%;
+  --radius: 0.75rem;
+  --app-shadow-card: 0 2px 10px -2px hsl(180 14% 7% / 0.08), 0 1px 3px hsl(180 14% 7% / 0.05);
+  --app-shadow-overlay: 0 12px 32px -8px hsl(180 14% 7% / 0.16), 0 4px 12px hsl(180 14% 7% / 0.08);
+  color-scheme: light;
 }
-/* Light staff surfaces: a red that passes contrast as text on white and behind white text. */
-.portal-light { --destructive: 0 72% 45%; }
-.member-shell .text-primary:not(.bg-card .text-primary) { color: hsl(var(--member-link)); }
+.app-shell.dark {
+  --background: 180 14% 7%;
+  --foreground: 39 39% 93%;
+  --card: 0 0% 10%;
+  --card-foreground: 39 39% 93%;
+  --surface-1: 0 0% 10%;
+  --surface-2: 180 8% 15%;
+  --overlay: 180 8% 18%;
+  --popover: 180 8% 18%;
+  --popover-foreground: 39 39% 93%;
+  --muted: 180 8% 15%;
+  --muted-foreground: 39 19% 77%;
+  --border: 180 8% 20%;
+  --input: 180 8% 25%;
+  --primary: 181 35% 48%;
+  --primary-foreground: 180 14% 7%;
+  --secondary: 180 8% 15%;
+  --secondary-foreground: 39 39% 93%;
+  --accent: 39 87% 61%;
+  --accent-foreground: 180 14% 7%;
+  --focal: 39 87% 61%;
+  --focal-foreground: 180 14% 7%;
+  --urgency: 21 71% 57%;
+  --urgency-foreground: 180 14% 7%;
+  --link: 181 40% 60%;
+  --support-sage: 146 16% 61%;
+  --support-clay: 24 35% 57%;
+  --support-tide: 181 35% 48%;
+  --destructive: 0 78% 66%;
+  --destructive-foreground: 180 14% 7%;
+  --success: 166 55% 48%;
+  --success-foreground: 180 14% 7%;
+  --warning: 39 87% 61%;
+  --warning-foreground: 180 14% 7%;
+  --danger: 0 78% 66%;
+  --danger-foreground: 180 14% 7%;
+  --info: 181 40% 60%;
+  --info-foreground: 180 14% 7%;
+  --ring: 39 87% 61%;
+  --app-shadow-card: 0 1px 2px hsl(0 0% 0% / 0.35);
+  --app-shadow-overlay: 0 14px 36px -6px hsl(0 0% 0% / 0.55);
+  color-scheme: dark;
+}
+.app-shell body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+.app-shell :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.member-shell {
+  letter-spacing: 0;
+}
+.member-sidebar {
+  background-color: hsl(var(--surface-1));
+}
+.member-shell .bg-card {
+  box-shadow: var(--app-shadow-card);
+}
+.app-shell .bg-card {
+  box-shadow: var(--app-shadow-card);
+}
+.member-shell .text-primary { color: hsl(var(--link)); }
 .member-shell h1, .member-shell h2, .member-shell h3 { letter-spacing: 0; }
 .member-shell button, .member-shell a { -webkit-tap-highlight-color: transparent; }
 .member-shell button:not([role="switch"]) { min-height: 48px; }

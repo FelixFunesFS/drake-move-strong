@@ -17,6 +17,8 @@ import { transferNeedsCard, useMemberTransfer } from '@/hooks/useMemberTransfer'
 import { getStripeEnvironment } from '@/lib/stripe';
 import { formatStudio, studioDateKey } from '@/lib/studioTime';
 import { prefetchCoreMemberTabs, prefetchMemberTab } from './memberTabPrefetch';
+import { AppThemeProvider } from '@/components/theme/AppThemeProvider';
+import { AppearanceControl } from '@/components/theme/AppearanceControl';
 import logo from '@/assets/drake-fitness-logo2.png';
 
 const navItems = [
@@ -95,7 +97,8 @@ export default function MemberLayout() {
   const warm = (href: string) => () => { void prefetchMemberTab(href); };
 
   return (
-    <MotionConfig reducedMotion="user">
+    <AppThemeProvider>
+      <MotionConfig reducedMotion="user">
       <div className="member-shell min-h-dvh bg-background text-foreground overscroll-y-contain">
         <a href="#member-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-accent focus:text-accent-foreground focus:p-3">Skip to content</a>
         <header className="member-topbar sticky top-0 z-40 flex min-h-20 items-center justify-between gap-3 border-b bg-background/95 px-4 backdrop-blur-xl md:hidden">
@@ -105,6 +108,10 @@ export default function MemberLayout() {
             <DrawerContent className="pb-[max(1rem,env(safe-area-inset-bottom))]">
               <DrawerHeader><DrawerTitle className="font-hero text-2xl uppercase tracking-normal">Your member account</DrawerTitle><DrawerDescription>Drake Fitness</DrawerDescription></DrawerHeader>
               <div className="mx-auto grid w-full max-w-md gap-2 px-4 pb-4">
+                <div className="pb-1">
+                  <p className="mb-1.5 text-xs font-medium text-muted-foreground">Appearance</p>
+                  <AppearanceControl />
+                </div>
                 {navItems.slice(4, 6).map(item => <DrawerClose asChild key={item.href}><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to={item.href} onPointerEnter={warm(item.href)} onFocus={warm(item.href)} onTouchStart={warm(item.href)}><item.icon />{item.label}</Link></Button></DrawerClose>)}
                 <DrawerClose asChild><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to="/member/profile" onPointerEnter={warm('/member/profile')} onFocus={warm('/member/profile')} onTouchStart={warm('/member/profile')}><User />Profile & app installation</Link></Button></DrawerClose>
                 {isAdmin && <DrawerClose asChild><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to="/admin/dashboard">Admin Portal<ArrowUpRight /></Link></Button></DrawerClose>}
@@ -128,7 +135,14 @@ export default function MemberLayout() {
                 );
               })}
             </nav>
-            <div className="mt-auto space-y-2 border-t pt-5"><AppInstall /><Button asChild variant="ghost" className="min-h-12 w-full justify-start text-muted-foreground normal-case tracking-normal"><Link to="/">Studio website<ArrowUpRight /></Link></Button></div>
+            <div className="mt-auto space-y-3 border-t pt-4">
+              <div>
+                <p className="mb-1.5 text-xs font-medium text-muted-foreground">Appearance</p>
+                <AppearanceControl compact />
+              </div>
+              <AppInstall />
+              <Button asChild variant="ghost" className="min-h-12 w-full justify-start text-muted-foreground normal-case tracking-normal"><Link to="/">Studio website<ArrowUpRight /></Link></Button>
+            </div>
             {(isAdmin || isCoach) && (
               <div className="mt-2 space-y-1 border-t pt-3">
                 {isAdmin && <Button asChild variant="ghost" className="min-h-10 w-full justify-start text-muted-foreground normal-case tracking-normal"><Link to="/admin/dashboard">Admin Portal<ArrowUpRight /></Link></Button>}
@@ -168,6 +182,7 @@ export default function MemberLayout() {
           </Button>)}
         </nav>
       </div>
-    </MotionConfig>
+      </MotionConfig>
+    </AppThemeProvider>
   );
 }

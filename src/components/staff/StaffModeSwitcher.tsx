@@ -84,7 +84,7 @@ export function StaffModeSwitcher({ currentMode, compact = false }: StaffModeSwi
           <div
             role="group"
             aria-label="Staff workspace mode"
-            className="inline-flex items-center rounded-lg bg-primary-foreground/10 p-1"
+            className="inline-flex items-center rounded-lg border border-border bg-muted p-1"
           >
             <button
               type="button"
@@ -92,8 +92,8 @@ export function StaffModeSwitcher({ currentMode, compact = false }: StaffModeSwi
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
                 currentMode === 'coach'
-                  ? 'bg-primary-foreground text-primary shadow-sm'
-                  : 'text-primary-foreground/80 hover:text-primary-foreground',
+                  ? 'bg-card text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground',
               )}
             >
               <Dumbbell className="h-3.5 w-3.5" />
@@ -105,8 +105,8 @@ export function StaffModeSwitcher({ currentMode, compact = false }: StaffModeSwi
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
                 currentMode === 'owner'
-                  ? 'bg-drake-gold text-drake-dark shadow-sm'
-                  : 'text-primary-foreground/80 hover:text-primary-foreground',
+                  ? 'bg-accent text-accent-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground',
               )}
             >
               <Building2 className="h-3.5 w-3.5" />
@@ -114,7 +114,7 @@ export function StaffModeSwitcher({ currentMode, compact = false }: StaffModeSwi
             </button>
           </div>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-primary-foreground/15 px-2.5 py-1 text-xs font-semibold text-primary-foreground">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-semibold text-foreground">
             <Dumbbell className="h-3.5 w-3.5" />
             Coach Mode
           </span>
@@ -124,7 +124,7 @@ export function StaffModeSwitcher({ currentMode, compact = false }: StaffModeSwi
           <Link
             to="/member/dashboard"
             title="Preview Member View"
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <Eye className="h-3.5 w-3.5" />
             {!compact && <span>Member view</span>}
@@ -135,7 +135,7 @@ export function StaffModeSwitcher({ currentMode, compact = false }: StaffModeSwi
               onClick={() => { setStep(0); setGuideOpen(true); }}
               aria-label="How Coach and Owner modes work"
               title="How Coach & Owner modes work"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <HelpCircle className="h-4 w-4" />
             </button>
@@ -144,7 +144,7 @@ export function StaffModeSwitcher({ currentMode, compact = false }: StaffModeSwi
       </div>
 
       <Dialog open={guideOpen} onOpenChange={(open) => { if (!open) dismissGuide(); }}>
-        <DialogContent className="portal-light sm:max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Step {step + 1} of {GUIDE_STEPS.length}

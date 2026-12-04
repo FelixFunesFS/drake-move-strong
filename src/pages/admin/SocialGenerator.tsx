@@ -570,7 +570,7 @@ Tags: ${post.tags.join(', ')}`;
                                 </TabsTrigger>
                               </TabsList>
                               <TabsContent value="preview" className="mt-0">
-                                <div className="bg-gray-100 rounded-lg p-4 flex justify-center">
+                                <div className="bg-muted rounded-lg p-4 flex justify-center">
                                   <PlatformPreview platform={platform} content={displayContent} />
                                 </div>
                               </TabsContent>

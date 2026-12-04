@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { AppearanceControl } from '@/components/theme/AppearanceControl';
 import { toast } from 'sonner';
 import { Loader2, Save } from 'lucide-react';
 import AppInstall from '@/components/member/AppInstall';
@@ -266,6 +267,17 @@ export default function MemberProfile() {
               </Button>
             </div>
           </form>
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle className="font-hero text-xl uppercase">Appearance</CardTitle>
+              <CardDescription>
+                Choose light, dark, or match your device setting across your member portal
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AppearanceControl className="max-w-sm" />
+            </CardContent>
+          </Card>
           {user && <PrivacyCard userId={user.id} />}
         </div>
       </>

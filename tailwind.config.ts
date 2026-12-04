@@ -69,6 +69,23 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        "surface-1": "hsl(var(--surface-1))",
+        "surface-2": "hsl(var(--surface-2))",
+        overlay: "hsl(var(--overlay))",
+        link: "hsl(var(--link))",
+        focal: {
+          DEFAULT: "hsl(var(--focal))",
+          foreground: "hsl(var(--focal-foreground))",
+        },
+        urgency: {
+          DEFAULT: "hsl(var(--urgency))",
+          foreground: "hsl(var(--urgency-foreground))",
+        },
+        support: {
+          sage: "hsl(var(--support-sage))",
+          clay: "hsl(var(--support-clay))",
+          tide: "hsl(var(--support-tide))",
+        },
         drake: {
           teal: "hsl(var(--drake-teal))",
           "teal-light": "hsl(var(--drake-teal-light))",
