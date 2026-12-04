@@ -148,7 +148,7 @@ const ResetWeekAlt = () => {
       <SEO
         title="2-Class Intro Experience | Try Us Free | Drake Fitness Charleston"
         description="Move better, feel stronger, stay pain-free. 2 free classes over 30 days — a safe, guided intro for people restarting fitness. Strength & Mobility classes (KB Strong): Mon/Wed/Fri 8am & 11am, Wed 6:45am, Thu 6pm."
-        canonical="https://www.drake.fitness/reset"
+        canonical="https://www.drake.fitness/intro"
       />
 
       {/* Minimal Header */}

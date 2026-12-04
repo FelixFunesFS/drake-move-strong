@@ -1,4 +1,5 @@
 import { Helmet } from 'react-helmet';
+import { useLocation } from 'react-router-dom';
 
 interface SEOProps {
   title: string;
@@ -19,16 +20,22 @@ function toAbsoluteUrl(path: string): string {
   return `https://www.drake.fitness${path.startsWith('/') ? '' : '/'}${path}`;
 }
 
+export function resolveCanonicalUrl(pathname: string, canonical?: string): string {
+  return toAbsoluteUrl(canonical ?? pathname);
+}
+
 export function SEO({
   title,
   seoTitle,
   description,
-  canonical = 'https://www.drake.fitness',
+  canonical,
   ogImage = 'https://www.drake.fitness/og-image.png',
   ogType = 'website',
   noindex = false,
   article,
 }: SEOProps) {
+  const { pathname } = useLocation();
+  const canonicalUrl = resolveCanonicalUrl(pathname, canonical);
   const absoluteOgImage = toAbsoluteUrl(ogImage);
   // Use seoTitle for meta tags if available, otherwise fall back to title
   const metaTitle = seoTitle || title;
@@ -40,19 +47,19 @@ export function SEO({
       <title>{fullTitle}</title>
       <meta name="title" content={fullTitle} />
       <meta name="description" content={description} />
-      <link rel="canonical" href={canonical} />
+      <link rel="canonical" href={canonicalUrl} />
       {noindex && <meta name="robots" content="noindex, nofollow" />}
 
       {/* Open Graph / Facebook */}
       <meta property="og:type" content={ogType} />
-      <meta property="og:url" content={canonical} />
+      <meta property="og:url" content={canonicalUrl} />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={absoluteOgImage} />
 
       {/* Twitter */}
       <meta property="twitter:card" content="summary_large_image" />
-      <meta property="twitter:url" content={canonical} />
+      <meta property="twitter:url" content={canonicalUrl} />
       <meta property="twitter:title" content={fullTitle} />
       <meta property="twitter:description" content={description} />
       <meta property="twitter:image" content={absoluteOgImage} />
