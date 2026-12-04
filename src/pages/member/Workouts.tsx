@@ -56,7 +56,7 @@ export default function MemberWorkouts() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("member_workout_plans")
-        .select("*, workout_templates(*)")
+        .select("*, workout_template_versions(name, description, focus_area, difficulty_level, estimated_duration_minutes)")
         .eq("user_id", user!.id)
         .order("assigned_at", { ascending: false });
 
@@ -70,7 +70,7 @@ export default function MemberWorkouts() {
         status: plan.status,
         frequency_per_week: plan.frequency_per_week,
         custom_notes: plan.custom_notes,
-        template: plan.workout_templates as unknown as WorkoutTemplate,
+        template: { id: plan.template_id, ...(plan.workout_template_versions as object) } as WorkoutTemplate,
       })) as MemberWorkoutPlan[];
     },
     enabled: !!user,

@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/LazyAuthContext";
 import { SEO } from "@/components/SEO";
+import { memberWorkoutItems, parseProgram } from "@/lib/workoutProgram";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -50,6 +51,7 @@ interface TemplateExercise {
   rest_seconds: number | null;
   notes: string | null;
   superset_group: number | null;
+  block: string;
   exercise: Exercise;
 }
 
@@ -86,56 +88,55 @@ export default function WorkoutSession() {
   const [showVideoDialog, setShowVideoDialog] = useState(false);
   const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null);
 
-  // Fetch workout plan
+  // The plan, with the exact published version the coach assigned (later edits to the workout never change it)
   const { data: plan, isLoading: planLoading } = useQuery({
     queryKey: ["workout-plan", planId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("member_workout_plans")
-        .select("*, workout_templates(*)")
+        .select("id, template_id, custom_notes, workout_template_versions(name, description, focus_area, estimated_duration_minutes, content)")
         .eq("id", planId)
         .eq("user_id", user!.id)
         .single();
 
       if (error) throw error;
+      const version = data.workout_template_versions as unknown as (Omit<WorkoutTemplate, "id"> & { content: unknown }) | null;
 
       return {
         id: data.id,
         template_id: data.template_id,
         custom_notes: data.custom_notes,
-        template: data.workout_templates as unknown as WorkoutTemplate,
-      } as MemberWorkoutPlan;
+        template: {
+          id: data.template_id,
+          name: version?.name ?? "Workout",
+          description: version?.description ?? null,
+          focus_area: version?.focus_area ?? null,
+          estimated_duration_minutes: version?.estimated_duration_minutes ?? null,
+        } as WorkoutTemplate,
+        content: version?.content ?? null,
+      };
     },
     enabled: !!planId && !!user,
   });
 
-  // Fetch exercises for this template
-  const { data: exercises, isLoading: exercisesLoading } = useQuery({
-    queryKey: ["template-exercises", plan?.template_id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("workout_template_exercises")
-        .select("*, exercises(*)")
-        .eq("template_id", plan!.template_id)
-        .order("order_index");
-
-      if (error) throw error;
-
-      return data.map((item) => ({
-        id: item.id,
-        exercise_id: item.exercise_id,
-        order_index: item.order_index,
-        sets: item.sets,
-        reps: item.reps,
-        duration_seconds: item.duration_seconds,
-        rest_seconds: item.rest_seconds,
-        notes: item.notes,
-        superset_group: item.superset_group,
-        exercise: item.exercises as unknown as Exercise,
-      })) as TemplateExercise[];
-    },
-    enabled: !!plan?.template_id,
-  });
+  // That version as a follow-along list
+  const exercises = useMemo<TemplateExercise[] | undefined>(
+    () => plan && memberWorkoutItems(parseProgram(plan.content)).map((item, index) => ({
+      id: item.id,
+      exercise_id: item.id,
+      order_index: index,
+      sets: item.sets,
+      reps: item.reps,
+      duration_seconds: item.durationSeconds,
+      rest_seconds: item.restSeconds,
+      notes: [item.load, item.regression ? `Easier option: ${item.regression}` : null].filter(Boolean).join(" · ") || null,
+      superset_group: null,
+      block: item.block,
+      exercise: { id: item.id, name: item.name, description: item.dose || null, instructions: null, cues: item.cues, video_id: item.videoId },
+    })),
+    [plan],
+  );
+  const exercisesLoading = false;
 
   // Fetch video info if needed
   const { data: videoInfo } = useQuery({
@@ -374,12 +375,10 @@ export default function WorkoutSession() {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    {currentExercise.superset_group && (
-                      <Badge variant="outline" className="mb-2">
-                        <Layers className="h-3 w-3 mr-1" />
-                        Superset {currentExercise.superset_group}
-                      </Badge>
-                    )}
+                    <Badge variant="outline" className="mb-2">
+                      <Layers className="h-3 w-3 mr-1" />
+                      {currentExercise.block}
+                    </Badge>
                     <CardTitle className="text-2xl">{currentExercise.exercise.name}</CardTitle>
                     {currentExercise.exercise.description && (
                       <p className="text-muted-foreground mt-1">

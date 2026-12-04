@@ -1,0 +1,322 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Loader2, Maximize, Minimize, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX, X } from 'lucide-react';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { SEO } from '@/components/SEO';
+import { useDisplaySession } from '@/hooks/useDisplaySession';
+import { supabase } from '@/integrations/supabase/client';
+import { audioReady, countdownTick, segmentTone, unlockAudio } from '@/lib/displayAudio';
+import { formatStudio } from '@/lib/studioTime';
+import { cn } from '@/lib/utils';
+import { countSteps, parseProgram, shortDuration } from '@/lib/workoutProgram';
+import { estimateSeconds, formatClock, nextLabel, SEGMENT_HEADLINE, stepOutline } from '@/lib/workoutTimeline';
+
+/** One unit is 1% of the width of the largest 16:9 frame that fits, so type scales with the screen and never overflows it. */
+const FRAME: CSSProperties = { ['--u' as string]: 'min(1vw, 1.78vh)' };
+const size = (units: number, floor = '1rem'): CSSProperties => ({ fontSize: `max(${floor}, calc(var(--u) * ${units}))` });
+const shell = 'h-[100dvh] w-screen overflow-hidden bg-drake-dark text-white';
+const focusRing = 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-drake-gold';
+
+function useFullscreen() {
+  const [active, setActive] = useState(() => Boolean(document.fullscreenElement));
+  useEffect(() => {
+    const onChange = () => setActive(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+  const toggle = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  }, []);
+  return { active, toggle, supported: Boolean(document.documentElement.requestFullscreen) };
+}
+
+/** Keeps the screen awake while a session is up, where the browser allows it. Returns false when it cannot. */
+function useWakeLock(active: boolean) {
+  const supported = 'wakeLock' in navigator;
+  useEffect(() => {
+    if (!active || !supported) return;
+    let lock: { release: () => Promise<void> } | null = null;
+    let cancelled = false;
+    const acquire = () => {
+      (navigator as unknown as { wakeLock: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock.request('screen')
+        .then(sentinel => { if (cancelled) void sentinel.release(); else lock = sentinel; })
+        .catch(() => undefined);
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') acquire(); };
+    acquire();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { cancelled = true; document.removeEventListener('visibilitychange', onVisible); void lock?.release(); };
+  }, [active, supported]);
+  return supported;
+}
+
+/** Waiting room for the studio TV: it opens the newest session a coach presents, without anyone typing an address. */
+function Lobby() {
+  const fullscreen = useFullscreen();
+  useWakeLock(true);
+  const waiting = useQuery({
+    queryKey: ['display-lobby'],
+    refetchInterval: 4000,
+    refetchIntervalInBackground: true,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('display_sessions').select('id').neq('status', 'ended').order('created_at', { ascending: false }).limit(1);
+      if (error) throw error;
+      return data?.[0]?.id ?? null;
+    },
+  });
+  if (waiting.data) return <Navigate to={`/coach/display/${waiting.data}`} replace />;
+  return (
+    <div className={cn(shell, 'flex flex-col items-center justify-center gap-[calc(var(--u)*2)] p-8 text-center')} style={FRAME}>
+      <p className="font-hero uppercase tracking-[0.3em] text-drake-gold" style={size(1.4, '0.8rem')}>Drake Fitness</p>
+      <h1 className="font-hero uppercase leading-none" style={size(6, '2.25rem')}>Studio screen</h1>
+      <p className="max-w-[60ch] text-white/70" style={size(1.7, '1rem')}>
+        {waiting.isError ? 'Not connected. This screen keeps trying and opens the next workout by itself.' : 'Waiting for a coach to present a workout. It opens here by itself.'}
+      </p>
+      <div className="mt-4 flex flex-wrap justify-center gap-3">
+        {fullscreen.supported && (
+          <button type="button" onClick={fullscreen.toggle} className={cn('inline-flex min-h-12 items-center gap-2 rounded-xl bg-white/10 px-5 font-medium hover:bg-white/20', focusRing)}>
+            {fullscreen.active ? <Minimize className="h-5 w-5" aria-hidden /> : <Maximize className="h-5 w-5" aria-hidden />}{fullscreen.active ? 'Leave full screen' : 'Full screen'}
+          </button>
+        )}
+        <Link to="/coach/templates" className={cn('inline-flex min-h-12 items-center rounded-xl px-5 font-medium text-white/70 hover:text-white', focusRing)}>Back to workouts</Link>
+      </div>
+    </div>
+  );
+}
+
+function Stage({ sessionId }: { sessionId: string }) {
+  const navigate = useNavigate();
+  const display = useDisplaySession(sessionId);
+  const { session, position, timeline, run, setSound, offline, busy } = display;
+  const fullscreen = useFullscreen();
+  const status = session?.status;
+  const canWake = useWakeLock(Boolean(session) && status !== 'ended');
+  const [controls, setControls] = useState(true);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [soundBlocked, setSoundBlocked] = useState(false);
+
+  // Controls fade while a session runs and return on any input.
+  useEffect(() => {
+    let timer = 0;
+    const wake = () => { setControls(true); window.clearTimeout(timer); timer = window.setTimeout(() => setControls(false), 4000); };
+    wake();
+    const events = ['pointermove', 'pointerdown', 'keydown'] as const;
+    events.forEach(name => window.addEventListener(name, wake));
+    return () => { window.clearTimeout(timer); events.forEach(name => window.removeEventListener(name, wake)); };
+  }, []);
+
+  // Tell the remote this screen is open.
+  useEffect(() => {
+    if (!session || status === 'ended') return;
+    const beat = () => { if (navigator.onLine) void supabase.rpc('display_heartbeat', { _session_id: sessionId }); };
+    beat();
+    const timer = window.setInterval(beat, 20_000);
+    return () => window.clearInterval(timer);
+  }, [sessionId, Boolean(session), status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // State changes are announced in words, not only by colour.
+  const previous = useRef({ status, offline });
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = { status, offline };
+    const message = before.offline && !offline ? 'Back online' : before.status === 'paused' && status === 'running' ? 'Resumed' : null;
+    if (!message) return;
+    setNotice(message);
+    const timer = window.setTimeout(() => setNotice(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [status, offline]);
+
+  // Optional tones: 3-2-1 before a timed segment ends, and one when the next begins.
+  const lastTone = useRef({ index: -1, second: -1 });
+  useEffect(() => {
+    if (!session?.sound || status !== 'running' || !position?.segment) { lastTone.current = { index: position?.index ?? -1, second: -1 }; return; }
+    setSoundBlocked(!audioReady());
+    if (position.index !== lastTone.current.index) {
+      if (lastTone.current.index !== -1) segmentTone();
+      lastTone.current = { index: position.index, second: -1 };
+    }
+    if (position.remainingMs != null) {
+      const second = Math.ceil(position.remainingMs / 1000);
+      if (second >= 1 && second <= 3 && second !== lastTone.current.second) { lastTone.current.second = second; countdownTick(); }
+    }
+  }, [session?.sound, status, position]);
+
+  const toggleSound = useCallback(() => { if (!session) return; if (!session.sound) unlockAudio(); void setSound(!session.sound); }, [session, setSound]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (confirmEnd || event.metaKey || event.ctrlKey || event.altKey || target.closest('input,textarea,select,[role="dialog"]')) return;
+      unlockAudio();
+      switch (event.key) {
+        case ' ':
+          if (target.closest('button,a')) return; // the focused control handles its own Space
+          event.preventDefault(); void run('toggle'); break;
+        case 'ArrowRight': event.preventDefault(); void run(event.shiftKey ? 'skip' : 'next'); break;
+        case 'ArrowLeft': event.preventDefault(); void run('previous'); break;
+        case 'r': case 'R': void run('repeat'); break;
+        case 'm': case 'M': toggleSound(); break;
+        case 'f': case 'F': fullscreen.toggle(); break;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [confirmEnd, run, toggleSound, fullscreen.toggle]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // After a session ends the screen returns to the waiting room, ready for the next class.
+  useEffect(() => {
+    if (status !== 'ended') return;
+    const timer = window.setTimeout(() => navigate('/coach/display', { replace: true }), 45_000);
+    return () => window.clearTimeout(timer);
+  }, [status, navigate]);
+
+  const content = useMemo(() => (session ? parseProgram(session.content) : null), [session?.content]); // eslint-disable-line react-hooks/exhaustive-deps
+  const outline = useMemo(() => stepOutline(timeline), [timeline]);
+
+  if (display.error) {
+    return (
+      <div className={cn(shell, 'flex flex-col items-center justify-center gap-4 p-8 text-center')}>
+        <h1 className="font-hero text-3xl uppercase">This session is not available</h1>
+        <p className="max-w-md text-white/70">It may have been started from another account, or the link is out of date.</p>
+        <Link to="/coach/display" className={cn('inline-flex min-h-12 items-center rounded-xl bg-white/10 px-5 font-medium hover:bg-white/20', focusRing)}>Go to the studio screen</Link>
+      </div>
+    );
+  }
+  if (!session || !position || !content) {
+    return <div className={cn(shell, 'flex items-center justify-center')}><Loader2 className="h-10 w-10 animate-spin text-drake-gold" aria-label="Loading session" /></div>;
+  }
+
+  const segment = position.segment;
+  const running = status === 'running';
+  const stepNumber = segment ? outline.findIndex(step => position.index >= step.firstIndex && position.index <= step.lastIndex) + 1 : outline.length;
+  const working = segment?.kind === 'work';
+  const headline = status === 'ended' ? 'Session ended'
+    : position.complete ? 'Session complete'
+    : status === 'ready' ? session.title
+    : working ? segment!.title : SEGMENT_HEADLINE[segment!.kind];
+  const headlineUnits = headline.length > 40 ? 3.2 : headline.length > 26 ? 3.9 : 4.6;
+  const subline = status === 'ended' ? 'Thank you for training at Drake Fitness.'
+    : position.complete ? 'Strong work. Walk it off and breathe through the nose.'
+    : status === 'ready' ? `About ${shortDuration(Math.max(60, Math.round(estimateSeconds(content) / 60) * 60))} · ${countSteps(content)} movements`
+    : working ? [segment!.dose, segment!.load].filter(Boolean).join(' · ')
+    : segment!.kind === 'switch' ? segment!.title
+    : [segment!.title, segment!.dose].filter(Boolean).join(' · ');
+  const showClock = Boolean(segment) && status !== 'ready' && status !== 'ended';
+  const clockText = !segment ? '' : position.remainingMs != null ? formatClock(position.remainingMs, true) : formatClock(position.elapsedMs);
+  const stateWord = status === 'ready' ? 'Ready · press Start' : status === 'paused' ? 'Paused' : notice;
+  const visible = controls || !running;
+  const controlButton = cn('inline-flex h-[max(3rem,calc(var(--u)*3.2))] w-[max(3rem,calc(var(--u)*3.2))] items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-40 motion-reduce:transition-none', focusRing);
+  const icon = 'h-[45%] w-[45%]';
+
+  return (
+    <div className={cn(shell, 'grid grid-rows-[auto_minmax(0,1fr)_auto] select-none', !visible && 'cursor-none')} style={FRAME}>
+      <SEO title={`${session.title} · Studio screen`} description="Studio display" />
+
+      <header className="flex items-center justify-between gap-6 border-b-[max(3px,calc(var(--u)*0.25))] border-drake-teal px-[calc(var(--u)*2.5)] py-[calc(var(--u)*1.2)]">
+        <p className="flex min-w-0 items-center gap-[calc(var(--u)*1)] font-hero uppercase tracking-[0.08em]" style={size(1.35, '0.8rem')}>
+          <span className="truncate text-white/75">{session.class_name ?? session.title}</span>
+          {segment && status !== 'ready' && <span className="shrink-0 rounded-md bg-drake-teal px-[calc(var(--u)*0.8)] py-[calc(var(--u)*0.2)] text-white">{segment.blockTitle}</span>}
+        </p>
+        <p className="flex shrink-0 items-center gap-[calc(var(--u)*1.5)] font-hero uppercase tabular-nums tracking-[0.08em]" style={size(1.35, '0.8rem')}>
+          {segment?.round && status !== 'ready' && <span className="text-drake-gold">{segment.round.unit} {segment.round.current} of {segment.round.total}</span>}
+          <span className="text-white/75">{formatStudio(new Date(display.serverNow()), { hour: 'numeric', minute: '2-digit' })}</span>
+        </p>
+      </header>
+
+      <main className="flex min-h-0 flex-col items-center justify-center gap-[calc(var(--u)*1.1)] px-[calc(var(--u)*4)] text-center" aria-live="polite" aria-atomic="true">
+        {segment?.side && status !== 'ready' && (
+          <p className="rounded-full border-[max(2px,calc(var(--u)*0.15))] border-drake-gold px-[calc(var(--u)*1.4)] py-[calc(var(--u)*0.2)] font-hero uppercase tracking-[0.14em] text-drake-gold" style={size(1.6, '0.9rem')}>{segment.side} side</p>
+        )}
+        <h1 className="line-clamp-2 max-w-full text-balance font-hero uppercase leading-[0.95]" style={size(headlineUnits, '1.75rem')}>{headline}</h1>
+        {subline && <p className="line-clamp-2 max-w-full font-heading font-semibold text-white/85" style={size(2.3, '1.1rem')}>{subline}</p>}
+
+        {showClock && (
+          <p className={cn('font-hero leading-none tabular-nums', running ? 'text-drake-gold' : 'text-white/50')} style={size(10.5, '4rem')}
+            role="timer" aria-label={position.remainingMs != null ? `${clockText} remaining` : `${clockText} elapsed`}>{clockText}</p>
+        )}
+        {showClock && position.remainingMs == null && <p className="font-hero uppercase tracking-[0.16em] text-white/50" style={size(1.1, '0.75rem')}>Stopwatch · coach moves on when the group is ready</p>}
+
+        {status === 'ready' && (
+          <ol className="mt-[calc(var(--u)*1)] grid max-w-full grid-flow-col auto-cols-fr gap-[calc(var(--u)*2.5)] text-left">
+            {content.blocks.slice(0, 6).map(block => (
+              <li key={block.id} className="min-w-0">
+                <p className="truncate font-hero uppercase tracking-[0.1em] text-drake-gold" style={size(1.2, '0.75rem')}>{block.title}</p>
+                <ul className="mt-[calc(var(--u)*0.4)] text-white/75" style={size(1.15, '0.75rem')}>
+                  {block.steps.slice(0, 6).map(step => <li key={step.id} className="truncate">{step.name}</li>)}
+                  {block.steps.length > 6 && <li className="text-white/50">+ {block.steps.length - 6} more</li>}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {segment && status !== 'ready' && status !== 'ended' && segment.kind !== 'rest' && segment.cues.length > 0 && (
+          <ul className="flex max-w-full flex-wrap items-center justify-center gap-x-[calc(var(--u)*1.6)] gap-y-1 font-heading font-semibold uppercase tracking-[0.06em] text-white/90" style={size(1.7, '0.95rem')}>
+            {segment.cues.slice(0, 3).map((cue, index) => (
+              <li key={cue} className="flex items-center gap-[calc(var(--u)*1.6)]">{index > 0 && <span aria-hidden className="text-drake-gold">·</span>}{cue}</li>
+            ))}
+          </ul>
+        )}
+        {working && segment!.stop && status !== 'ready' && <p className="max-w-full truncate text-white/55" style={size(1.2, '0.8rem')}>{segment!.stop}</p>}
+      </main>
+
+      <footer>
+        <div className="flex items-end justify-between gap-6 px-[calc(var(--u)*2.5)] pb-[calc(var(--u)*1.3)]">
+          <div className="min-w-0">
+            {status !== 'ended' && !position.complete && (
+              <p className="truncate font-hero uppercase tracking-[0.08em]" style={size(1.5, '0.85rem')}>
+                <span className="text-white/50">Next </span>{status === 'ready' ? nextLabel(timeline[0] ?? null) : nextLabel(position.next)}
+              </p>
+            )}
+            <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-white/55" style={size(1.05, '0.75rem')}>
+              {outline.length > 0 && status !== 'ended' && <span>Movement {Math.max(1, stepNumber)} of {outline.length}</span>}
+              {offline && <span className="rounded bg-warning px-2 py-0.5 font-semibold uppercase tracking-wide text-warning-foreground">Offline · timer keeps running</span>}
+              {session.sound && soundBlocked && <span>Sound is on: press any key on this screen to allow it</span>}
+              {!canWake && visible && <span>This screen may sleep: turn off sleep in its settings</span>}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-[calc(var(--u)*1)]">
+            {stateWord && <p role="status" className="rounded-full bg-white px-[calc(var(--u)*1.4)] py-[calc(var(--u)*0.4)] font-hero uppercase tracking-[0.12em] text-drake-dark" style={size(1.3, '0.8rem')}>{stateWord}</p>}
+            {status !== 'ended' && (
+              <div className={cn('flex items-center gap-[calc(var(--u)*0.6)] transition-opacity duration-500 focus-within:opacity-100 motion-reduce:transition-none', visible ? 'opacity-100' : 'pointer-events-none opacity-0')}>
+                <button type="button" className={controlButton} disabled={busy} onClick={() => void run('previous')} aria-label="Previous"><SkipBack className={icon} aria-hidden /></button>
+                <button type="button" className={cn(controlButton, 'bg-drake-gold text-drake-dark hover:bg-drake-gold-hover')} disabled={busy}
+                  onClick={() => { unlockAudio(); void run('toggle'); }} aria-label={running ? 'Pause' : status === 'ready' ? 'Start' : 'Resume'}>
+                  {running ? <Pause className={icon} aria-hidden /> : <Play className={icon} aria-hidden />}
+                </button>
+                <button type="button" className={controlButton} disabled={busy} onClick={() => void run('next')} aria-label="Next"><SkipForward className={icon} aria-hidden /></button>
+                <button type="button" className={controlButton} disabled={busy} onClick={toggleSound} aria-label={session.sound ? 'Turn sound off' : 'Turn sound on'} aria-pressed={session.sound}>
+                  {session.sound ? <Volume2 className={icon} aria-hidden /> : <VolumeX className={icon} aria-hidden />}
+                </button>
+                {fullscreen.supported && (
+                  <button type="button" className={controlButton} onClick={fullscreen.toggle} aria-label={fullscreen.active ? 'Leave full screen' : 'Full screen'}>
+                    {fullscreen.active ? <Minimize className={icon} aria-hidden /> : <Maximize className={icon} aria-hidden />}
+                  </button>
+                )}
+                <button type="button" className={controlButton} disabled={busy} onClick={() => setConfirmEnd(true)} aria-label="End session"><Square className={icon} aria-hidden /></button>
+                <Link to="/coach/templates" className={controlButton} aria-label="Leave the studio screen"><X className={icon} aria-hidden /></Link>
+              </div>
+            )}
+            {status === 'ended' && <Link to="/coach/display" className={cn('inline-flex min-h-12 items-center rounded-xl bg-white/10 px-5 font-medium hover:bg-white/20', focusRing)}>Wait for the next workout</Link>}
+          </div>
+        </div>
+        <div className="h-[max(6px,calc(var(--u)*0.5))] bg-white/10" aria-hidden>
+          <div className="h-full bg-drake-gold" style={{ width: `${Math.round((position.progress ?? (status === 'ended' || position.complete ? 1 : 0)) * 1000) / 10}%` }} />
+        </div>
+      </footer>
+
+      <ConfirmDialog open={confirmEnd} onOpenChange={setConfirmEnd} destructive title="End this session?" confirmLabel="End session"
+        description="The timer stops on every device and the session is closed. This cannot be undone."
+        onConfirm={() => { setConfirmEnd(false); void run('end'); }} />
+    </div>
+  );
+}
+
+export default function StudioDisplay() {
+  const { sessionId } = useParams<{ sessionId: string }>();
+  return sessionId ? <Stage key={sessionId} sessionId={sessionId} /> : (<><SEO title="Studio screen" description="Studio display" /><Lobby /></>);
+}

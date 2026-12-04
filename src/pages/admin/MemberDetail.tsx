@@ -68,6 +68,7 @@ interface WorkoutTemplate {
   focus_area: string | null;
   difficulty_level: string | null;
   estimated_duration_minutes: number | null;
+  current_version_id?: string | null;
 }
 
 interface MemberWorkoutPlan {
@@ -116,9 +117,8 @@ export default function MemberDetail() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('workout_templates')
-        .select('id, name, description, focus_area, difficulty_level, estimated_duration_minutes')
-        .eq('is_public', true)
-        .eq('is_active', true)
+        .select('id, name, description, focus_area, difficulty_level, estimated_duration_minutes, current_version_id')
+        .eq('status', 'published')
         .order('name');
 
       if (error) throw error;
@@ -321,11 +321,15 @@ export default function MemberDetail() {
       frequencyPerWeek: number;
       customNotes: string;
     }) => {
+      // The member gets the version that is published right now; later edits to the workout do not change it.
+      const versionId = workoutTemplates?.find(template => template.id === data.templateId)?.current_version_id;
+      if (!versionId) throw new Error('Publish this workout before assigning it.');
       const { error } = await supabase
         .from('member_workout_plans')
         .insert({
           user_id: id,
           template_id: data.templateId,
+          version_id: versionId,
           coach_id: user?.id,
           start_date: data.startDate,
           end_date: data.endDate || null,

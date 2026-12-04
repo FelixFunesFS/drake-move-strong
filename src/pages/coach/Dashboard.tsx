@@ -77,7 +77,7 @@ export default function CoachDashboard() {
         .from('workout_templates')
         .select('id', { count: 'exact', head: true })
         .eq('coach_id', user?.id)
-        .eq('is_active', true);
+        .neq('status', 'archived');
 
       // Fetch recent workout logs from assigned members
       const { data: workoutLogs, count: workoutsCount } = await supabase

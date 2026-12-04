@@ -1,0 +1,192 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, FastForward, Loader2, Monitor, Pause, PencilLine, Play, RotateCcw, SkipBack, SkipForward, Square, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { SEO } from '@/components/SEO';
+import { Button } from '@/components/ui/button';
+import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { MovementPicker } from '@/components/workouts/MovementPicker';
+import { SessionOutline } from '@/components/workouts/SessionOutline';
+import { useDisplaySession } from '@/hooks/useDisplaySession';
+import { formatStudioDateTime } from '@/lib/studioTime';
+import { cn } from '@/lib/utils';
+import { doseLabel, LIMITS, parseProgram } from '@/lib/workoutProgram';
+import { formatClock, nextLabel, SEGMENT_HEADLINE, stepOutline } from '@/lib/workoutTimeline';
+
+const shell = 'min-h-[100dvh] bg-drake-dark text-white';
+const pad = 'inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-white/10 px-4 font-medium transition-colors hover:bg-white/15 active:bg-white/20 disabled:opacity-40 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-drake-gold';
+
+/** Phone controller for a studio display session. */
+export default function DisplayRemote() {
+  const { sessionId } = useParams<{ sessionId: string }>();
+  const display = useDisplaySession(sessionId);
+  const { session, position, timeline, run, busy, offline } = display;
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [form, setForm] = useState({ name: '', dose: '', cues: '' });
+
+  const content = useMemo(() => (session ? parseProgram(session.content) : null), [session?.content]); // eslint-disable-line react-hooks/exhaustive-deps
+  const outline = useMemo(() => stepOutline(timeline), [timeline]);
+  const segment = position?.segment ?? null;
+  const step = useMemo(() => content?.blocks.flatMap(block => block.steps).find(item => item.id === segment?.stepId) ?? null, [content, segment?.stepId]);
+
+  useEffect(() => {
+    if (editing && step) setForm({ name: step.name, dose: doseLabel(step), cues: step.cues.join('\n') });
+  }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (display.error) {
+    return (
+      <div className={cn(shell, 'flex flex-col items-center justify-center gap-4 p-8 text-center')}>
+        <h1 className="font-hero text-2xl uppercase">This session is not available</h1>
+        <p className="max-w-sm text-white/70">It may have been started from another account, or the link is out of date.</p>
+        <Button asChild variant="secondary" className="h-12"><Link to="/coach/classes">Back to classes</Link></Button>
+      </div>
+    );
+  }
+  if (!session || !position || !content) {
+    return <div className={cn(shell, 'flex items-center justify-center')}><Loader2 className="h-8 w-8 animate-spin text-drake-gold" aria-label="Loading session" /></div>;
+  }
+
+  const status = session.status;
+  const ended = status === 'ended';
+  const running = status === 'running';
+  const locked = busy || offline || ended;
+  const screenOn = Boolean(session.display_seen_at) && display.serverNow() - Date.parse(session.display_seen_at!) < 50_000;
+  const working = segment?.kind === 'work';
+  const headline = ended ? 'Session ended' : position.complete ? 'Session complete' : !segment ? session.title : working ? segment.title : SEGMENT_HEADLINE[segment.kind];
+  const detail = !segment || ended ? '' : working ? [segment.side ? `${segment.side} side` : null, segment.dose, segment.load].filter(Boolean).join(' · ') : [segment.title, segment.dose].filter(Boolean).join(' · ');
+  const clock = !segment ? '--:--' : position.remainingMs != null ? formatClock(position.remainingMs, true) : formatClock(position.elapsedMs);
+  const stateWord = ended ? 'Ended' : status === 'ready' ? 'Ready' : status === 'paused' ? 'Paused' : position.complete ? 'Complete' : 'Running';
+  const reached = segment ? outline.findIndex(item => position.index >= item.firstIndex && position.index <= item.lastIndex) + 1 : outline.length;
+  const minutes = session.started_at && session.ended_at ? Math.max(1, Math.round((Date.parse(session.ended_at) - Date.parse(session.started_at)) / 60_000)) : null;
+
+  return (
+    <div className={shell}>
+      <SEO title={`${session.title} · Remote`} description="Remote for the studio screen" />
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-white/10 bg-drake-dark/95 px-3 py-2 backdrop-blur">
+        <Link to="/coach/classes" aria-label="Back to classes" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-drake-gold">
+          <ArrowLeft className="h-5 w-5" aria-hidden />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-hero uppercase tracking-wide">{session.title}</p>
+          <p className="truncate text-xs text-white/60">{session.class_name ?? 'Practice run'} · version {session.version}</p>
+        </div>
+        <p role="status" className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', offline ? 'bg-warning text-warning-foreground' : 'bg-white/10 text-white')}>
+          {offline ? <WifiOff className="h-3.5 w-3.5" aria-hidden /> : <Wifi className="h-3.5 w-3.5" aria-hidden />}{offline ? 'Offline' : 'Connected'}
+        </p>
+      </header>
+
+      <main className="mx-auto max-w-md space-y-5 p-4 pb-12">
+        {offline && !ended && (
+          <p role="alert" className="rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">
+            You are offline, so the buttons are paused. The studio screen keeps its timer running. Controls return when your connection does.
+          </p>
+        )}
+
+        <section className="rounded-3xl bg-white/[0.06] p-5 text-center shadow-[0_20px_60px_-30px_rgba(0,0,0,0.9)]" aria-live="polite">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.14em]">
+            <span className="truncate text-drake-gold">{segment && !ended ? segment.blockTitle : 'Studio session'}</span>
+            <span className={cn('rounded-full px-2.5 py-1', running && !position.complete ? 'bg-drake-gold text-drake-dark' : 'bg-white text-drake-dark')}>{stateWord}</span>
+          </div>
+          <h1 className="mt-4 text-balance font-hero text-3xl uppercase leading-tight">{headline}</h1>
+          {detail && <p className="mt-1 text-white/75">{detail}</p>}
+          {segment?.round && !ended && <p className="mt-1 text-sm text-white/55">{segment.round.unit} {segment.round.current} of {segment.round.total}</p>}
+          {!ended && (
+            <p className={cn('mt-3 font-hero text-7xl leading-none tabular-nums', running ? 'text-drake-gold' : 'text-white/60')} role="timer">{clock}</p>
+          )}
+          {!ended && !position.complete && <p className="mt-3 truncate text-sm text-white/60">Next: {status === 'ready' ? nextLabel(timeline[0] ?? null) : nextLabel(position.next)}</p>}
+          {ended && (
+            <dl className="mt-4 grid grid-cols-2 gap-3 text-left text-sm">
+              <div className="rounded-xl bg-white/5 p-3"><dt className="text-white/55">Length</dt><dd className="font-semibold">{minutes ? `${minutes} min` : 'Not started'}</dd></div>
+              <div className="rounded-xl bg-white/5 p-3"><dt className="text-white/55">Reached</dt><dd className="font-semibold">Movement {Math.max(1, reached)} of {outline.length}</dd></div>
+              <div className="col-span-2 rounded-xl bg-white/5 p-3"><dt className="text-white/55">Ended</dt><dd className="font-semibold">{session.ended_at ? formatStudioDateTime(session.ended_at) : ''}</dd></div>
+            </dl>
+          )}
+        </section>
+
+        {!ended && (
+          <>
+            <div className="grid grid-cols-[1fr_1.4fr_1fr] gap-3">
+              <button type="button" className={pad} disabled={locked} onClick={() => void run('previous')} aria-label="Previous"><SkipBack className="h-6 w-6" aria-hidden /></button>
+              <button type="button" disabled={locked} onClick={() => void run('toggle')}
+                className={cn(pad, 'min-h-20 bg-drake-gold text-lg font-semibold text-drake-dark hover:bg-drake-gold-hover active:bg-drake-gold-hover')}>
+                {running ? <Pause className="h-7 w-7" aria-hidden /> : <Play className="h-7 w-7" aria-hidden />}{running ? 'Pause' : status === 'ready' ? 'Start' : 'Resume'}
+              </button>
+              <button type="button" className={pad} disabled={locked} onClick={() => void run('next')} aria-label="Next"><SkipForward className="h-6 w-6" aria-hidden /></button>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" className={pad} disabled={locked || !segment} onClick={() => void run('repeat')}><RotateCcw className="h-5 w-5" aria-hidden />Repeat movement</button>
+              <button type="button" className={pad} disabled={locked || !segment} onClick={() => void run('skip')}><FastForward className="h-5 w-5" aria-hidden />Skip movement</button>
+              <button type="button" className={pad} disabled={locked} aria-pressed={session.sound} onClick={() => void display.setSound(!session.sound)}>
+                {session.sound ? <Volume2 className="h-5 w-5" aria-hidden /> : <VolumeX className="h-5 w-5" aria-hidden />}{session.sound ? 'Sound on' : 'Sound off'}
+              </button>
+              <button type="button" className={pad} disabled={locked || !step} onClick={() => setEditing(true)}><PencilLine className="h-5 w-5" aria-hidden />Change this step</button>
+            </div>
+
+            <p className={cn('flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm', screenOn ? 'bg-white/5 text-white/75' : 'border border-white/15 text-white/75')}>
+              <Monitor className="h-4 w-4 shrink-0" aria-hidden />
+              {screenOn ? 'The studio screen is showing this session.' : (
+                <span>No studio screen is showing this yet. On the TV, open Workouts → Studio screen, or <Link to={`/coach/display/${session.id}`} className="font-semibold text-drake-gold underline underline-offset-2">open it on this device</Link>.</span>
+              )}
+            </p>
+          </>
+        )}
+
+        <section aria-label="Session outline" className="rounded-3xl bg-white/[0.04] p-4">
+          <SessionOutline dark content={content} activeStepId={ended ? null : segment?.stepId} onJump={locked ? undefined : index => void run({ goto: index })} />
+        </section>
+
+        {ended ? (
+          <Button asChild className="h-12 w-full" variant="secondary"><Link to="/coach/classes">Back to classes</Link></Button>
+        ) : (
+          <button type="button" className={cn(pad, 'w-full border border-white/20 bg-transparent text-white/85')} disabled={busy || offline} onClick={() => setConfirmEnd(true)}>
+            <Square className="h-5 w-5" aria-hidden />End session
+          </button>
+        )}
+      </main>
+
+      <ConfirmDialog open={confirmEnd} onOpenChange={setConfirmEnd} destructive title="End this session?" confirmLabel="End session"
+        description="The timer stops on the studio screen and the session is closed. This cannot be undone."
+        onConfirm={() => { setConfirmEnd(false); void run('end'); }} />
+
+      <Drawer open={editing} onOpenChange={setEditing}>
+        <DrawerContent className="max-h-[92dvh] text-foreground">
+          <DrawerHeader className="text-left">
+            <DrawerTitle>Change this step</DrawerTitle>
+            <DrawerDescription>Updates the studio screen for this class only. The saved workout and the timing stay as they are.</DrawerDescription>
+          </DrawerHeader>
+          <div className="space-y-4 overflow-y-auto px-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="remote-name">Movement</Label>
+              <Input id="remote-name" className="h-12" value={form.name} maxLength={LIMITS.name} onChange={event => setForm(current => ({ ...current, name: event.target.value }))} />
+              <Button type="button" variant="link" className="h-auto p-0" onClick={() => setPicking(true)}>Choose from the library</Button>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="remote-dose">Dose shown</Label>
+              <Input id="remote-dose" className="h-12" value={form.dose} maxLength={60} onChange={event => setForm(current => ({ ...current, dose: event.target.value }))} placeholder="3 × 5" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="remote-cues">Cues, one per line (up to {LIMITS.cues})</Label>
+              <Textarea id="remote-cues" rows={4} value={form.cues} onChange={event => setForm(current => ({ ...current, cues: event.target.value }))} />
+            </div>
+          </div>
+          <DrawerFooter>
+            <Button className="h-12" disabled={busy || !form.name.trim() || !step}
+              onClick={async () => { if (await display.overrideStep(step!.id, form.name, form.dose, form.cues.split('\n'))) setEditing(false); }}>
+              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Show on the studio screen
+            </Button>
+            <Button variant="outline" className="h-12" onClick={() => setEditing(false)}>Keep as is</Button>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+      <MovementPicker open={picking} onOpenChange={setPicking} title="Swap in a movement"
+        onPick={(movement, customName) => setForm(current => movement
+          ? { ...current, name: movement.name, cues: movement.cues.slice(0, 3).join('\n') }
+          : { ...current, name: customName ?? current.name })} />
+    </div>
+  );
+}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, CheckCircle2, DollarSign, HeartPulse, Loader2, MapPin, Monitor, Sparkles, Undo2, UserX, Users } from 'lucide-react';
+import { Calendar, CheckCircle2, DollarSign, HeartPulse, Loader2, MapPin, Monitor, MonitorPlay, Sparkles, Undo2, UserX, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import CoachLayout from '@/components/coach/CoachLayout';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { PresentDialog } from '@/components/workouts/PresentDialog';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { flushQueuedMessages } from '@/lib/messagingClient';
@@ -115,6 +116,18 @@ export default function CoachClasses() {
   const [openId, setOpenId] = useState<string | null>(() => params.get('active'));
   const [cancelTarget, setCancelTarget] = useState<Session | null>(null);
   const [reason, setReason] = useState('');
+  const [presentFor, setPresentFor] = useState<string | null>(null);
+
+  // Workouts currently loaded on the studio screen, by class.
+  const displays = useQuery({
+    queryKey: ['display-active'],
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('display_sessions').select('id,schedule_id,title').neq('status', 'ended').not('schedule_id', 'is', null);
+      if (error) throw error;
+      return new Map((data ?? []).map(row => [row.schedule_id as string, row]));
+    },
+  });
 
   const sessions = useQuery({
     queryKey: ['coach-sessions', user?.id, isAdmin],
@@ -161,7 +174,7 @@ export default function CoachClasses() {
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <h1 className="font-hero text-3xl uppercase md:text-4xl">{isAdmin ? 'All Classes' : 'My Classes'}</h1>
-              <p className="mt-1 text-muted-foreground">Open a roster to check members in, mark no-shows, or cancel a class.</p>
+              <p className="mt-1 text-muted-foreground">Check members in, put the workout on the studio screen, mark no-shows, or cancel a class.</p>
             </div>
             <TabsList><TabsTrigger value="upcoming">Upcoming</TabsTrigger><TabsTrigger value="recent">Past 7 days</TabsTrigger></TabsList>
           </div>
@@ -184,6 +197,8 @@ export default function CoachClasses() {
                 const booked = session.booked_count ?? 0;
                 const started = new Date(session.start_time).getTime() <= now;
                 const cancelled = session.status === 'cancelled';
+                const over = new Date(session.end_time).getTime() < now;
+                const live = displays.data?.get(session.id);
                 return (
                   <Card key={session.id} className="shadow-card">
                     <CardContent className="py-4">
@@ -197,10 +212,14 @@ export default function CoachClasses() {
                             {session.instructor_name && <span>{session.instructor_name}</span>}
                           </div>
                           {cancelled && <p className="mt-2 text-sm text-destructive">Cancelled: {session.cancellation_reason}</p>}
+                          {live && !cancelled && <p className="mt-2 text-sm font-medium text-drake-teal-light">On the studio screen: {live.title}</p>}
                         </div>
                         {cancelled ? <Badge variant="destructive">Cancelled</Badge> : (
                           <div className="flex flex-wrap gap-2">
                             <Button size="sm" variant={openId === session.id ? 'default' : 'outline'} aria-expanded={openId === session.id} onClick={() => setOpenId(openId === session.id ? null : session.id)}>{openId === session.id ? 'Hide roster' : 'Roster & check-in'}</Button>
+                            {live
+                              ? <Button size="sm" variant="outline" asChild><Link to={`/coach/remote/${live.id}`}><MonitorPlay className="mr-1.5 h-4 w-4" />Workout remote</Link></Button>
+                              : !over && <Button size="sm" variant="outline" onClick={() => setPresentFor(session.id)}><MonitorPlay className="mr-1.5 h-4 w-4" />Present workout</Button>}
                             {!started && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setCancelTarget(session)}>Cancel class</Button>}
                           </div>
                         )}
@@ -228,6 +247,7 @@ export default function CoachClasses() {
         >
           <Textarea value={reason} onChange={event => setReason(event.target.value)} maxLength={300} placeholder="Reason members will see, e.g. Coach is unwell" aria-label="Reason members will see" />
         </ConfirmDialog>
+        <PresentDialog open={Boolean(presentFor)} onOpenChange={open => { if (!open) setPresentFor(null); }} scheduleId={presentFor} />
       </CoachLayout>
     </>
   );

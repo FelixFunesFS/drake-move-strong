@@ -24,7 +24,7 @@ const navItems = [
   { href: '/coach/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/coach/members', label: 'My Members', icon: Users },
   { href: '/coach/classes', label: 'My Classes', icon: Calendar },
-  { href: '/coach/templates', label: 'Workout Templates', icon: ClipboardList },
+  { href: '/coach/templates', label: 'Workouts', icon: ClipboardList },
   { href: '/coach/progress', label: 'Member Progress', icon: TrendingUp },
 ];
 
@@ -59,7 +59,7 @@ export default function CoachLayout({ children }: CoachLayoutProps) {
           <nav className="px-4 pb-4 space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const isActive = location.pathname === item.href;
+              const isActive = location.pathname === item.href || location.pathname.startsWith(`${item.href}/`);
               
               return (
                 <Link
@@ -105,7 +105,7 @@ export default function CoachLayout({ children }: CoachLayoutProps) {
           <nav className="flex-1 p-4 space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const isActive = location.pathname === item.href;
+              const isActive = location.pathname === item.href || location.pathname.startsWith(`${item.href}/`);
               
               return (
                 <Link

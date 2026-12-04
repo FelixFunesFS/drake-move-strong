@@ -212,7 +212,7 @@ export function StaffMobileDock({
       <div className={cn('grid', mode === 'owner' ? 'grid-cols-5' : 'grid-cols-4')}>
         {items.map((item) => {
           const Icon = item.icon;
-          const active = location.pathname === item.href;
+          const active = location.pathname === item.href || location.pathname.startsWith(`${item.href}/`);
           return (
             <Link
               key={item.href}

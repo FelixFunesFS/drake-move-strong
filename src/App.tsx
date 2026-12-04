@@ -93,7 +93,9 @@ const AdminClassTypes = lazy(() => import("./pages/admin/ClassTypes"));
 const AdminVideos = lazy(() => import("./pages/admin/Videos"));
 const AdminContracts = lazy(() => import("./pages/admin/Contracts"));
 const AdminExercises = lazy(() => import("./pages/admin/Exercises"));
-const WorkoutBuilder = lazy(() => import("./pages/admin/WorkoutBuilder"));
+const CoachTemplateBuilder = lazy(() => import("./pages/coach/TemplateBuilder"));
+const StudioDisplay = lazy(() => import("./pages/coach/StudioDisplay"));
+const DisplayRemote = lazy(() => import("./pages/coach/DisplayRemote"));
 const AdminBlog = lazy(() => import("./pages/admin/Blog"));
 const AdminOGImages = lazy(() => import("./pages/admin/OGImages"));
 const AdminSocialGraphics = lazy(() => import("./pages/admin/SocialGraphics"));
@@ -307,11 +309,7 @@ const AppLayout = () => {
                 <AdminExercises />
               </ProtectedRoute>
             } />
-            <Route path="/admin/workout-builder" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <WorkoutBuilder />
-              </ProtectedRoute>
-            } />
+            <Route path="/admin/workout-builder" element={<Navigate to="/coach/templates" replace />} />
             <Route path="/admin/analytics" element={<Navigate to="/admin/reports" replace />} />
             <Route path="/admin/blog" element={
               <ProtectedRoute requiredRoles={['admin']}>
@@ -353,6 +351,31 @@ const AppLayout = () => {
             <Route path="/coach/templates" element={
               <ProtectedRoute requiredRoles={['coach', 'admin']}>
                 <CoachTemplates />
+              </ProtectedRoute>
+            } />
+            <Route path="/coach/templates/builder" element={
+              <ProtectedRoute requiredRoles={['coach', 'admin']}>
+                <CoachTemplateBuilder />
+              </ProtectedRoute>
+            } />
+            <Route path="/coach/templates/builder/:id" element={
+              <ProtectedRoute requiredRoles={['coach', 'admin']}>
+                <CoachTemplateBuilder />
+              </ProtectedRoute>
+            } />
+            <Route path="/coach/display" element={
+              <ProtectedRoute requiredRoles={['coach', 'admin']}>
+                <StudioDisplay />
+              </ProtectedRoute>
+            } />
+            <Route path="/coach/display/:sessionId" element={
+              <ProtectedRoute requiredRoles={['coach', 'admin']}>
+                <StudioDisplay />
+              </ProtectedRoute>
+            } />
+            <Route path="/coach/remote/:sessionId" element={
+              <ProtectedRoute requiredRoles={['coach', 'admin']}>
+                <DisplayRemote />
               </ProtectedRoute>
             } />
             <Route path="/coach/progress" element={

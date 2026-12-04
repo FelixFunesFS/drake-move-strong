@@ -34,13 +34,10 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Plus, Search, Edit, Trash2, Video, Dumbbell, X } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
+import { FAMILY_LABELS, FAMILY_ORDER, type MovementFamily } from "@/lib/workoutProgram";
 
 type Exercise = Database["public"]["Tables"]["exercises"]["Row"];
 type DifficultyLevel = Database["public"]["Enums"]["difficulty_level"];
-
-const MUSCLE_GROUPS = [
-  "Chest", "Back", "Shoulders", "Legs", "Core", "Arms", "Glutes", "Full Body"
-];
 
 const EQUIPMENT = [
   "Kettlebell", "Barbell", "Dumbbell", "Bodyweight", "Bands", "Mace", "Sandbag", "Cable", "TRX"
@@ -57,7 +54,11 @@ interface ExerciseFormData {
   name: string;
   description: string;
   instructions: string;
-  muscle_groups: string[];
+  family: MovementFamily;
+  regression: string;
+  progression: string;
+  is_unilateral: boolean;
+  contraindications: string;
   equipment: string[];
   difficulty_level: DifficultyLevel;
   video_id: string | null;
@@ -69,7 +70,11 @@ const defaultFormData: ExerciseFormData = {
   name: "",
   description: "",
   instructions: "",
-  muscle_groups: [],
+  family: "other",
+  regression: "",
+  progression: "",
+  is_unilateral: false,
+  contraindications: "",
   equipment: [],
   difficulty_level: "all_levels",
   video_id: null,
@@ -80,7 +85,7 @@ const defaultFormData: ExerciseFormData = {
 export default function Exercises() {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
-  const [muscleFilter, setMuscleFilter] = useState<string>("all");
+  const [familyFilter, setFamilyFilter] = useState<string>("all");
   const [equipmentFilter, setEquipmentFilter] = useState<string>("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
@@ -120,46 +125,35 @@ export default function Exercises() {
   // Create/Update mutation
   const saveMutation = useMutation({
     mutationFn: async (data: ExerciseFormData) => {
-      if (editingExercise) {
-        const { error } = await supabase
-          .from("exercises")
-          .update({
-            name: data.name,
-            description: data.description,
-            instructions: data.instructions,
-            muscle_groups: data.muscle_groups,
-            equipment: data.equipment,
-            difficulty_level: data.difficulty_level,
-            video_id: data.video_id || null,
-            cues: data.cues,
-            is_active: data.is_active,
-          })
-          .eq("id", editingExercise.id);
-
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("exercises").insert({
-          name: data.name,
-          description: data.description,
-          instructions: data.instructions,
-          muscle_groups: data.muscle_groups,
-          equipment: data.equipment,
-          difficulty_level: data.difficulty_level,
-          video_id: data.video_id || null,
-          cues: data.cues,
-          is_active: data.is_active,
-        });
-
-        if (error) throw error;
-      }
+      const payload = {
+        name: data.name.trim(),
+        family: data.family,
+        description: data.description,
+        instructions: data.instructions,
+        equipment: data.equipment,
+        difficulty_level: data.difficulty_level,
+        video_id: data.video_id || null,
+        cues: data.cues,
+        regression: data.regression.trim() || null,
+        progression: data.progression.trim() || null,
+        is_unilateral: data.is_unilateral,
+        contraindications: data.contraindications.trim() || null,
+        is_active: data.is_active,
+      };
+      const { error } = editingExercise
+        ? await supabase.from("exercises").update(payload).eq("id", editingExercise.id)
+        : await supabase.from("exercises").insert(payload);
+      if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-exercises"] });
+      // The workout builder's movement picker reads the same library.
+      queryClient.invalidateQueries({ queryKey: ["movements"] });
       toast.success(editingExercise ? "Exercise updated" : "Exercise created");
       handleCloseDialog();
     },
     onError: (error) => {
-      toast.error("Failed to save exercise: " + error.message);
+      toast.error(error.message.includes("exercises_name_key") ? "A movement with this name already exists." : "Failed to save movement: " + error.message);
     },
   });
 
@@ -191,7 +185,11 @@ export default function Exercises() {
       name: exercise.name,
       description: exercise.description || "",
       instructions: exercise.instructions || "",
-      muscle_groups: exercise.muscle_groups || [],
+      family: (exercise.family as MovementFamily) || "other",
+      regression: exercise.regression || "",
+      progression: exercise.progression || "",
+      is_unilateral: exercise.is_unilateral ?? false,
+      contraindications: exercise.contraindications || "",
       equipment: exercise.equipment || [],
       difficulty_level: exercise.difficulty_level || "all_levels",
       video_id: exercise.video_id,
@@ -236,9 +234,7 @@ export default function Exercises() {
       exercise.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       exercise.description?.toLowerCase().includes(searchQuery.toLowerCase());
 
-    const matchesMuscle =
-      muscleFilter === "all" ||
-      exercise.muscle_groups?.includes(muscleFilter);
+    const matchesMuscle = familyFilter === "all" || exercise.family === familyFilter;
 
     const matchesEquipment =
       equipmentFilter === "all" ||
@@ -252,9 +248,9 @@ export default function Exercises() {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Exercise Library</h1>
+            <h1 className="text-2xl font-bold text-foreground">Movement Library</h1>
             <p className="text-muted-foreground">
-              Manage exercises for workout templates
+              The movements coaches pick from when they build a workout. Cues and options stay editable per workout.
             </p>
           </div>
 
@@ -314,32 +310,23 @@ export default function Exercises() {
                   </div>
                 </div>
 
-                {/* Muscle Groups */}
-                <div>
-                  <Label>Muscle Groups</Label>
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {MUSCLE_GROUPS.map((muscle) => (
-                      <Badge
-                        key={muscle}
-                        variant={
-                          formData.muscle_groups.includes(muscle)
-                            ? "default"
-                            : "outline"
-                        }
-                        className="cursor-pointer"
-                        onClick={() =>
-                          setFormData({
-                            ...formData,
-                            muscle_groups: toggleArrayItem(
-                              formData.muscle_groups,
-                              muscle
-                            ),
-                          })
-                        }
-                      >
-                        {muscle}
-                      </Badge>
-                    ))}
+                {/* Family */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="family">Movement family</Label>
+                    <Select value={formData.family} onValueChange={(value: MovementFamily) => setFormData({ ...formData, family: value })}>
+                      <SelectTrigger id="family"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {FAMILY_ORDER.map((family) => (
+                          <SelectItem key={family} value={family}>{FAMILY_LABELS[family]}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-end gap-2 pb-2">
+                    <Switch id="unilateral" checked={formData.is_unilateral}
+                      onCheckedChange={(checked) => setFormData({ ...formData, is_unilateral: checked })} />
+                    <Label htmlFor="unilateral">One side at a time</Label>
                   </div>
                 </div>
 
@@ -450,6 +437,26 @@ export default function Exercises() {
                   )}
                 </div>
 
+                {/* Options and safety */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="regression">Easier option</Label>
+                    <Input id="regression" value={formData.regression} maxLength={120} placeholder="e.g., Half-kneeling press"
+                      onChange={(e) => setFormData({ ...formData, regression: e.target.value })} />
+                  </div>
+                  <div>
+                    <Label htmlFor="progression">Harder option</Label>
+                    <Input id="progression" value={formData.progression} maxLength={120} placeholder="e.g., Ladders, then a heavier bell"
+                      onChange={(e) => setFormData({ ...formData, progression: e.target.value })} />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="contraindications">Safety notes</Label>
+                  <Input id="contraindications" value={formData.contraindications} maxLength={200} placeholder="e.g., Needs pain-free overhead range"
+                    onChange={(e) => setFormData({ ...formData, contraindications: e.target.value })} />
+                  <p className="mt-1 text-xs text-muted-foreground">Shown to coaches when they pick the movement. Never shown on the studio screen.</p>
+                </div>
+
                 {/* Active Status */}
                 <div className="flex items-center gap-2">
                   <Switch
@@ -458,7 +465,7 @@ export default function Exercises() {
                       setFormData({ ...formData, is_active: checked })
                     }
                   />
-                  <Label>Active</Label>
+                  <Label>Published (coaches can pick it)</Label>
                 </div>
 
                 {/* Submit */}
@@ -492,15 +499,15 @@ export default function Exercises() {
                   className="pl-10"
                 />
               </div>
-              <Select value={muscleFilter} onValueChange={setMuscleFilter}>
-                <SelectTrigger className="w-full sm:w-[180px]">
-                  <SelectValue placeholder="Muscle Group" />
+              <Select value={familyFilter} onValueChange={setFamilyFilter}>
+                <SelectTrigger className="w-full sm:w-[220px]" aria-label="Filter by movement family">
+                  <SelectValue placeholder="Movement family" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Muscles</SelectItem>
-                  {MUSCLE_GROUPS.map((muscle) => (
-                    <SelectItem key={muscle} value={muscle}>
-                      {muscle}
+                  <SelectItem value="all">All families</SelectItem>
+                  {FAMILY_ORDER.map((family) => (
+                    <SelectItem key={family} value={family}>
+                      {FAMILY_LABELS[family]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -544,7 +551,7 @@ export default function Exercises() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Exercise</TableHead>
-                    <TableHead>Muscle Groups</TableHead>
+                    <TableHead>Family</TableHead>
                     <TableHead>Equipment</TableHead>
                     <TableHead>Difficulty</TableHead>
                     <TableHead>Video</TableHead>
@@ -566,16 +573,10 @@ export default function Exercises() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {exercise.muscle_groups?.slice(0, 2).map((muscle) => (
-                            <Badge key={muscle} variant="outline" className="text-xs">
-                              {muscle}
-                            </Badge>
-                          ))}
-                          {(exercise.muscle_groups?.length || 0) > 2 && (
-                            <Badge variant="outline" className="text-xs">
-                              +{exercise.muscle_groups!.length - 2}
-                            </Badge>
+                        <div className="flex flex-wrap items-center gap-1 text-sm">
+                          {FAMILY_LABELS[exercise.family as MovementFamily] ?? exercise.family}
+                          {exercise.is_unilateral && (
+                            <Badge variant="outline" className="text-xs">One side</Badge>
                           )}
                         </div>
                       </TableCell>
