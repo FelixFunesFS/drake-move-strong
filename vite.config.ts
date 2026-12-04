@@ -1,9 +1,11 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import fs from "fs";
 import { componentTagger } from "lovable-tagger";
 import { imagetools } from 'vite-imagetools';
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
+import { buildRouteMetaHtml, type StaticOgEntry } from "./src/lib/staticOgHtml";
 
 /**
  * Vite plugin that injects <link rel="preload"> tags for hero images
@@ -51,6 +53,43 @@ function heroImagePreload(): Plugin {
   };
 }
 
+/**
+ * Writes a head-patched index.html for each non-root public route in
+ * src/data/editorial-og.json so direct-URL link previews show that page's
+ * editorial social card, title, description, and canonical URL.
+ */
+function staticOgPages(): Plugin {
+  let outDir = "dist";
+  return {
+    name: "static-og-pages",
+    apply: "build",
+    configResolved(config) {
+      outDir = config.build.outDir || "dist";
+    },
+    closeBundle() {
+      const resolvedOutDir = path.resolve(__dirname, outDir);
+      const baseHtmlPath = path.join(resolvedOutDir, "index.html");
+      const manifestPath = path.resolve(__dirname, "src/data/editorial-og.json");
+      if (!fs.existsSync(baseHtmlPath) || !fs.existsSync(manifestPath)) return;
+
+      const templateHtml = fs.readFileSync(baseHtmlPath, "utf8");
+      const entries = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as StaticOgEntry[];
+
+      for (const entry of entries) {
+        const cleanPath = entry.path.replace(/^\/+|\/+$/g, "");
+        if (!cleanPath || cleanPath.includes("..")) continue;
+        const routeDir = path.join(resolvedOutDir, cleanPath);
+        fs.mkdirSync(routeDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(routeDir, "index.html"),
+          buildRouteMetaHtml(templateHtml, entry),
+          "utf8",
+        );
+      }
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
@@ -67,6 +106,8 @@ export default defineConfig(({ mode }) => ({
     }),
     // Inject hero image preload links at build time for LCP optimization
     heroImagePreload(),
+    // Emit per-route static HTML heads for direct-URL social previews
+    staticOgPages(),
   ].filter(Boolean),
   resolve: {
     alias: {
