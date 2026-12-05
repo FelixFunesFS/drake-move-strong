@@ -264,7 +264,7 @@ const ResetWeekAlt = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {audienceCards.map((card, index) => (
               <AnimatedSection key={card.title} delay={index * 0.1}>
-                <div className="bg-muted p-6 md:p-10 rounded-2xl hover:shadow-2xl transition-all duration-300 border-2 border-transparent hover:border-primary h-full">
+                <div className="bg-muted p-6 md:p-10 rounded-2xl hover:shadow-card transition-all duration-300 border-2 border-transparent hover:border-primary h-full">
                   <div className={`w-20 h-20 ${card.iconBg} rounded-full flex items-center justify-center mb-6`}>
                     <card.icon className={`${card.iconColor} w-8 h-8`} />
                   </div>
@@ -278,7 +278,7 @@ const ResetWeekAlt = () => {
           {/* Customer Proof — Two Reviews */}
           <AnimatedSection delay={0.3} className="mt-12">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-              <div className="bg-card p-8 rounded-2xl border border-primary/20 shadow-lg">
+              <div className="bg-card p-8 rounded-2xl border border-primary/20 shadow-card">
                 <div className="flex gap-1 mb-4">
                   {[...Array(5)].map((_, i) => <span key={i} className="text-drake-gold text-xl">★</span>)}
                 </div>
@@ -288,7 +288,7 @@ const ResetWeekAlt = () => {
                 <p className="font-semibold text-foreground">— Caitlin P.</p>
                 <p className="text-sm text-primary">Back to training after 3 surgeries</p>
               </div>
-              <div className="bg-card p-8 rounded-2xl border border-primary/20 shadow-lg">
+              <div className="bg-card p-8 rounded-2xl border border-primary/20 shadow-card">
                 <div className="flex gap-1 mb-4">
                   {[...Array(5)].map((_, i) => <span key={i} className="text-drake-gold text-xl">★</span>)}
                 </div>
@@ -417,7 +417,7 @@ const ResetWeekAlt = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
             {/* If It Feels Right */}
             <AnimatedSection>
-              <div className="bg-card p-10 lg:p-12 rounded-3xl shadow-xl border-4 border-primary relative overflow-hidden h-full">
+              <div className="bg-card p-10 lg:p-12 rounded-3xl shadow-card border-4 border-primary relative overflow-hidden h-full">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full -mr-16 -mt-16" />
                 <div className="relative z-10">
                   <div className="flex items-center gap-4 mb-8">
@@ -444,7 +444,7 @@ const ResetWeekAlt = () => {
 
             {/* If Not For You */}
             <AnimatedSection delay={0.1}>
-              <div className="bg-card p-10 lg:p-12 rounded-3xl shadow-xl border-2 border-border relative overflow-hidden h-full">
+              <div className="bg-card p-10 lg:p-12 rounded-3xl shadow-card border-2 border-border relative overflow-hidden h-full">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-muted rounded-full -mr-16 -mt-16" />
                 <div className="relative z-10">
                   <div className="flex items-center gap-4 mb-8">

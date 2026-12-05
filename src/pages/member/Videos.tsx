@@ -123,7 +123,7 @@ export default function MemberVideos() {
         {!selectedCategory && !searchQuery && featuredVideos.length > 0 && (
           <section>
             <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-              <Star className="h-5 w-5 text-drake-gold" />
+              <Star className="h-5 w-5 text-focal-strong" />
               Featured Videos
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -36,9 +36,9 @@ export default function VideoCard({ video, progress, canAccess, className }: Vid
     : 0;
 
   const difficultyColors: Record<string, string> = {
-    beginner: 'bg-green-500/20 text-green-400',
-    intermediate: 'bg-yellow-500/20 text-yellow-400',
-    advanced: 'bg-red-500/20 text-red-400',
+    beginner: 'bg-success/10 text-success',
+    intermediate: 'bg-warning/10 text-warning',
+    advanced: 'bg-danger/10 text-danger',
     all_levels: 'bg-primary/20 text-primary'
   };
 
@@ -91,7 +91,7 @@ export default function VideoCard({ video, progress, canAccess, className }: Vid
 
         {/* Featured badge */}
         {video.is_featured && (
-          <div className="absolute top-2 left-2 bg-drake-gold text-drake-dark text-xs px-2 py-1 rounded font-semibold">
+          <div className="absolute top-2 left-2 bg-accent text-accent-foreground text-xs px-2 py-1 rounded font-semibold">
             Featured
           </div>
         )}
@@ -108,7 +108,7 @@ export default function VideoCard({ video, progress, canAccess, className }: Vid
 
         {/* Completed checkmark */}
         {progress?.completed && (
-          <div className="absolute top-2 right-2 bg-green-500 text-white text-xs px-2 py-1 rounded font-semibold">
+          <div className="absolute top-2 right-2 bg-success text-success-foreground text-xs px-2 py-1 rounded font-semibold">
             ✓ Watched
           </div>
         )}

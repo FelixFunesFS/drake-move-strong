@@ -246,7 +246,7 @@ export default function WestAshleyFitness() {
 
           <AnimatedSection animation="fadeInUp" delay={0.1}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
-              <div className="bg-background p-5 md:p-10 rounded-2xl shadow-lg">
+              <div className="bg-background p-5 md:p-10 rounded-2xl shadow-card">
                 <div className="flex items-center mb-4 md:mb-6">
                   <div className="flex text-accent">
                     {[...Array(5)].map((_, i) => <Star key={i} className="h-4 w-4 md:h-5 md:w-5 fill-current" />)}
@@ -261,7 +261,7 @@ export default function WestAshleyFitness() {
                 </div>
               </div>
 
-              <div className="bg-background p-5 md:p-10 rounded-2xl shadow-lg">
+              <div className="bg-background p-5 md:p-10 rounded-2xl shadow-card">
                 <div className="flex items-center mb-4 md:mb-6">
                   <div className="flex text-accent">
                     {[...Array(5)].map((_, i) => <Star key={i} className="h-4 w-4 md:h-5 md:w-5 fill-current" />)}

@@ -1,5 +1,4 @@
 import { useSearchParams } from 'react-router-dom';
-import AdminLayout from '@/components/admin/AdminLayout';
 import ActivityPanel from '@/components/admin/messaging/ActivityPanel';
 import EnrollmentsPanel from '@/components/admin/messaging/EnrollmentsPanel';
 import SequencesPanel from '@/components/admin/messaging/SequencesPanel';
@@ -21,21 +20,19 @@ export default function MessagingMonitor() {
   return (
     <>
       <SEO title="Messaging" description="Automated emails and texts for Drake Fitness members." />
-      <AdminLayout>
-        <div className="space-y-6">
-          <div>
-            <h1 className="font-hero text-3xl uppercase md:text-4xl">Messaging</h1>
-            <p className="mt-1 text-muted-foreground">Automated emails and texts: sequences, wording, who is enrolled, and what was sent.</p>
-          </div>
-          <Tabs value={tab} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', value); return next; })}>
-            <TabsList className="h-auto flex-wrap justify-start">{TABS.map(item => <TabsTrigger key={item.value} value={item.value}>{item.label}</TabsTrigger>)}</TabsList>
-            <TabsContent value="sequences" className="mt-6"><SequencesPanel /></TabsContent>
-            <TabsContent value="emails" className="mt-6"><TemplatesPanel /></TabsContent>
-            <TabsContent value="members" className="mt-6"><EnrollmentsPanel /></TabsContent>
-            <TabsContent value="activity" className="mt-6"><ActivityPanel /></TabsContent>
-          </Tabs>
+      <div className="space-y-6">
+        <div>
+          <h1 className="font-hero text-3xl uppercase md:text-4xl">Messaging</h1>
+          <p className="mt-1 text-muted-foreground">Automated emails and texts: sequences, wording, who is enrolled, and what was sent.</p>
         </div>
-      </AdminLayout>
+        <Tabs value={tab} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', value); return next; })}>
+          <TabsList className="h-auto flex-wrap justify-start">{TABS.map(item => <TabsTrigger key={item.value} value={item.value}>{item.label}</TabsTrigger>)}</TabsList>
+          <TabsContent value="sequences" className="mt-6"><SequencesPanel /></TabsContent>
+          <TabsContent value="emails" className="mt-6"><TemplatesPanel /></TabsContent>
+          <TabsContent value="members" className="mt-6"><EnrollmentsPanel /></TabsContent>
+          <TabsContent value="activity" className="mt-6"><ActivityPanel /></TabsContent>
+        </Tabs>
+      </div>
     </>
   );
 }

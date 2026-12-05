@@ -47,7 +47,7 @@ export function WorkoutCard({ item, userId, isAdmin, usage, favorite, busy, onFa
                 aria-label={favorite ? `Remove ${item.name} from favourites` : `Add ${item.name} to favourites`}
                 className="-mr-2.5 -mt-2.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
               >
-                <Star className={cn('h-5 w-5', favorite && 'fill-drake-gold text-drake-gold')} aria-hidden />
+                <Star className={cn('h-5 w-5', favorite && 'fill-focal-strong text-focal-strong')} aria-hidden />
               </button>
             )}
           </div>

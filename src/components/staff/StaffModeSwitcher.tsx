@@ -1,18 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import {
-  Building2,
-  Calendar,
-  ClipboardList,
-  DollarSign,
-  Dumbbell,
-  Eye,
-  HelpCircle,
-  LayoutDashboard,
-  Mail,
-  MoreHorizontal,
-  Users,
-} from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Building2, Dumbbell, Eye, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { Button } from '@/components/ui/button';
@@ -182,69 +170,5 @@ export function StaffModeSwitcher({ currentMode, compact = false }: StaffModeSwi
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-const COACH_DOCK = [
-  { href: '/coach/dashboard', label: 'Today', icon: LayoutDashboard },
-  { href: '/coach/classes', label: 'Classes', icon: Calendar },
-  { href: '/coach/templates', label: 'Workouts', icon: ClipboardList },
-  { href: '/coach/members', label: 'Members', icon: Users },
-];
-
-const OWNER_DOCK = [
-  { href: '/admin/dashboard', label: 'Today', icon: LayoutDashboard },
-  { href: '/admin/members', label: 'Members', icon: Users },
-  { href: '/admin/reports', label: 'Money', icon: DollarSign },
-  { href: '/admin/messaging', label: 'Messages', icon: Mail },
-];
-
-export function StaffMobileDock({
-  mode,
-  onOpenMore,
-}: {
-  mode: StaffMode;
-  onOpenMore?: () => void;
-}) {
-  const location = useLocation();
-  const items = mode === 'coach' ? COACH_DOCK : OWNER_DOCK;
-  const showMore = Boolean(onOpenMore);
-
-  return (
-    <nav
-      aria-label={mode === 'coach' ? 'Coach navigation' : 'Owner navigation'}
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t bg-surface-1/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl"
-    >
-      <div className={cn('grid', showMore ? 'grid-cols-5' : 'grid-cols-4')}>
-        {items.map((item) => {
-          const Icon = item.icon;
-          const active = location.pathname === item.href || location.pathname.startsWith(`${item.href}/`);
-          return (
-            <Link
-              key={item.href}
-              to={item.href}
-              aria-current={active ? 'page' : undefined}
-              className={cn(
-                'flex h-14 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-medium transition-colors',
-                active ? 'bg-accent/10 text-accent' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-              )}
-            >
-              <Icon className="h-5 w-5" />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
-        {showMore && (
-          <button
-            type="button"
-            onClick={onOpenMore}
-            className="flex h-14 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <MoreHorizontal className="h-5 w-5" />
-            <span>More</span>
-          </button>
-        )}
-      </div>
-    </nav>
   );
 }

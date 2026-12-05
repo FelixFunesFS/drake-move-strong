@@ -1,12 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
-import AdminLayout from '@/components/admin/AdminLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { 
-  Copy, Check, Mail, Clock, Heart, UserCheck, 
+import {
+  Copy, Check, Mail, Clock, Heart, UserCheck,
   TrendingUp, AlertCircle, Sparkles, ArrowRight,
   Monitor, Smartphone, Moon, Send, Loader2, Eye
 } from 'lucide-react';
@@ -195,7 +194,7 @@ function EmailCard({ step, index, total, sequenceKey, onPreview }: { step: Email
         </div>
         <p className="text-xs text-muted-foreground italic ml-6 mb-3">{step.previewText}</p>
         <div className="flex items-center gap-2 mb-3 ml-6">
-          <Sparkles className="h-3.5 w-3.5 text-accent shrink-0" />
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-focal-strong" />
           <span className="text-sm font-medium text-foreground">{step.goal}</span>
         </div>
         <div className="bg-muted/60 rounded-lg p-3 mb-3 ml-6">
@@ -235,7 +234,7 @@ function ProviderTips() {
   return (
     <div className="mt-8">
       <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-        <AlertCircle className="h-5 w-5 text-accent" />
+        <AlertCircle className="h-5 w-5 text-focal-strong" />
         Email Provider Compatibility
       </h3>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -419,7 +418,7 @@ export default function EmailSequences() {
   };
 
   return (
-    <AdminLayout>
+    <>
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
@@ -505,6 +504,6 @@ export default function EmailSequences() {
         dayLabel={preview.dayLabel}
         subject={preview.subject}
       />
-    </AdminLayout>
+    </>
   );
 }

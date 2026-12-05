@@ -139,7 +139,7 @@ export default function Auth() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="flex min-h-dvh items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -153,12 +153,12 @@ export default function Auth() {
         canonical="https://www.drake.fitness/auth"
       />
       
-      <main className="portal-light touch-comfort min-h-screen flex flex-col items-center justify-center bg-muted py-12 px-4">
+      <main className="touch-comfort flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-12 text-foreground">
         <div className="w-full max-w-md">
           {/* Back to Home */}
           <Link 
             to="/" 
-            className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-primary mb-4 transition-colors"
+            className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Drake Fitness
@@ -304,9 +304,9 @@ export default function Auth() {
             <CardFooter className="flex flex-col text-center text-sm text-muted-foreground">
               <p>
                 By signing in, you agree to our{' '}
-                <Link to="/terms" className="underline hover:text-primary">Terms</Link>
+                <Link to="/terms" className="underline hover:text-foreground">Terms</Link>
                 {' '}and{' '}
-                <Link to="/privacy" className="underline hover:text-primary">Privacy Policy</Link>
+                <Link to="/privacy" className="underline hover:text-foreground">Privacy Policy</Link>
               </p>
             </CardFooter>
           </Card>

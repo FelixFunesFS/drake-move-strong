@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import AdminLayout from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,7 +59,7 @@ export default function AdminContracts() {
   const [editingTemplate, setEditingTemplate] = useState<ContractTemplate | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [viewingSignature, setViewingSignature] = useState<SignedContract | null>(null);
-  
+
   const [formData, setFormData] = useState({
     name: "",
     slug: "",
@@ -97,16 +96,16 @@ export default function AdminContracts() {
         .order("signed_at", { ascending: false })
         .limit(100);
       if (error) throw error;
-      
+
       // Fetch profiles separately
       const userIds = [...new Set(data.map(d => d.user_id))];
       const { data: profiles } = await supabase
         .from("profiles")
         .select("id, first_name, last_name, email")
         .in("id", userIds);
-      
+
       const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
-      
+
       return data.map(contract => ({
         ...contract,
         profiles: profileMap.get(contract.user_id) || null,
@@ -228,285 +227,283 @@ export default function AdminContracts() {
   };
 
   return (
-    <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">Contracts & Waivers</h1>
-            <p className="text-muted-foreground">Manage contract templates and view signed documents</p>
-          </div>
-          <Button onClick={() => setIsCreating(true)}>
-            <Plus className="w-4 h-4 mr-2" />
-            New Template
-          </Button>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Contracts & Waivers</h1>
+          <p className="text-muted-foreground">Manage contract templates and view signed documents</p>
         </div>
+        <Button onClick={() => setIsCreating(true)}>
+          <Plus className="w-4 h-4 mr-2" />
+          New Template
+        </Button>
+      </div>
 
-        <Tabs defaultValue="templates">
-          <TabsList>
-            <TabsTrigger value="templates">
-              <FileText className="w-4 h-4 mr-2" />
-              Templates ({templates.length})
-            </TabsTrigger>
-            <TabsTrigger value="signed">
-              <Users className="w-4 h-4 mr-2" />
-              Signed Contracts ({signedContracts.length})
-            </TabsTrigger>
-          </TabsList>
+      <Tabs defaultValue="templates">
+        <TabsList>
+          <TabsTrigger value="templates">
+            <FileText className="w-4 h-4 mr-2" />
+            Templates ({templates.length})
+          </TabsTrigger>
+          <TabsTrigger value="signed">
+            <Users className="w-4 h-4 mr-2" />
+            Signed Contracts ({signedContracts.length})
+          </TabsTrigger>
+        </TabsList>
 
-          <TabsContent value="templates" className="space-y-4">
-            {templatesLoading ? (
-              <div className="text-center py-8">Loading templates...</div>
-            ) : templates.length === 0 ? (
-              <Card>
-                <CardContent className="py-12 text-center text-muted-foreground">
-                  No contract templates yet. Create one to get started.
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid gap-4">
-                {templates.map((template) => (
-                  <Card key={template.id}>
-                    <CardHeader className="pb-2">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <FileText className="w-8 h-8 text-muted-foreground" />
-                          <div>
-                            <CardTitle className="text-lg flex items-center gap-2">
-                              {template.name}
-                              {!template.is_active && <Badge variant="secondary">Inactive</Badge>}
-                              {template.is_required_for_booking && (
-                                <Badge variant="destructive">Required</Badge>
-                              )}
-                            </CardTitle>
-                            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                              {getTypeBadge(template.contract_type)}
-                              <span>Version {template.version}</span>
-                              <span>• {template.requires_signature ? "Signature required" : "No signature"}</span>
-                            </div>
+        <TabsContent value="templates" className="space-y-4">
+          {templatesLoading ? (
+            <div className="text-center py-8">Loading templates...</div>
+          ) : templates.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center text-muted-foreground">
+                No contract templates yet. Create one to get started.
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4">
+              {templates.map((template) => (
+                <Card key={template.id}>
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <FileText className="w-8 h-8 text-muted-foreground" />
+                        <div>
+                          <CardTitle className="text-lg flex items-center gap-2">
+                            {template.name}
+                            {!template.is_active && <Badge variant="secondary">Inactive</Badge>}
+                            {template.is_required_for_booking && (
+                              <Badge variant="destructive">Required</Badge>
+                            )}
+                          </CardTitle>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                            {getTypeBadge(template.contract_type)}
+                            <span>Version {template.version}</span>
+                            <span>• {template.requires_signature ? "Signature required" : "No signature"}</span>
                           </div>
                         </div>
-                        <Button variant="outline" onClick={() => handleEdit(template)}>
-                          <Pencil className="w-4 h-4 mr-2" />
-                          Edit
-                        </Button>
                       </div>
-                    </CardHeader>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </TabsContent>
+                      <Button variant="outline" onClick={() => handleEdit(template)}>
+                        <Pencil className="w-4 h-4 mr-2" />
+                        Edit
+                      </Button>
+                    </div>
+                  </CardHeader>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
 
-          <TabsContent value="signed">
-            {signedLoading ? (
-              <div className="text-center py-8">Loading signed contracts...</div>
-            ) : signedContracts.length === 0 ? (
-              <Card>
-                <CardContent className="py-12 text-center text-muted-foreground">
-                  No signed contracts yet
-                </CardContent>
-              </Card>
-            ) : (
-              <Card>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Member</TableHead>
-                      <TableHead>Contract</TableHead>
-                      <TableHead>Version</TableHead>
-                      <TableHead>Signed</TableHead>
-                      <TableHead>Signature</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {signedContracts.map((contract) => (
-                      <TableRow key={contract.id}>
-                        <TableCell>
-                          <div>
-                            <div className="font-medium">
-                              {contract.profiles?.first_name} {contract.profiles?.last_name}
-                            </div>
-                            <div className="text-sm text-muted-foreground">
-                              {contract.profiles?.email}
-                            </div>
+        <TabsContent value="signed">
+          {signedLoading ? (
+            <div className="text-center py-8">Loading signed contracts...</div>
+          ) : signedContracts.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center text-muted-foreground">
+                No signed contracts yet
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Member</TableHead>
+                    <TableHead>Contract</TableHead>
+                    <TableHead>Version</TableHead>
+                    <TableHead>Signed</TableHead>
+                    <TableHead>Signature</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {signedContracts.map((contract) => (
+                    <TableRow key={contract.id}>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium">
+                            {contract.profiles?.first_name} {contract.profiles?.last_name}
                           </div>
-                        </TableCell>
-                        <TableCell>{contract.contract_templates?.name}</TableCell>
-                        <TableCell>v{contract.template_version}</TableCell>
-                        <TableCell>
-                          {formatStudioDateTime(contract.signed_at)}
-                        </TableCell>
-                        <TableCell>
-                          {contract.signature_data ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setViewingSignature(contract)}
-                            >
-                              <Eye className="w-4 h-4 mr-1" />
-                              View
-                            </Button>
-                          ) : (
-                            <span className="text-muted-foreground text-sm">N/A</span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </Card>
-            )}
-          </TabsContent>
-        </Tabs>
+                          <div className="text-sm text-muted-foreground">
+                            {contract.profiles?.email}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>{contract.contract_templates?.name}</TableCell>
+                      <TableCell>v{contract.template_version}</TableCell>
+                      <TableCell>
+                        {formatStudioDateTime(contract.signed_at)}
+                      </TableCell>
+                      <TableCell>
+                        {contract.signature_data ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setViewingSignature(contract)}
+                          >
+                            <Eye className="w-4 h-4 mr-1" />
+                            View
+                          </Button>
+                        ) : (
+                          <span className="text-muted-foreground text-sm">N/A</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
+          )}
+        </TabsContent>
+      </Tabs>
 
-        {/* Create/Edit Template Dialog */}
-        <Dialog 
-          open={isCreating || !!editingTemplate} 
-          onOpenChange={() => {
-            setIsCreating(false);
-            setEditingTemplate(null);
-            resetForm();
-          }}
-        >
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>
-                {editingTemplate ? `Edit: ${editingTemplate.name}` : "Create Contract Template"}
-              </DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label>Name *</Label>
-                  <Input
-                    value={formData.name}
-                    onChange={(e) => {
-                      setFormData({
-                        ...formData,
-                        name: e.target.value,
-                        slug: isCreating ? generateSlug(e.target.value) : formData.slug,
-                      });
-                    }}
-                    placeholder="Liability Waiver"
-                  />
-                </div>
-                <div>
-                  <Label>Slug *</Label>
-                  <Input
-                    value={formData.slug}
-                    onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                    placeholder="liability-waiver"
-                    disabled={!!editingTemplate}
-                  />
-                </div>
-              </div>
-
+      {/* Create/Edit Template Dialog */}
+      <Dialog
+        open={isCreating || !!editingTemplate}
+        onOpenChange={() => {
+          setIsCreating(false);
+          setEditingTemplate(null);
+          resetForm();
+        }}
+      >
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {editingTemplate ? `Edit: ${editingTemplate.name}` : "Create Contract Template"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>Type *</Label>
-                <Select
-                  value={formData.contract_type}
-                  onValueChange={(value) => setFormData({ ...formData, contract_type: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {contractTypes.map((type) => (
-                      <SelectItem key={type.value} value={type.value}>
-                        {type.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label>Content * (Markdown supported)</Label>
-                <Textarea
-                  value={formData.content}
-                  onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                  rows={15}
-                  placeholder="# Contract Title&#10;&#10;## Section 1&#10;Content here..."
-                  className="font-mono text-sm"
+                <Label>Name *</Label>
+                <Input
+                  value={formData.name}
+                  onChange={(e) => {
+                    setFormData({
+                      ...formData,
+                      name: e.target.value,
+                      slug: isCreating ? generateSlug(e.target.value) : formData.slug,
+                    });
+                  }}
+                  placeholder="Liability Waiver"
                 />
               </div>
-
-              <div className="flex flex-col gap-4">
-                <div className="flex items-center gap-3">
-                  <Switch
-                    checked={formData.requires_signature}
-                    onCheckedChange={(checked) => setFormData({ ...formData, requires_signature: checked })}
-                  />
-                  <Label>Requires signature</Label>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Switch
-                    checked={formData.is_required_for_booking}
-                    onCheckedChange={(checked) => setFormData({ ...formData, is_required_for_booking: checked })}
-                  />
-                  <Label>Required for booking classes</Label>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Switch
-                    checked={formData.is_active}
-                    onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
-                  />
-                  <Label>Active</Label>
-                </div>
-              </div>
-
-              {editingTemplate && (
-                <p className="text-sm text-muted-foreground bg-muted p-3 rounded">
-                  Note: Updating this template will create a new version (v{editingTemplate.version + 1}). 
-                  Members who signed previous versions will need to sign again.
-                </p>
-              )}
-
-              <div className="flex justify-end gap-2 pt-4">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setIsCreating(false);
-                    setEditingTemplate(null);
-                    resetForm();
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleSubmit}
-                  disabled={!formData.name || !formData.slug || !formData.content || createMutation.isPending || updateMutation.isPending}
-                >
-                  {editingTemplate ? "Update Template" : "Create Template"}
-                </Button>
+              <div>
+                <Label>Slug *</Label>
+                <Input
+                  value={formData.slug}
+                  onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                  placeholder="liability-waiver"
+                  disabled={!!editingTemplate}
+                />
               </div>
             </div>
-          </DialogContent>
-        </Dialog>
 
-        {/* View Signature Dialog */}
-        <Dialog open={!!viewingSignature} onOpenChange={() => setViewingSignature(null)}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>
-                Signature - {viewingSignature?.profiles?.first_name} {viewingSignature?.profiles?.last_name}
-              </DialogTitle>
-            </DialogHeader>
-            {viewingSignature?.signature_data && (
-              <div className="border rounded-lg p-4 bg-white">
-                <img
-                  src={viewingSignature.signature_data}
-                  alt="Signature"
-                  className="max-h-[200px] mx-auto"
+            <div>
+              <Label>Type *</Label>
+              <Select
+                value={formData.contract_type}
+                onValueChange={(value) => setFormData({ ...formData, contract_type: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {contractTypes.map((type) => (
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label>Content * (Markdown supported)</Label>
+              <Textarea
+                value={formData.content}
+                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                rows={15}
+                placeholder="# Contract Title&#10;&#10;## Section 1&#10;Content here..."
+                className="font-mono text-sm"
+              />
+            </div>
+
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <Switch
+                  checked={formData.requires_signature}
+                  onCheckedChange={(checked) => setFormData({ ...formData, requires_signature: checked })}
                 />
-                <p className="text-center text-sm text-muted-foreground mt-4">
-                  Signed on {formatStudioDateTime(viewingSignature.signed_at)}
-                </p>
+                <Label>Requires signature</Label>
               </div>
+              <div className="flex items-center gap-3">
+                <Switch
+                  checked={formData.is_required_for_booking}
+                  onCheckedChange={(checked) => setFormData({ ...formData, is_required_for_booking: checked })}
+                />
+                <Label>Required for booking classes</Label>
+              </div>
+              <div className="flex items-center gap-3">
+                <Switch
+                  checked={formData.is_active}
+                  onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
+                />
+                <Label>Active</Label>
+              </div>
+            </div>
+
+            {editingTemplate && (
+              <p className="text-sm text-muted-foreground bg-muted p-3 rounded">
+                Note: Updating this template will create a new version (v{editingTemplate.version + 1}).
+                Members who signed previous versions will need to sign again.
+              </p>
             )}
-          </DialogContent>
-        </Dialog>
-      </div>
-    </AdminLayout>
+
+            <div className="flex justify-end gap-2 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setIsCreating(false);
+                  setEditingTemplate(null);
+                  resetForm();
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSubmit}
+                disabled={!formData.name || !formData.slug || !formData.content || createMutation.isPending || updateMutation.isPending}
+              >
+                {editingTemplate ? "Update Template" : "Create Template"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Signature Dialog */}
+      <Dialog open={!!viewingSignature} onOpenChange={() => setViewingSignature(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              Signature - {viewingSignature?.profiles?.first_name} {viewingSignature?.profiles?.last_name}
+            </DialogTitle>
+          </DialogHeader>
+          {viewingSignature?.signature_data && (
+            <div className="border rounded-lg p-4 bg-white">
+              <img
+                src={viewingSignature.signature_data}
+                alt="Signature"
+                className="max-h-[200px] mx-auto"
+              />
+              <p className="text-center text-sm text-muted-foreground mt-4">
+                Signed on {formatStudioDateTime(viewingSignature.signed_at)}
+              </p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

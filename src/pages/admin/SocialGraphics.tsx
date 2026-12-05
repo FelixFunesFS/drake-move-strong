@@ -1,9 +1,9 @@
 import { useState, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useIsMobile } from '@/hooks/use-mobile';
-import AdminLayout from '@/components/admin/AdminLayout';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Download, Search, Type, Sparkles, X, Image as ImageIcon, Upload, Plus, Minus, ChevronLeft, ChevronRight, Monitor, Smartphone, Square, RectangleHorizontal, ChevronDown, GripVertical, Camera } from 'lucide-react';
@@ -391,378 +391,366 @@ export default function SocialGraphics() {
   const needsFourthFifth = slide.template === 'photo-strip' || slide.template === 'collage' || slide.template === 'overlap-cards';
 
   return (
-    <AdminLayout>
-      <div className="space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div>
-            <h1 className="text-2xl font-hero uppercase tracking-wide">Social Graphics</h1>
-            <p className="text-muted-foreground text-sm">Create branded images for social media, ads & carousels</p>
-          </div>
-          <div className="flex gap-2">
-            {isCarousel && slides.length > 1 && (
-              <Button onClick={handleDownloadAll} disabled={isExporting} variant="outline" size="sm">
-                <Download className="mr-1 h-4 w-4" />
-                All Slides
-              </Button>
-            )}
-            <Button onClick={handleDownload} disabled={isExporting} variant="gold" size="lg">
-              <Download className="mr-2 h-5 w-5" />
-              {isExporting ? 'Exporting…' : 'Download PNG'}
-            </Button>
-          </div>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-2xl font-hero uppercase tracking-wide">Social Graphics</h1>
+          <p className="text-muted-foreground text-sm">Create branded images for social media, ads & carousels</p>
         </div>
+        <div className="flex gap-2">
+          {isCarousel && slides.length > 1 && (
+            <Button onClick={handleDownloadAll} disabled={isExporting} variant="outline" size="sm">
+              <Download className="mr-1 h-4 w-4" />
+              All Slides
+            </Button>
+          )}
+          <Button onClick={handleDownload} disabled={isExporting} variant="gold" size="lg">
+            <Download className="mr-2 h-5 w-5" />
+            {isExporting ? 'Exporting…' : 'Download PNG'}
+          </Button>
+        </div>
+      </div>
 
-        <Tabs defaultValue="promo" className="w-full">
-          <TabsList>
-            <TabsTrigger value="promo">Promo Studio</TabsTrigger>
-            <TabsTrigger value="editor">Editor</TabsTrigger>
-            <TabsTrigger value="packages">
-              <Sparkles className="h-3.5 w-3.5 mr-1" />
-              AI Packages
-            </TabsTrigger>
-          </TabsList>
+      <Tabs defaultValue="promo" className="w-full">
+        <TabsList>
+          <TabsTrigger value="promo">Promo Studio</TabsTrigger>
+          <TabsTrigger value="editor">Editor</TabsTrigger>
+          <TabsTrigger value="packages">
+            <Sparkles className="h-3.5 w-3.5 mr-1" />
+            AI Packages
+          </TabsTrigger>
+        </TabsList>
 
-          <TabsContent value="promo" className="mt-4">
-            <PromoStudioTab />
-          </TabsContent>
+        <TabsContent value="promo" className="mt-4">
+          <PromoStudioTab />
+        </TabsContent>
 
-          <TabsContent value="editor" className="mt-4">
-            {/* SPLIT-PANE LAYOUT */}
-            <div className="flex flex-col lg:flex-row gap-6 items-start">
-              {/* LEFT: Sticky Preview */}
-              <div className="w-full lg:w-[580px] flex-shrink-0 lg:sticky lg:top-4 space-y-3">
-                {/* Size Tabs */}
-                <div className="flex gap-1.5 flex-wrap overflow-x-auto pb-1">
-                  {CANVAS_SIZES.map(size => (
-                    <button
-                      key={size.name}
-                      onClick={() => setCanvasSize(size)}
-                      className={`flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-md border transition-all font-medium ${
-                        canvasSize.name === size.name ? 'bg-drake-gold text-drake-dark border-drake-gold' : 'border-border text-muted-foreground hover:border-drake-gold/50'
-                      }`}
-                    >
-                      {SIZE_ICONS[size.name]}
-                      {size.name.charAt(0).toUpperCase() + size.name.slice(1)}
-                    </button>
-                  ))}
-                </div>
+        <TabsContent value="editor" className="mt-4">
+          {/* SPLIT-PANE LAYOUT */}
+          <div className="flex flex-col lg:flex-row gap-6 items-start">
+            {/* LEFT: Sticky Preview */}
+            <div className="w-full lg:w-[580px] flex-shrink-0 lg:sticky lg:top-4 space-y-3">
+              {/* Size Tabs */}
+              <div className="flex gap-1.5 flex-wrap overflow-x-auto pb-1">
+                {CANVAS_SIZES.map(size => (
+                  <button
+                    key={size.name}
+                    onClick={() => setCanvasSize(size)}
+                    className={`flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-md border transition-all font-medium ${
+                      canvasSize.name === size.name ? 'bg-accent text-accent-foreground border-accent' : 'border-border text-muted-foreground hover:border-accent/50'
+                    }`}
+                  >
+                    {SIZE_ICONS[size.name]}
+                    {size.name.charAt(0).toUpperCase() + size.name.slice(1)}
+                  </button>
+                ))}
+              </div>
 
-                {/* Preview */}
-                <div className="bg-muted rounded-lg p-3">
-                  <p className="text-[10px] text-muted-foreground mb-1.5">
-                    {canvasSize.width}×{canvasSize.height}
-                    {isCarousel && ` · Slide ${activeSlide + 1}/${slides.length}`}
-                  </p>
-                  <div style={{ width: canvasSize.width * PREVIEW_SCALE, height: canvasSize.height * PREVIEW_SCALE, position: 'relative', margin: '0 auto' }}>
-                    <div style={{ transform: `scale(${PREVIEW_SCALE})`, transformOrigin: 'top left', width: canvasSize.width, height: canvasSize.height, position: 'absolute', top: 0, left: 0 }}>
-                      <TemplatePreview
-                        template={slide.template}
-                        photo={photos[slide.photo]?.src || photos[0]?.src}
-                        secondPhoto={secondPhoto}
-                        thirdPhoto={thirdPhoto}
-                        fourthPhoto={fourthPhoto}
-                        fifthPhoto={fifthPhoto}
-                        eyebrow={slide.eyebrow}
-                        headline={slide.headline}
-                        programLine={slide.programLine}
-                        detailLine={slide.detailLine}
-                        ctaText={slide.ctaText}
-                        showBadge={slide.showBadge}
-                        previewRef={previewRef}
-                        canvasSize={canvasSize}
-                        scheduleClasses={slide.scheduleClasses || scheduleClasses}
-                      />
-                    </div>
+              {/* Preview */}
+              <div className="bg-muted rounded-lg p-3">
+                <p className="text-[10px] text-muted-foreground mb-1.5">
+                  {canvasSize.width}×{canvasSize.height}
+                  {isCarousel && ` · Slide ${activeSlide + 1}/${slides.length}`}
+                </p>
+                <div style={{ width: canvasSize.width * PREVIEW_SCALE, height: canvasSize.height * PREVIEW_SCALE, position: 'relative', margin: '0 auto' }}>
+                  <div style={{ transform: `scale(${PREVIEW_SCALE})`, transformOrigin: 'top left', width: canvasSize.width, height: canvasSize.height, position: 'absolute', top: 0, left: 0 }}>
+                    <TemplatePreview
+                      template={slide.template}
+                      photo={photos[slide.photo]?.src || photos[0]?.src}
+                      secondPhoto={secondPhoto}
+                      thirdPhoto={thirdPhoto}
+                      fourthPhoto={fourthPhoto}
+                      fifthPhoto={fifthPhoto}
+                      eyebrow={slide.eyebrow}
+                      headline={slide.headline}
+                      programLine={slide.programLine}
+                      detailLine={slide.detailLine}
+                      ctaText={slide.ctaText}
+                      showBadge={slide.showBadge}
+                      previewRef={previewRef}
+                      canvasSize={canvasSize}
+                      scheduleClasses={slide.scheduleClasses || scheduleClasses}
+                    />
                   </div>
-                </div>
-
-                {/* Carousel Controls */}
-                <div className="flex items-center gap-3 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    <label className="text-xs font-medium">Carousel</label>
-                    <button
-                      onClick={() => { setIsCarousel(!isCarousel); if (!isCarousel) { setSlides([{ ...DEFAULT_SLIDE }]); setActiveSlide(0); } }}
-                      className={`w-9 h-5 rounded-full transition-colors ${isCarousel ? 'bg-drake-gold' : 'bg-muted-foreground/30'}`}
-                    >
-                      <div className={`w-3.5 h-3.5 rounded-full bg-white shadow transition-transform mx-0.5 ${isCarousel ? 'translate-x-4' : 'translate-x-0'}`} />
-                    </button>
-                  </div>
-                  {isCarousel && (
-                    <>
-                      <div className="flex items-center gap-0.5">
-                        <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => setActiveSlide(Math.max(0, activeSlide - 1))} disabled={activeSlide === 0}>
-                          <ChevronLeft className="h-3.5 w-3.5" />
-                        </Button>
-                        {slides.map((_, i) => (
-                          <button
-                            key={i}
-                            onClick={() => setActiveSlide(i)}
-                            className={`w-6 h-6 rounded-full text-[10px] font-bold transition-all ${i === activeSlide ? 'bg-drake-gold text-drake-dark' : 'bg-muted text-muted-foreground hover:bg-muted-foreground/20'}`}
-                          >
-                            {i + 1}
-                          </button>
-                        ))}
-                        <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => setActiveSlide(Math.min(slides.length - 1, activeSlide + 1))} disabled={activeSlide === slides.length - 1}>
-                          <ChevronRight className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                      <div className="flex gap-1">
-                        <Button size="sm" variant="outline" className="h-6 w-6 p-0" onClick={addSlide} disabled={slides.length >= 10}><Plus className="h-3 w-3" /></Button>
-                        <Button size="sm" variant="outline" className="h-6 w-6 p-0" onClick={removeSlide} disabled={slides.length <= 1}><Minus className="h-3 w-3" /></Button>
-                      </div>
-                      <div className="flex gap-1">
-                        <button onClick={() => applyCarouselSequence('weekly-schedule')} className="text-[9px] px-2 py-1 rounded border border-border hover:border-drake-gold/50 text-muted-foreground">Weekly</button>
-                        <button onClick={() => applyCarouselSequence('class-spotlight')} className="text-[9px] px-2 py-1 rounded border border-border hover:border-drake-gold/50 text-muted-foreground">Spotlight</button>
-                      </div>
-                    </>
-                  )}
                 </div>
               </div>
 
-              {/* RIGHT: Scrollable Controls */}
-              <div className="flex-1 min-w-0 space-y-4 max-h-[calc(100vh-140px)] overflow-y-auto pr-1">
-                {/* Template Grid */}
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2 block">Template</label>
-                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                    {TEMPLATES.map(t => (
+              {/* Carousel Controls */}
+              <div className="flex items-center gap-3 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <label htmlFor="sg-carousel" className="text-xs font-medium">Carousel</label>
+                  <Switch id="sg-carousel" checked={isCarousel} onCheckedChange={(on) => { setIsCarousel(on); if (on) { setSlides([{ ...DEFAULT_SLIDE }]); setActiveSlide(0); } }} />
+                </div>
+                {isCarousel && (
+                  <>
+                    <div className="flex items-center gap-0.5">
+                      <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => setActiveSlide(Math.max(0, activeSlide - 1))} disabled={activeSlide === 0}>
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </Button>
+                      {slides.map((_, i) => (
+                        <button
+                          key={i}
+                          onClick={() => setActiveSlide(i)}
+                          className={`w-6 h-6 rounded-full text-[10px] font-bold transition-all ${i === activeSlide ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground hover:bg-muted-foreground/20'}`}
+                        >
+                          {i + 1}
+                        </button>
+                      ))}
+                      <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => setActiveSlide(Math.min(slides.length - 1, activeSlide + 1))} disabled={activeSlide === slides.length - 1}>
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button size="sm" variant="outline" className="h-6 w-6 p-0" onClick={addSlide} disabled={slides.length >= 10}><Plus className="h-3 w-3" /></Button>
+                      <Button size="sm" variant="outline" className="h-6 w-6 p-0" onClick={removeSlide} disabled={slides.length <= 1}><Minus className="h-3 w-3" /></Button>
+                    </div>
+                    <div className="flex gap-1">
+                      <button onClick={() => applyCarouselSequence('weekly-schedule')} className="text-[9px] px-2 py-1 rounded border border-border hover:border-accent/50 text-muted-foreground">Weekly</button>
+                      <button onClick={() => applyCarouselSequence('class-spotlight')} className="text-[9px] px-2 py-1 rounded border border-border hover:border-accent/50 text-muted-foreground">Spotlight</button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* RIGHT: Scrollable Controls */}
+            <div className="flex-1 min-w-0 space-y-4 max-h-[calc(100vh-140px)] overflow-y-auto pr-1">
+              {/* Template Grid */}
+              <div>
+                <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2 block">Template</label>
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {TEMPLATES.map(t => (
+                    <button
+                      key={t.id}
+                      onClick={() => updateSlide({ template: t.id })}
+                      className={`flex flex-col items-center gap-1 p-1.5 rounded-lg transition-all ${
+                        slide.template === t.id ? 'bg-accent/15 ring-2 ring-accent' : 'hover:bg-muted'
+                      }`}
+                    >
+                      <TemplateThumbnail id={t.id} active={slide.template === t.id} />
+                      <span className={`text-[9px] font-medium leading-tight text-center ${slide.template === t.id ? 'text-focal-strong' : 'text-muted-foreground'}`}>{t.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Content Section */}
+              <Collapsible open={contentOpen} onOpenChange={setContentOpen}>
+                <CollapsibleTrigger className="flex items-center justify-between w-full text-xs font-medium text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground transition-colors">
+                  <span className="flex items-center gap-1"><Type className="h-3.5 w-3.5" /> Content</span>
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${contentOpen ? 'rotate-180' : ''}`} />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-2 space-y-2">
+                  {/* Quick Presets */}
+                  <div className="flex gap-1.5 flex-wrap mb-2">
+                    {CONTENT_PRESETS.map(preset => (
                       <button
-                        key={t.id}
-                        onClick={() => updateSlide({ template: t.id })}
-                        className={`flex flex-col items-center gap-1 p-1.5 rounded-lg transition-all ${
-                          slide.template === t.id ? 'bg-accent ring-2 ring-drake-gold' : 'hover:bg-muted'
+                        key={preset.label}
+                        onClick={() => applyPreset(preset)}
+                        className={`text-[10px] px-2 py-1 rounded-full border transition-all font-medium ${
+                          slide.headline === preset.headline && slide.programLine === preset.programLine
+                            ? 'bg-accent text-accent-foreground border-accent'
+                            : 'border-border text-muted-foreground hover:border-accent/50'
                         }`}
                       >
-                        <TemplateThumbnail id={t.id} active={slide.template === t.id} />
-                        <span className={`text-[9px] font-medium leading-tight text-center ${slide.template === t.id ? 'text-drake-gold' : 'text-muted-foreground'}`}>{t.label}</span>
+                        {preset.label}
                       </button>
                     ))}
                   </div>
-                </div>
 
-                {/* Content Section */}
-                <Collapsible open={contentOpen} onOpenChange={setContentOpen}>
-                  <CollapsibleTrigger className="flex items-center justify-between w-full text-xs font-medium text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground transition-colors">
-                    <span className="flex items-center gap-1"><Type className="h-3.5 w-3.5" /> Content</span>
-                    <ChevronDown className={`h-3.5 w-3.5 transition-transform ${contentOpen ? 'rotate-180' : ''}`} />
-                  </CollapsibleTrigger>
-                  <CollapsibleContent className="mt-2 space-y-2">
-                    {/* Quick Presets */}
-                    <div className="flex gap-1.5 flex-wrap mb-2">
-                      {CONTENT_PRESETS.map(preset => (
-                        <button
-                          key={preset.label}
-                          onClick={() => applyPreset(preset)}
-                          className={`text-[10px] px-2 py-1 rounded-full border transition-all font-medium ${
-                            slide.headline === preset.headline && slide.programLine === preset.programLine
-                              ? 'bg-drake-gold text-drake-dark border-drake-gold'
-                              : 'border-border text-muted-foreground hover:border-drake-gold/50'
-                          }`}
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">Eyebrow</label>
+                      <Input value={slide.eyebrow} onChange={e => updateSlide({ eyebrow: e.target.value })} className="h-8 text-xs" />
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <div>
-                        <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">Eyebrow</label>
-                        <Input value={slide.eyebrow} onChange={e => updateSlide({ eyebrow: e.target.value })} className="h-8 text-xs" />
-                      </div>
-                      <div>
-                        <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">Headline</label>
-                        <Input value={slide.headline} onChange={e => updateSlide({ headline: e.target.value })} className="h-8 text-xs" />
-                      </div>
-                      <div>
-                        <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">Program</label>
-                        <Input value={slide.programLine} onChange={e => updateSlide({ programLine: e.target.value })} className="h-8 text-xs" />
-                      </div>
-                      <div>
-                        <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">Detail</label>
-                        <Input value={slide.detailLine} onChange={e => updateSlide({ detailLine: e.target.value })} className="h-8 text-xs" />
-                      </div>
-                      <div>
-                        <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">CTA</label>
-                        <Input value={slide.ctaText} onChange={e => updateSlide({ ctaText: e.target.value })} className="h-8 text-xs" />
-                      </div>
-                      <div className="flex items-center gap-2 pt-4">
-                        <label className="text-[10px] font-medium text-muted-foreground">Badge</label>
-                        <button
-                          onClick={() => updateSlide({ showBadge: !slide.showBadge })}
-                          className={`w-8 h-5 rounded-full transition-colors ${slide.showBadge ? 'bg-drake-gold' : 'bg-muted-foreground/30'}`}
-                        >
-                          <div className={`w-3.5 h-3.5 rounded-full bg-white shadow transition-transform mx-0.5 ${slide.showBadge ? 'translate-x-3' : 'translate-x-0'}`} />
-                        </button>
-                      </div>
+                    <div>
+                      <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">Headline</label>
+                      <Input value={slide.headline} onChange={e => updateSlide({ headline: e.target.value })} className="h-8 text-xs" />
                     </div>
+                    <div>
+                      <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">Program</label>
+                      <Input value={slide.programLine} onChange={e => updateSlide({ programLine: e.target.value })} className="h-8 text-xs" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">Detail</label>
+                      <Input value={slide.detailLine} onChange={e => updateSlide({ detailLine: e.target.value })} className="h-8 text-xs" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">CTA</label>
+                      <Input value={slide.ctaText} onChange={e => updateSlide({ ctaText: e.target.value })} className="h-8 text-xs" />
+                    </div>
+                    <div className="flex items-center gap-2 pt-4">
+                      <label htmlFor="sg-slide-badge" className="text-[10px] font-medium text-muted-foreground">Badge</label>
+                      <Switch id="sg-slide-badge" checked={slide.showBadge} onCheckedChange={(showBadge) => updateSlide({ showBadge })} />
+                    </div>
+                  </div>
 
-                    {/* Schedule Presets */}
-                    <SchedulePresets onApplyPreset={handleSchedulePreset} />
-                  </CollapsibleContent>
-                </Collapsible>
+                  {/* Schedule Presets */}
+                  <SchedulePresets onApplyPreset={handleSchedulePreset} />
+                </CollapsibleContent>
+              </Collapsible>
 
-                {/* Photos Section */}
-                <Collapsible open={photosOpen} onOpenChange={setPhotosOpen}>
-                  <CollapsibleTrigger className="flex items-center justify-between w-full text-xs font-medium text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground transition-colors">
-                    <span className="flex items-center gap-1"><ImageIcon className="h-3.5 w-3.5" /> Photos</span>
-                    <ChevronDown className={`h-3.5 w-3.5 transition-transform ${photosOpen ? 'rotate-180' : ''}`} />
-                  </CollapsibleTrigger>
-                  <CollapsibleContent className="mt-2 space-y-2">
-                    {/* Drop zone & upload */}
-                    <div
-                      onDragOver={e => { e.preventDefault(); setIsDragOver(true); }}
-                      onDragLeave={() => setIsDragOver(false)}
-                      onDrop={handleDrop}
-                      onClick={() => fileInputRef.current?.click()}
-                      className={`border-2 border-dashed rounded-lg p-4 sm:p-3 text-center cursor-pointer transition-all min-h-[60px] ${
-                        isDragOver ? 'border-drake-gold bg-drake-gold/10' : 'border-border hover:border-drake-gold/50'
+              {/* Photos Section */}
+              <Collapsible open={photosOpen} onOpenChange={setPhotosOpen}>
+                <CollapsibleTrigger className="flex items-center justify-between w-full text-xs font-medium text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground transition-colors">
+                  <span className="flex items-center gap-1"><ImageIcon className="h-3.5 w-3.5" /> Photos</span>
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${photosOpen ? 'rotate-180' : ''}`} />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-2 space-y-2">
+                  {/* Drop zone & upload */}
+                  <div
+                    onDragOver={e => { e.preventDefault(); setIsDragOver(true); }}
+                    onDragLeave={() => setIsDragOver(false)}
+                    onDrop={handleDrop}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`border-2 border-dashed rounded-lg p-4 sm:p-3 text-center cursor-pointer transition-all min-h-[60px] ${
+                      isDragOver ? 'border-accent bg-accent/10' : 'border-border hover:border-accent/50'
+                    }`}
+                  >
+                    <Upload className="h-5 w-5 sm:h-4 sm:w-4 mx-auto mb-1 text-muted-foreground" />
+                    <p className="text-xs sm:text-[10px] text-muted-foreground">
+                      {isMobile ? 'Tap to choose from library' : 'Drop images or click to upload'}
+                    </p>
+                  </div>
+                  <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleFileUpload} className="hidden" />
+                  {/* Camera capture for mobile */}
+                  <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileUpload} className="hidden" />
+                  {isMobile && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => cameraInputRef.current?.click()}
+                    >
+                      <Camera className="h-4 w-4 mr-2" />
+                      Take Photo
+                    </Button>
+                  )}
+
+                  {/* Photo slot selectors */}
+                  <div className="flex gap-1.5 flex-wrap">
+                    <button
+                      onClick={() => setPickingFor('primary')}
+                      className={`flex items-center gap-1 px-2 py-1 rounded-md border text-[10px] font-medium transition-all ${
+                        pickingFor === 'primary' ? 'border-accent bg-accent/10 text-focal-strong' : 'border-border text-muted-foreground'
                       }`}
                     >
-                      <Upload className="h-5 w-5 sm:h-4 sm:w-4 mx-auto mb-1 text-muted-foreground" />
-                      <p className="text-xs sm:text-[10px] text-muted-foreground">
-                        {isMobile ? 'Tap to choose from library' : 'Drop images or click to upload'}
-                      </p>
-                    </div>
-                    <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleFileUpload} className="hidden" />
-                    {/* Camera capture for mobile */}
-                    <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileUpload} className="hidden" />
-                    {isMobile && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full"
-                        onClick={() => cameraInputRef.current?.click()}
-                      >
-                        <Camera className="h-4 w-4 mr-2" />
-                        Take Photo
-                      </Button>
-                    )}
-
-                    {/* Photo slot selectors */}
-                    <div className="flex gap-1.5 flex-wrap">
+                      <span className="w-3 h-3 rounded-full bg-accent text-accent-foreground text-[8px] flex items-center justify-center font-bold">1</span>
+                      Primary
+                    </button>
+                    <button
+                      onClick={() => setPickingFor('secondary')}
+                      className={`flex items-center gap-1 px-2 py-1 rounded-md border text-[10px] font-medium transition-all ${
+                        pickingFor === 'secondary' ? 'border-accent bg-accent/10 text-focal-strong' : 'border-border text-muted-foreground'
+                      }`}
+                    >
+                      <span className="w-3 h-3 rounded-full bg-primary text-primary-foreground text-[8px] flex items-center justify-center font-bold">2</span>
+                      Secondary
+                      {slide.secondPhoto !== null && (
+                        <button onClick={(e) => { e.stopPropagation(); updateSlide({ secondPhoto: null }); }} className="ml-0.5 p-0.5 rounded hover:bg-destructive/20">
+                          <X className="h-2.5 w-2.5" />
+                        </button>
+                      )}
+                    </button>
+                    {needsThirdImage && (
                       <button
-                        onClick={() => setPickingFor('primary')}
+                        onClick={() => setPickingFor('tertiary')}
                         className={`flex items-center gap-1 px-2 py-1 rounded-md border text-[10px] font-medium transition-all ${
-                          pickingFor === 'primary' ? 'border-drake-gold bg-drake-gold/10 text-drake-gold' : 'border-border text-muted-foreground'
+                          pickingFor === 'tertiary' ? 'border-accent bg-accent/10 text-focal-strong' : 'border-border text-muted-foreground'
                         }`}
                       >
-                        <span className="w-3 h-3 rounded-full bg-drake-gold text-drake-dark text-[8px] flex items-center justify-center font-bold">1</span>
-                        Primary
-                      </button>
-                      <button
-                        onClick={() => setPickingFor('secondary')}
-                        className={`flex items-center gap-1 px-2 py-1 rounded-md border text-[10px] font-medium transition-all ${
-                          pickingFor === 'secondary' ? 'border-drake-gold bg-drake-gold/10 text-drake-gold' : 'border-border text-muted-foreground'
-                        }`}
-                      >
-                        <span className="w-3 h-3 rounded-full bg-drake-teal text-white text-[8px] flex items-center justify-center font-bold">2</span>
-                        Secondary
-                        {slide.secondPhoto !== null && (
-                          <button onClick={(e) => { e.stopPropagation(); updateSlide({ secondPhoto: null }); }} className="ml-0.5 p-0.5 rounded hover:bg-destructive/20">
+                        <span className="w-3 h-3 rounded-full bg-primary text-primary-foreground text-[8px] flex items-center justify-center font-bold">3</span>
+                        Third
+                        {slide.thirdPhoto !== null && (
+                          <button onClick={(e) => { e.stopPropagation(); updateSlide({ thirdPhoto: null }); }} className="ml-0.5 p-0.5 rounded hover:bg-destructive/20">
                             <X className="h-2.5 w-2.5" />
                           </button>
                         )}
                       </button>
-                      {needsThirdImage && (
+                    )}
+                    {needsFourthFifth && (
+                      <>
                         <button
-                          onClick={() => setPickingFor('tertiary')}
+                          onClick={() => setPickingFor('fourth')}
                           className={`flex items-center gap-1 px-2 py-1 rounded-md border text-[10px] font-medium transition-all ${
-                            pickingFor === 'tertiary' ? 'border-drake-gold bg-drake-gold/10 text-drake-gold' : 'border-border text-muted-foreground'
+                            pickingFor === 'fourth' ? 'border-accent bg-accent/10 text-focal-strong' : 'border-border text-muted-foreground'
                           }`}
                         >
-                          <span className="w-3 h-3 rounded-full bg-drake-teal text-white text-[8px] flex items-center justify-center font-bold">3</span>
-                          Third
-                          {slide.thirdPhoto !== null && (
-                            <button onClick={(e) => { e.stopPropagation(); updateSlide({ thirdPhoto: null }); }} className="ml-0.5 p-0.5 rounded hover:bg-destructive/20">
+                          <span className="w-3 h-3 rounded-full bg-primary text-primary-foreground text-[8px] flex items-center justify-center font-bold">4</span>
+                          Fourth
+                          {slide.fourthPhoto !== null && (
+                            <button onClick={(e) => { e.stopPropagation(); updateSlide({ fourthPhoto: null }); }} className="ml-0.5 p-0.5 rounded hover:bg-destructive/20">
                               <X className="h-2.5 w-2.5" />
                             </button>
                           )}
                         </button>
-                      )}
-                      {needsFourthFifth && (
-                        <>
-                          <button
-                            onClick={() => setPickingFor('fourth')}
-                            className={`flex items-center gap-1 px-2 py-1 rounded-md border text-[10px] font-medium transition-all ${
-                              pickingFor === 'fourth' ? 'border-drake-gold bg-drake-gold/10 text-drake-gold' : 'border-border text-muted-foreground'
-                            }`}
-                          >
-                            <span className="w-3 h-3 rounded-full bg-drake-teal text-white text-[8px] flex items-center justify-center font-bold">4</span>
-                            Fourth
-                            {slide.fourthPhoto !== null && (
-                              <button onClick={(e) => { e.stopPropagation(); updateSlide({ fourthPhoto: null }); }} className="ml-0.5 p-0.5 rounded hover:bg-destructive/20">
-                                <X className="h-2.5 w-2.5" />
-                              </button>
-                            )}
-                          </button>
-                          <button
-                            onClick={() => setPickingFor('fifth')}
-                            className={`flex items-center gap-1 px-2 py-1 rounded-md border text-[10px] font-medium transition-all ${
-                              pickingFor === 'fifth' ? 'border-drake-gold bg-drake-gold/10 text-drake-gold' : 'border-border text-muted-foreground'
-                            }`}
-                          >
-                            <span className="w-3 h-3 rounded-full bg-drake-teal text-white text-[8px] flex items-center justify-center font-bold">5</span>
-                            Fifth
-                            {slide.fifthPhoto !== null && (
-                              <button onClick={(e) => { e.stopPropagation(); updateSlide({ fifthPhoto: null }); }} className="ml-0.5 p-0.5 rounded hover:bg-destructive/20">
-                                <X className="h-2.5 w-2.5" />
-                              </button>
-                            )}
-                          </button>
-                        </>
-                      )}
-                    </div>
-
-                    {needsMultiImage && slide.secondPhoto === null && (
-                      <p className="text-[10px] text-drake-gold/80 bg-drake-gold/10 rounded px-2 py-1">
-                        💡 This template uses multiple photos. Select a secondary image for best results.
-                      </p>
+                        <button
+                          onClick={() => setPickingFor('fifth')}
+                          className={`flex items-center gap-1 px-2 py-1 rounded-md border text-[10px] font-medium transition-all ${
+                            pickingFor === 'fifth' ? 'border-accent bg-accent/10 text-focal-strong' : 'border-border text-muted-foreground'
+                          }`}
+                        >
+                          <span className="w-3 h-3 rounded-full bg-primary text-primary-foreground text-[8px] flex items-center justify-center font-bold">5</span>
+                          Fifth
+                          {slide.fifthPhoto !== null && (
+                            <button onClick={(e) => { e.stopPropagation(); updateSlide({ fifthPhoto: null }); }} className="ml-0.5 p-0.5 rounded hover:bg-destructive/20">
+                              <X className="h-2.5 w-2.5" />
+                            </button>
+                          )}
+                        </button>
+                      </>
                     )}
+                  </div>
 
-                    {/* Search */}
-                    <div className="relative">
-                      <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
-                      <Input value={photoSearch} onChange={e => setPhotoSearch(e.target.value)} placeholder="Search…" className="pl-7 h-7 text-[11px]" />
-                    </div>
+                  {needsMultiImage && slide.secondPhoto === null && (
+                    <p className="text-[10px] text-focal-strong bg-accent/10 rounded px-2 py-1">
+                      💡 This template uses multiple photos. Select a secondary image for best results.
+                    </p>
+                  )}
 
-                    {/* Photo grid */}
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-64 overflow-y-auto">
-                      {filteredPhotos.map((p, idx) => {
-                        const realIdx = photos.indexOf(p);
-                        const isPrimary = slide.photo === realIdx;
-                        const isSecondary = slide.secondPhoto === realIdx;
-                        const isTertiary = slide.thirdPhoto === realIdx;
-                        const isActive = pickingFor === 'primary' ? isPrimary : pickingFor === 'secondary' ? isSecondary : pickingFor === 'tertiary' ? isTertiary : pickingFor === 'fourth' ? slide.fourthPhoto === realIdx : pickingFor === 'fifth' ? slide.fifthPhoto === realIdx : false;
-                        return (
-                          <button
-                            key={`${p.label}-${idx}`}
-                            onClick={() => handlePhotoSelect(realIdx)}
-                            className={`relative aspect-video rounded overflow-hidden border-2 transition-all ${
-                              isActive ? 'border-drake-gold ring-1 ring-drake-gold/40' : 'border-transparent hover:border-muted-foreground/30'
-                            }`}
-                          >
-                            <img src={p.src} alt={p.label} className="w-full h-full object-cover" />
-                            <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[8px] px-0.5 py-0 truncate">
-                              {p.isCustom && '📎 '}{p.label}
-                            </span>
-                            {isPrimary && <span className="absolute top-0.5 left-0.5 text-[7px] bg-drake-gold text-drake-dark px-0.5 rounded font-bold">1</span>}
-                            {isSecondary && <span className="absolute top-0.5 left-0.5 text-[7px] bg-drake-teal text-white px-0.5 rounded font-bold">2</span>}
-                            {isTertiary && <span className="absolute top-0.5 right-0.5 text-[7px] bg-drake-teal text-white px-0.5 rounded font-bold">3</span>}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </CollapsibleContent>
-                </Collapsible>
-              </div>
+                  {/* Search */}
+                  <div className="relative">
+                    <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
+                    <Input value={photoSearch} onChange={e => setPhotoSearch(e.target.value)} placeholder="Search…" className="pl-7 h-7 text-[11px]" />
+                  </div>
+
+                  {/* Photo grid */}
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-64 overflow-y-auto">
+                    {filteredPhotos.map((p, idx) => {
+                      const realIdx = photos.indexOf(p);
+                      const isPrimary = slide.photo === realIdx;
+                      const isSecondary = slide.secondPhoto === realIdx;
+                      const isTertiary = slide.thirdPhoto === realIdx;
+                      const isActive = pickingFor === 'primary' ? isPrimary : pickingFor === 'secondary' ? isSecondary : pickingFor === 'tertiary' ? isTertiary : pickingFor === 'fourth' ? slide.fourthPhoto === realIdx : pickingFor === 'fifth' ? slide.fifthPhoto === realIdx : false;
+                      return (
+                        <button
+                          key={`${p.label}-${idx}`}
+                          onClick={() => handlePhotoSelect(realIdx)}
+                          className={`relative aspect-video rounded overflow-hidden border-2 transition-all ${
+                            isActive ? 'border-accent ring-1 ring-accent/40' : 'border-transparent hover:border-muted-foreground/30'
+                          }`}
+                        >
+                          <img src={p.src} alt={p.label} className="w-full h-full object-cover" />
+                          <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[8px] px-0.5 py-0 truncate">
+                            {p.isCustom && '📎 '}{p.label}
+                          </span>
+                          {isPrimary && <span className="absolute top-0.5 left-0.5 text-[7px] bg-accent text-accent-foreground px-0.5 rounded font-bold">1</span>}
+                          {isSecondary && <span className="absolute top-0.5 left-0.5 text-[7px] bg-primary text-primary-foreground px-0.5 rounded font-bold">2</span>}
+                          {isTertiary && <span className="absolute top-0.5 right-0.5 text-[7px] bg-primary text-primary-foreground px-0.5 rounded font-bold">3</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
             </div>
-          </TabsContent>
+          </div>
+        </TabsContent>
 
-          <TabsContent value="packages" className="mt-4">
-            <ContentPackageTab onLoadPost={handleLoadPost} />
-          </TabsContent>
-        </Tabs>
-      </div>
-    </AdminLayout>
+        <TabsContent value="packages" className="mt-4">
+          <ContentPackageTab onLoadPost={handleLoadPost} />
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

@@ -4,7 +4,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { SEO } from '@/components/SEO';
-import AdminLayout from '@/components/admin/AdminLayout';
 import MemberBillingPanel from '@/components/admin/MemberBillingPanel';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,8 +17,8 @@ import MemberPrivacyPanel from '@/components/admin/MemberPrivacyPanel';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
-import { 
-  Loader2, ArrowLeft, Save, UserPlus, X, Dumbbell, Calendar, 
+import {
+  Loader2, ArrowLeft, Save, UserPlus, X, Dumbbell, Calendar,
   Clock, Play, Pause, CheckCircle, Plus, Trash2
 } from 'lucide-react';
 import { format, addMonths } from 'date-fns';
@@ -94,7 +93,7 @@ export default function MemberDetail() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('profile');
-  
+
   // Assignment form state
   const [showAssignForm, setShowAssignForm] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState('');
@@ -137,7 +136,7 @@ export default function MemberDetail() {
         .order('assigned_at', { ascending: false });
 
       if (error) throw error;
-      
+
       return data.map(plan => ({
         id: plan.id,
         template_id: plan.template_id,
@@ -205,7 +204,7 @@ export default function MemberDetail() {
       .eq('is_active', true)
       .is('billing_price_key', null)
       .order('sort_order');
-    
+
     setPlans(data || []);
   };
 
@@ -219,8 +218,8 @@ export default function MemberDetail() {
     try {
       // Calculate period end (1 month from start by default)
       const startDate = new Date(periodStart);
-      const endDate = periodEnd 
-        ? new Date(periodEnd) 
+      const endDate = periodEnd
+        ? new Date(periodEnd)
         : addMonths(startDate, 1);
 
       // If member has existing membership, update it
@@ -295,8 +294,8 @@ export default function MemberDetail() {
     try {
       const { error } = await supabase
         .from('memberships')
-        .update({ 
-          remaining_credits: (membership.remaining_credits || 0) + credits 
+        .update({
+          remaining_credits: (membership.remaining_credits || 0) + credits
         })
         .eq('id', membership.id);
 
@@ -388,24 +387,20 @@ export default function MemberDetail() {
 
   if (isLoading) {
     return (
-      <AdminLayout>
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      </AdminLayout>
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
     );
   }
 
   if (!profile) {
     return (
-      <AdminLayout>
-        <div className="text-center py-12">
-          <p className="text-muted-foreground">Member not found</p>
-          <Button onClick={() => navigate('/admin/members')} className="mt-4">
-            Back to Members
-          </Button>
-        </div>
-      </AdminLayout>
+      <div className="text-center py-12">
+        <p className="text-muted-foreground">Member not found</p>
+        <Button onClick={() => navigate('/admin/members')} className="mt-4">
+          Back to Members
+        </Button>
+      </div>
     );
   }
 
@@ -415,374 +410,372 @@ export default function MemberDetail() {
 
   return (
     <>
-      <SEO 
+      <SEO
         title={`Member: ${profile.first_name || profile.email}`}
         description="View and manage member details and membership"
       />
-      
-      <AdminLayout>
-        <div className="space-y-6">
-          {/* Header */}
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/admin/members')}>
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <div>
-              <h1 className="font-hero text-2xl md:text-3xl uppercase">
-                {profile.first_name || profile.last_name
-                  ? `${profile.first_name || ''} ${profile.last_name || ''}`.trim()
-                  : 'Member Details'}
-              </h1>
-              <p className="text-muted-foreground">{profile.email}</p>
-            </div>
+
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate('/admin/members')}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div>
+            <h1 className="font-hero text-2xl md:text-3xl uppercase">
+              {profile.first_name || profile.last_name
+                ? `${profile.first_name || ''} ${profile.last_name || ''}`.trim()
+                : 'Member Details'}
+            </h1>
+            <p className="text-muted-foreground">{profile.email}</p>
           </div>
+        </div>
 
-          {/* Tabs */}
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList>
-              <TabsTrigger value="profile">Profile</TabsTrigger>
-              <TabsTrigger value="membership">Membership</TabsTrigger>
-              <TabsTrigger value="workouts">
-                Workout Plans
-                {activePlans.length > 0 && (
-                  <Badge variant="secondary" className="ml-2">
-                    {activePlans.length}
-                  </Badge>
-                )}
-              </TabsTrigger>
-            </TabsList>
-
-            {/* Profile Tab */}
-            <TabsContent value="profile" className="mt-6">
-              <Card className="shadow-card">
-                <CardHeader>
-                  <CardTitle className="font-hero text-xl uppercase">Profile Information</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label className="text-muted-foreground">First Name</Label>
-                      <p className="font-medium">{profile.first_name || '—'}</p>
-                    </div>
-                    <div>
-                      <Label className="text-muted-foreground">Last Name</Label>
-                      <p className="font-medium">{profile.last_name || '—'}</p>
-                    </div>
-                  </div>
-                  <div>
-                    <Label className="text-muted-foreground">Phone</Label>
-                    <p className="font-medium">{profile.phone || '—'}</p>
-                  </div>
-                  <div>
-                    <Label className="text-muted-foreground">Emergency Contact</Label>
-                    <p className="font-medium">
-                      {profile.emergency_contact_name 
-                        ? `${profile.emergency_contact_name} (${profile.emergency_contact_phone || 'No phone'})`
-                        : '—'}
-                    </p>
-                  </div>
-                  <div>
-                    <Label className="text-muted-foreground">Health Notes</Label>
-                    <p className="font-medium text-sm">{profile.health_notes || '—'}</p>
-                  </div>
-                  <div>
-                    <Label className="text-muted-foreground">Member Since</Label>
-                    <p className="font-medium">{format(new Date(profile.created_at), 'MMMM d, yyyy')}</p>
-                  </div>
-                </CardContent>
-              </Card>
-              {id && <MemberPrivacyPanel userId={id} memberName={`${profile.first_name || ''} ${profile.last_name || ''}`.trim() || profile.email} />}
-            </TabsContent>
-
-            {/* Membership Tab */}
-            <TabsContent value="membership" className="mt-6">
-              {id && <MemberBillingPanel userId={id} />}
-              <Card className="shadow-card">
-                <CardHeader>
-                  <CardTitle className="font-hero text-xl uppercase">Legacy / Manual Membership</CardTitle>
-                  <CardDescription>
-                    {membership ? 'Current membership details' : 'No active membership'}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {membership ? (
-                    <>
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-semibold text-lg">{membership.plan.name}</p>
-                          <p className="text-muted-foreground">${membership.plan.price}/month</p>
-                        </div>
-                        <Badge 
-                          variant={membership.status === 'active' ? 'success' : 'secondary'}
-                        >
-                          {membership.status}
-                        </Badge>
-                      </div>
-
-                      {!membership.plan.unlimited_classes && (
-                        <div className="bg-muted p-4 rounded-lg">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm text-muted-foreground">Remaining Credits</span>
-                            <span className="text-2xl font-bold text-primary">
-                              {membership.remaining_credits ?? 0}
-                            </span>
-                          </div>
-                          <div className="flex gap-2">
-                            <Button size="sm" variant="outline" onClick={() => handleAddCredits(1)}>
-                              +1
-                            </Button>
-                            <Button size="sm" variant="outline" onClick={() => handleAddCredits(4)}>
-                              +4
-                            </Button>
-                            <Button size="sm" variant="outline" onClick={() => handleAddCredits(8)}>
-                              +8
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-
-                      {membership.current_period_end && (
-                        <div>
-                          <Label className="text-muted-foreground">Period End</Label>
-                          <p className="font-medium">
-                            {format(new Date(membership.current_period_end), 'MMMM d, yyyy')}
-                          </p>
-                        </div>
-                      )}
-
-                      <div className="flex gap-2 pt-4">
-                        <Button 
-                          variant="outline" 
-                          onClick={() => setShowAssignForm(true)}
-                        >
-                          Change Plan
-                        </Button>
-                        {membership.status === 'active' && (
-                          <Button 
-                            variant="destructive" 
-                            onClick={handleCancelMembership}
-                            disabled={isSaving}
-                          >
-                            Cancel Membership
-                          </Button>
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <div className="text-center py-6">
-                      <UserPlus className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                      <p className="text-muted-foreground mb-4">
-                        This member doesn't have an active membership
-                      </p>
-                      <Button onClick={() => setShowAssignForm(true)}>
-                        <UserPlus className="mr-2 h-4 w-4" />
-                        Assign Membership
-                      </Button>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Assign Membership Form */}
-              {showAssignForm && (
-                <Card className="shadow-card border-primary mt-6">
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="font-hero text-xl uppercase">
-                        {membership ? 'Change Membership' : 'Assign Membership'}
-                      </CardTitle>
-                      <Button variant="ghost" size="icon" onClick={() => setShowAssignForm(false)}>
-                        <X className="h-5 w-5" />
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="plan">Membership Plan</Label>
-                      <Select value={selectedPlanId} onValueChange={setSelectedPlanId}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a plan" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {plans.map((plan) => (
-                            <SelectItem key={plan.id} value={plan.id}>
-                              {plan.name} - ${plan.price}
-                              {plan.unlimited_classes ? ' (Unlimited)' : ` (${plan.class_credits} credits)`}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="start">Period Start</Label>
-                        <Input
-                          id="start"
-                          type="date"
-                          value={periodStart}
-                          onChange={(e) => setPeriodStart(e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="end">Period End (optional)</Label>
-                        <Input
-                          id="end"
-                          type="date"
-                          value={periodEnd}
-                          onChange={(e) => setPeriodEnd(e.target.value)}
-                          placeholder="Auto: 1 month"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex gap-2 pt-4">
-                      <Button 
-                        onClick={handleAssignMembership} 
-                        disabled={!selectedPlanId || isSaving}
-                      >
-                        {isSaving ? (
-                          <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Saving...
-                          </>
-                        ) : (
-                          <>
-                            <Save className="mr-2 h-4 w-4" />
-                            {membership ? 'Update Membership' : 'Assign Membership'}
-                          </>
-                        )}
-                      </Button>
-                      <Button variant="outline" onClick={() => setShowAssignForm(false)}>
-                        Cancel
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
+        {/* Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList>
+            <TabsTrigger value="profile">Profile</TabsTrigger>
+            <TabsTrigger value="membership">Membership</TabsTrigger>
+            <TabsTrigger value="workouts">
+              Workout Plans
+              {activePlans.length > 0 && (
+                <Badge variant="secondary" className="ml-2">
+                  {activePlans.length}
+                </Badge>
               )}
-            </TabsContent>
+            </TabsTrigger>
+          </TabsList>
 
-            {/* Workout Plans Tab */}
-            <TabsContent value="workouts" className="mt-6 space-y-6">
-              <div className="flex items-center justify-between">
+          {/* Profile Tab */}
+          <TabsContent value="profile" className="mt-6">
+            <Card className="shadow-card">
+              <CardHeader>
+                <CardTitle className="font-hero text-xl uppercase">Profile Information</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-muted-foreground">First Name</Label>
+                    <p className="font-medium">{profile.first_name || '—'}</p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground">Last Name</Label>
+                    <p className="font-medium">{profile.last_name || '—'}</p>
+                  </div>
+                </div>
                 <div>
-                  <h2 className="font-hero text-xl uppercase">Workout Plans</h2>
-                  <p className="text-muted-foreground">
-                    Assign and manage workout templates for this member
+                  <Label className="text-muted-foreground">Phone</Label>
+                  <p className="font-medium">{profile.phone || '—'}</p>
+                </div>
+                <div>
+                  <Label className="text-muted-foreground">Emergency Contact</Label>
+                  <p className="font-medium">
+                    {profile.emergency_contact_name
+                      ? `${profile.emergency_contact_name} (${profile.emergency_contact_phone || 'No phone'})`
+                      : '—'}
                   </p>
                 </div>
-                <WorkoutPlanAssignDialog
-                  open={showWorkoutAssign}
-                  onOpenChange={setShowWorkoutAssign}
-                  templates={workoutTemplates || []}
-                  onAssign={(data) => assignWorkoutPlanMutation.mutate(data)}
-                  isPending={assignWorkoutPlanMutation.isPending}
-                />
-              </div>
-
-              {workoutPlansLoading ? (
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <div>
+                  <Label className="text-muted-foreground">Health Notes</Label>
+                  <p className="font-medium text-sm">{profile.health_notes || '—'}</p>
                 </div>
-              ) : memberWorkoutPlans?.length === 0 ? (
-                <Card className="border-dashed">
-                  <CardContent className="py-12 text-center">
-                    <Dumbbell className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                    <h3 className="text-lg font-medium mb-2">No Workout Plans</h3>
+                <div>
+                  <Label className="text-muted-foreground">Member Since</Label>
+                  <p className="font-medium">{format(new Date(profile.created_at), 'MMMM d, yyyy')}</p>
+                </div>
+              </CardContent>
+            </Card>
+            {id && <MemberPrivacyPanel userId={id} memberName={`${profile.first_name || ''} ${profile.last_name || ''}`.trim() || profile.email} />}
+          </TabsContent>
+
+          {/* Membership Tab */}
+          <TabsContent value="membership" className="mt-6">
+            {id && <MemberBillingPanel userId={id} />}
+            <Card className="shadow-card">
+              <CardHeader>
+                <CardTitle className="font-hero text-xl uppercase">Legacy / Manual Membership</CardTitle>
+                <CardDescription>
+                  {membership ? 'Current membership details' : 'No active membership'}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {membership ? (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-semibold text-lg">{membership.plan.name}</p>
+                        <p className="text-muted-foreground">${membership.plan.price}/month</p>
+                      </div>
+                      <Badge
+                        variant={membership.status === 'active' ? 'success' : 'secondary'}
+                      >
+                        {membership.status}
+                      </Badge>
+                    </div>
+
+                    {!membership.plan.unlimited_classes && (
+                      <div className="bg-muted p-4 rounded-lg">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm text-muted-foreground">Remaining Credits</span>
+                          <span className="text-2xl font-bold text-primary">
+                            {membership.remaining_credits ?? 0}
+                          </span>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline" onClick={() => handleAddCredits(1)}>
+                            +1
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => handleAddCredits(4)}>
+                            +4
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => handleAddCredits(8)}>
+                            +8
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    {membership.current_period_end && (
+                      <div>
+                        <Label className="text-muted-foreground">Period End</Label>
+                        <p className="font-medium">
+                          {format(new Date(membership.current_period_end), 'MMMM d, yyyy')}
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="flex gap-2 pt-4">
+                      <Button
+                        variant="outline"
+                        onClick={() => setShowAssignForm(true)}
+                      >
+                        Change Plan
+                      </Button>
+                      {membership.status === 'active' && (
+                        <Button
+                          variant="destructive"
+                          onClick={handleCancelMembership}
+                          disabled={isSaving}
+                        >
+                          Cancel Membership
+                        </Button>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-center py-6">
+                    <UserPlus className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                     <p className="text-muted-foreground mb-4">
-                      This member hasn't been assigned any workout plans yet
+                      This member doesn't have an active membership
                     </p>
-                    <Button onClick={() => setShowWorkoutAssign(true)}>
-                      <Plus className="h-4 w-4 mr-2" />
-                      Assign First Plan
+                    <Button onClick={() => setShowAssignForm(true)}>
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Assign Membership
                     </Button>
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="space-y-6">
-                  {/* Active Plans */}
-                  {activePlans.length > 0 && (
-                    <div>
-                      <h3 className="font-semibold mb-3 flex items-center gap-2">
-                        <Play className="h-4 w-4 text-success" />
-                        Active Plans
-                      </h3>
-                      <div className="grid gap-4">
-                        {activePlans.map((plan) => (
-                          <WorkoutPlanCard
-                            key={plan.id}
-                            plan={plan}
-                            onUpdateStatus={(status) =>
-                              updateWorkoutPlanStatusMutation.mutate({ planId: plan.id, status })
-                            }
-                            onDelete={() => {
-                              if (confirm('Remove this workout plan?')) {
-                                deleteWorkoutPlanMutation.mutate(plan.id);
-                              }
-                            }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
-                  {/* Paused Plans */}
-                  {pausedPlans.length > 0 && (
-                    <div>
-                      <h3 className="font-semibold mb-3 flex items-center gap-2">
-                        <Pause className="h-4 w-4 text-warning" />
-                        Paused Plans
-                      </h3>
-                      <div className="grid gap-4">
-                        {pausedPlans.map((plan) => (
-                          <WorkoutPlanCard
-                            key={plan.id}
-                            plan={plan}
-                            onUpdateStatus={(status) =>
-                              updateWorkoutPlanStatusMutation.mutate({ planId: plan.id, status })
-                            }
-                            onDelete={() => {
-                              if (confirm('Remove this workout plan?')) {
-                                deleteWorkoutPlanMutation.mutate(plan.id);
-                              }
-                            }}
-                          />
+            {/* Assign Membership Form */}
+            {showAssignForm && (
+              <Card className="shadow-card border-primary mt-6">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="font-hero text-xl uppercase">
+                      {membership ? 'Change Membership' : 'Assign Membership'}
+                    </CardTitle>
+                    <Button variant="ghost" size="icon" onClick={() => setShowAssignForm(false)}>
+                      <X className="h-5 w-5" />
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="plan">Membership Plan</Label>
+                    <Select value={selectedPlanId} onValueChange={setSelectedPlanId}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a plan" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {plans.map((plan) => (
+                          <SelectItem key={plan.id} value={plan.id}>
+                            {plan.name} - ${plan.price}
+                            {plan.unlimited_classes ? ' (Unlimited)' : ` (${plan.class_credits} credits)`}
+                          </SelectItem>
                         ))}
-                      </div>
-                    </div>
-                  )}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-                  {/* Completed Plans */}
-                  {completedPlans.length > 0 && (
-                    <div>
-                      <h3 className="font-semibold mb-3 flex items-center gap-2">
-                        <CheckCircle className="h-4 w-4 text-primary" />
-                        Completed Plans
-                      </h3>
-                      <div className="grid gap-4">
-                        {completedPlans.map((plan) => (
-                          <WorkoutPlanCard
-                            key={plan.id}
-                            plan={plan}
-                            onUpdateStatus={(status) =>
-                              updateWorkoutPlanStatusMutation.mutate({ planId: plan.id, status })
-                            }
-                            onDelete={() => {
-                              if (confirm('Remove this workout plan?')) {
-                                deleteWorkoutPlanMutation.mutate(plan.id);
-                              }
-                            }}
-                          />
-                        ))}
-                      </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="start">Period Start</Label>
+                      <Input
+                        id="start"
+                        type="date"
+                        value={periodStart}
+                        onChange={(e) => setPeriodStart(e.target.value)}
+                      />
                     </div>
-                  )}
-                </div>
-              )}
-            </TabsContent>
-          </Tabs>
-        </div>
-      </AdminLayout>
+                    <div className="space-y-2">
+                      <Label htmlFor="end">Period End (optional)</Label>
+                      <Input
+                        id="end"
+                        type="date"
+                        value={periodEnd}
+                        onChange={(e) => setPeriodEnd(e.target.value)}
+                        placeholder="Auto: 1 month"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2 pt-4">
+                    <Button
+                      onClick={handleAssignMembership}
+                      disabled={!selectedPlanId || isSaving}
+                    >
+                      {isSaving ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Saving...
+                        </>
+                      ) : (
+                        <>
+                          <Save className="mr-2 h-4 w-4" />
+                          {membership ? 'Update Membership' : 'Assign Membership'}
+                        </>
+                      )}
+                    </Button>
+                    <Button variant="outline" onClick={() => setShowAssignForm(false)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+
+          {/* Workout Plans Tab */}
+          <TabsContent value="workouts" className="mt-6 space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-hero text-xl uppercase">Workout Plans</h2>
+                <p className="text-muted-foreground">
+                  Assign and manage workout templates for this member
+                </p>
+              </div>
+              <WorkoutPlanAssignDialog
+                open={showWorkoutAssign}
+                onOpenChange={setShowWorkoutAssign}
+                templates={workoutTemplates || []}
+                onAssign={(data) => assignWorkoutPlanMutation.mutate(data)}
+                isPending={assignWorkoutPlanMutation.isPending}
+              />
+            </div>
+
+            {workoutPlansLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : memberWorkoutPlans?.length === 0 ? (
+              <Card className="border-dashed">
+                <CardContent className="py-12 text-center">
+                  <Dumbbell className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                  <h3 className="text-lg font-medium mb-2">No Workout Plans</h3>
+                  <p className="text-muted-foreground mb-4">
+                    This member hasn't been assigned any workout plans yet
+                  </p>
+                  <Button onClick={() => setShowWorkoutAssign(true)}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Assign First Plan
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-6">
+                {/* Active Plans */}
+                {activePlans.length > 0 && (
+                  <div>
+                    <h3 className="font-semibold mb-3 flex items-center gap-2">
+                      <Play className="h-4 w-4 text-success" />
+                      Active Plans
+                    </h3>
+                    <div className="grid gap-4">
+                      {activePlans.map((plan) => (
+                        <WorkoutPlanCard
+                          key={plan.id}
+                          plan={plan}
+                          onUpdateStatus={(status) =>
+                            updateWorkoutPlanStatusMutation.mutate({ planId: plan.id, status })
+                          }
+                          onDelete={() => {
+                            if (confirm('Remove this workout plan?')) {
+                              deleteWorkoutPlanMutation.mutate(plan.id);
+                            }
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Paused Plans */}
+                {pausedPlans.length > 0 && (
+                  <div>
+                    <h3 className="font-semibold mb-3 flex items-center gap-2">
+                      <Pause className="h-4 w-4 text-warning" />
+                      Paused Plans
+                    </h3>
+                    <div className="grid gap-4">
+                      {pausedPlans.map((plan) => (
+                        <WorkoutPlanCard
+                          key={plan.id}
+                          plan={plan}
+                          onUpdateStatus={(status) =>
+                            updateWorkoutPlanStatusMutation.mutate({ planId: plan.id, status })
+                          }
+                          onDelete={() => {
+                            if (confirm('Remove this workout plan?')) {
+                              deleteWorkoutPlanMutation.mutate(plan.id);
+                            }
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Completed Plans */}
+                {completedPlans.length > 0 && (
+                  <div>
+                    <h3 className="font-semibold mb-3 flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-primary" />
+                      Completed Plans
+                    </h3>
+                    <div className="grid gap-4">
+                      {completedPlans.map((plan) => (
+                        <WorkoutPlanCard
+                          key={plan.id}
+                          plan={plan}
+                          onUpdateStatus={(status) =>
+                            updateWorkoutPlanStatusMutation.mutate({ planId: plan.id, status })
+                          }
+                          onDelete={() => {
+                            if (confirm('Remove this workout plan?')) {
+                              deleteWorkoutPlanMutation.mutate(plan.id);
+                            }
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </div>
     </>
   );
 }
@@ -817,7 +810,7 @@ function WorkoutPlanCard({
                 {plan.status}
               </Badge>
             </div>
-            
+
             {plan.template.description && (
               <p className="text-sm text-muted-foreground mb-2 line-clamp-1">
                 {plan.template.description}

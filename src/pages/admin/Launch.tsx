@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import AdminLayout from '@/components/admin/AdminLayout';
 import { ChecklistPanel } from '@/components/admin/launch/ChecklistPanel';
 import { ImportedMembersPanel } from '@/components/admin/launch/ImportedMembersPanel';
 import { ImportPanel } from '@/components/admin/launch/ImportPanel';
@@ -26,32 +25,30 @@ export default function Launch() {
   return (
     <>
       <SEO title="Launch & Migration" description="Move Drake Fitness members from PunchPass: checklist, import, invites and pilot group." />
-      <AdminLayout>
-        <div className="space-y-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h1 className="font-hero text-3xl uppercase md:text-4xl">Launch &amp; Migration</h1>
-              <p className="mt-1 text-muted-foreground">Bring your PunchPass members over without anyone paying twice, try it with a pilot group, then switch.</p>
-            </div>
-            {scoped && (
-              <div className="space-y-1.5 sm:w-56">
-                <Label htmlFor="launch-environment">Payments</Label>
-                <Select value={environment} onValueChange={value => setEnvironment(value as 'sandbox' | 'live')}>
-                  <SelectTrigger id="launch-environment"><SelectValue /></SelectTrigger>
-                  <SelectContent><SelectItem value="live">Live (real members)</SelectItem><SelectItem value="sandbox">Test mode</SelectItem></SelectContent>
-                </Select>
-              </div>
-            )}
+      <div className="space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-hero text-3xl uppercase md:text-4xl">Launch &amp; Migration</h1>
+            <p className="mt-1 text-muted-foreground">Bring your PunchPass members over without anyone paying twice, try it with a pilot group, then switch.</p>
           </div>
-          <Tabs value={tab} onValueChange={value => setParams({ tab: value })}>
-            <TabsList className="h-auto flex-wrap justify-start">{TABS.map(item => <TabsTrigger key={item.value} value={item.value}>{item.label}</TabsTrigger>)}</TabsList>
-            <TabsContent value="checklist" className="mt-6"><ChecklistPanel /></TabsContent>
-            <TabsContent value="import" className="mt-6"><ImportPanel environment={environment} /></TabsContent>
-            <TabsContent value="members" className="mt-6"><ImportedMembersPanel environment={environment} /></TabsContent>
-            <TabsContent value="pilot" className="mt-6 space-y-6"><PilotPanel /><TestAccountsPanel /></TabsContent>
-          </Tabs>
+          {scoped && (
+            <div className="space-y-1.5 sm:w-56">
+              <Label htmlFor="launch-environment">Payments</Label>
+              <Select value={environment} onValueChange={value => setEnvironment(value as 'sandbox' | 'live')}>
+                <SelectTrigger id="launch-environment"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="live">Live (real members)</SelectItem><SelectItem value="sandbox">Test mode</SelectItem></SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
-      </AdminLayout>
+        <Tabs value={tab} onValueChange={value => setParams({ tab: value })}>
+          <TabsList className="h-auto flex-wrap justify-start">{TABS.map(item => <TabsTrigger key={item.value} value={item.value}>{item.label}</TabsTrigger>)}</TabsList>
+          <TabsContent value="checklist" className="mt-6"><ChecklistPanel /></TabsContent>
+          <TabsContent value="import" className="mt-6"><ImportPanel environment={environment} /></TabsContent>
+          <TabsContent value="members" className="mt-6"><ImportedMembersPanel environment={environment} /></TabsContent>
+          <TabsContent value="pilot" className="mt-6 space-y-6"><PilotPanel /><TestAccountsPanel /></TabsContent>
+        </Tabs>
+      </div>
     </>
   );
 }

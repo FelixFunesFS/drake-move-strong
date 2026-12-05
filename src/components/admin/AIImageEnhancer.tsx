@@ -146,7 +146,7 @@ export function AIImageEnhancer({ selectedImage, onImageEnhanced }: AIImageEnhan
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Wand2 className="h-5 w-5 text-drake-gold" />
+              <Wand2 className="h-5 w-5 text-focal-strong" />
               <CardTitle className="text-lg">Quick Enhancements</CardTitle>
             </div>
             <CardDescription>
@@ -298,13 +298,13 @@ export function AIImageEnhancer({ selectedImage, onImageEnhanced }: AIImageEnhan
         </Card>
 
         {/* Rate Limit Warning */}
-        <Card className="border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/20">
+        <Card className="border-warning/30 bg-warning/10">
           <CardContent className="p-4">
             <div className="flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
-              <div className="text-sm text-amber-800 dark:text-amber-200">
+              <AlertCircle className="h-4 w-4 text-warning mt-0.5 flex-shrink-0" />
+              <div className="text-sm text-foreground">
                 <p className="font-medium">Processing Note</p>
-                <p className="text-amber-700 dark:text-amber-300">AI enhancement may take 15-30 seconds. If you see rate limit errors, wait a moment before retrying.</p>
+                <p className="text-muted-foreground">AI enhancement may take 15-30 seconds. If you see rate limit errors, wait a moment before retrying.</p>
               </div>
             </div>
           </CardContent>

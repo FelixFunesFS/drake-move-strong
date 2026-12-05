@@ -76,6 +76,7 @@ export default {
         focal: {
           DEFAULT: "hsl(var(--focal))",
           foreground: "hsl(var(--focal-foreground))",
+          strong: "hsl(var(--focal-strong))",
         },
         urgency: {
           DEFAULT: "hsl(var(--urgency))",
@@ -99,6 +100,7 @@ export default {
       },
       boxShadow: {
         card: '0 4px 12px rgba(0, 0, 0, 0.08)',
+        dock: 'var(--app-shadow-dock)',
       },
       borderRadius: {
         lg: "var(--radius)",

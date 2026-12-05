@@ -1,0 +1,148 @@
+import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowUpRight, Eye, LogOut, MoreHorizontal } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/LazyAuthContext';
+import { Button } from '@/components/ui/button';
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
+import OfflineNotice from '@/components/OfflineNotice';
+import { PortalDock } from '@/components/portal/PortalDock';
+import { PortalOutlet } from '@/components/portal/PortalOutlet';
+import { AppearanceControl } from '@/components/theme/AppearanceControl';
+import { warmOnIntent } from '@/lib/portalScreens';
+import type { StaffMode } from '@/lib/staffMode';
+import logo from '@/assets/drake-fitness-logo2.png';
+import { StaffModeSwitcher } from './StaffModeSwitcher';
+import { STAFF_NAV } from './staffNav';
+
+const menuRow = 'flex min-h-12 w-full items-center gap-3 rounded-lg px-4 py-2.5 text-left text-sm font-medium transition-colors';
+const quiet = 'text-muted-foreground hover:bg-muted hover:text-foreground';
+
+/** The Coach and Owner shell. It stays mounted while staff move between screens and modes; only the outlet changes. */
+export default function StaffLayout({ mode }: { mode: StaffMode }) {
+  const { pathname } = useLocation();
+  const { profile, signOut } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const nav = STAFF_NAV[mode];
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+  return (
+    <div className="touch-comfort min-h-dvh bg-background text-foreground overscroll-y-contain">
+      <a href="#staff-content" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:bg-accent focus:p-3 focus:text-accent-foreground">Skip to content</a>
+
+      <header className="sticky top-0 z-40 border-b bg-surface-1/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
+        <div className="flex min-h-16 items-center justify-between gap-2 px-4 py-2">
+          <Link to={nav.home} aria-label={`Drake Fitness ${nav.name.toLowerCase()} home`} className="shrink-0">
+            <img src={logo} alt="Drake Fitness" className="w-28" />
+          </Link>
+          <StaffModeSwitcher currentMode={mode} compact />
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setMenuOpen(true)}
+            aria-label={`More ${nav.name.toLowerCase()} options`}
+            aria-expanded={menuOpen}
+            className="h-11 w-11 shrink-0 text-foreground hover:bg-muted"
+          >
+            <MoreHorizontal className="h-5 w-5" />
+          </Button>
+        </div>
+      </header>
+
+      <Drawer open={menuOpen} onOpenChange={setMenuOpen} shouldScaleBackground={false}>
+        <DrawerContent className="max-h-[85dvh] pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <DrawerHeader>
+            <DrawerTitle className="font-hero text-2xl uppercase tracking-normal">{nav.name} menu</DrawerTitle>
+            <DrawerDescription>{profile?.first_name || 'Drake Fitness'}</DrawerDescription>
+          </DrawerHeader>
+          <nav aria-label={`${nav.name} mobile menu`} className="mx-auto flex w-full max-w-md flex-col gap-1.5 overflow-y-auto px-4 pb-4">
+            <div className="pb-2">
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Appearance</p>
+              <AppearanceControl />
+            </div>
+            {nav.items.map((item) => (
+              <DrawerClose asChild key={item.href}>
+                <Link
+                  to={item.href}
+                  aria-current={isActive(item.href) ? 'page' : undefined}
+                  className={cn(menuRow, isActive(item.href) ? 'bg-accent text-accent-foreground' : 'text-foreground hover:bg-muted')}
+                  {...warmOnIntent(item.href)}
+                >
+                  <item.icon className="h-5 w-5" aria-hidden />
+                  {item.label}
+                </Link>
+              </DrawerClose>
+            ))}
+            <div className="mt-2 space-y-1.5 border-t pt-3">
+              <DrawerClose asChild>
+                <Link to="/member/dashboard" className={cn(menuRow, quiet)}>
+                  <Eye className="h-5 w-5" aria-hidden />
+                  Preview Member View
+                </Link>
+              </DrawerClose>
+              <DrawerClose asChild>
+                <Link to="/" className={cn(menuRow, quiet)}>
+                  <ArrowUpRight className="h-5 w-5" aria-hidden />
+                  Studio website
+                </Link>
+              </DrawerClose>
+              <button type="button" onClick={() => { setMenuOpen(false); signOut(); }} className={cn(menuRow, quiet)}>
+                <LogOut className="h-5 w-5" aria-hidden />
+                Sign Out
+              </button>
+            </div>
+          </nav>
+        </DrawerContent>
+      </Drawer>
+
+      <aside className="fixed left-0 top-0 hidden h-dvh w-64 flex-col overflow-y-auto border-r bg-surface-1 md:flex">
+        <div className="space-y-3 border-b p-5">
+          <Link to={nav.home} aria-label={`Drake Fitness ${nav.name.toLowerCase()} home`} className="block">
+            <img src={logo} alt="Drake Fitness" className="w-40" />
+          </Link>
+          <p className="text-sm text-muted-foreground">{profile?.first_name || nav.fallbackName}</p>
+          <StaffModeSwitcher currentMode={mode} />
+        </div>
+
+        <nav aria-label={`${nav.name} navigation`} className="flex-1 space-y-1 p-4">
+          {nav.items.map((item) => (
+            <Link
+              key={item.href}
+              to={item.href}
+              aria-current={isActive(item.href) ? 'page' : undefined}
+              className={cn(
+                'flex items-center gap-3 rounded-lg px-4 py-3 font-medium transition-colors',
+                isActive(item.href) ? 'bg-accent text-accent-foreground' : quiet,
+              )}
+              {...warmOnIntent(item.href)}
+            >
+              <item.icon className="h-5 w-5 shrink-0" aria-hidden />
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="space-y-2 border-t p-4">
+          <div>
+            <p className="mb-1.5 text-xs font-medium text-muted-foreground">Appearance</p>
+            <AppearanceControl compact />
+          </div>
+          <Button variant="ghost" onClick={signOut} className={cn('w-full justify-start', quiet)}>
+            <LogOut className="mr-2 h-5 w-5" />
+            Sign Out
+          </Button>
+          <Link to="/" className="flex items-center gap-2 px-4 py-2 text-sm text-muted-foreground hover:text-foreground">
+            ← Back to Website
+          </Link>
+        </div>
+      </aside>
+
+      <main id="staff-content" className="portal-content min-w-0 p-4 sm:p-6 md:ml-64 md:p-8">
+        {nav.offlineAction && <OfflineNotice action={nav.offlineAction} className="mx-auto mb-5 max-w-7xl" />}
+        <PortalOutlet portal={mode} className="mx-auto max-w-7xl" />
+      </main>
+
+      <PortalDock label={`${nav.name} navigation`} items={nav.dock} onOpenMore={() => setMenuOpen(true)} />
+    </div>
+  );
+}

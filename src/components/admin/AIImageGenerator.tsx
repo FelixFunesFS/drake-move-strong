@@ -123,7 +123,7 @@ export function AIImageGenerator({ onImageGenerated }: AIImageGeneratorProps) {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-drake-gold" />
+              <Sparkles className="h-5 w-5 text-focal-strong" />
               <CardTitle className="text-lg">AI Image Generator</CardTitle>
             </div>
             <CardDescription>
@@ -263,13 +263,13 @@ export function AIImageGenerator({ onImageGenerated }: AIImageGeneratorProps) {
         </Card>
 
         {/* Rate Limit Warning */}
-        <Card className="border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/20">
+        <Card className="border-warning/30 bg-warning/10">
           <CardContent className="p-4">
             <div className="flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
-              <div className="text-sm text-amber-800 dark:text-amber-200">
+              <AlertCircle className="h-4 w-4 text-warning mt-0.5 flex-shrink-0" />
+              <div className="text-sm text-foreground">
                 <p className="font-medium">Generation Note</p>
-                <p className="text-amber-700 dark:text-amber-300">If you see rate limit errors, wait 30-60 seconds before generating again.</p>
+                <p className="text-muted-foreground">If you see rate limit errors, wait 30-60 seconds before generating again.</p>
               </div>
             </div>
           </CardContent>

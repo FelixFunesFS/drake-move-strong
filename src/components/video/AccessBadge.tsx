@@ -13,7 +13,7 @@ const accessConfig = {
   public: {
     icon: Lock,
     label: 'Free',
-    className: 'bg-green-500/20 text-green-400 border-green-500/30'
+    className: 'bg-success/15 text-success border-success/30'
   },
   member: {
     icon: User,
@@ -23,7 +23,7 @@ const accessConfig = {
   vip: {
     icon: Star,
     label: 'VIP',
-    className: 'bg-drake-gold/20 text-drake-gold border-drake-gold/30'
+    className: 'bg-accent/20 text-focal-strong border-accent/30'
   }
 };
 

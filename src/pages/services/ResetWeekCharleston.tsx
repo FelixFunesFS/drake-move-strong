@@ -214,7 +214,7 @@ export default function ResetWeekCharleston() {
                     className="w-full h-full"
                   />
                 </div>
-                <div className="lg:absolute lg:-bottom-6 lg:-left-6 mt-6 lg:mt-0 bg-primary text-primary-foreground p-5 md:p-8 rounded-xl shadow-xl max-w-sm mx-auto lg:mx-0">
+                <div className="lg:absolute lg:-bottom-6 lg:-left-6 mt-6 lg:mt-0 bg-primary text-primary-foreground p-5 md:p-8 rounded-xl shadow-card max-w-sm mx-auto lg:mx-0">
                   <p className="font-hero text-xl md:text-2xl font-bold mb-2 uppercase">Your Foundation</p>
                   <p className="text-primary-foreground/80 text-sm md:text-base">Build the movement patterns that will carry you for years.</p>
                 </div>
@@ -300,7 +300,7 @@ export default function ResetWeekCharleston() {
           </AnimatedSection>
 
           <AnimatedSection animation="fadeInUp" delay={0.1}>
-            <div className="bg-background rounded-2xl p-5 sm:p-8 md:p-10 lg:p-12 shadow-2xl max-w-4xl mx-auto">
+            <div className="bg-background rounded-2xl p-5 sm:p-8 md:p-10 lg:p-12 shadow-card max-w-4xl mx-auto">
               <div className="text-center mb-6 md:mb-8">
                 <h3 className="font-hero text-xl sm:text-2xl md:text-3xl font-bold text-foreground mb-3 md:mb-4 uppercase">What's Included — Free</h3>
                 <div className="h-1 w-16 md:w-24 bg-accent mx-auto mb-4 md:mb-6"></div>

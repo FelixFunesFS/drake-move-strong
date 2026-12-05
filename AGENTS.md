@@ -4,7 +4,7 @@
 - Keep message copy in `message_templates` and timing in `sequence_steps`, edited in Admin → Messaging; do not hard-code email wording in functions, so the owner can change it without a deploy.
 - Store online class join links only in `class_join_links` and read them through `class_join_link()`; schedule tables are publicly readable.
 - Keep home-screen support manifest-only unless offline use is explicitly requested; this prevents stale app-shell caches in previews and avoids caching private member data.
-- Isolate member surface tokens in MemberLayout and use the existing motion and drawer primitives; this preserves public pages and avoids adding competing UI libraries.
+- Theme app surfaces only via the `AppThemeScope` route; portal screens never wrap a layout and register once in `src/lib/portalScreens.ts`, keeping shells mounted and the public bundle light.
 - Use the existing lazy authentication provider and separate role table for private portal access; this avoids duplicate providers and privilege escalation.
 - Route payment calls through the shared gateway Stripe client; managed payment keys are connection identifiers, not provider secrets.
 - Enforce checkout currency through the shared checkoutCurrency policy and replace older currency-converting sessions; this prevents location-based pricing from bypassing the billing policy.

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ClipboardList, Loader2, Monitor, Plus, Search } from 'lucide-react';
-import CoachLayout from '@/components/coach/CoachLayout';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
@@ -91,7 +90,7 @@ export default function CoachTemplates() {
   return (
     <>
       <SEO title="Workouts" description="Build reusable class workouts and present them on the studio screen." />
-      <CoachLayout>
+      <>
         <div className="space-y-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
@@ -209,7 +208,7 @@ export default function CoachTemplates() {
             if (confirm.kind === 'delete') remove.mutate(confirm.template.id, done); else archive.mutate({ id: confirm.template.id, archived: true }, done);
           }}
         />
-      </CoachLayout>
+      </>
     </>
   );
 }

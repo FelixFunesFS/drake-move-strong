@@ -32,7 +32,7 @@ export function SessionOutline({ content, activeStepId, onJump, dark, className 
       <ol className="space-y-4">
         {content.blocks.map((block, blockIndex) => (
           <li key={block.id}>
-            <p className={cn('font-hero text-xs uppercase tracking-[0.14em]', dark ? 'text-drake-gold' : 'text-drake-teal-light')}>
+            <p className={cn('font-hero text-xs uppercase tracking-[0.14em]', dark ? 'text-drake-gold' : 'text-link')}>
               {blockIndex + 1}. {block.title || 'Untitled block'}
             </p>
             {block.steps.length === 0 ? (

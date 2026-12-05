@@ -18,6 +18,12 @@ describe("PWA app shell light/dark WCAG 2.2 AA contrast", () => {
       expect(contrastRatio(p.link, p.surface1)).toBeGreaterThanOrEqual(4.5);
     });
 
+    it(`${mode} mode: gold-family emphasis text and icons pass AA (>= 4.5:1) on every app surface`, () => {
+      for (const surface of [p.ground, p.surface1, p.surface2, p.muted, p.overlay]) {
+        expect(contrastRatio(p.focalStrong, surface)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
     it(`${mode} mode: primary, focal, urgency, and status pairs pass AA (>= 4.5:1)`, () => {
       expect(contrastRatio(p.primaryForeground, p.primary)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(p.focalForeground, p.focal)).toBeGreaterThanOrEqual(4.5);

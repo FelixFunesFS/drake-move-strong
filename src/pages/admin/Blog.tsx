@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -156,7 +155,7 @@ export default function BlogAdmin() {
   };
 
   return (
-    <AdminLayout>
+    <>
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-hero font-bold uppercase">Blog Posts</h1>
@@ -187,12 +186,12 @@ export default function BlogAdmin() {
                 <TableRow key={post.id}>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      {post.featured && <Star className="w-4 h-4 text-drake-gold fill-drake-gold flex-shrink-0" />}
+                      {post.featured && <Star className="w-4 h-4 text-focal-strong fill-focal-strong flex-shrink-0" />}
                       <span className="font-medium line-clamp-1">{post.title}</span>
                     </div>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    <Badge className={`${categoryColors[post.category]} text-white`}>
+                    <Badge className={categoryColors[post.category]}>
                       {post.category}
                     </Badge>
                   </TableCell>
@@ -376,6 +375,6 @@ export default function BlogAdmin() {
           </div>
         </DialogContent>
       </Dialog>
-    </AdminLayout>
+    </>
   );
 }

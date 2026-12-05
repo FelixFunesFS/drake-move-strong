@@ -78,7 +78,7 @@ const Home = ({ bannerVisible = false }: HomeProps) => {
       {/* START HERE - 2-Class Intro Experience */}
       <section id="intro-experience" className="py-16 md:py-24 bg-muted scroll-mt-20">
         <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto bg-white rounded-none shadow-lg overflow-hidden">
+          <div className="max-w-6xl mx-auto bg-white rounded-none shadow-card overflow-hidden">
             <div className="grid md:grid-cols-2">
               <AnimatedSection animation="slideInLeft" className="p-6 md:p-8 lg:p-10">
                 <p className="section-eyebrow text-primary mb-3">TRY US FREE</p>
@@ -188,7 +188,7 @@ const Home = ({ bannerVisible = false }: HomeProps) => {
           </AnimatedSection>
           <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
             <AnimatedSection animation="fadeInUp" delay={0.1}>
-              <div className="bg-gray-50 p-6 rounded-xl shadow-card hover:shadow-xl transition-shadow">
+              <div className="bg-gray-50 p-6 rounded-xl shadow-card">
                 <div className="h-80 md:h-[422px] mb-4 overflow-hidden rounded-lg">
                   <OptimizedImage src={davidCoach} alt="David Drake coaching kettlebell technique" className="w-full h-full" aspectRatio="auto" />
                 </div>
@@ -203,7 +203,7 @@ const Home = ({ bannerVisible = false }: HomeProps) => {
               </div>
             </AnimatedSection>
             <AnimatedSection animation="fadeInUp" delay={0.2}>
-              <div className="bg-gray-50 p-6 rounded-xl shadow-card hover:shadow-xl transition-shadow">
+              <div className="bg-gray-50 p-6 rounded-xl shadow-card">
                 <div className="h-80 md:h-[422px] mb-4 overflow-hidden rounded-lg">
                   <OptimizedImage src={coachMisty} alt="Coach Misty Lister yoga and mobility specialist" className="w-full h-full" aspectRatio="auto" objectPosition="center 20%" />
                 </div>

@@ -254,7 +254,7 @@ export const WhyTraditionalWorkoutsContent = () => {
         </h2>
         
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse bg-background rounded-xl overflow-hidden shadow-lg">
+          <table className="w-full border-collapse bg-background rounded-xl overflow-hidden shadow-card">
             <thead>
               <tr className="bg-primary text-white">
                 <th className="px-6 py-4 text-left font-hero uppercase">Factor</th>
@@ -471,7 +471,7 @@ export const MobilityVsFlexibilityContent = () => {
       {/* Definition Boxes - Comparison Table */}
       <div className="mb-12">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse bg-background rounded-xl overflow-hidden shadow-lg">
+          <table className="w-full border-collapse bg-background rounded-xl overflow-hidden shadow-card">
             <thead>
               <tr className="bg-primary text-white">
                 <th className="px-6 py-4 text-left font-hero uppercase">Factor</th>
@@ -742,7 +742,7 @@ export const NoPainNoGainContent = () => {
         </p>
 
         {/* Key Insight Card */}
-        <div className="bg-background border border-border rounded-2xl p-8 shadow-lg">
+        <div className="bg-background border border-border rounded-2xl p-8 shadow-card">
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
               <Lightbulb className="w-6 h-6 text-white" />
@@ -774,7 +774,7 @@ export const NoPainNoGainContent = () => {
             { icon: Bed, title: "Penalizes Recovery", desc: "Rest days feel like weakness instead of necessary adaptation." },
             { icon: Flame, title: "Burns People Out", desc: "Constant discomfort isn't sustainable — mentally or physically." },
           ].map((item, i) => (
-            <div key={i} className="bg-background border border-border rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
+            <div key={i} className="bg-background border border-border rounded-xl p-6 shadow-card">
               <div className="flex items-start gap-4">
                 <div className="w-12 h-12 bg-red-100 dark:bg-red-950/50 rounded-full flex items-center justify-center flex-shrink-0">
                   <item.icon className="w-6 h-6 text-red-600 dark:text-red-400" />
@@ -882,7 +882,7 @@ export const NoPainNoGainContent = () => {
             { icon: HandHeart, title: "Anyone Tired of Being Sore", desc: "Constant discomfort isn't a badge of honor — it's a sign something's wrong.", bgColor: "bg-amber-100 dark:bg-amber-950/50", iconColor: "text-amber-600 dark:text-amber-400" },
             { icon: Infinity, title: "Anyone Who Wants Longevity", desc: "Not just for the next few months — for the rest of your life.", bgColor: "bg-purple-100 dark:bg-purple-950/50", iconColor: "text-purple-600 dark:text-purple-400" },
           ].map((item, i) => (
-            <div key={i} className="bg-background border border-border rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
+            <div key={i} className="bg-background border border-border rounded-xl p-6 shadow-card">
               <div className="flex items-start gap-4">
                 <div className={`w-12 h-12 ${item.bgColor} rounded-full flex items-center justify-center flex-shrink-0`}>
                   <item.icon className={`w-6 h-6 ${item.iconColor}`} />
@@ -915,7 +915,7 @@ export const NoPainNoGainContent = () => {
 
       {/* Section 6: Final Message Card */}
       <div className="mb-16">
-        <div className="bg-background border-2 border-drake-gold rounded-2xl p-10 text-center shadow-lg">
+        <div className="bg-background border-2 border-drake-gold rounded-2xl p-10 text-center shadow-card">
           <div className="w-16 h-16 bg-drake-gold/20 rounded-full flex items-center justify-center mx-auto mb-6">
             <Dumbbell className="w-8 h-8 text-drake-gold" />
           </div>
@@ -1479,7 +1479,7 @@ export const WhatRealStrengthContent = () => {
             { icon: Scale, title: "Remove Balance Demands", desc: "The machine stabilizes the weight for you. You never learn to create stability from your own body—which is what you need when lifting groceries or carrying a child." },
             { icon: Brain, title: "Reduce Coordination", desc: "Real strength requires multiple muscle groups working together in coordinated patterns. Machines isolate muscles, which sounds good in theory—but doesn't build functional capacity." },
           ].map((item, index) => (
-            <div key={index} className="bg-background border border-border rounded-xl p-8 shadow-sm hover:shadow-md transition-shadow">
+            <div key={index} className="bg-background border border-border rounded-xl p-8 shadow-card">
               <h3 className="font-hero text-2xl font-bold text-foreground mb-4 flex items-center uppercase">
                 <item.icon className="w-8 h-8 text-red-600 mr-4" />
                 {item.title}
@@ -1569,7 +1569,7 @@ export const WhatRealStrengthContent = () => {
               { icon: Home, title: "Moving Furniture", desc: "Rearranging a room. Helping a friend move. You need strength, stability, and coordination—not just max weight on a bar." },
               { icon: Activity, title: "Staying Active Without Fear", desc: "Hiking. Playing with your dog. Picking up a new sport. Real strength gives you confidence to move freely." },
             ].map((item, index) => (
-              <div key={index} className="bg-background rounded-xl p-8 shadow-md">
+              <div key={index} className="bg-background rounded-xl p-8 shadow-card">
                 <div className="flex items-center mb-4">
                   <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mr-4">
                     <item.icon className="w-7 h-7 text-white" />
@@ -1583,7 +1583,7 @@ export const WhatRealStrengthContent = () => {
             ))}
           </div>
 
-          <div className="bg-background rounded-2xl p-10 shadow-lg border-2 border-primary">
+          <div className="bg-background rounded-2xl p-10 shadow-card border-2 border-primary">
             <p className="text-2xl text-foreground leading-relaxed font-bold mb-4 text-center">
               That's the kind of strength most people actually want.
             </p>

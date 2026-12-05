@@ -270,7 +270,7 @@ const Contact = () => {
               </AnimatedSection>
               
               <AnimatedSection animation="slideInRight" delay={0.2}>
-                <div className="bg-background p-8 rounded-2xl flex flex-col justify-center shadow-lg h-full">
+                <div className="bg-background p-8 rounded-2xl flex flex-col justify-center shadow-card h-full">
                 <h3 className="font-hero text-2xl font-bold mb-6 uppercase">Contact Details</h3>
                 <div className="space-y-4">
                   <div className="flex items-start gap-3">

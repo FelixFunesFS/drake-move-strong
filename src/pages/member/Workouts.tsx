@@ -170,8 +170,8 @@ export default function MemberWorkouts() {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="p-3 rounded-lg bg-drake-gold/10">
-                  <Clock className="h-6 w-6 text-drake-gold" />
+                <div className="p-3 rounded-lg bg-accent/10">
+                  <Clock className="h-6 w-6 text-focal-strong" />
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Minutes This Week</p>
@@ -198,7 +198,7 @@ export default function MemberWorkouts() {
 
         {/* Active Plan Quick Start */}
         {activePlans.length > 0 && (
-          <Card className="border-primary bg-primary/5 text-white">
+          <Card className="border-primary bg-primary/5 text-foreground">
             <CardContent className="py-6">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>

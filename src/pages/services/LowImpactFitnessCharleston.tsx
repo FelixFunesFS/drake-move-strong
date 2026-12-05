@@ -203,7 +203,7 @@ export default function LowImpactFitnessCharleston() {
                     className="w-full h-full"
                   />
                 </div>
-                <div className="lg:absolute lg:-bottom-8 lg:-left-8 mt-6 lg:mt-0 bg-accent text-accent-foreground p-5 md:p-8 rounded-xl shadow-xl max-w-sm mx-auto lg:mx-0">
+                <div className="lg:absolute lg:-bottom-8 lg:-left-8 mt-6 lg:mt-0 bg-accent text-accent-foreground p-5 md:p-8 rounded-xl shadow-card max-w-sm mx-auto lg:mx-0">
                   <p className="font-hero text-2xl md:text-3xl font-bold mb-2">85%</p>
                   <p className="font-semibold text-sm md:text-base">of our members are over 30 — training smarter than ever</p>
                 </div>
@@ -248,7 +248,7 @@ export default function LowImpactFitnessCharleston() {
           <AnimatedSection animation="fadeInUp" delay={0.1}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
               {ourApproach.map((item, index) => (
-                <div key={index} className="bg-background p-8 md:p-10 rounded-2xl shadow-lg">
+                <div key={index} className="bg-background p-8 md:p-10 rounded-2xl shadow-card">
                   <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-6">
                     <item.icon className="text-primary h-7 w-7" />
                   </div>
@@ -333,7 +333,7 @@ export default function LowImpactFitnessCharleston() {
 
           <AnimatedSection animation="fadeInUp" delay={0.1}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 max-w-4xl mx-auto">
-              <div className="bg-background p-6 md:p-10 rounded-2xl shadow-lg">
+              <div className="bg-background p-6 md:p-10 rounded-2xl shadow-card">
                 <div className="flex gap-1 text-accent mb-3 md:mb-4">
                   {[...Array(5)].map((_, i) => <Star key={i} className="w-4 h-4 md:w-5 md:h-5 fill-current" />)}
                 </div>
@@ -342,7 +342,7 @@ export default function LowImpactFitnessCharleston() {
                 </p>
                 <p className="text-foreground font-medium text-sm md:text-base">— Cara S., Verified Google Review</p>
               </div>
-              <div className="bg-background p-6 md:p-10 rounded-2xl shadow-lg">
+              <div className="bg-background p-6 md:p-10 rounded-2xl shadow-card">
                 <div className="flex gap-1 text-accent mb-3 md:mb-4">
                   {[...Array(5)].map((_, i) => <Star key={i} className="w-4 h-4 md:w-5 md:h-5 fill-current" />)}
                 </div>
@@ -439,7 +439,7 @@ export default function LowImpactFitnessCharleston() {
             </AnimatedSection>
 
             <AnimatedSection animation="fadeInUp" delay={0.2}>
-              <div className="bg-background p-8 md:p-10 rounded-2xl shadow-lg h-full flex flex-col justify-center">
+              <div className="bg-background p-8 md:p-10 rounded-2xl shadow-card h-full flex flex-col justify-center">
                 <h3 className="font-hero text-xl md:text-2xl font-bold mb-6 md:mb-8 uppercase">Getting Here</h3>
                 <div className="space-y-5 md:space-y-6">
                   <div className="flex items-start gap-3 md:gap-4">

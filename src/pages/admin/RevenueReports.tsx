@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Mail } from 'lucide-react';
 import { toast } from 'sonner';
-import AdminLayout from '@/components/admin/AdminLayout';
 import { AttendancePanel, FunnelPanel, PayrollPanel } from '@/components/admin/reports/ActivityPanels';
 import { MembershipsPanel, RetentionPanel, RevenuePanel } from '@/components/admin/reports/FinancePanels';
 import type { ReportScope } from '@/components/admin/reports/shared';
@@ -63,59 +62,57 @@ export default function Reports() {
   return (
     <>
       <SEO title="Reports" description="Revenue, memberships, intro funnel, attendance, retention and payroll for Drake Fitness." />
-      <AdminLayout>
-        <div className="space-y-6">
-          <div>
-            <h1 className="font-hero text-3xl uppercase md:text-4xl">Reports</h1>
-            <p className="mt-1 text-muted-foreground">Every table can be exported as a spreadsheet file. Dates use studio time (Eastern).</p>
-          </div>
-
-          <div className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="report-range">Period</Label>
-              <Select value={preset} onValueChange={value => setPreset(value as RangePreset)} disabled={!usesDates(tab)}>
-                <SelectTrigger id="report-range"><SelectValue /></SelectTrigger>
-                <SelectContent>{(Object.keys(RANGE_LABEL) as RangePreset[]).map(key => <SelectItem key={key} value={key}>{RANGE_LABEL[key]}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            {preset === 'custom' && usesDates(tab) ? (
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5"><Label htmlFor="report-from">From</Label><Input id="report-from" type="date" value={custom.from} max={custom.to} onChange={event => setCustom(current => ({ ...current, from: event.target.value }))} /></div>
-                <div className="space-y-1.5"><Label htmlFor="report-to">To</Label><Input id="report-to" type="date" value={custom.to} min={custom.from} max={today} onChange={event => setCustom(current => ({ ...current, to: event.target.value }))} /></div>
-              </div>
-            ) : (
-              <p className="self-end pb-2 text-sm text-muted-foreground">{usesDates(tab)
-                ? `${formatStudio(scope.from, { month: 'short', day: 'numeric', year: 'numeric' })} – ${formatStudio(new Date(scope.to.getTime() - 1), { month: 'short', day: 'numeric', year: 'numeric' })}`
-                : 'This report always shows the full history to today.'}</p>
-            )}
-            <div className="space-y-1.5">
-              <Label htmlFor="report-environment">Payments</Label>
-              <Select value={environment} onValueChange={value => setEnvironment(value as 'sandbox' | 'live')}>
-                <SelectTrigger id="report-environment"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="live">Live (real money)</SelectItem><SelectItem value="sandbox">Test mode</SelectItem></SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="weekly-digest">Monday summary email</Label>
-                <Switch id="weekly-digest" checked={Boolean(digest.data?.weekly_digest_enabled)} disabled={digest.isLoading} onCheckedChange={toggleDigest} />
-              </div>
-              <Button variant="outline" size="sm" className="w-full" disabled={sending} onClick={sendPreview}><Mail className="h-4 w-4" />{sending ? 'Sending…' : 'Email me a preview'}</Button>
-            </div>
-          </div>
-          {digest.data?.owner_digest_email && <p className="-mt-3 text-sm text-muted-foreground">The Monday summary goes to {digest.data.owner_digest_email} once live payments have started.</p>}
-
-          <Tabs value={tab} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', value); return next; })}>
-            <TabsList className="h-auto flex-wrap justify-start">{TABS.map(item => <TabsTrigger key={item.value} value={item.value}>{item.label}</TabsTrigger>)}</TabsList>
-            <TabsContent value="revenue" className="mt-6"><RevenuePanel scope={scope} /></TabsContent>
-            <TabsContent value="memberships" className="mt-6"><MembershipsPanel scope={scope} /></TabsContent>
-            <TabsContent value="funnel" className="mt-6"><FunnelPanel scope={scope} /></TabsContent>
-            <TabsContent value="attendance" className="mt-6"><AttendancePanel scope={scope} /></TabsContent>
-            <TabsContent value="retention" className="mt-6"><RetentionPanel scope={scope} /></TabsContent>
-            <TabsContent value="payroll" className="mt-6"><PayrollPanel scope={scope} /></TabsContent>
-          </Tabs>
+      <div className="space-y-6">
+        <div>
+          <h1 className="font-hero text-3xl uppercase md:text-4xl">Reports</h1>
+          <p className="mt-1 text-muted-foreground">Every table can be exported as a spreadsheet file. Dates use studio time (Eastern).</p>
         </div>
-      </AdminLayout>
+
+        <div className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="report-range">Period</Label>
+            <Select value={preset} onValueChange={value => setPreset(value as RangePreset)} disabled={!usesDates(tab)}>
+              <SelectTrigger id="report-range"><SelectValue /></SelectTrigger>
+              <SelectContent>{(Object.keys(RANGE_LABEL) as RangePreset[]).map(key => <SelectItem key={key} value={key}>{RANGE_LABEL[key]}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          {preset === 'custom' && usesDates(tab) ? (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5"><Label htmlFor="report-from">From</Label><Input id="report-from" type="date" value={custom.from} max={custom.to} onChange={event => setCustom(current => ({ ...current, from: event.target.value }))} /></div>
+              <div className="space-y-1.5"><Label htmlFor="report-to">To</Label><Input id="report-to" type="date" value={custom.to} min={custom.from} max={today} onChange={event => setCustom(current => ({ ...current, to: event.target.value }))} /></div>
+            </div>
+          ) : (
+            <p className="self-end pb-2 text-sm text-muted-foreground">{usesDates(tab)
+              ? `${formatStudio(scope.from, { month: 'short', day: 'numeric', year: 'numeric' })} – ${formatStudio(new Date(scope.to.getTime() - 1), { month: 'short', day: 'numeric', year: 'numeric' })}`
+              : 'This report always shows the full history to today.'}</p>
+          )}
+          <div className="space-y-1.5">
+            <Label htmlFor="report-environment">Payments</Label>
+            <Select value={environment} onValueChange={value => setEnvironment(value as 'sandbox' | 'live')}>
+              <SelectTrigger id="report-environment"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="live">Live (real money)</SelectItem><SelectItem value="sandbox">Test mode</SelectItem></SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="weekly-digest">Monday summary email</Label>
+              <Switch id="weekly-digest" checked={Boolean(digest.data?.weekly_digest_enabled)} disabled={digest.isLoading} onCheckedChange={toggleDigest} />
+            </div>
+            <Button variant="outline" size="sm" className="w-full" disabled={sending} onClick={sendPreview}><Mail className="h-4 w-4" />{sending ? 'Sending…' : 'Email me a preview'}</Button>
+          </div>
+        </div>
+        {digest.data?.owner_digest_email && <p className="-mt-3 text-sm text-muted-foreground">The Monday summary goes to {digest.data.owner_digest_email} once live payments have started.</p>}
+
+        <Tabs value={tab} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', value); return next; })}>
+          <TabsList className="h-auto flex-wrap justify-start">{TABS.map(item => <TabsTrigger key={item.value} value={item.value}>{item.label}</TabsTrigger>)}</TabsList>
+          <TabsContent value="revenue" className="mt-6"><RevenuePanel scope={scope} /></TabsContent>
+          <TabsContent value="memberships" className="mt-6"><MembershipsPanel scope={scope} /></TabsContent>
+          <TabsContent value="funnel" className="mt-6"><FunnelPanel scope={scope} /></TabsContent>
+          <TabsContent value="attendance" className="mt-6"><AttendancePanel scope={scope} /></TabsContent>
+          <TabsContent value="retention" className="mt-6"><RetentionPanel scope={scope} /></TabsContent>
+          <TabsContent value="payroll" className="mt-6"><PayrollPanel scope={scope} /></TabsContent>
+        </Tabs>
+      </div>
     </>
   );
 }

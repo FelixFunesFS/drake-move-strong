@@ -12,8 +12,6 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --member-shadow: 0 -4px 24px hsl(0 0% 0% / 0.2);
-    --member-card-shadow: 0 4px 12px hsl(0 0% 0% / 0.08);
     --background: 0 0% 100%;
     --foreground: 0 0% 10%;
 
@@ -139,6 +137,7 @@ All colors MUST be HSL.
   --accent-foreground: 180 14% 7%;
   --focal: 39 87% 61%;
   --focal-foreground: 180 14% 7%;
+  --focal-strong: 34 90% 30%;
   --urgency: 20 71% 41%;
   --urgency-foreground: 0 0% 100%;
   --link: 185 77% 28%;
@@ -159,6 +158,7 @@ All colors MUST be HSL.
   --radius: 0.75rem;
   --app-shadow-card: 0 2px 10px -2px hsl(180 14% 7% / 0.08), 0 1px 3px hsl(180 14% 7% / 0.05);
   --app-shadow-overlay: 0 12px 32px -8px hsl(180 14% 7% / 0.16), 0 4px 12px hsl(180 14% 7% / 0.08);
+  --app-shadow-dock: 0 -4px 24px hsl(180 14% 7% / 0.08);
   color-scheme: light;
 }
 .app-shell.dark {
@@ -183,6 +183,7 @@ All colors MUST be HSL.
   --accent-foreground: 180 14% 7%;
   --focal: 39 87% 61%;
   --focal-foreground: 180 14% 7%;
+  --focal-strong: 39 87% 61%;
   --urgency: 21 71% 57%;
   --urgency-foreground: 180 14% 7%;
   --link: 181 40% 60%;
@@ -202,6 +203,7 @@ All colors MUST be HSL.
   --ring: 39 87% 61%;
   --app-shadow-card: 0 1px 2px hsl(0 0% 0% / 0.35);
   --app-shadow-overlay: 0 14px 36px -6px hsl(0 0% 0% / 0.55);
+  --app-shadow-dock: 0 -4px 24px hsl(0 0% 0% / 0.35);
   color-scheme: dark;
 }
 .app-shell body {
@@ -212,17 +214,15 @@ All colors MUST be HSL.
   outline: 3px solid hsl(var(--ring));
   outline-offset: 2px;
 }
-.member-shell {
-  letter-spacing: 0;
-}
-.member-sidebar {
-  background-color: hsl(var(--surface-1));
-}
-.member-shell .bg-card {
-  box-shadow: var(--app-shadow-card);
-}
 .app-shell .bg-card {
   box-shadow: var(--app-shadow-card);
+}
+/* Room for the fixed phone dock and the home indicator beneath a portal's content. */
+@media (max-width: 767px) {
+  .portal-content { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+}
+.member-shell {
+  letter-spacing: 0;
 }
 .member-shell .text-primary { color: hsl(var(--link)); }
 .member-shell h1, .member-shell h2, .member-shell h3 { letter-spacing: 0; }
@@ -236,11 +236,6 @@ All colors MUST be HSL.
 :is(.member-shell, .touch-comfort) button[role="switch"]::after { content: ""; position: absolute; inset: -10px 0; }
 .member-shell button, .member-shell a[role="button"] { transition: transform 150ms ease, background-color 150ms ease; }
 .member-shell button:active { transform: scale(0.98); }
-.member-topbar { padding-top: env(safe-area-inset-top); }
-.member-dock { padding-bottom: max(8px, env(safe-area-inset-bottom)); box-shadow: var(--member-shadow); }
-@media (max-width: 767px) {
-  .member-content { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
-}
 @media (prefers-reduced-motion: reduce) {
   .member-shell *, .member-shell *::before, .member-shell *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .member-shell button:active { transform: none; }

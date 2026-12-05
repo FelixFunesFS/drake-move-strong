@@ -4,10 +4,11 @@ Source of truth for scope: the PRD in the user's Files (drake-fitness-member-pla
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
 ## Current request
-- [x] Keep the member header, sidebar and mobile dock mounted across screen changes.
-- [x] Prefetch core member tabs during idle time and on touch, hover or keyboard focus.
-- [x] Replace the white route gap with a branded skeleton and short reduced-motion-aware transitions.
-- [x] Verify signed-in tab navigation on desktop and phone, including a delayed first load.
+- [x] Coach and Owner portals keep one shell mounted (shared with the member pattern): one staff layout, nested routes, screen prefetch, skeleton and cross-fade.
+- [x] One Light/Dark scope around sign-in, Member, Coach, Owner and front desk; sign-in page themed; dead light-only class removed.
+- [x] Colour sweep of staff and member screens to theme tokens; gold text now uses the readable `focal-strong` colour in light mode.
+- [x] Public cards use the single `shadow-card` level (47 cards); photo frames, buttons and floating controls keep their own depth.
+- [x] Legacy removed: `CoachLayout`, `AdminLayout`, `AppThemeProvider`, `memberTabPrefetch`, duplicate dock, unused shell CSS.
 
 ## Done before this run
 - [x] Phase 1 billing: embedded USD-only checkout, webhook transaction, credit ledger, rollover toggle, waiver gate, customer portal, paid Foundation test purchase.
@@ -132,6 +133,11 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [ ] Not yet observed: a coach email arriving in an inbox (queued and rehearsed; needs a second coach account, since nobody is emailed about their own change), a substitute presenting another coach's private workout on screen (rehearsed in the database; no second coach account exists).
 
 ## Ready next (found while building)
+- [ ] Public schedule chips (`WeekDayColumn`, `NativeWeeklySchedule`, `ScheduleFallbackBanner`, `TodayClassesBanner`) still use raw amber/rose/sky/slate colours; move them to the status tokens.
+- [ ] Studio screen and coach remote hard-code their dark look; give them a forced-dark token scope so shared buttons and inputs match.
+- [ ] Owner menu repeats icons (three picture icons, two calendars); give each destination its own icon and group the 19 links under headings.
+- [ ] Public photo frames still mix `shadow-lg`/`shadow-xl`/`shadow-2xl`; decide one photo depth level.
+- [ ] Platform preview mock-ups and ad templates use fixed colours by design; confirm they should stay outside the theme.
 - [ ] Workouts: demonstration clips on the studio screen, only after checking file size, legibility and rights (PRD phase D).
 - [ ] After this version is published: remove the retired `workout_template_exercises` list and the two retired on/off fields on workouts (needs the "backward incompatible changes" permission in Settings → Agent permissions).
 - [ ] Member workout screen: restyle the follow-along session to the member shell and show blocks as sections.

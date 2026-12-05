@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MotionConfig, Reorder } from 'framer-motion';
 import { Archive, ArrowDown, ArrowLeft, ArrowUp, Check, CloudOff, Copy, Eye, Loader2, Monitor, Plus, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
-import CoachLayout from '@/components/coach/CoachLayout';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
@@ -94,19 +93,17 @@ function CreateDraft() {
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <CoachLayout>
-      <div className="flex flex-col items-center gap-4 py-16 text-center">
-        {create.isError ? (
-          <>
-            <p role="alert" className="text-destructive">A new workout could not be created: {(create.error as Error).message}</p>
-            <div className="flex gap-2">
-              <Button variant="outline" asChild><Link to="/coach/templates">Back to workouts</Link></Button>
-              <Button onClick={() => create.mutate()}>Try again</Button>
-            </div>
-          </>
-        ) : <Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Creating your workout" />}
-      </div>
-    </CoachLayout>
+    <div className="flex flex-col items-center gap-4 py-16 text-center">
+      {create.isError ? (
+        <>
+          <p role="alert" className="text-destructive">A new workout could not be created: {(create.error as Error).message}</p>
+          <div className="flex gap-2">
+            <Button variant="outline" asChild><Link to="/coach/templates">Back to workouts</Link></Button>
+            <Button onClick={() => create.mutate()}>Try again</Button>
+          </div>
+        </>
+      ) : <Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Creating your workout" />}
+    </div>
   );
 }
 
@@ -272,16 +269,14 @@ function Editor({ id }: { id: string }) {
   };
 
   if (template.isLoading || (template.data && !draft)) {
-    return <CoachLayout><div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading workout" /></div></CoachLayout>;
+    return <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading workout" /></div>;
   }
   if (!template.data || !draft) {
     return (
-      <CoachLayout>
-        <div className="py-16 text-center">
-          <p className="font-medium">{template.isError ? 'This workout could not be loaded.' : 'This workout does not exist, or it is private to another coach.'}</p>
-          <Button className="mt-4" variant="outline" asChild><Link to="/coach/templates">Back to workouts</Link></Button>
-        </div>
-      </CoachLayout>
+      <div className="py-16 text-center">
+        <p className="font-medium">{template.isError ? 'This workout could not be loaded.' : 'This workout does not exist, or it is private to another coach.'}</p>
+        <Button className="mt-4" variant="outline" asChild><Link to="/coach/templates">Back to workouts</Link></Button>
+      </div>
     );
   }
 
@@ -305,7 +300,7 @@ function Editor({ id }: { id: string }) {
   return (
     <>
       <SEO title={`${draft.name || 'Workout'} · Workouts`} description="Build a reusable class workout." />
-      <CoachLayout>
+      <>
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Button variant="ghost" className="-ml-3 h-11" asChild><Link to="/coach/templates"><ArrowLeft className="mr-2 h-4 w-4" />Workouts</Link></Button>
@@ -503,7 +498,7 @@ function Editor({ id }: { id: string }) {
           title="Archive this workout?" confirmLabel="Archive"
           description="It leaves the lists and can no longer be presented or assigned. Past classes and member assignments keep the version they used. You can restore it any time."
           onConfirm={() => archive.mutate({ id, archived: true }, { onSuccess: () => navigate('/coach/templates?tab=archived') })} />
-      </CoachLayout>
+      </>
     </>
   );
 }

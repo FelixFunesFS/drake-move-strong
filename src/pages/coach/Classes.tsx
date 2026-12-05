@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, CheckCircle2, ClipboardList, DollarSign, HeartPulse, Loader2, MapPin, Monitor, MonitorPlay, Sparkles, Undo2, UserX, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import CoachLayout from '@/components/coach/CoachLayout';
 import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -180,7 +179,7 @@ export default function CoachClasses() {
   return (
     <>
       <SEO title="My Classes" description="Class rosters and check-in for Drake Fitness coaches." />
-      <CoachLayout>
+      <>
         <Tabs className="space-y-6" value={view} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('view', value); return next; })}>
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
@@ -224,14 +223,14 @@ export default function CoachClasses() {
                             {session.instructor_name && <span>{session.instructor_name}</span>}
                           </div>
                           {cancelled && <p className="mt-2 text-sm text-destructive">Cancelled: {session.cancellation_reason}</p>}
-                          {live && !cancelled && <p className="mt-2 text-sm font-medium text-drake-teal-light">On the studio screen: {live.title}</p>}
+                          {live && !cancelled && <p className="mt-2 text-sm font-medium text-link">On the studio screen: {live.title}</p>}
                           {!cancelled && !over && (
                             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
                               <ClipboardList className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                               {plan
                                 ? <span><span className="text-muted-foreground">Planned:</span> <span className="font-medium">{plan.title}</span>{plan.minutes ? <span className="text-muted-foreground"> · about {plan.minutes} min</span> : null}</span>
                                 : <span className="text-muted-foreground">No workout planned</span>}
-                              <Button variant="link" className="h-11 px-1 text-drake-teal-light sm:h-9" onClick={() => setPlanFor(session)}>{plan ? 'Change plan' : 'Plan one'}</Button>
+                              <Button variant="link" className="h-11 px-1 text-link sm:h-9" onClick={() => setPlanFor(session)}>{plan ? 'Change plan' : 'Plan one'}</Button>
                             </p>
                           )}
                           {plan?.note && !cancelled && <p className="mt-1 max-w-prose rounded-lg bg-muted px-3 py-2 text-sm"><span className="font-medium">Handoff note:</span> {plan.note}</p>}
@@ -278,7 +277,7 @@ export default function CoachClasses() {
           classLabel={planFor ? `${planFor.classes.class_types.name}, ${formatClassDay(planFor.start_time)} at ${formatClassTime(planFor.start_time)}` : ''}
           plan={planFor ? plans.data?.get(planFor.id) ?? null : null}
         />
-      </CoachLayout>
+      </>
     </>
   );
 }

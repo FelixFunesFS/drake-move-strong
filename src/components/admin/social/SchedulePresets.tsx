@@ -150,30 +150,30 @@ export default function SchedulePresets({ onApplyPreset }: SchedulePresetsProps)
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-semibold flex items-center gap-1.5 text-muted-foreground uppercase tracking-wider">
-          <Calendar className="h-3.5 w-3.5 text-drake-gold" />
+          <Calendar className="h-3.5 w-3.5 text-focal-strong" />
           Schedule
         </h3>
         <div className="flex gap-1.5">
           <button
             onClick={() => setDateRange('today')}
-            className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${dateRange === 'today' ? 'bg-drake-gold text-drake-dark border-drake-gold' : 'border-border text-muted-foreground'}`}
+            className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${dateRange === 'today' ? 'bg-accent text-accent-foreground border-accent' : 'border-border text-muted-foreground'}`}
           >Today</button>
           <button
             onClick={() => setDateRange('week')}
-            className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${dateRange === 'week' ? 'bg-drake-gold text-drake-dark border-drake-gold' : 'border-border text-muted-foreground'}`}
+            className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${dateRange === 'week' ? 'bg-accent text-accent-foreground border-accent' : 'border-border text-muted-foreground'}`}
           >Week</button>
         </div>
       </div>
 
       {/* Quick Apply Pills */}
       <div className="flex gap-1.5 flex-wrap">
-        <button onClick={applyTodaysClasses} className="flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-md border border-border hover:border-drake-gold/50 text-muted-foreground hover:text-foreground transition-all bg-card">
+        <button onClick={applyTodaysClasses} className="flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-md border border-border hover:border-accent/50 text-muted-foreground hover:text-foreground transition-all bg-card">
           <Clock className="h-3 w-3" /> Today's Classes
         </button>
-        <button onClick={applyTodaysCrew} className="flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-md border border-border hover:border-drake-gold/50 text-muted-foreground hover:text-foreground transition-all bg-card">
+        <button onClick={applyTodaysCrew} className="flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-md border border-border hover:border-accent/50 text-muted-foreground hover:text-foreground transition-all bg-card">
           <Users className="h-3 w-3" /> Today's Crew
         </button>
-        <button onClick={applyWeekSchedule} className="flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-md border border-border hover:border-drake-gold/50 text-muted-foreground hover:text-foreground transition-all bg-card">
+        <button onClick={applyWeekSchedule} className="flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-md border border-border hover:border-accent/50 text-muted-foreground hover:text-foreground transition-all bg-card">
           <Calendar className="h-3 w-3" /> Week Schedule
         </button>
       </div>
@@ -188,7 +188,7 @@ export default function SchedulePresets({ onApplyPreset }: SchedulePresetsProps)
           </CollapsibleTrigger>
           <CollapsibleContent className="mt-2 space-y-1">
             <div className="flex items-center justify-between mb-1">
-              <button onClick={toggleAll} className="text-[10px] text-drake-gold hover:underline">
+              <button onClick={toggleAll} className="text-[10px] text-focal-strong hover:underline">
                 {selectedIds.size === classes.length ? 'Deselect All' : 'Select All'}
               </button>
             </div>
@@ -197,9 +197,9 @@ export default function SchedulePresets({ onApplyPreset }: SchedulePresetsProps)
                 <button
                   key={cls.id}
                   onClick={() => toggleClass(cls.id)}
-                  className={`w-full flex items-center gap-1.5 text-[10px] px-2 py-1 rounded text-left transition-colors ${selectedIds.has(cls.id) ? 'bg-drake-gold/10' : 'hover:bg-muted'}`}
+                  className={`w-full flex items-center gap-1.5 text-[10px] px-2 py-1 rounded text-left transition-colors ${selectedIds.has(cls.id) ? 'bg-accent/10' : 'hover:bg-muted'}`}
                 >
-                  {selectedIds.has(cls.id) ? <CheckSquare className="h-3 w-3 text-drake-gold flex-shrink-0" /> : <Square className="h-3 w-3 text-muted-foreground flex-shrink-0" />}
+                  {selectedIds.has(cls.id) ? <CheckSquare className="h-3 w-3 text-focal-strong flex-shrink-0" /> : <Square className="h-3 w-3 text-muted-foreground flex-shrink-0" />}
                   <span className="font-medium truncate">{cls.class_name}</span>
                   <span className="text-muted-foreground ml-auto flex-shrink-0">
                     {new Date(cls.class_date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' })} {formatTime(cls.start_time)}
@@ -215,7 +215,7 @@ export default function SchedulePresets({ onApplyPreset }: SchedulePresetsProps)
                   <button
                     key={cls.id}
                     onClick={() => applySingleClass(cls)}
-                    className="text-[9px] px-1.5 py-0.5 rounded border border-border hover:border-drake-gold/50 transition-colors text-muted-foreground"
+                    className="text-[9px] px-1.5 py-0.5 rounded border border-border hover:border-accent/50 transition-colors text-muted-foreground"
                   >
                     {cls.class_name}
                   </button>

@@ -72,7 +72,7 @@ const Pricing = () => {
             </AnimatedSection>
             
             <AnimatedSection animation="scaleIn" delay={0.1} className="max-w-4xl mx-auto">
-              <Card className="bg-primary/5 border-2 border-primary/20 shadow-lg overflow-hidden">
+              <Card className="bg-primary/5 border-2 border-primary/20 shadow-card overflow-hidden">
                 <CardHeader className="pb-4">
                   <span className="inline-block bg-primary/10 text-primary text-sm font-semibold uppercase tracking-wide px-4 py-1.5 rounded-full w-fit mb-4">
                     Best Place to Start
@@ -192,7 +192,7 @@ const Pricing = () => {
 
               {/* RIGHT CARD — LONGEVITY UNLIMITED (ANCHOR) */}
               <AnimatedSection animation="slideInRight" delay={0.2} className="overflow-visible">
-                <Card className="shadow-lg relative bg-drake-dark text-white border-2 border-drake-gold h-full">
+                <Card className="shadow-card relative bg-drake-dark text-white border-2 border-drake-gold h-full">
                 <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
                   <span className="bg-drake-gold text-drake-dark px-4 py-1.5 rounded-full text-sm font-semibold inline-flex items-center gap-1.5">
                     <Star className="w-4 h-4 fill-current" />
@@ -268,7 +268,7 @@ const Pricing = () => {
 
               {/* Remote Movement Support Card */}
               <AnimatedSection animation="fadeInUp" delay={getStaggerDelay(0)}>
-                <Card className="bg-card border border-border shadow-sm h-full">
+                <Card className="bg-card border border-border shadow-card h-full">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <h4 className="font-semibold text-lg text-foreground">
@@ -314,7 +314,7 @@ const Pricing = () => {
 
               {/* 10-Class Pack Card */}
               <AnimatedSection animation="fadeInUp" delay={getStaggerDelay(1)}>
-                <Card className="bg-card border border-border shadow-sm h-full">
+                <Card className="bg-card border border-border shadow-card h-full">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <h4 className="font-semibold text-lg text-foreground">

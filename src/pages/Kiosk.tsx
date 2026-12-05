@@ -82,7 +82,7 @@ export default function Kiosk() {
             <Input value={search} onChange={event => setSearch(event.target.value)} placeholder="Find your name" aria-label="Find your name" className="h-14 rounded-xl bg-muted pl-12 text-lg" />
           </div>
 
-          {roster.isLoading && <div className="flex justify-center py-16"><Loader2 className="h-10 w-10 animate-spin text-accent" aria-label="Loading today's classes" /></div>}
+          {roster.isLoading && <div className="flex justify-center py-16"><Loader2 className="h-10 w-10 animate-spin text-primary" aria-label="Loading today's classes" /></div>}
           {roster.isError && <p role="alert" className="rounded-xl border border-destructive p-5 text-destructive">{(roster.error as Error).message}</p>}
           {roster.data && sessions.length === 0 && <p className="rounded-xl bg-muted p-8 text-center text-muted-foreground">No classes are scheduled today.</p>}
 

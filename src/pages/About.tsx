@@ -89,7 +89,7 @@ const About = () => {
                     once: true
                   }} transition={{
                     delay: 0.1
-                  }} className="bg-card border border-border rounded-lg p-6 shadow-sm hover:shadow-md transition-shadow">
+                  }} className="bg-card border border-border rounded-lg p-6 shadow-card">
                       <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
                         <Heart className="w-6 h-6 text-primary" />
                       </div>
@@ -109,7 +109,7 @@ const About = () => {
                     once: true
                   }} transition={{
                     delay: 0.2
-                  }} className="bg-card border border-border rounded-lg p-6 shadow-sm hover:shadow-md transition-shadow">
+                  }} className="bg-card border border-border rounded-lg p-6 shadow-card">
                       <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
                         <Activity className="w-6 h-6 text-primary" />
                       </div>
@@ -327,7 +327,7 @@ const About = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
                 {/* Community Card */}
-                <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }} whileHover={{ y: -8 }} className="bg-card rounded-xl p-8 shadow-sm hover:shadow-lg transition-all duration-300 border border-border">
+                <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }} whileHover={{ y: -8 }} className="bg-card rounded-xl p-8 shadow-card transition-all duration-300 border border-border">
                   <div className="w-16 h-16 bg-drake-gold rounded-full flex items-center justify-center mb-6 mx-auto">
                     <Users className="w-8 h-8 text-white" />
                   </div>
@@ -338,7 +338,7 @@ const About = () => {
                 </motion.div>
 
                 {/* Safety Card */}
-                <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.2 }} whileHover={{ y: -8 }} className="bg-card rounded-xl p-8 shadow-sm hover:shadow-lg transition-all duration-300 border border-border">
+                <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.2 }} whileHover={{ y: -8 }} className="bg-card rounded-xl p-8 shadow-card transition-all duration-300 border border-border">
                   <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mb-6 mx-auto">
                     <Shield className="w-8 h-8 text-white" />
                   </div>
@@ -349,7 +349,7 @@ const About = () => {
                 </motion.div>
 
                 {/* Results Card */}
-                <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.3 }} whileHover={{ y: -8 }} className="bg-card rounded-xl p-8 shadow-sm hover:shadow-lg transition-all duration-300 border border-border">
+                <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.3 }} whileHover={{ y: -8 }} className="bg-card rounded-xl p-8 shadow-card transition-all duration-300 border border-border">
                   <div className="w-16 h-16 bg-drake-dark rounded-full flex items-center justify-center mb-6 mx-auto">
                     <Target className="w-8 h-8 text-white" />
                   </div>

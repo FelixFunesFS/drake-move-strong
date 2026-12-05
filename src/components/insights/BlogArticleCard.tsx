@@ -21,7 +21,7 @@ const BlogArticleCard = ({ post, variant = 'default' }: BlogArticleCardProps) =>
 
   if (variant === 'featured') {
     return (
-      <article className="bg-card rounded-2xl overflow-hidden shadow-xl hover:shadow-2xl transition-all group">
+      <article className="bg-card rounded-2xl overflow-hidden shadow-card transition-all group">
         <div className="relative h-80 overflow-hidden">
           <OptimizedImage
             src={post.thumbnail}
@@ -68,7 +68,7 @@ const BlogArticleCard = ({ post, variant = 'default' }: BlogArticleCardProps) =>
 
   if (variant === 'compact') {
     return (
-      <article className="bg-card rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all group border border-border">
+      <article className="bg-card rounded-xl overflow-hidden shadow-card transition-all group border border-border">
         <div className="relative h-56 overflow-hidden">
           <OptimizedImage
             src={post.thumbnail}
@@ -107,7 +107,7 @@ const BlogArticleCard = ({ post, variant = 'default' }: BlogArticleCardProps) =>
 
   // Default variant
   return (
-    <article className="bg-card rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all group">
+    <article className="bg-card rounded-xl overflow-hidden shadow-card transition-all group">
       <div className="relative h-56 overflow-hidden">
           <OptimizedImage
             src={post.thumbnail}

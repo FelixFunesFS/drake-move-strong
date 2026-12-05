@@ -115,7 +115,7 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
               <button
                 key={g.id}
                 onClick={() => setGoal(g.id)}
-                className={`text-xs px-3 py-2 rounded-lg border transition-all ${goal === g.id ? 'bg-drake-gold text-drake-dark border-drake-gold' : 'border-border text-muted-foreground hover:border-drake-gold/50'}`}
+                className={`text-xs px-3 py-2 rounded-lg border transition-all ${goal === g.id ? 'bg-accent text-accent-foreground border-accent' : 'border-border text-muted-foreground hover:border-accent/50'}`}
               >
                 <div className="font-medium">{g.label}</div>
                 <div className="text-[10px] opacity-70">{g.desc}</div>
@@ -132,7 +132,7 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
               <button
                 key={size}
                 onClick={() => setPackageSize(size)}
-                className={`text-sm px-4 py-2 rounded-lg border font-semibold transition-all ${packageSize === size ? 'bg-drake-gold text-drake-dark border-drake-gold' : 'border-border text-muted-foreground hover:border-drake-gold/50'}`}
+                className={`text-sm px-4 py-2 rounded-lg border font-semibold transition-all ${packageSize === size ? 'bg-accent text-accent-foreground border-accent' : 'border-border text-muted-foreground hover:border-accent/50'}`}
               >
                 {size} Posts
               </button>
@@ -158,7 +158,7 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
               return (
                 <div key={post.number} className="border border-border rounded-lg p-4 bg-card space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold bg-drake-teal text-white px-2 py-0.5 rounded">Post #{post.number}</span>
+                    <span className="text-xs font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded">Post #{post.number}</span>
                     <span className="text-[10px] text-muted-foreground">{post.suggested_template}</span>
                   </div>
 
@@ -181,8 +181,8 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
                           <div className="relative w-20 h-20 rounded-md overflow-hidden border border-border">
                             <img src={matchedPhoto.src} alt={matchedPhoto.label} className="w-full h-full object-cover" />
                             {!post.generatedImageUrl && (
-                              <div className="absolute top-0.5 right-0.5 bg-drake-gold rounded-full p-0.5">
-                                <Check className="h-2.5 w-2.5 text-drake-dark" />
+                              <div className="absolute top-0.5 right-0.5 bg-accent rounded-full p-0.5">
+                                <Check className="h-2.5 w-2.5 text-accent-foreground" />
                               </div>
                             )}
                           </div>
@@ -193,13 +193,13 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
                       {/* AI Generated Image */}
                       {post.generatedImageUrl && (
                         <div className="space-y-1.5">
-                          <div className="relative w-20 h-20 rounded-md overflow-hidden border-2 border-drake-gold">
+                          <div className="relative w-20 h-20 rounded-md overflow-hidden border-2 border-accent">
                             <img src={post.generatedImageUrl} alt="AI Generated" className="w-full h-full object-cover" />
-                            <div className="absolute top-0.5 right-0.5 bg-drake-gold rounded-full p-0.5">
-                              <Check className="h-2.5 w-2.5 text-drake-dark" />
+                            <div className="absolute top-0.5 right-0.5 bg-accent rounded-full p-0.5">
+                              <Check className="h-2.5 w-2.5 text-accent-foreground" />
                             </div>
                           </div>
-                          <div className="text-[10px] text-drake-gold text-center">AI Generated</div>
+                          <div className="text-[10px] text-focal-strong text-center">AI Generated</div>
                         </div>
                       )}
 
@@ -238,7 +238,7 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
                       <div key={cap.label} className="text-xs bg-muted rounded p-2">
                         <div className="flex items-center justify-between mb-1">
                           <span className="font-semibold">{cap.label}</span>
-                          <button onClick={() => copyCaption(cap.text, cap.label)} className="text-drake-gold hover:underline flex items-center gap-1">
+                          <button onClick={() => copyCaption(cap.text, cap.label)} className="text-focal-strong hover:underline flex items-center gap-1">
                             <Copy className="h-3 w-3" /> Copy
                           </button>
                         </div>
@@ -250,7 +250,7 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
                   {post.hashtags?.length > 0 && (
                     <div className="flex gap-1 flex-wrap">
                       {post.hashtags.map(h => (
-                        <span key={h} className="text-[10px] text-drake-teal">#{h}</span>
+                        <span key={h} className="text-[10px] text-link">#{h}</span>
                       ))}
                     </div>
                   )}

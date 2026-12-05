@@ -528,7 +528,7 @@ export default function WorkoutSession() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Trophy className="h-6 w-6 text-drake-gold" />
+                <Trophy className="h-6 w-6 text-focal-strong" />
                 Workout Complete!
               </DialogTitle>
             </DialogHeader>

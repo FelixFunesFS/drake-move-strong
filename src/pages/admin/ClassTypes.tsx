@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { SEO } from '@/components/SEO';
-import AdminLayout from '@/components/admin/AdminLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,7 +28,7 @@ export default function ClassTypes() {
   const [isSaving, setIsSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
-  
+
   // Form state
   const [formData, setFormData] = useState({
     name: '',
@@ -172,196 +171,192 @@ export default function ClassTypes() {
 
   if (isLoading) {
     return (
-      <AdminLayout>
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      </AdminLayout>
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
     );
   }
 
   return (
     <>
-      <SEO 
-        title="Manage Class Types" 
+      <SEO
+        title="Manage Class Types"
         description="Create and manage class types for Drake Fitness."
       />
-      
-      <AdminLayout>
-        <div className="space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <h1 className="font-hero text-3xl md:text-4xl uppercase">Class Types</h1>
-              <p className="text-muted-foreground mt-1">
-                Manage the types of classes you offer
-              </p>
-            </div>
-            <Button onClick={() => { setShowCreateForm(true); setEditingId(null); resetForm(); }}>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Class Type
-            </Button>
+
+      <div className="space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h1 className="font-hero text-3xl md:text-4xl uppercase">Class Types</h1>
+            <p className="text-muted-foreground mt-1">
+              Manage the types of classes you offer
+            </p>
           </div>
+          <Button onClick={() => { setShowCreateForm(true); setEditingId(null); resetForm(); }}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Class Type
+          </Button>
+        </div>
 
-          {/* Create/Edit Form */}
-          {(showCreateForm || editingId) && (
-            <Card className="shadow-card border-primary">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="font-hero text-xl uppercase">
-                    {editingId ? 'Edit Class Type' : 'Create Class Type'}
-                  </CardTitle>
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    onClick={() => { setShowCreateForm(false); setEditingId(null); resetForm(); }}
-                  >
-                    <X className="h-5 w-5" />
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Class Name</Label>
-                    <Input
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      placeholder="e.g., Foundation Flow"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Badge Label</Label>
-                    <Input
-                      value={formData.badge_label}
-                      onChange={(e) => setFormData({ ...formData, badge_label: e.target.value })}
-                      placeholder="e.g., Beginner Friendly"
-                    />
-                  </div>
-                </div>
-
+        {/* Create/Edit Form */}
+        {(showCreateForm || editingId) && (
+          <Card className="shadow-card border-primary">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="font-hero text-xl uppercase">
+                  {editingId ? 'Edit Class Type' : 'Create Class Type'}
+                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => { setShowCreateForm(false); setEditingId(null); resetForm(); }}
+                >
+                  <X className="h-5 w-5" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Description</Label>
-                  <Textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Brief description of this class type..."
-                    rows={3}
+                  <Label>Class Name</Label>
+                  <Input
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="e.g., Foundation Flow"
                   />
                 </div>
+                <div className="space-y-2">
+                  <Label>Badge Label</Label>
+                  <Input
+                    value={formData.badge_label}
+                    onChange={(e) => setFormData({ ...formData, badge_label: e.target.value })}
+                    placeholder="e.g., Beginner Friendly"
+                  />
+                </div>
+              </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label>Default Duration (min)</Label>
-                    <Input
-                      type="number"
-                      value={formData.default_duration}
-                      onChange={(e) => setFormData({ ...formData, default_duration: parseInt(e.target.value) })}
-                      min={15}
-                      max={180}
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  placeholder="Brief description of this class type..."
+                  rows={3}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label>Default Duration (min)</Label>
+                  <Input
+                    type="number"
+                    value={formData.default_duration}
+                    onChange={(e) => setFormData({ ...formData, default_duration: parseInt(e.target.value) })}
+                    min={15}
+                    max={180}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Default Capacity</Label>
+                  <Input
+                    type="number"
+                    value={formData.default_capacity}
+                    onChange={(e) => setFormData({ ...formData, default_capacity: parseInt(e.target.value) })}
+                    min={1}
+                    max={50}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Active</Label>
+                  <div className="flex items-center h-10">
+                    <Switch
+                      checked={formData.is_active}
+                      onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label>Default Capacity</Label>
-                    <Input
-                      type="number"
-                      value={formData.default_capacity}
-                      onChange={(e) => setFormData({ ...formData, default_capacity: parseInt(e.target.value) })}
-                      min={1}
-                      max={50}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Active</Label>
-                    <div className="flex items-center h-10">
-                      <Switch
-                        checked={formData.is_active}
-                        onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
-                      />
-                    </div>
-                  </div>
                 </div>
+              </div>
 
-                <div className="flex gap-2 pt-4">
-                  <Button 
-                    onClick={editingId ? handleUpdate : handleCreate} 
-                    disabled={isSaving}
-                  >
-                    {isSaving ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Saving...
-                      </>
-                    ) : (
-                      <>
-                        <Save className="mr-2 h-4 w-4" />
-                        {editingId ? 'Update' : 'Create'}
-                      </>
-                    )}
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    onClick={() => { setShowCreateForm(false); setEditingId(null); resetForm(); }}
-                  >
-                    Cancel
-                  </Button>
-                </div>
+              <div className="flex gap-2 pt-4">
+                <Button
+                  onClick={editingId ? handleUpdate : handleCreate}
+                  disabled={isSaving}
+                >
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="mr-2 h-4 w-4" />
+                      {editingId ? 'Update' : 'Create'}
+                    </>
+                  )}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => { setShowCreateForm(false); setEditingId(null); resetForm(); }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Class Types List */}
+        <div className="grid gap-4">
+          {classTypes.length === 0 ? (
+            <Card className="shadow-card">
+              <CardContent className="py-12 text-center">
+                <p className="text-muted-foreground">No class types created yet</p>
               </CardContent>
             </Card>
-          )}
-
-          {/* Class Types List */}
-          <div className="grid gap-4">
-            {classTypes.length === 0 ? (
-              <Card className="shadow-card">
-                <CardContent className="py-12 text-center">
-                  <p className="text-muted-foreground">No class types created yet</p>
-                </CardContent>
-              </Card>
-            ) : (
-              classTypes.map((classType) => (
-                <Card key={classType.id} className={`shadow-card ${!classType.is_active ? 'opacity-60' : ''}`}>
-                  <CardContent className="py-4">
-                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <p className="font-semibold text-lg">{classType.name}</p>
-                          {classType.badge_label && (
-                            <Badge variant="secondary">{classType.badge_label}</Badge>
-                          )}
-                          {!classType.is_active && (
-                            <Badge variant="outline">Inactive</Badge>
-                          )}
-                        </div>
-                        <p className="text-sm text-muted-foreground mb-2">
-                          {classType.description || 'No description'}
-                        </p>
-                        <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                          <span>{classType.default_duration} min</span>
-                          <span>Max {classType.default_capacity} people</span>
-                          <span className="capitalize">{classType.difficulty_level.replace('_', ' ')}</span>
-                        </div>
+          ) : (
+            classTypes.map((classType) => (
+              <Card key={classType.id} className={`shadow-card ${!classType.is_active ? 'opacity-60' : ''}`}>
+                <CardContent className="py-4">
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <p className="font-semibold text-lg">{classType.name}</p>
+                        {classType.badge_label && (
+                          <Badge variant="secondary">{classType.badge_label}</Badge>
+                        )}
+                        {!classType.is_active && (
+                          <Badge variant="outline">Inactive</Badge>
+                        )}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={classType.is_active}
-                          onCheckedChange={() => handleToggleActive(classType)}
-                        />
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => handleEdit(classType)}
-                        >
-                          <Edit2 className="h-4 w-4" />
-                        </Button>
+                      <p className="text-sm text-muted-foreground mb-2">
+                        {classType.description || 'No description'}
+                      </p>
+                      <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+                        <span>{classType.default_duration} min</span>
+                        <span>Max {classType.default_capacity} people</span>
+                        <span className="capitalize">{classType.difficulty_level.replace('_', ' ')}</span>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
-              ))
-            )}
-          </div>
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        checked={classType.is_active}
+                        onCheckedChange={() => handleToggleActive(classType)}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleEdit(classType)}
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          )}
         </div>
-      </AdminLayout>
+      </div>
     </>
   );
 }

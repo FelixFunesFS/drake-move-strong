@@ -32,10 +32,10 @@ export default function MemberCheckIn() {
       <SEO title="Class Check-In" description="Check in to your Drake Fitness class." />
 
         <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-5 text-center" aria-live="polite">
-          {result.state === 'working' && <><Loader2 className="h-12 w-12 animate-spin text-accent" /><p className="text-lg">Checking you in…</p></>}
+          {result.state === 'working' && <><Loader2 className="h-12 w-12 animate-spin text-primary" /><p className="text-lg">Checking you in…</p></>}
           {result.state === 'done' && (
             <>
-              <CheckCircle2 className="h-20 w-20 text-accent" />
+              <CheckCircle2 className="h-20 w-20 text-success" />
               <h1 className="font-hero text-3xl uppercase">{result.already ? "You're already checked in" : "You're checked in"}</h1>
               <p className="text-muted-foreground">{result.className} · {formatClassTime(result.start)} ET. Have a great class!</p>
               <Button asChild variant="outline"><Link to="/member/dashboard">Back to home</Link></Button>
@@ -55,7 +55,7 @@ export default function MemberCheckIn() {
           )}
           {result.state === 'idle' && (
             <>
-              <QrCode className="h-16 w-16 text-accent" />
+              <QrCode className="h-16 w-16 text-primary" />
               <h1 className="font-hero text-3xl uppercase">Check in at the studio</h1>
               <p className="text-muted-foreground">Open your phone camera and scan the Drake Fitness QR code posted by the studio door. Check-in opens 30 minutes before your booked class.</p>
               <Button asChild variant="outline"><Link to="/member/bookings">View my bookings</Link></Button>

@@ -140,7 +140,7 @@ export default function MemberDashboard() {
           <section aria-labelledby="book-next" className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 id="book-next" className="font-hero text-xl uppercase">Book your next class</h2>
-              <Button asChild variant="link" className="px-0 text-accent"><Link to="/member/bookings">All classes<ChevronRight className="h-4 w-4" /></Link></Button>
+              <Button asChild variant="link" className="px-0 text-link"><Link to="/member/bookings">All classes<ChevronRight className="h-4 w-4" /></Link></Button>
             </div>
             {home.isLoading ? <Skeleton className="h-40 w-full rounded-xl" /> : bookable.length === 0 ? (
               <p className="rounded-xl bg-card p-5 text-sm text-muted-foreground">No open classes in the next two weeks yet. <Link to="/member/bookings" className="underline">See the full list</Link>.</p>
@@ -192,7 +192,7 @@ export default function MemberDashboard() {
               { to: '/member/videos', label: 'Videos', icon: PlayCircle },
             ].map(item => (
               <Link key={item.to} to={item.to} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border bg-muted/40 p-3 text-sm font-medium transition-transform active:scale-[0.98]">
-                <item.icon className="h-5 w-5 text-accent" />{item.label}
+                <item.icon className="h-5 w-5 text-link" />{item.label}
               </Link>
             ))}
           </nav>

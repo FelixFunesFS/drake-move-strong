@@ -316,7 +316,7 @@ const Ruckathon = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
               {classes.map((cls, index) => (
                 <AnimatedSection key={cls.id} delay={index * 0.15}>
-                  <div className="bg-card border-2 border-primary/20 rounded-2xl p-6 md:p-8 hover:border-primary/40 transition-all shadow-lg">
+                  <div className="bg-card border-2 border-primary/20 rounded-2xl p-6 md:p-8 hover:border-primary/40 transition-all shadow-card">
                     <div className="flex items-center gap-2 text-primary font-bold text-sm uppercase tracking-wider mb-4">
                       <Calendar className="w-4 h-4" />
                       {formatDate(cls.class_date)}

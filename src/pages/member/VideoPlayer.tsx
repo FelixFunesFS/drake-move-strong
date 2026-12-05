@@ -176,7 +176,7 @@ export default function VideoPlayer() {
             className="rounded-xl overflow-hidden shadow-lg"
           />
         ) : (
-          <div className="aspect-video rounded-xl bg-drake-dark flex items-center justify-center">
+          <div className="flex aspect-video items-center justify-center rounded-xl bg-muted">
             <div className="text-center">
               <Lock className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-xl font-semibold text-foreground mb-2">

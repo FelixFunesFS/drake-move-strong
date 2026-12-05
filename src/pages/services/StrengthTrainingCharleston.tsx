@@ -183,7 +183,7 @@ export default function StrengthTrainingCharleston() {
                     className="w-full h-full"
                   />
                 </div>
-                <div className="lg:absolute lg:-bottom-8 lg:-left-8 mt-6 lg:mt-0 bg-accent text-accent-foreground p-5 md:p-8 rounded-xl shadow-xl max-w-sm mx-auto lg:mx-0">
+                <div className="lg:absolute lg:-bottom-8 lg:-left-8 mt-6 lg:mt-0 bg-accent text-accent-foreground p-5 md:p-8 rounded-xl shadow-card max-w-sm mx-auto lg:mx-0">
                   <p className="font-heading text-2xl md:text-3xl font-bold mb-2">85%</p>
                   <p className="font-semibold text-sm md:text-base">of our members are over 30 — and training smarter than ever</p>
                 </div>
@@ -226,7 +226,7 @@ export default function StrengthTrainingCharleston() {
           <AnimatedSection animation="fadeInUp" delay={0.1}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
               {whyWorkoutsStopWorking.map((item, index) => (
-                <div key={index} className="bg-background p-10 rounded-2xl shadow-lg text-center">
+                <div key={index} className="bg-background p-10 rounded-2xl shadow-card text-center">
                   <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
                     <item.icon className="text-primary h-8 w-8" />
                   </div>
@@ -392,7 +392,7 @@ export default function StrengthTrainingCharleston() {
 
           <AnimatedSection animation="fadeInUp" delay={0.1}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-              <div className="bg-background p-10 rounded-2xl shadow-lg">
+              <div className="bg-background p-10 rounded-2xl shadow-card">
                 <div className="flex text-accent text-xl mb-6">
                   {[...Array(5)].map((_, i) => <Star key={i} className="h-5 w-5 fill-current" />)}
                 </div>
@@ -400,7 +400,7 @@ export default function StrengthTrainingCharleston() {
                 <p className="font-semibold">— Sarah M., West Ashley</p>
               </div>
 
-              <div className="bg-background p-10 rounded-2xl shadow-lg">
+              <div className="bg-background p-10 rounded-2xl shadow-card">
                 <div className="flex text-accent text-xl mb-6">
                   {[...Array(5)].map((_, i) => <Star key={i} className="h-5 w-5 fill-current" />)}
                 </div>
@@ -408,7 +408,7 @@ export default function StrengthTrainingCharleston() {
                 <p className="font-semibold">— Mike T., Charleston</p>
               </div>
 
-              <div className="bg-background p-10 rounded-2xl shadow-lg">
+              <div className="bg-background p-10 rounded-2xl shadow-card">
                 <div className="flex text-accent text-xl mb-6">
                   {[...Array(5)].map((_, i) => <Star key={i} className="h-5 w-5 fill-current" />)}
                 </div>
@@ -419,7 +419,7 @@ export default function StrengthTrainingCharleston() {
           </AnimatedSection>
 
           <AnimatedSection animation="fadeInUp" delay={0.2}>
-            <div className="bg-background p-12 rounded-3xl shadow-xl max-w-4xl mx-auto">
+            <div className="bg-background p-12 rounded-3xl shadow-card max-w-4xl mx-auto">
               <div className="flex flex-col md:flex-row items-center gap-8">
                 <div className="flex-shrink-0">
                   <div className="w-32 h-32 bg-primary rounded-full flex items-center justify-center">
@@ -458,7 +458,7 @@ export default function StrengthTrainingCharleston() {
             </AnimatedSection>
             
             <AnimatedSection animation="fadeInUp" delay={0.2}>
-              <div className="bg-background p-10 rounded-2xl shadow-lg h-full flex flex-col justify-center">
+              <div className="bg-background p-10 rounded-2xl shadow-card h-full flex flex-col justify-center">
                 <h3 className="font-hero text-2xl font-bold mb-8 uppercase">Getting Here</h3>
                 <div className="space-y-6">
                   <div className="flex items-start gap-4">

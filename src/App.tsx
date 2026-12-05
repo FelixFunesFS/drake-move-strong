@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { LazyAuthProvider } from "@/contexts/LazyAuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
-import MemberLayout from "@/components/member/MemberLayout";
+import { PORTAL_SCREENS, loadAppThemeScope, loadMemberShell, loadStaffShell, warmPortalEntry, type PortalScreenPath } from "@/lib/portalScreens";
 import Navigation from "./components/Navigation";
 import ScrollToTop from "./components/ScrollToTop";
 import ScrollToTopButton from "./components/ScrollToTopButton";
@@ -65,49 +65,58 @@ const StrengthTrainingCharleston = lazy(() => import("./pages/services/StrengthT
 const WestAshleyFitness = lazy(() => import("./pages/services/WestAshleyFitness"));
 const ResetWeekCharleston = lazy(() => import("./pages/services/ResetWeekCharleston"));
 
+// Portals: shells and screens load on demand, and the same loaders feed prefetching (src/lib/portalScreens.ts).
+warmPortalEntry(window.location.pathname);
+const AppThemeScope = lazy(loadAppThemeScope);
+const MemberLayout = lazy(loadMemberShell);
+const StaffLayout = lazy(loadStaffShell);
+const screen = (path: PortalScreenPath) => lazy(PORTAL_SCREENS[path]);
+
 // Member portal
-const MemberDashboard = lazy(() => import("./pages/member/Dashboard"));
-const MemberBilling = lazy(() => import("./pages/member/Billing"));
-const AdminBillingSettings = lazy(() => import("./pages/admin/BillingSettings"));
-const AdminMessagingMonitor = lazy(() => import("./pages/admin/MessagingMonitor"));
-const AdminRevenueReports = lazy(() => import("./pages/admin/RevenueReports"));
-const AdminLaunch = lazy(() => import("./pages/admin/Launch"));
-const MemberProfile = lazy(() => import("./pages/member/Profile"));
-const MyBookings = lazy(() => import("./pages/member/MyBookings"));
-const MemberVideos = lazy(() => import("./pages/member/Videos"));
-const MemberVideoPlayer = lazy(() => import("./pages/member/VideoPlayer"));
-const MemberContracts = lazy(() => import("./pages/member/Contracts"));
-const MemberWorkouts = lazy(() => import("./pages/member/Workouts"));
+const MemberDashboard = screen('/member/dashboard');
+const MemberBilling = screen('/member/billing');
+const MyBookings = screen('/member/bookings');
+const MemberProfile = screen('/member/profile');
+const MemberVideos = screen('/member/videos');
+const MemberVideoPlayer = screen('/member/videos/:id');
+const MemberContracts = screen('/member/contracts');
+const MemberWorkouts = screen('/member/workouts');
+const MemberCheckIn = screen('/member/checkin');
 const MemberWorkoutSession = lazy(() => import("./pages/member/WorkoutSession"));
-const MemberCheckIn = lazy(() => import("./pages/member/CheckIn"));
 const Kiosk = lazy(() => import("./pages/Kiosk"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 
-// Admin pages
-const SocialGenerator = lazy(() => import("./pages/admin/SocialGenerator"));
-const Promotions = lazy(() => import("./pages/admin/Promotions"));
-const AdminDashboard = lazy(() => import("./pages/admin/Dashboard"));
-const AdminMembers = lazy(() => import("./pages/admin/Members"));
-const AdminMemberDetail = lazy(() => import("./pages/admin/MemberDetail"));
-const AdminScheduleManager = lazy(() => import("./pages/admin/ScheduleManager"));
-const AdminClassTypes = lazy(() => import("./pages/admin/ClassTypes"));
-const AdminVideos = lazy(() => import("./pages/admin/Videos"));
-const AdminContracts = lazy(() => import("./pages/admin/Contracts"));
-const AdminExercises = lazy(() => import("./pages/admin/Exercises"));
-const CoachTemplateBuilder = lazy(() => import("./pages/coach/TemplateBuilder"));
+// Owner portal
+const AdminDashboard = screen('/admin/dashboard');
+const AdminRevenueReports = screen('/admin/reports');
+const AdminLaunch = screen('/admin/launch');
+const AdminMembers = screen('/admin/members');
+const AdminMemberDetail = screen('/admin/members/:id');
+const AdminBillingSettings = screen('/admin/billing-settings');
+const AdminScheduleManager = screen('/admin/schedule');
+const AdminClassTypes = screen('/admin/class-types');
+const AdminExercises = screen('/admin/exercises');
+const AdminVideos = screen('/admin/videos');
+const AdminContracts = screen('/admin/contracts');
+const AdminMessagingMonitor = screen('/admin/messaging');
+const Promotions = screen('/admin/promotions');
+const AdminBlog = screen('/admin/blog');
+const AdminOGImages = screen('/admin/og-images');
+const AdminSocialGraphics = screen('/admin/social-graphics');
+const SocialGenerator = screen('/admin/social-generator');
+const AdminEmailSequences = screen('/admin/email-sequences');
+
+// Coach portal
+const CoachDashboard = screen('/coach/dashboard');
+const CoachMembers = screen('/coach/members');
+const CoachClasses = screen('/coach/classes');
+const CoachTemplates = screen('/coach/templates');
+const CoachTemplateBuilder = screen('/coach/templates/builder');
+const CoachProgress = screen('/coach/progress');
+
+// Studio screens: full screen and always dark, outside the portal shells
 const StudioDisplay = lazy(() => import("./pages/coach/StudioDisplay"));
 const DisplayRemote = lazy(() => import("./pages/coach/DisplayRemote"));
-const AdminBlog = lazy(() => import("./pages/admin/Blog"));
-const AdminOGImages = lazy(() => import("./pages/admin/OGImages"));
-const AdminSocialGraphics = lazy(() => import("./pages/admin/SocialGraphics"));
-const AdminEmailSequences = lazy(() => import("./pages/admin/EmailSequences"));
-
-// Coach pages
-const CoachDashboard = lazy(() => import("./pages/coach/Dashboard"));
-const CoachMembers = lazy(() => import("./pages/coach/Members"));
-const CoachClasses = lazy(() => import("./pages/coach/Classes"));
-const CoachTemplates = lazy(() => import("./pages/coach/Templates"));
-const CoachProgress = lazy(() => import("./pages/coach/Progress"));
 
 // Lazy load ChatBot
 const ChatBot = lazy(() => import("./components/chat/ChatBot"));
@@ -117,8 +126,8 @@ const ChatBot = lazy(() => import("./components/chat/ChatBot"));
 // Routes that should not show the standard navigation and footer
 const STANDALONE_ROUTES = ['/new-year', '/intro', '/reset', '/ruckathon', '/auth', '/community-class', '/intake', '/kiosk', '/unsubscribe'];
 
-// Route prefixes that use custom layouts (no standard nav/footer)
-const CUSTOM_LAYOUT_PREFIXES = ['/member/', '/admin/', '/coach/'];
+// Portal routes bring their own shell (no standard nav/footer)
+const PORTAL_PATH = /^\/(member|admin|coach)(\/|$)/;
 
 const AppLayout = () => {
   const location = useLocation();
@@ -134,7 +143,7 @@ const AppLayout = () => {
     return <Navigate to="/insights" replace />;
   }
   const isStandalonePage = STANDALONE_ROUTES.includes(location.pathname);
-  const hasCustomLayout = CUSTOM_LAYOUT_PREFIXES.some(prefix => location.pathname.startsWith(prefix));
+  const hasCustomLayout = PORTAL_PATH.test(location.pathname);
   const hideNavFooter = isStandalonePage || hasCustomLayout;
 
   // Header becomes fixed only AFTER scrolling past it (for home page)
@@ -186,8 +195,6 @@ const AppLayout = () => {
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
               
-              {/* Auth Route */}
-              <Route path="/auth" element={<Auth />} />
               <Route path="/unsubscribe" element={<Unsubscribe />} />
               
             {/* Landing Pages */}
@@ -208,154 +215,68 @@ const AppLayout = () => {
             <Route path="/try-free-charleston" element={<ResetWeekCharleston />} />
             <Route path="/reset-week-charleston" element={<Navigate to="/try-free-charleston" replace />} />
             
-            {/* Member Portal: one protected shell stays mounted while its screens change. */}
-            <Route path="/member" element={<ProtectedRoute><MemberLayout /></ProtectedRoute>}>
-              <Route index element={<Navigate to="/member/dashboard" replace />} />
-              <Route path="/member/dashboard" element={<MemberDashboard />} />
-              <Route path="/member/billing" element={<MemberBilling />} />
-              <Route path="/member/bookings" element={<MyBookings />} />
-              <Route path="/member/profile" element={<MemberProfile />} />
-              <Route path="/member/videos" element={<MemberVideos />} />
-              <Route path="/member/videos/:id" element={<MemberVideoPlayer />} />
-              <Route path="/member/contracts" element={<MemberContracts />} />
-              <Route path="/member/workouts" element={<MemberWorkouts />} />
-              <Route path="/member/checkin" element={<MemberCheckIn />} />
+            {/* App surfaces share one Light/Dark scope. Each portal shell stays mounted while its screens change. */}
+            <Route element={<AppThemeScope />}>
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/kiosk" element={<ProtectedRoute requiredRoles={['front_desk', 'coach', 'admin']}><Kiosk /></ProtectedRoute>} />
+
+              <Route path="/member" element={<ProtectedRoute><MemberLayout /></ProtectedRoute>}>
+                <Route index element={<Navigate to="/member/dashboard" replace />} />
+                <Route path="/member/dashboard" element={<MemberDashboard />} />
+                <Route path="/member/billing" element={<MemberBilling />} />
+                <Route path="/member/bookings" element={<MyBookings />} />
+                <Route path="/member/profile" element={<MemberProfile />} />
+                <Route path="/member/videos" element={<MemberVideos />} />
+                <Route path="/member/videos/:id" element={<MemberVideoPlayer />} />
+                <Route path="/member/contracts" element={<MemberContracts />} />
+                <Route path="/member/workouts" element={<MemberWorkouts />} />
+                <Route path="/member/checkin" element={<MemberCheckIn />} />
+              </Route>
+              {/* Follow-along workouts intentionally keep their distraction-free full screen. */}
+              <Route path="/member/workouts/:planId/session" element={<ProtectedRoute><MemberWorkoutSession /></ProtectedRoute>} />
+
+              <Route path="/admin" element={<ProtectedRoute requiredRoles={['admin']}><StaffLayout mode="owner" /></ProtectedRoute>}>
+                <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                <Route path="/admin/dashboard" element={<AdminDashboard />} />
+                <Route path="/admin/reports" element={<AdminRevenueReports />} />
+                <Route path="/admin/launch" element={<AdminLaunch />} />
+                <Route path="/admin/members" element={<AdminMembers />} />
+                <Route path="/admin/members/:id" element={<AdminMemberDetail />} />
+                <Route path="/admin/billing-settings" element={<AdminBillingSettings />} />
+                <Route path="/admin/schedule" element={<AdminScheduleManager />} />
+                <Route path="/admin/class-types" element={<AdminClassTypes />} />
+                <Route path="/admin/exercises" element={<AdminExercises />} />
+                <Route path="/admin/videos" element={<AdminVideos />} />
+                <Route path="/admin/contracts" element={<AdminContracts />} />
+                <Route path="/admin/messaging" element={<AdminMessagingMonitor />} />
+                <Route path="/admin/promotions" element={<Promotions />} />
+                <Route path="/admin/blog" element={<AdminBlog />} />
+                <Route path="/admin/og-images" element={<AdminOGImages />} />
+                <Route path="/admin/social-graphics" element={<AdminSocialGraphics />} />
+                <Route path="/admin/social-generator" element={<SocialGenerator />} />
+                <Route path="/admin/email-sequences" element={<AdminEmailSequences />} />
+                <Route path="/admin/notifications" element={<Navigate to="/admin/messaging" replace />} />
+                <Route path="/admin/workout-builder" element={<Navigate to="/coach/templates" replace />} />
+                <Route path="/admin/analytics" element={<Navigate to="/admin/reports" replace />} />
+              </Route>
+
+              <Route path="/coach" element={<ProtectedRoute requiredRoles={['coach', 'admin']}><StaffLayout mode="coach" /></ProtectedRoute>}>
+                <Route index element={<Navigate to="/coach/dashboard" replace />} />
+                <Route path="/coach/dashboard" element={<CoachDashboard />} />
+                <Route path="/coach/members" element={<CoachMembers />} />
+                <Route path="/coach/classes" element={<CoachClasses />} />
+                <Route path="/coach/templates" element={<CoachTemplates />} />
+                <Route path="/coach/templates/builder" element={<CoachTemplateBuilder />} />
+                <Route path="/coach/templates/builder/:id" element={<CoachTemplateBuilder />} />
+                <Route path="/coach/progress" element={<CoachProgress />} />
+              </Route>
             </Route>
-            {/* Follow-along workouts intentionally keep their distraction-free full screen. */}
-            <Route path="/member/workouts/:planId/session" element={<ProtectedRoute><MemberWorkoutSession /></ProtectedRoute>} />
-            <Route path="/kiosk" element={<ProtectedRoute requiredRoles={['front_desk', 'coach', 'admin']}><Kiosk /></ProtectedRoute>} />
-            <Route path="/admin/billing-settings" element={<ProtectedRoute requiredRoles={['admin']}><AdminBillingSettings /></ProtectedRoute>} />
-            <Route path="/admin/messaging" element={<ProtectedRoute requiredRoles={['admin']}><AdminMessagingMonitor /></ProtectedRoute>} />
-            <Route path="/admin/reports" element={<ProtectedRoute requiredRoles={['admin']}><AdminRevenueReports /></ProtectedRoute>} />
-            <Route path="/admin/launch" element={<ProtectedRoute requiredRoles={['admin']}><AdminLaunch /></ProtectedRoute>} />
-            
-            {/* Admin Routes (Protected - Admin Only) */}
-            <Route path="/admin/dashboard" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <AdminDashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/members" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <AdminMembers />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/members/:id" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <AdminMemberDetail />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/schedule" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <AdminScheduleManager />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/class-types" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <AdminClassTypes />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/social-generator" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <SocialGenerator />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/promotions" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <Promotions />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/videos" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <AdminVideos />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/notifications" element={<Navigate to="/admin/messaging" replace />} />
-            <Route path="/admin/contracts" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <AdminContracts />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/exercises" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <AdminExercises />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/workout-builder" element={<Navigate to="/coach/templates" replace />} />
-            <Route path="/admin/analytics" element={<Navigate to="/admin/reports" replace />} />
-            <Route path="/admin/blog" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <AdminBlog />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/og-images" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <AdminOGImages />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/social-graphics" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <AdminSocialGraphics />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/email-sequences" element={
-              <ProtectedRoute requiredRoles={['admin']}>
-                <AdminEmailSequences />
-              </ProtectedRoute>
-            } />
-            
-            {/* Coach Routes (Protected - Coach and Admin) */}
-            <Route path="/coach/dashboard" element={
-              <ProtectedRoute requiredRoles={['coach', 'admin']}>
-                <CoachDashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/coach/members" element={
-              <ProtectedRoute requiredRoles={['coach', 'admin']}>
-                <CoachMembers />
-              </ProtectedRoute>
-            } />
-            <Route path="/coach/classes" element={
-              <ProtectedRoute requiredRoles={['coach', 'admin']}>
-                <CoachClasses />
-              </ProtectedRoute>
-            } />
-            <Route path="/coach/templates" element={
-              <ProtectedRoute requiredRoles={['coach', 'admin']}>
-                <CoachTemplates />
-              </ProtectedRoute>
-            } />
-            <Route path="/coach/templates/builder" element={
-              <ProtectedRoute requiredRoles={['coach', 'admin']}>
-                <CoachTemplateBuilder />
-              </ProtectedRoute>
-            } />
-            <Route path="/coach/templates/builder/:id" element={
-              <ProtectedRoute requiredRoles={['coach', 'admin']}>
-                <CoachTemplateBuilder />
-              </ProtectedRoute>
-            } />
-            <Route path="/coach/display" element={
-              <ProtectedRoute requiredRoles={['coach', 'admin']}>
-                <StudioDisplay />
-              </ProtectedRoute>
-            } />
-            <Route path="/coach/display/:sessionId" element={
-              <ProtectedRoute requiredRoles={['coach', 'admin']}>
-                <StudioDisplay />
-              </ProtectedRoute>
-            } />
-            <Route path="/coach/remote/:sessionId" element={
-              <ProtectedRoute requiredRoles={['coach', 'admin']}>
-                <DisplayRemote />
-              </ProtectedRoute>
-            } />
-            <Route path="/coach/progress" element={
-              <ProtectedRoute requiredRoles={['coach', 'admin']}>
-                <CoachProgress />
-              </ProtectedRoute>
-            } />
-            
+
+            {/* Studio screens stay full screen and always dark, outside the Light/Dark scope. */}
+            <Route path="/coach/display" element={<ProtectedRoute darkSplash requiredRoles={['coach', 'admin']}><StudioDisplay /></ProtectedRoute>} />
+            <Route path="/coach/display/:sessionId" element={<ProtectedRoute darkSplash requiredRoles={['coach', 'admin']}><StudioDisplay /></ProtectedRoute>} />
+            <Route path="/coach/remote/:sessionId" element={<ProtectedRoute darkSplash requiredRoles={['coach', 'admin']}><DisplayRemote /></ProtectedRoute>} />
+
             {/* Legacy URL Redirects (Search Console fixes) */}
             <Route path="/personal-training" element={<Navigate to="/coaching" replace />} />
             <Route path="/group-fitness" element={<Navigate to="/classes" replace />} />
