@@ -241,7 +241,7 @@ export function NativeWeeklySchedule() {
                 <button
                   key={classItem.id}
                   onClick={() => handleClassClick(classItem)}
-                  className="w-full text-left p-4 rounded-xl bg-card border border-border hover:border-primary/50 hover:shadow-md transition-all group active:scale-[0.98]"
+                  className="w-full text-left p-4 rounded-xl bg-card border border-border hover:border-primary/50 hover:shadow-card transition-all group active:scale-[0.98]"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">

@@ -45,7 +45,7 @@ export default function VideoCard({ video, progress, canAccess, className }: Vid
   const CardContent = (
     <div className={cn(
       "group relative rounded-xl overflow-hidden bg-card border border-border transition-all duration-300",
-      canAccess ? "hover:border-primary/50 hover:shadow-lg cursor-pointer" : "opacity-75",
+      canAccess ? "hover:border-primary/50 cursor-pointer" : "opacity-75",
       className
     )}>
       {/* Thumbnail */}

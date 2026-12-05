@@ -299,7 +299,7 @@ ${signatureBlock(`— David`)}
 
   "win-back-Day 12": wrap(`
 ${sectionHeading("Last Call for Your Comeback Offer")}
-${emailImage("studio-nick-david-together.jpg", "Nick and David together at Drake Fitness")}
+${emailImage("studio-group-overhead.jpg", "Members training together at Drake Fitness")}
 <p>Hi there —</p>
 <p>Quick reminder: your former-member comeback offer is about to expire:</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;border:2px solid ${GOLD};border-radius:12px;overflow:hidden;">

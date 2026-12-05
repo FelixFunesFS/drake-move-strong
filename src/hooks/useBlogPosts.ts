@@ -5,7 +5,7 @@ import { getBlogOgImageUrl } from '@/data/insights';
 
 // Thumbnail imports for existing posts (Vite-bundled)
 import davidCoachingForm from '@/assets/david-coaching-form.jpg';
-import studioNickDavidTogether from '@/assets/studio-nick-david-together.jpg';
+import davidCoachingTurkishGetup from '@/assets/david-coaching-turkish-getup.jpg';
 import membersOverheadLungeNaturalLight from '@/assets/members-overhead-lunge-natural-light.jpg';
 import groupOverheadPressClass from '@/assets/group-overhead-press-class.jpg';
 import studioMobilityTraining from '@/assets/studio-mobility-training.jpg';
@@ -18,7 +18,7 @@ import studioGroupOverhead from '@/assets/studio-group-overhead.jpg';
 // Map DB thumbnail filenames to Vite-bundled imports for existing posts
 const thumbnailMap: Record<string, string> = {
   'david-coaching-form.jpg': davidCoachingForm,
-  'studio-nick-david-together.jpg': studioNickDavidTogether,
+  'david-coaching-turkish-getup.jpg': davidCoachingTurkishGetup,
   'members-overhead-lunge-natural-light.jpg': membersOverheadLungeNaturalLight,
   'group-overhead-press-class.jpg': groupOverheadPressClass,
   'studio-mobility-training.jpg': studioMobilityTraining,

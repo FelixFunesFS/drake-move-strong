@@ -3,7 +3,14 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
-## Current request: studio challenges (free member perk)
+## Current request: clean-up pass before publishing
+- [x] Nick Poppa removed everywhere: welcome email wording, the About gallery photo, the win-back "last call" email photo, and the cover and share card of "The Drake Philosophy" article (now David coaching a Turkish get-up). His six photo files were deleted from the project and his stored copies from the image library.
+- [x] Home-screen shortcuts (long-press the app icon on Android): Book a class, Challenges, My workouts, Class schedule, each with its own teal and gold icon. iPhones do not show shortcuts.
+- [x] Unused slider and collapsible parts and their two libraries removed. Card shadows: only two hover states still differed (class rows on the public schedule, member video cards); both now use the single card level. Photo frames, buttons and floating controls keep their own depth by design.
+- [ ] Not observed: the shortcuts on a real Android phone (needs the published app; a phone that already installed it may need to reinstall to see them).
+- [!] Owner: confirm whether Nick is in the "coaching team of three" photo in the About gallery (and any other group photo); it is still shown.
+
+## Studio challenges (free member perk)
 - [x] Owner screen (Admin → Challenges): ready-made 10,000 swing, 100-mile ruck and mobility-minute challenges or start from scratch; goal, what is counted, quick-add amounts, daily limit, dates, finisher reward, studio board on/off; draft → publish → archive (a joined challenge is never deleted); member preview of a draft; participant list with spreadsheet export; owner can remove a mistaken entry (audited).
 - [x] Member screens: Challenges list and challenge page (join with a board-name choice, one-tap logging, typed amounts, yesterday or an earlier day, optional note, undo, pace sentence, quarter milestones, daily chart with streak, studio total and board, own entries, leave) plus a challenge card on member home with one-tap logging and an invitation when a challenge is open.
 - [x] Rules in the database: members only (active, on-hold or payment-due membership, or staff); entries above zero, for challenge days up to today, inside the owner's daily limit; entries stay open 3 days after the end; totals and finishes are worked out from entries; board names are first name + last initial and only for members who agree; "Download my data" includes challenge entries and account deletion removes them.
@@ -30,7 +37,7 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [x] Explanation bubbles now open on a phone tap (Android closed them again straight away) and draw above cards instead of being cut off by them.
 
 ### Before publishing and presenting (found in this pass)
-- [ ] Confirm the studio address: saved notes say 95 Tall Oak Ave, Suite 102; the project contact block says 2 Avondale Ave. Graphics samples use Tall Oak.
+- [x] Studio address for graphics confirmed by the owner: 95 Tall Oak Ave, Suite 102.
 - [ ] Confirm sample copy on the layouts (Caitlin P. review and 5.0 rating used in ads, "Coaching you can feel", $125 first month / normally $250).
 - [ ] Photo consent: members are recognisable in the studio photos used for ads.
 - [ ] Try an export on a real iPhone and iPad (Safari draws exported images differently from Chrome; not testable here).

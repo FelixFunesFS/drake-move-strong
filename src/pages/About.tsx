@@ -19,7 +19,7 @@ import studioMobilityTraining from "@/assets/studio-mobility-training.jpg?format
 import studioFullView from "@/assets/studio-full-view.jpg?format=webp&w=768";
 import studioDualTraining from "@/assets/studio-dual-training.jpg?format=webp&w=768";
 import studioOutdoorBanner from "@/assets/studio-outdoor-banner.jpg?format=webp&w=768";
-import studioNickDavidTogether from "@/assets/studio-nick-david-together.jpg?format=webp&w=768";
+import davidCoachingForm from "@/assets/david-coaching-form.jpg?format=webp&w=768";
 import studioLargeGroup from "@/assets/studio-large-group.jpg?format=webp&w=768";
 import studioTeamThree from "@/assets/studio-team-three.jpg?format=webp&w=768";
 import studioGroupSquats from "@/assets/studio-group-squats.jpg?format=webp&w=768";
@@ -415,8 +415,8 @@ const About = () => {
             src: studioFullView,
             alt: "Wide view of Drake Fitness training studio interior"
           }, {
-            src: studioNickDavidTogether,
-            alt: "David Drake and coaching team at Drake Fitness"
+            src: davidCoachingForm,
+            alt: "David Drake coaching a member on proper form"
           }, {
             src: studioLargeGroup,
             alt: "Large training group with studio dog inside Drake Fitness"

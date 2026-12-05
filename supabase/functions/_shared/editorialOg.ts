@@ -19,6 +19,35 @@ export const editorialOg = [
     "fontSize": 66
   },
   {
+    "path": "/admin",
+    "title": "Studio Admin Console",
+    "description": "The Drake Fitness studio management workspace. Authorized owner sign-in required.",
+    "filename": "admin.jpg",
+    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/admin-18cb8de4df17.jpg",
+    "sha256": "18cb8de4df17b11b2eb5d4f1a6eeaa3e8311477198ad96d97116e4e6b44f5925",
+    "fontSize": 66,
+    "noindex": true
+  },
+  {
+    "path": "/coach",
+    "title": "Coach Command Center",
+    "description": "The Drake Fitness coaching workspace. Authorized staff sign-in required.",
+    "filename": "coach.jpg",
+    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/coach-01bd2f779725.jpg",
+    "sha256": "01bd2f7797256e98f4d81c71332334859d5cd3e1b0cf7b2cc06aca17f23c1e6a",
+    "fontSize": 66,
+    "noindex": true
+  },
+  {
+    "path": "/coaching",
+    "title": "PERSONAL TRAINING WITH\nDAVID DRAKE\nTAILORED TO YOU",
+    "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
+    "filename": "coaching.jpg",
+    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/coaching-ea024d2c97f9.jpg",
+    "sha256": "ea024d2c97f9c8d1d24949b3381bb970e41d7a0ba276c28b237e249d5f110971",
+    "fontSize": 66
+  },
+  {
     "path": "/community-class",
     "title": "STRONG STARTS HERE.",
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
@@ -79,15 +108,6 @@ export const editorialOg = [
     "filename": "insights--how-much-time-do-i-really-need.jpg",
     "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/insights--how-much-time-do-i-really-need-f8b5e9ec41d6.jpg",
     "sha256": "f8b5e9ec41d6d610e3c440ff3258f4b771854ece4026c3493c321ee297e8aca1",
-    "fontSize": 66
-  },
-  {
-    "path": "/insights/the-drake-philosophy-why-we-train-differently",
-    "title": "The Drake Philosophy: Why We Train Differently",
-    "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
-    "filename": "insights--the-drake-philosophy-why-we-train-differently.jpg",
-    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/insights--the-drake-philosophy-why-we-train-differently-c2c47c9c859d.jpg",
-    "sha256": "c2c47c9c859dbad74c8ef5f34867ef6f2e1e39a0013d3ac0d4a2634c016e2b07",
     "fontSize": 66
   },
   {
@@ -170,6 +190,16 @@ export const editorialOg = [
     "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/low-impact-fitness-charleston-70814ca0f820.jpg",
     "sha256": "70814ca0f820f0ac3083d8398de05d2f4cb9db68939c4c24de29c2a1c016c719",
     "fontSize": 66
+  },
+  {
+    "path": "/member",
+    "title": "Member Portal",
+    "description": "Your Drake Fitness membership, classes and training in one place. Sign in to your account.",
+    "filename": "member.jpg",
+    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/member-afc601897dd2.jpg",
+    "sha256": "afc601897dd2d2afb185ff7e98a85dfdbaf17d0a836fdda463fd734c058d3bed",
+    "fontSize": 66,
+    "noindex": true
   },
   {
     "path": "/new-year",
@@ -262,42 +292,12 @@ export const editorialOg = [
     "fontSize": 66
   },
   {
-    "path": "/admin",
-    "title": "Studio Admin Console",
-    "description": "The Drake Fitness studio management workspace. Authorized owner sign-in required.",
-    "filename": "admin.jpg",
-    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/admin-18cb8de4df17.jpg",
-    "sha256": "18cb8de4df17b11b2eb5d4f1a6eeaa3e8311477198ad96d97116e4e6b44f5925",
-    "fontSize": 66,
-    "noindex": true
-  },
-  {
-    "path": "/coach",
-    "title": "Coach Command Center",
-    "description": "The Drake Fitness coaching workspace. Authorized staff sign-in required.",
-    "filename": "coach.jpg",
-    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/coach-01bd2f779725.jpg",
-    "sha256": "01bd2f7797256e98f4d81c71332334859d5cd3e1b0cf7b2cc06aca17f23c1e6a",
-    "fontSize": 66,
-    "noindex": true
-  },
-  {
-    "path": "/coaching",
-    "title": "PERSONAL TRAINING WITH\nDAVID DRAKE\nTAILORED TO YOU",
+    "path": "/insights/the-drake-philosophy-why-we-train-differently",
+    "title": "The Drake Philosophy: Why We Train Differently",
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
-    "filename": "coaching.jpg",
-    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/coaching-ea024d2c97f9.jpg",
-    "sha256": "ea024d2c97f9c8d1d24949b3381bb970e41d7a0ba276c28b237e249d5f110971",
+    "filename": "insights--the-drake-philosophy-why-we-train-differently.jpg",
+    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/insights--the-drake-philosophy-why-we-train-differently-bd8d71462676.jpg",
+    "sha256": "bd8d714626768fe6f62b58cb6648784762b66dd2ee297a6a1961e14246a3b9f5",
     "fontSize": 66
-  },
-  {
-    "path": "/member",
-    "title": "Member Portal",
-    "description": "Your Drake Fitness membership, classes and training in one place. Sign in to your account.",
-    "filename": "member.jpg",
-    "imageUrl": "https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/og-images/editorial/member-afc601897dd2.jpg",
-    "sha256": "afc601897dd2d2afb185ff7e98a85dfdbaf17d0a836fdda463fd734c058d3bed",
-    "fontSize": 66,
-    "noindex": true
   }
 ];
