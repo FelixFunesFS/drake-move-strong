@@ -103,7 +103,6 @@ const Promotions = screen('/admin/promotions');
 const AdminBlog = screen('/admin/blog');
 const AdminOGImages = screen('/admin/og-images');
 const AdminSocialGraphics = screen('/admin/social-graphics');
-const SocialGenerator = screen('/admin/social-generator');
 const AdminEmailSequences = screen('/admin/email-sequences');
 
 // Coach portal
@@ -253,7 +252,7 @@ const AppLayout = () => {
                 <Route path="/admin/blog" element={<AdminBlog />} />
                 <Route path="/admin/og-images" element={<AdminOGImages />} />
                 <Route path="/admin/social-graphics" element={<AdminSocialGraphics />} />
-                <Route path="/admin/social-generator" element={<SocialGenerator />} />
+                <Route path="/admin/social-generator" element={<Navigate to="/admin/social-graphics?tab=captions" replace />} />
                 <Route path="/admin/email-sequences" element={<AdminEmailSequences />} />
                 <Route path="/admin/notifications" element={<Navigate to="/admin/messaging" replace />} />
                 <Route path="/admin/workout-builder" element={<Navigate to="/coach/templates" replace />} />

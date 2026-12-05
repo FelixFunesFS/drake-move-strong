@@ -6,8 +6,9 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 ## Current request
 - [x] Light theme rebuilt bright: cool-white ground, white cards, mineral insets, two-part shadows, soft tide light on the canvas; tide added as the 4th colour (`highlight`, `tide`) for selected / hover / grouped states; gold kept for one focal action (menus, dock, mode switch and class-list Book buttons no longer gold); field edges now 3:1. Checked by 15 contrast tests and signed-in screenshots of member, owner, coach and billing in Light, plus Dark.
 - [x] Grouping and labels: shared number tiles with explanations, kicker labels, billing lists grouped in cards, quieter test-mode notice, tooltips on icon-only controls (new `InfoTip` / `WithTip`).
-- [x] Social Graphics rebuilt as one design studio: 7 layered layouts, 7 colour sets (2 light), 4 photo finishes, 6 sizes with story safe areas, JPG / PNG / WebP, slides and two ready-made carousels from the live schedule, AI packages tab kept. Exports embed the brand fonts; checked by downloading real files (dark and light) and viewing every layout in every size.
-- [x] Removed: the 16-template editor (`TemplatePreview`, thumbnails, elements, schedule presets, old types), the first Promo Studio tab and photo treatment, the `html-to-image` library.
+- [x] Social Graphics rebuilt as one design studio: 7 layered layouts, 7 colour sets (2 light), 4 photo finishes, 6 sizes with story safe areas, JPG / PNG / WebP, slides and two ready-made carousels from the live schedule. The AI packages tab and the caption writer (was the separate Content Studio screen) are now tabs on the same screen and keep their results while you move between tabs; the old address redirects. Exports embed the brand fonts; checked by downloading real files (dark and light) and viewing every layout in every size.
+- [x] Removed: the 16-template editor (`TemplatePreview`, thumbnails, elements, schedule presets, old types), the first Promo Studio tab and photo treatment, the `html-to-image` library, and the third editor, Image Ads (13 older templates, free-form text / shape / icon / effect panels, its AI background maker, `canvasCompositor`, `iconLibrary`, `imageUtils`); the Content Studio menu entry.
+- [x] Explanation bubbles now open on a phone tap (Android closed them again straight away) and draw above cards instead of being cut off by them.
 
 ### Before publishing and presenting (found in this pass)
 - [ ] Confirm the studio address: saved notes say 95 Tall Oak Ave, Suite 102; the project contact block says 2 Avondale Ave. Graphics samples use Tall Oak.
@@ -19,6 +20,10 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [ ] iPhone HEIC photos chosen on a desktop browser cannot be opened (a message asks for JPG / PNG); add conversion if it comes up.
 - [ ] Light theme walk-through of the deeper owner screens (Reports tabs, Messaging editor, Schedule tabs, Launch & Migration) and the front-desk screen; only shells, the three home screens, billing and Social Graphics were viewed.
 - [ ] Very long words in fixed-height wide layouts can still clip after shrinking; the field shows a warning but does not block.
+- [ ] AI packages and captions are not saved: leaving Social Graphics loses them and making them again uses AI credit. Add a saved history if the owner reuses them.
+- [ ] AI-written posts can state prices, results or offers that are not true; the owner must read every post before it goes out (a review note on the tab would help).
+- [ ] The free-form Image Ads editor was retired with its old templates; rebuild free placement of text on the new layouts only if the owner asks for it.
+- [ ] Studio photos that only the retired editor listed are still in the project; add the good ones to the Design photo library or remove them.
 - [x] Studio workouts step 1: ladders/pyramids now advance rung by rung with exact reps and optional per-rung loads; EMOMs support ascending/descending reps and per-minute loads with general-load fallback. Builder, parser, database publish validation, TV, remote and next-up wording stay in step. Checked with 138 app tests, database accept/refuse cases and a signed-in builder → publish → TV → phone remote run (all four progressive minutes matched); test displays removed and the published verification workout archived to preserve immutable version history.
 - [x] Coach and Owner portals keep one shell mounted (shared with the member pattern): one staff layout, nested routes, screen prefetch, skeleton and cross-fade.
 - [x] One Light/Dark scope around sign-in, Member, Coach, Owner and front desk; sign-in page themed; dead light-only class removed.
@@ -153,7 +158,7 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [x] Studio screen and coach remote now use a forced-dark token scope (`app-shell dark`) on both shell and document root.
 - [x] Owner menu now has unique icons for all 19 destinations grouped under Studio, Classes & Training, and Marketing & Content.
 - [ ] Public photo frames still mix `shadow-lg`/`shadow-xl`/`shadow-2xl`; decide one photo depth level.
-- [ ] Platform preview mock-ups and ad templates (Content Studio) use fixed colours by design; confirm they should stay outside the theme.
+- [ ] Network preview mock-ups in the Captions tab use each network's own colours by design; confirm they should stay outside the theme.
 - [x] Social Graphics header Download PNG button changed to outline so only one gold action shows per view.
 - [ ] Workouts: demonstration clips on the studio screen, only after checking file size, legibility and rights (PRD phase D).
 - [ ] After this version is published: remove the retired `workout_template_exercises` list and the two retired on/off fields on workouts (needs the "backward incompatible changes" permission in Settings → Agent permissions).

@@ -131,8 +131,10 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
             {CAMPAIGN_GOALS.map(g => (
               <button
                 key={g.id}
+                type="button"
+                aria-pressed={goal === g.id}
                 onClick={() => setGoal(g.id)}
-                className={`text-xs px-3 py-2 rounded-lg border transition-all ${goal === g.id ? 'bg-accent text-accent-foreground border-accent' : 'border-border text-muted-foreground hover:border-accent/50'}`}
+                className={`text-xs px-3 py-2 rounded-lg border transition-all ${goal === g.id ? 'bg-highlight text-highlight-foreground border-primary' : 'border-border text-muted-foreground hover:border-accent/50'}`}
               >
                 <div className="font-medium">{g.label}</div>
                 <div className="text-[10px] opacity-70">{g.desc}</div>
@@ -148,8 +150,10 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
             {PACKAGE_SIZES.map(size => (
               <button
                 key={size}
+                type="button"
+                aria-pressed={packageSize === size}
                 onClick={() => setPackageSize(size)}
-                className={`text-sm px-4 py-2 rounded-lg border font-semibold transition-all ${packageSize === size ? 'bg-accent text-accent-foreground border-accent' : 'border-border text-muted-foreground hover:border-accent/50'}`}
+                className={`text-sm px-4 py-2 rounded-lg border font-semibold transition-all ${packageSize === size ? 'bg-highlight text-highlight-foreground border-primary' : 'border-border text-muted-foreground hover:border-accent/50'}`}
               >
                 {size} Posts
               </button>
@@ -198,8 +202,8 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
                           <div className="relative w-20 h-20 rounded-md overflow-hidden border border-border">
                             <img src={matchedPhoto.src} alt={matchedPhoto.label} className="w-full h-full object-cover" />
                             {!post.generatedImageUrl && (
-                              <div className="absolute top-0.5 right-0.5 bg-accent rounded-full p-0.5">
-                                <Check className="h-2.5 w-2.5 text-accent-foreground" />
+                              <div className="absolute top-0.5 right-0.5 bg-primary rounded-full p-0.5">
+                                <Check className="h-2.5 w-2.5 text-primary-foreground" />
                               </div>
                             )}
                           </div>
@@ -212,8 +216,8 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
                         <div className="space-y-1.5">
                           <div className="relative w-20 h-20 rounded-md overflow-hidden border-2 border-accent">
                             <img src={post.generatedImageUrl} alt="AI Generated" className="w-full h-full object-cover" />
-                            <div className="absolute top-0.5 right-0.5 bg-accent rounded-full p-0.5">
-                              <Check className="h-2.5 w-2.5 text-accent-foreground" />
+                            <div className="absolute top-0.5 right-0.5 bg-primary rounded-full p-0.5">
+                              <Check className="h-2.5 w-2.5 text-primary-foreground" />
                             </div>
                           </div>
                           <div className="text-[10px] text-focal-strong text-center">AI Generated</div>

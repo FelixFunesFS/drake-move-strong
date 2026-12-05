@@ -8,13 +8,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Copy, Loader2, Instagram, Facebook, Linkedin, Twitter, Sparkles, Youtube, X, FileText, Eye, Code, ImageIcon } from "lucide-react";
+import { Copy, Loader2, Instagram, Facebook, Linkedin, Twitter, Sparkles, Youtube, X, FileText, Eye, Code } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { SEO } from "@/components/SEO";
 import { authorInfo } from "@/data/insights";
 import { useBlogPosts } from "@/hooks/useBlogPosts";
 import { PlatformPreview } from "@/components/admin/PlatformPreview";
-import { ImageAdGenerator } from "@/components/admin/ImageAdGenerator";
 
 const PLATFORMS = [
   { id: "instagram", label: "Instagram", icon: Instagram },
@@ -73,7 +71,8 @@ function stripHtml(html: string): string {
     .trim();
 }
 
-const SocialGenerator = () => {
+/** Turns a blog post, a YouTube video or pasted notes into captions written for each network. */
+export default function CaptionWriterTab() {
   const [content, setContent] = useState("");
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(["instagram"]);
   const [selectedTone, setSelectedTone] = useState("educational");
@@ -237,40 +236,6 @@ Tags: ${post.tags.join(', ')}`;
   };
 
   return (
-    <>
-      <SEO
-        title="Social Media Generator | Drake Fitness Admin"
-        description="Generate platform-optimized social media content for Drake Fitness"
-      />
-      
-      <div className="mx-auto max-w-6xl">
-        {/* Header */}
-        <div className="mb-8 md:mb-12">
-          <div className="flex items-center gap-3 mb-2">
-            <Sparkles className="h-8 w-8 text-focal-strong" />
-            <h1 className="font-hero text-3xl md:text-4xl font-bold uppercase">
-              Social Media Generator
-            </h1>
-          </div>
-          <p className="text-muted-foreground text-lg">
-            Transform your content into platform-optimized social media posts with Drake Fitness brand voice.
-          </p>
-        </div>
-
-        {/* Main Tabs */}
-        <Tabs defaultValue="content" className="w-full">
-          <TabsList className="mb-6">
-            <TabsTrigger value="content" className="gap-2">
-              <FileText className="h-4 w-4" />
-              Content Generator
-            </TabsTrigger>
-            <TabsTrigger value="images" className="gap-2">
-              <ImageIcon className="h-4 w-4" />
-              Image Ads
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="content">
             <div className="grid lg:grid-cols-2 gap-8">
               {/* Input Section */}
               <div className="space-y-6">
@@ -279,7 +244,7 @@ Tags: ${post.tags.join(', ')}`;
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <FileText className="h-5 w-5 text-primary" />
-                  <CardTitle>Blog Post</CardTitle>
+                  <CardTitle className="font-heading text-lg font-semibold normal-case tracking-normal">Blog Post</CardTitle>
                 </div>
                 <CardDescription>
                   Select an existing Insights post to auto-populate content.
@@ -325,7 +290,7 @@ Tags: ${post.tags.join(', ')}`;
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <Youtube className="h-5 w-5 text-destructive" />
-                  <CardTitle>YouTube Video</CardTitle>
+                  <CardTitle className="font-heading text-lg font-semibold normal-case tracking-normal">YouTube Video</CardTitle>
                 </div>
                 <CardDescription>
                   Paste a YouTube URL to automatically extract the transcript.
@@ -376,7 +341,7 @@ Tags: ${post.tags.join(', ')}`;
             {/* Content Input */}
             <Card>
               <CardHeader>
-                <CardTitle>Content Input</CardTitle>
+                <CardTitle className="font-heading text-lg font-semibold normal-case tracking-normal">Content Input</CardTitle>
                 <CardDescription>
                   Your content appears here. Edit or add more context as needed.
                 </CardDescription>
@@ -412,7 +377,7 @@ Tags: ${post.tags.join(', ')}`;
             {/* Platform Selection */}
             <Card>
               <CardHeader>
-                <CardTitle>Platforms</CardTitle>
+                <CardTitle className="font-heading text-lg font-semibold normal-case tracking-normal">Platforms</CardTitle>
                 <CardDescription>
                   Select the platforms you want to generate content for.
                 </CardDescription>
@@ -450,7 +415,7 @@ Tags: ${post.tags.join(', ')}`;
             {/* Tone Selection */}
             <Card>
               <CardHeader>
-                <CardTitle>Tone</CardTitle>
+                <CardTitle className="font-heading text-lg font-semibold normal-case tracking-normal">Tone</CardTitle>
                 <CardDescription>
                   Choose the tone for your content.
                 </CardDescription>
@@ -458,18 +423,20 @@ Tags: ${post.tags.join(', ')}`;
               <CardContent>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {TONES.map((tone) => (
-                    <div
+                    <button
                       key={tone.id}
-                      className={`p-4 rounded-lg border cursor-pointer transition-colors ${
+                      type="button"
+                      aria-pressed={selectedTone === tone.id}
+                      className={`w-full rounded-lg border p-4 text-left transition-colors ${
                         selectedTone === tone.id
-                          ? "border-primary bg-primary/5"
+                          ? "border-primary bg-highlight text-highlight-foreground"
                           : "border-border hover:border-primary/50"
                       }`}
                       onClick={() => setSelectedTone(tone.id)}
                     >
-                      <p className="font-semibold">{tone.label}</p>
-                      <p className="text-sm text-muted-foreground">{tone.description}</p>
-                    </div>
+                      <span className="block font-semibold">{tone.label}</span>
+                      <span className={`block text-sm ${selectedTone === tone.id ? "" : "text-muted-foreground"}`}>{tone.description}</span>
+                    </button>
                   ))}
                 </div>
               </CardContent>
@@ -499,7 +466,7 @@ Tags: ${post.tags.join(', ')}`;
 
           {/* Output Section */}
           <div className="space-y-6">
-            <h2 className="font-semibold text-xl">Generated Content</h2>
+            <h2 className="app-kicker">Generated captions</h2>
             
             {!generatedPosts && !isGenerating && (
               <Card className="border-dashed">
@@ -616,15 +583,5 @@ Tags: ${post.tags.join(', ')}`;
             )}
           </div>
         </div>
-          </TabsContent>
-
-          <TabsContent value="images">
-            <ImageAdGenerator />
-          </TabsContent>
-        </Tabs>
-      </div>
-    </>
   );
-};
-
-export default SocialGenerator;
+}

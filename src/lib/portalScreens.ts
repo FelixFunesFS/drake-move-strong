@@ -40,7 +40,6 @@ export const PORTAL_SCREENS = defineScreens({
   '/admin/blog': () => import('@/pages/admin/Blog'),
   '/admin/og-images': () => import('@/pages/admin/OGImages'),
   '/admin/social-graphics': () => import('@/pages/admin/SocialGraphics'),
-  '/admin/social-generator': () => import('@/pages/admin/SocialGenerator'),
   '/admin/email-sequences': () => import('@/pages/admin/EmailSequences'),
 });
 

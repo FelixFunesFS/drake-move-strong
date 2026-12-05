@@ -18,13 +18,22 @@ const bubble = "max-w-[16rem] text-xs font-normal normal-case leading-relaxed tr
  */
 export function InfoTip({ tip, label = "More information", side = "top", className }: TipProps & { label?: string }) {
   const [open, setOpen] = React.useState(false);
+  // Whether it was showing when the press began. A tap can focus the button first (which opens it), so a plain
+  // toggle on click would close it again straight away on Android.
+  const wasOpen = React.useRef(false);
   return (
     <Tooltip open={open} onOpenChange={setOpen} delayDuration={150}>
       <TooltipTrigger asChild>
         <button
           type="button"
           aria-label={label}
-          onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((value) => !value); }}
+          onPointerDown={() => { wasOpen.current = open; }}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            // detail 0 is a keyboard press (Enter or Space), which has no pointer press before it.
+            setOpen(event.detail === 0 ? !open : !wasOpen.current);
+          }}
           className={cn(
             "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full align-middle text-muted-foreground transition-colors hover:bg-highlight hover:text-highlight-foreground",
             "!min-h-0",

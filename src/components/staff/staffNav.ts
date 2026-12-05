@@ -16,7 +16,6 @@ import {
   ScanLine,
   Share2,
   SlidersHorizontal,
-  Sparkles,
   Tags,
   TrendingUp,
   Users,
@@ -81,7 +80,6 @@ export const STAFF_NAV: Record<StaffMode, StaffNav> = {
       { href: '/admin/blog', label: 'Blog Posts', icon: BookOpen, section: 'Marketing & Content' },
       { href: '/admin/og-images', label: 'OG Images', icon: Share2, section: 'Marketing & Content' },
       { href: '/admin/social-graphics', label: 'Social Graphics', icon: Palette, section: 'Marketing & Content' },
-      { href: '/admin/social-generator', label: 'Content Studio', icon: Sparkles, section: 'Marketing & Content' },
       { href: '/admin/email-sequences', label: 'Email Playbook (PunchPass era)', icon: Archive, section: 'Marketing & Content' },
     ],
     dock: [
