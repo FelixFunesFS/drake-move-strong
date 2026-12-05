@@ -6,11 +6,11 @@ import { Monitor } from "lucide-react";
 const getInstructorStyles = (instructor: string | null) => {
   switch (instructor?.toLowerCase()) {
     case 'david':
-      return 'bg-amber-100 text-amber-700';
+      return 'bg-warning/15 text-warning';
     case 'misty':
-      return 'bg-rose-100 text-rose-700';
+      return 'bg-destructive/15 text-destructive';
     default:
-      return 'bg-slate-100 text-slate-600';
+      return 'bg-muted text-muted-foreground';
   }
 };
 
@@ -99,7 +99,7 @@ export function WeekDayColumn({ date, classes, onClassClick }: WeekDayColumnProp
                   </span>
                 )}
                 {classItem.is_online && (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-sky-100 text-sky-700">
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-info/15 px-1.5 py-0.5 text-[10px] font-medium text-info">
                     <Monitor className="w-2.5 h-2.5" />
                     ZOOM
                   </span>

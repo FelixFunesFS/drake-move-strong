@@ -17,11 +17,11 @@ import { cn } from "@/lib/utils";
 const getInstructorStyles = (instructor: string | null) => {
   switch (instructor?.toLowerCase()) {
     case 'david':
-      return 'bg-amber-100 text-amber-700';
+      return 'bg-warning/15 text-warning';
     case 'misty':
-      return 'bg-rose-100 text-rose-700';
+      return 'bg-destructive/15 text-destructive';
     default:
-      return 'bg-slate-100 text-slate-600';
+      return 'bg-muted text-muted-foreground';
   }
 };
 
@@ -263,7 +263,7 @@ export function NativeWeeklySchedule() {
                           </span>
                         )}
                         {classItem.is_online && (
-                          <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium bg-sky-100 text-sky-700">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-info/15 px-2 py-0.5 text-xs font-medium text-info">
                             <Monitor className="w-3 h-3" />
                             ZOOM
                           </span>

@@ -309,9 +309,9 @@ export default function WorkoutSession() {
     <>
       <SEO title={`Workout: ${plan.template.name}`} description="Active workout session" />
       
-      <div className="min-h-screen bg-background">
+      <div className="touch-comfort min-h-dvh bg-background text-foreground pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {/* Header */}
-        <header className="sticky top-0 z-50 bg-background border-b">
+        <header className="sticky top-0 z-50 border-b bg-surface-1/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
           <div className="container mx-auto px-4 py-3">
             <div className="flex items-center justify-between">
               <Button variant="ghost" size="sm" asChild>
@@ -321,7 +321,7 @@ export default function WorkoutSession() {
                 </Link>
               </Button>
               <div className="text-center">
-                <p className="font-semibold">{plan.template.name}</p>
+                <p className="font-hero text-lg uppercase tracking-normal">{plan.template.name}</p>
                 <p className="text-xs text-muted-foreground">
                   Exercise {currentExerciseIndex + 1} of {totalExercises}
                 </p>
@@ -476,46 +476,54 @@ export default function WorkoutSession() {
           {/* Exercise List Preview */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Upcoming Exercises</CardTitle>
+              <CardTitle className="font-hero text-lg uppercase tracking-normal">Workout Blocks</CardTitle>
             </CardHeader>
             <CardContent>
-              <ScrollArea className="h-[200px]">
-                <div className="space-y-2">
-                  {exercises.map((ex, index) => (
-                    <div
-                      key={ex.id}
-                      className={`flex items-center gap-3 p-2 rounded-lg ${
-                        index === currentExerciseIndex
-                          ? "bg-primary/10 border border-primary"
-                          : completedExercises.has(ex.id)
-                          ? "bg-muted/50 text-muted-foreground"
-                          : ""
-                      }`}
-                    >
-                      <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium ${
-                          completedExercises.has(ex.id)
-                            ? "bg-success text-success-foreground"
-                            : index === currentExerciseIndex
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-muted"
-                        }`}
-                      >
-                        {completedExercises.has(ex.id) ? (
-                          <Check className="h-3 w-3" />
-                        ) : (
-                          index + 1
-                        )}
-                      </div>
-                      <span className={completedExercises.has(ex.id) ? "line-through" : ""}>
-                        {ex.exercise.name}
-                      </span>
-                      {ex.superset_group && (
-                        <Badge variant="outline" className="text-xs ml-auto">
-                          SS{ex.superset_group}
-                        </Badge>
-                      )}
-                    </div>
+              <ScrollArea className="h-[240px]">
+                <div className="space-y-4">
+                  {Array.from(
+                    exercises.reduce((map, ex, index) => {
+                      const list = map.get(ex.block) ?? [];
+                      list.push({ ex, index });
+                      map.set(ex.block, list);
+                      return map;
+                    }, new Map<string, Array<{ ex: TemplateExercise; index: number }>>()),
+                  ).map(([blockName, items]) => (
+                    <section key={blockName} className="space-y-1.5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{blockName}</p>
+                      {items.map(({ ex, index }) => (
+                        <div
+                          key={ex.id}
+                          className={`flex items-center gap-3 rounded-lg p-2 ${
+                            index === currentExerciseIndex
+                              ? "border border-primary bg-primary/10"
+                              : completedExercises.has(ex.id)
+                              ? "bg-muted/50 text-muted-foreground"
+                              : ""
+                          }`}
+                        >
+                          <div
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
+                              completedExercises.has(ex.id)
+                                ? "bg-success text-success-foreground"
+                                : index === currentExerciseIndex
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-muted"
+                            }`}
+                          >
+                            {completedExercises.has(ex.id) ? <Check className="h-3 w-3" /> : index + 1}
+                          </div>
+                          <span className={completedExercises.has(ex.id) ? "line-through" : ""}>
+                            {ex.exercise.name}
+                          </span>
+                          {ex.superset_group && (
+                            <Badge variant="outline" className="ml-auto text-xs">
+                              SS{ex.superset_group}
+                            </Badge>
+                          )}
+                        </div>
+                      ))}
+                    </section>
                   ))}
                 </div>
               </ScrollArea>

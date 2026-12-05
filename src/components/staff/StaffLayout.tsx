@@ -60,18 +60,25 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
               <p className="mb-1.5 text-xs font-medium text-muted-foreground">Appearance</p>
               <AppearanceControl />
             </div>
-            {nav.items.map((item) => (
-              <DrawerClose asChild key={item.href}>
-                <Link
-                  to={item.href}
-                  aria-current={isActive(item.href) ? 'page' : undefined}
-                  className={cn(menuRow, isActive(item.href) ? 'bg-accent text-accent-foreground' : 'text-foreground hover:bg-muted')}
-                  {...warmOnIntent(item.href)}
-                >
-                  <item.icon className="h-5 w-5" aria-hidden />
-                  {item.label}
-                </Link>
-              </DrawerClose>
+            {nav.items.map((item, idx) => (
+              <div key={item.href}>
+                {item.section && item.section !== nav.items[idx - 1]?.section && (
+                  <p className={cn('px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground', idx > 0 && 'pt-3')}>
+                    {item.section}
+                  </p>
+                )}
+                <DrawerClose asChild>
+                  <Link
+                    to={item.href}
+                    aria-current={isActive(item.href) ? 'page' : undefined}
+                    className={cn(menuRow, isActive(item.href) ? 'bg-accent text-accent-foreground' : 'text-foreground hover:bg-muted')}
+                    {...warmOnIntent(item.href)}
+                  >
+                    <item.icon className="h-5 w-5" aria-hidden />
+                    {item.label}
+                  </Link>
+                </DrawerClose>
+              </div>
             ))}
             <div className="mt-2 space-y-1.5 border-t pt-3">
               <DrawerClose asChild>
@@ -105,20 +112,26 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
         </div>
 
         <nav aria-label={`${nav.name} navigation`} className="flex-1 space-y-1 p-4">
-          {nav.items.map((item) => (
-            <Link
-              key={item.href}
-              to={item.href}
-              aria-current={isActive(item.href) ? 'page' : undefined}
-              className={cn(
-                'flex items-center gap-3 rounded-lg px-4 py-3 font-medium transition-colors',
-                isActive(item.href) ? 'bg-accent text-accent-foreground' : quiet,
+          {nav.items.map((item, idx) => (
+            <div key={item.href}>
+              {item.section && item.section !== nav.items[idx - 1]?.section && (
+                <p className={cn('px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground', idx > 0 && 'pt-4')}>
+                  {item.section}
+                </p>
               )}
-              {...warmOnIntent(item.href)}
-            >
-              <item.icon className="h-5 w-5 shrink-0" aria-hidden />
-              {item.label}
-            </Link>
+              <Link
+                to={item.href}
+                aria-current={isActive(item.href) ? 'page' : undefined}
+                className={cn(
+                  'flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors',
+                  isActive(item.href) ? 'bg-accent text-accent-foreground' : quiet,
+                )}
+                {...warmOnIntent(item.href)}
+              >
+                <item.icon className="h-5 w-5 shrink-0" aria-hidden />
+                {item.label}
+              </Link>
+            </div>
           ))}
         </nav>
 

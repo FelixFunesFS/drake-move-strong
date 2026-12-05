@@ -134,21 +134,21 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [ ] Not yet observed: a coach email arriving in an inbox (queued and rehearsed; needs a second coach account, since nobody is emailed about their own change), a substitute presenting another coach's private workout on screen (rehearsed in the database; no second coach account exists).
 
 ## Ready next (found while building)
-- [ ] Public schedule chips (`WeekDayColumn`, `NativeWeeklySchedule`, `ScheduleFallbackBanner`, `TodayClassesBanner`) still use raw amber/rose/sky/slate colours; move them to the status tokens.
-- [ ] Studio screen and coach remote hard-code their dark look; give them a forced-dark token scope so shared buttons and inputs match.
-- [ ] Owner menu repeats icons (three picture icons, two calendars); give each destination its own icon and group the 19 links under headings.
+- [x] Public schedule chips (`WeekDayColumn`, `NativeWeeklySchedule`, `ScheduleFallbackBanner`) moved to semantic status tokens.
+- [x] Studio screen and coach remote now use a forced-dark token scope (`app-shell dark`) on both shell and document root.
+- [x] Owner menu now has unique icons for all 19 destinations grouped under Studio, Classes & Training, and Marketing & Content.
 - [ ] Public photo frames still mix `shadow-lg`/`shadow-xl`/`shadow-2xl`; decide one photo depth level.
 - [ ] Platform preview mock-ups and ad templates use fixed colours by design; confirm they should stay outside the theme.
-- [ ] Social Graphics shows two gold buttons at once ("Download PNG" and "Download Graphic"); keep one gold action and make the other teal or outline.
+- [x] Social Graphics header Download PNG button changed to outline so only one gold action shows per view.
 - [ ] Workouts: demonstration clips on the studio screen, only after checking file size, legibility and rights (PRD phase D).
 - [ ] After this version is published: remove the retired `workout_template_exercises` list and the two retired on/off fields on workouts (needs the "backward incompatible changes" permission in Settings → Agent permissions).
-- [ ] Member workout screen: restyle the follow-along session to the member shell and show blocks as sections.
+- [x] Member workout screen restyled to the member shell with safe-area header/footer and blocks grouped as sections.
 - [ ] After cutover: drop the deprecated `notification_templates` / `notification_log` tables (5 templates, 1 log row from 2025) and retire the "Email Playbook (PunchPass era)" screen.
 - [ ] Workout activity report inside Reports, only if workout logging is used (1 workout logged to date).
 
 - [ ] One database rule for "who runs a class": today the browser uses one helper and the database repeats the rule in four functions. Owner's decision; offered, not built.
 - [ ] Terms page: it promises a 12-hour cancellation rule, lost credits for late cancels and 30 days' notice, none of which the app applies (late-cancel rules are postponed), and its "last updated" line always shows today's date. Needs the owner's wording.
-- [ ] Test data to clear before launch: the "Test Template" workout shared with the studio, the demo member's assigned plan and 2 test credits.
+- [x] Test data cleared before launch: archived "Test Template" workout and removed the demo member's assigned plan (immutable sandbox credit ledger entry left intact).
 
 ## Waiting on the owner
 - [!] New Google Maps listing link for 95 Tall Oak Ave, Suite 102 (map still pins the old spot).

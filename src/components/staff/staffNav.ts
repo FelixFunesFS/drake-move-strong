@@ -1,4 +1,5 @@
 import {
+  Archive,
   BarChart3,
   BookOpen,
   Calendar,
@@ -6,18 +7,26 @@ import {
   DollarSign,
   Dumbbell,
   FileText,
-  Image,
-  Layers,
   LayoutDashboard,
   Mail,
   Megaphone,
+  Palette,
   PlayCircle,
   Rocket,
+  ScanLine,
+  Share2,
+  SlidersHorizontal,
+  Sparkles,
+  Tags,
   TrendingUp,
   Users,
 } from 'lucide-react';
 import type { PortalDockItem } from '@/components/portal/PortalDock';
 import type { StaffMode } from '@/lib/staffMode';
+
+export interface StaffNavItem extends PortalDockItem {
+  section?: string;
+}
 
 interface StaffNav {
   home: string;
@@ -26,7 +35,7 @@ interface StaffNav {
   fallbackName: string;
   /** What stops working offline, shown in the offline notice. Omit to show no notice. */
   offlineAction?: string;
-  items: PortalDockItem[];
+  items: StaffNavItem[];
   dock: PortalDockItem[];
 }
 
@@ -55,25 +64,25 @@ export const STAFF_NAV: Record<StaffMode, StaffNav> = {
     name: 'Owner',
     fallbackName: 'Admin',
     items: [
-      { href: '/admin/dashboard', label: 'Today', icon: LayoutDashboard },
-      { href: '/admin/reports', label: 'Reports', icon: BarChart3 },
-      { href: '/admin/launch', label: 'Launch & Migration', icon: Rocket },
-      { href: '/admin/members', label: 'Members', icon: Users },
-      { href: '/admin/billing-settings', label: 'Membership Settings', icon: Layers },
-      { href: '/admin/schedule', label: 'Schedule', icon: Calendar },
-      { href: '/admin/class-types', label: 'Class Types', icon: Layers },
-      { href: '/kiosk', label: 'Front Desk Check-In', icon: Calendar },
-      { href: '/admin/exercises', label: 'Movement Library', icon: Dumbbell },
-      { href: '/coach/templates', label: 'Workouts & Studio Screen', icon: ClipboardList },
-      { href: '/admin/videos', label: 'Videos', icon: PlayCircle },
-      { href: '/admin/contracts', label: 'Contracts', icon: FileText },
-      { href: '/admin/messaging', label: 'Messaging', icon: Mail },
-      { href: '/admin/promotions', label: 'Promotions', icon: Megaphone },
-      { href: '/admin/blog', label: 'Blog Posts', icon: BookOpen },
-      { href: '/admin/og-images', label: 'OG Images', icon: Image },
-      { href: '/admin/social-graphics', label: 'Social Graphics', icon: Image },
-      { href: '/admin/social-generator', label: 'Content Studio', icon: Image },
-      { href: '/admin/email-sequences', label: 'Email Playbook (PunchPass era)', icon: Mail },
+      { href: '/admin/dashboard', label: 'Today', icon: LayoutDashboard, section: 'Studio' },
+      { href: '/admin/reports', label: 'Reports', icon: BarChart3, section: 'Studio' },
+      { href: '/admin/launch', label: 'Launch & Migration', icon: Rocket, section: 'Studio' },
+      { href: '/admin/members', label: 'Members', icon: Users, section: 'Studio' },
+      { href: '/admin/billing-settings', label: 'Membership Settings', icon: SlidersHorizontal, section: 'Studio' },
+      { href: '/admin/schedule', label: 'Schedule', icon: Calendar, section: 'Classes & Training' },
+      { href: '/admin/class-types', label: 'Class Types', icon: Tags, section: 'Classes & Training' },
+      { href: '/kiosk', label: 'Front Desk Check-In', icon: ScanLine, section: 'Classes & Training' },
+      { href: '/admin/exercises', label: 'Movement Library', icon: Dumbbell, section: 'Classes & Training' },
+      { href: '/coach/templates', label: 'Workouts & Studio Screen', icon: ClipboardList, section: 'Classes & Training' },
+      { href: '/admin/videos', label: 'Videos', icon: PlayCircle, section: 'Classes & Training' },
+      { href: '/admin/contracts', label: 'Contracts', icon: FileText, section: 'Classes & Training' },
+      { href: '/admin/messaging', label: 'Messaging', icon: Mail, section: 'Marketing & Content' },
+      { href: '/admin/promotions', label: 'Promotions', icon: Megaphone, section: 'Marketing & Content' },
+      { href: '/admin/blog', label: 'Blog Posts', icon: BookOpen, section: 'Marketing & Content' },
+      { href: '/admin/og-images', label: 'OG Images', icon: Share2, section: 'Marketing & Content' },
+      { href: '/admin/social-graphics', label: 'Social Graphics', icon: Palette, section: 'Marketing & Content' },
+      { href: '/admin/social-generator', label: 'Content Studio', icon: Sparkles, section: 'Marketing & Content' },
+      { href: '/admin/email-sequences', label: 'Email Playbook (PunchPass era)', icon: Archive, section: 'Marketing & Content' },
     ],
     dock: [
       { href: '/admin/dashboard', label: 'Today', icon: LayoutDashboard },

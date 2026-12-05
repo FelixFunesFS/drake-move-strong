@@ -9,18 +9,18 @@ interface ScheduleFallbackBannerProps {
 
 export function ScheduleFallbackBanner({ hoursStale, isEmpty }: ScheduleFallbackBannerProps) {
   return (
-    <Alert className="border-amber-500/50 bg-amber-50 dark:bg-amber-950/20 mb-6">
-      <AlertCircle className="h-5 w-5 text-amber-600" />
-      <AlertTitle className="text-amber-800 dark:text-amber-200">
+    <Alert className="mb-6 border-warning/40 bg-warning/10">
+      <AlertCircle className="h-5 w-5 text-warning" />
+      <AlertTitle className="text-warning">
         {isEmpty ? 'Schedule Unavailable' : 'Schedule May Be Outdated'}
       </AlertTitle>
-      <AlertDescription className="text-amber-700 dark:text-amber-300 mt-2">
+      <AlertDescription className="mt-2 text-foreground/85">
         <p className="mb-3">
           {isEmpty
             ? "We're having trouble loading the class schedule."
             : `The schedule was last updated ${hoursStale} hours ago and may not reflect current availability.`}
         </p>
-        <Button asChild variant="outline" size="sm" className="border-amber-600 text-amber-700 hover:bg-amber-100 dark:border-amber-500 dark:text-amber-400 dark:hover:bg-amber-950">
+        <Button asChild variant="outline" size="sm" className="border-warning/60 text-warning hover:bg-warning/15">
           <a
             href="https://drakefitness.punchpass.com/classes"
             target="_blank"

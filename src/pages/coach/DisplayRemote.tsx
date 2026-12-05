@@ -17,12 +17,17 @@ import { cn } from '@/lib/utils';
 import { doseLabel, LIMITS, parseProgram } from '@/lib/workoutProgram';
 import { formatClock, nextLabel, SEGMENT_HEADLINE, stepOutline } from '@/lib/workoutTimeline';
 
-const shell = 'min-h-[100dvh] bg-drake-dark text-white overscroll-y-contain';
+const shell = 'app-shell dark min-h-[100dvh] bg-background text-foreground overscroll-y-contain';
 const pad = 'inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-white/10 px-4 font-medium transition-colors hover:bg-white/15 active:bg-white/20 disabled:opacity-40 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-drake-gold';
 
 /** Phone controller for a studio display session. */
 export default function DisplayRemote() {
   const { sessionId } = useParams<{ sessionId: string }>();
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('app-shell', 'dark');
+    return () => { root.classList.remove('app-shell', 'dark'); };
+  }, []);
   const display = useDisplaySession(sessionId);
   const { session, position, timeline, run, busy, offline } = display;
   const [confirmEnd, setConfirmEnd] = useState(false);

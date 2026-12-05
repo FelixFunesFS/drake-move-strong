@@ -15,7 +15,7 @@ import { estimateSeconds, formatClock, nextLabel, SEGMENT_HEADLINE, stepOutline 
 /** One unit is 1% of the width of the largest 16:9 frame that fits, so type scales with the screen and never overflows it. */
 const FRAME: CSSProperties = { ['--u' as string]: 'min(1vw, 1.78vh)' };
 const size = (units: number, floor = '1rem'): CSSProperties => ({ fontSize: `max(${floor}, calc(var(--u) * ${units}))` });
-const shell = 'h-[100dvh] w-screen overflow-hidden bg-drake-dark text-white';
+const shell = 'app-shell dark h-[100dvh] w-screen overflow-hidden bg-background text-foreground';
 const focusRing = 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-drake-gold';
 
 function useFullscreen() {
@@ -321,5 +321,10 @@ function Stage({ sessionId }: { sessionId: string }) {
 
 export default function StudioDisplay() {
   const { sessionId } = useParams<{ sessionId: string }>();
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('app-shell', 'dark');
+    return () => { root.classList.remove('app-shell', 'dark'); };
+  }, []);
   return sessionId ? <Stage key={sessionId} sessionId={sessionId} /> : (<><SEO title="Studio screen" description="Studio display" /><Lobby /></>);
 }

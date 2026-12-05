@@ -404,7 +404,7 @@ export default function SocialGraphics() {
               All Slides
             </Button>
           )}
-          <Button onClick={handleDownload} disabled={isExporting} variant="gold" size="lg">
+          <Button onClick={handleDownload} disabled={isExporting} variant="outline" size="lg">
             <Download className="mr-2 h-5 w-5" />
             {isExporting ? 'Exporting…' : 'Download PNG'}
           </Button>
