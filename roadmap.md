@@ -138,6 +138,7 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [ ] Owner menu repeats icons (three picture icons, two calendars); give each destination its own icon and group the 19 links under headings.
 - [ ] Public photo frames still mix `shadow-lg`/`shadow-xl`/`shadow-2xl`; decide one photo depth level.
 - [ ] Platform preview mock-ups and ad templates use fixed colours by design; confirm they should stay outside the theme.
+- [ ] Social Graphics shows two gold buttons at once ("Download PNG" and "Download Graphic"); keep one gold action and make the other teal or outline.
 - [ ] Workouts: demonstration clips on the studio screen, only after checking file size, legibility and rights (PRD phase D).
 - [ ] After this version is published: remove the retired `workout_template_exercises` list and the two retired on/off fields on workouts (needs the "backward incompatible changes" permission in Settings → Agent permissions).
 - [ ] Member workout screen: restyle the follow-along session to the member shell and show blocks as sections.
