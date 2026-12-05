@@ -352,6 +352,164 @@ export type Database = {
           },
         ]
       }
+      challenge_enrollments: {
+        Row: {
+          challenge_id: string
+          completed_at: string | null
+          id: string
+          joined_at: string
+          last_logged_at: string | null
+          on_board: boolean
+          total: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          challenge_id: string
+          completed_at?: string | null
+          id?: string
+          joined_at?: string
+          last_logged_at?: string | null
+          on_board?: boolean
+          total?: number
+          user_id: string
+        }
+        Update: {
+          challenge_id?: string
+          completed_at?: string | null
+          id?: string
+          joined_at?: string
+          last_logged_at?: string | null
+          on_board?: boolean
+          total?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_enrollments_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_enrollments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      challenge_logs: {
+        Row: {
+          amount: number
+          challenge_id: string
+          created_at: string
+          enrollment_id: string
+          id: string
+          logged_for: string
+          note: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          challenge_id: string
+          created_at?: string
+          enrollment_id: string
+          id?: string
+          logged_for: string
+          note?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          challenge_id?: string
+          created_at?: string
+          enrollment_id?: string
+          id?: string
+          logged_for?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_logs_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "challenge_enrollments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      challenges: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          decimals: number
+          description: string
+          ends_on: string
+          id: string
+          kind: string
+          max_per_day: number
+          quick_add: number[]
+          reward: string
+          show_board: boolean
+          starts_on: string
+          status: string
+          tagline: string
+          target: number
+          title: string
+          unit_many: string
+          unit_one: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          decimals?: number
+          description?: string
+          ends_on: string
+          id?: string
+          kind?: string
+          max_per_day: number
+          quick_add?: number[]
+          reward?: string
+          show_board?: boolean
+          starts_on: string
+          status?: string
+          tagline?: string
+          target: number
+          title: string
+          unit_many: string
+          unit_one: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          decimals?: number
+          description?: string
+          ends_on?: string
+          id?: string
+          kind?: string
+          max_per_day?: number
+          quick_add?: number[]
+          reward?: string
+          show_board?: boolean
+          starts_on?: string
+          status?: string
+          tagline?: string
+          target?: number
+          title?: string
+          unit_many?: string
+          unit_one?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       chatbot_knowledge: {
         Row: {
           category: string
@@ -3454,6 +3612,11 @@ export type Database = {
         Args: { _sequence_id: string; _step: Json }
         Returns: string
       }
+      admin_challenge_participants: {
+        Args: { _challenge: string }
+        Returns: Json
+      }
+      admin_challenges: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_create_sequence: {
         Args: {
           _description: string
@@ -3549,6 +3712,14 @@ export type Database = {
         Returns: Json
       }
       cancel_hold_request: { Args: { _hold_id: string }; Returns: undefined }
+      challenge_amount_internal: { Args: { _value: number }; Returns: string }
+      challenge_card_internal: {
+        Args: { _challenge: string; _user: string }
+        Returns: Json
+      }
+      challenge_detail: { Args: { _challenge: string }; Returns: Json }
+      challenge_member_internal: { Args: { _user: string }; Returns: boolean }
+      challenge_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       checkin_booking_atomic: {
         Args: { _booking_id: string; _checked_in?: boolean }
         Returns: Json
@@ -3648,6 +3819,10 @@ export type Database = {
         Args: { _user_id: string }
         Returns: boolean
       }
+      join_challenge: {
+        Args: { _challenge: string; _on_board?: boolean }
+        Returns: Json
+      }
       kiosk_roster: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3663,6 +3838,16 @@ export type Database = {
           schedule_id: string
           start_time: string
         }[]
+      }
+      leave_challenge: { Args: { _challenge: string }; Returns: boolean }
+      log_challenge_progress: {
+        Args: {
+          _amount: number
+          _challenge: string
+          _day?: string
+          _note?: string
+        }
+        Returns: Json
       }
       membership_pool_balance_internal: {
         Args: { _environment: string; _user_id: string }
@@ -3719,6 +3904,7 @@ export type Database = {
         Returns: number
       }
       register_signup: { Args: { _attribution?: Json }; Returns: Json }
+      remove_challenge_log: { Args: { _log: string }; Returns: Json }
       report_attendance_internal: {
         Args: { _env: string; _from: string; _to: string }
         Returns: Json
@@ -3781,6 +3967,10 @@ export type Database = {
       set_booking_attendance: {
         Args: { _booking_id: string; _method?: string; _state: string }
         Returns: Json
+      }
+      set_challenge_board: {
+        Args: { _challenge: string; _on_board: boolean }
+        Returns: boolean
       }
       set_membership_hold_internal: {
         Args: {

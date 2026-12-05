@@ -246,6 +246,20 @@
       "when": 1796442079589,
       "tag": "0034_validate_progressive_workout_rounds",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796510705093,
+      "tag": "0035_create_challenges",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796510791526,
+      "tag": "0036_challenge_functions",
+      "breakpoints": true
     }
   ]
 }
