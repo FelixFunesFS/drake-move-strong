@@ -71,6 +71,10 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
   const [cue, setCue] = useState('');
   const dose = doseLabel(step);
   const load = loadLabel(step);
+  const changeProgression = (patch: Partial<NonNullable<ProgramStep['repProgression']>>) => {
+    if (!step.repProgression) return;
+    onChange({ repProgression: { ...step.repProgression, ...patch } });
+  };
   const sides = step.sides === 'each';
   const label = step.name.trim() || 'movement';
   const addCue = () => {
@@ -152,9 +156,9 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
                 </Select>
               </div>
               {step.repProgression ? <>
-                <NumberField label="Starting reps" value={step.repProgression.start} onChange={start => onChange({ repProgression: { ...step.repProgression!, start: start ?? 0 } })} min={LIMITS.progressionStart[0]} max={LIMITS.progressionStart[1]} />
-                <NumberField label="Change each interval" value={step.repProgression.step} onChange={change => onChange({ repProgression: { ...step.repProgression!, step: change ?? 0 } })} min={LIMITS.progressionStep[0]} max={LIMITS.progressionStep[1]} hint="Example: 2 builds up; -2 comes down." />
-                <TextField label="Reps label" value={step.repProgression.unit} onChange={unit => onChange({ repProgression: { ...step.repProgression!, unit } })} placeholder="reps" maxLength={LIMITS.progressionUnit} />
+                <NumberField label="Starting reps" value={step.repProgression.start} onChange={start => changeProgression({ start: start ?? 0 })} min={LIMITS.progressionStart[0]} max={LIMITS.progressionStart[1]} />
+                <NumberField label="Change each interval" value={step.repProgression.step} onChange={change => changeProgression({ step: change ?? 0 })} min={LIMITS.progressionStep[0]} max={LIMITS.progressionStep[1]} hint="Example: 2 builds up; -2 comes down." />
+                <TextField label="Reps label" value={step.repProgression.unit} onChange={unit => changeProgression({ unit })} placeholder="reps" maxLength={LIMITS.progressionUnit} />
               </> : <TextField label="Work each interval" value={step.reps} onChange={reps => onChange({ reps })} placeholder="10 swings" maxLength={24} />}
               <NumberField label="Every" value={step.workSeconds} onChange={workSeconds => onChange({ workSeconds })} min={1} max={3600} suffix="sec" hint="60 = every minute" />
               <NumberField label="Intervals" value={step.rounds} onChange={rounds => onChange({ rounds })} min={1} max={100} />
@@ -171,7 +175,7 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
               <NumberField label="Get-ready countdown" value={step.prepSeconds} onChange={prepSeconds => onChange({ prepSeconds })} min={0} max={120} suffix="sec" />
             )}
             {step.mode !== 'emom' && step.mode !== 'time' && (
-              <NumberField label="Time cap (optional)" value={step.capSeconds} onChange={capSeconds => onChange({ capSeconds })} min={0} max={7200} suffix="sec" hint="Counts down instead of up" />
+              <NumberField label="Time cap (optional)" value={step.capSeconds} onChange={capSeconds => onChange({ capSeconds })} min={0} max={7200} suffix="sec" hint={step.mode === 'ladder' ? 'One countdown for the whole ladder; leave blank for coach-led individual rungs.' : 'Counts down instead of up'} />
             )}
             {step.mode === 'time' && sides && (
               <NumberField label="Switch sides" value={step.switchSeconds} onChange={switchSeconds => onChange({ switchSeconds })} min={0} max={120} suffix="sec" />

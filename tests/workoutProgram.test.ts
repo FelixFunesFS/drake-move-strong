@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { defaultSkeleton, doseLabel, memberWorkoutItems, parseProgram, validateProgram, type ProgramContent, type ProgramStep } from '../src/lib/workoutProgram';
-import { buildTimeline, estimateSeconds, formatClock, nextLabel, planCommand, resolvePosition, type ClockState } from '../src/lib/workoutTimeline';
+import { buildTimeline, estimateSeconds, formatClock, nextLabel, planCommand, resolvePosition, stepOutline, type ClockState } from '../src/lib/workoutTimeline';
 
 const step = (overrides: Partial<ProgramStep>): ProgramStep => ({ id: overrides.id ?? 's', exerciseId: null, name: 'Swing', mode: 'sets', cues: [], ...overrides });
 const program = (...steps: ProgramStep[]): ProgramContent => ({ blocks: [{ id: 'b', kind: 'capacity', title: 'Capacity', steps }] });
@@ -101,6 +101,15 @@ describe('timeline', () => {
   test('a live dose override stays authoritative on every resolved rung', () => {
     const timeline = buildTimeline(program(step({ mode: 'ladder', ladder: '1, 2, 3', sets: 1, doseOverride: 'Easy pace · crisp reps' })));
     expect(timeline.map(segment => segment.dose)).toEqual(['Easy pace · crisp reps', 'Easy pace · crisp reps', 'Easy pace · crisp reps']);
+  });
+  test('an existing whole-ladder cap is not multiplied by its rungs', () => {
+    const timeline = buildTimeline(program(step({ mode: 'ladder', ladder: '2, 4, 6, 4, 2', sets: 2, capSeconds: 300 })));
+    expect(timeline).toHaveLength(1);
+    expect(timeline[0].durationMs).toBe(300_000);
+    expect(estimateSeconds(program(step({ mode: 'ladder', ladder: '2, 4, 6, 4, 2', sets: 2, capSeconds: 300 })))).toBe(300);
+  });
+  test('the outline retains the whole prescription rather than only the first rung', () => {
+    expect(stepOutline(buildTimeline(program(step({ mode: 'ladder', ladder: '2, 4, 2', sets: 2 }))))[0].dose).toBe('(2, 4, 2) × 2');
   });
   test('intervals rest between rounds but not after the last one', () => {
     const timeline = buildTimeline(program(step({ mode: 'time', workSeconds: 30, restSeconds: 15, rounds: 3 })));

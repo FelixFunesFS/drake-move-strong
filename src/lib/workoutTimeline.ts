@@ -15,6 +15,7 @@ export interface Segment {
   /** Movement name; prep, rest and switch segments keep the movement they belong to. */
   title: string;
   dose: string;
+  summaryDose: string;
   load: string | null;
   cues: string[];
   stop: string | null;
@@ -52,7 +53,7 @@ export function buildTimeline(content: ProgramContent): Segment[] {
   const timeline: Segment[] = [];
   content.blocks.forEach((block, blockIndex) => block.steps.forEach((step, stepIndex) => {
     const base = {
-      stepId: step.id, blockIndex, stepIndex, blockTitle: block.title, title: step.name, dose: doseLabel(step),
+      stepId: step.id, blockIndex, stepIndex, blockTitle: block.title, title: step.name, dose: doseLabel(step), summaryDose: doseLabel(step),
       load: step.load?.trim() || null, cues: step.cues.filter(Boolean).slice(0, 4), stop: step.stop?.trim() || null,
     };
     const push = (kind: SegmentKind, durationMs: number | null, extra: Partial<Pick<Segment, 'side' | 'round' | 'cycle' | 'dose' | 'load'>> = {}) =>
@@ -66,10 +67,10 @@ export function buildTimeline(content: ProgramContent): Segment[] {
         dose: roundDose(step, current), load: roundLoad(step, current),
         round: { current, total, unit: every === 60 ? 'Minute' : 'Interval' },
       });
-    } else if (step.mode === 'ladder') {
+    } else if (step.mode === 'ladder' && !step.capSeconds) {
       const rungs = parseLadder(step.ladder) ?? [1];
       const totalSets = Math.max(1, step.sets ?? 1);
-      const duration = seconds(step.capSeconds) > 0 ? seconds(step.capSeconds) : null;
+      const duration = null;
       for (let set = 1; set <= totalSets; set++) {
         for (let rung = 1; rung <= rungs.length; rung++) {
           const round = { current: rung, total: rungs.length, unit: 'Rung' as const };
@@ -129,7 +130,7 @@ export function resolvePosition(timeline: Segment[], clock: ClockState, nowMs: n
   let index = Math.min(Math.max(0, clock.index), timeline.length);
   let elapsedMs = Math.max(0, clock.elapsedMs);
   const running = clock.status === 'running' && clock.anchorAt != null;
-  if (running) elapsedMs += Math.max(0, nowMs - clock.anchorAt!);
+  if (running && clock.anchorAt != null) elapsedMs += Math.max(0, nowMs - clock.anchorAt);
   while (index < timeline.length) {
     const duration = timeline[index].durationMs;
     if (duration == null || elapsedMs < duration) break;
@@ -219,7 +220,7 @@ export function stepOutline(timeline: Segment[]): OutlineStep[] {
       current.lastIndex = index;
       current.seconds = current.seconds == null || segment.durationMs == null ? null : current.seconds + segment.durationMs / 1000;
     } else {
-      steps.push({ stepId: segment.stepId, blockIndex: segment.blockIndex, blockTitle: segment.blockTitle, title: segment.title, dose: segment.dose,
+      steps.push({ stepId: segment.stepId, blockIndex: segment.blockIndex, blockTitle: segment.blockTitle, title: segment.title, dose: segment.summaryDose,
         firstIndex: index, lastIndex: index, seconds: segment.durationMs == null ? null : segment.durationMs / 1000 });
     }
   });

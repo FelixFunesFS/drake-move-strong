@@ -253,6 +253,7 @@ export function validateProgram(content: ProgramContent): ProgramIssue[] {
         if (Math.min(first, last) < 1 || Math.max(first, last) > 99) flag(`the progression must stay between 1 and 99 reps across all ${rounds} intervals.`);
       }
       if (step.loadSequence && (step.loadSequence.length > LIMITS.loadSequence || step.loadSequence.some(load => load.length > LIMITS.load))) flag(`use at most ${LIMITS.loadSequence} round loads of ${LIMITS.load} characters each.`);
+      if ((step.load?.length ?? 0) > LIMITS.load) flag(`load guidance is up to ${LIMITS.load} characters.`);
       if (step.cues.length > LIMITS.cues) flag(`show at most ${LIMITS.cues} cues.`);
       if (step.cues.some(cue => cue.length > LIMITS.cue)) flag(`each cue is up to ${LIMITS.cue} characters.`);
     }

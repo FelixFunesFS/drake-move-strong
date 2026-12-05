@@ -185,7 +185,7 @@ export default function DisplayRemote() {
           </div>
           <DrawerFooter>
             <Button className="h-12" disabled={busy || !form.name.trim() || !step}
-              onClick={async () => { if (await display.overrideStep(step!.id, form.name, form.dose, form.cues.split('\n'))) setEditing(false); }}>
+              onClick={async () => { if (!step) return; if (await display.overrideStep(step.id, form.name, form.dose, form.cues.split('\n'))) setEditing(false); }}>
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Show on the studio screen
             </Button>
             <Button variant="outline" className="h-12" onClick={() => setEditing(false)}>Keep as is</Button>

@@ -3,6 +3,20 @@ import postgres from 'postgres';
 
 const url = process.env.SUPABASE_DB_URL;
 
+test.skipIf(!url)('database progression validation stays private and guards zero-rep targets', async () => {
+  if (!url) return;
+  const sql = postgres(url, { max: 1, prepare: false });
+  try {
+    const [row] = await sql`select prosrc, has_function_privilege('authenticated', oid, 'EXECUTE') as member from pg_proc where proname = 'assert_workout_content' and pronamespace = 'public'::regnamespace`;
+    expect(row.member).toBe(false);
+    expect(row.prosrc).toContain('least(start_reps, last_reps) < 1');
+    expect(row.prosrc).toContain('greatest(start_reps, last_reps) > 99');
+    expect(row.prosrc).toContain('IF rung < 1 THEN');
+  } finally {
+    await sql.end();
+  }
+});
+
 test.skipIf(!url)('workouts, versions and studio display sessions are closed to everyone but the right staff', async () => {
   if (!url) return;
   const sql = postgres(url, { max: 1, prepare: false });
