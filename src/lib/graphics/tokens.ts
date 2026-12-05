@@ -7,8 +7,11 @@ export const GRAPHICS_PALETTE = {
     teal: "#10757E",
   },
   neutrals: {
+    white: "#FFFFFF",
+    mist: "#E4F0F0",
     bone: "#F4EFE6",
     stone: "#CFC7B8",
+    graphite: "#4A5555",
     slate: "#5E6B6B",
   },
   focal: {
@@ -19,5 +22,6 @@ export const GRAPHICS_PALETTE = {
     sage: "#8FA89A",
     clay: "#B7896A",
     tide: "#4FA3A5",
+    tideLight: "#8CCFD0",
   },
 } as const;

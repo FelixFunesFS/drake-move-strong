@@ -246,6 +246,7 @@ All colors MUST be HSL.
 }
 /* Small label that opens a group of content: the eye's entry point into a card or section. */
 .app-kicker {
+  font-family: Inter, sans-serif;
   font-size: 0.6875rem;
   line-height: 1rem;
   font-weight: 600;

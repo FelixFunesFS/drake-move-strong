@@ -34,9 +34,31 @@ describe("PWA app shell light/dark WCAG 2.2 AA contrast", () => {
       expect(contrastRatio(p.infoForeground, p.info)).toBeGreaterThanOrEqual(4.5);
     });
 
+    it(`${mode} mode: selected and hovered items stay readable on the tide highlight (>= 4.5:1)`, () => {
+      expect(contrastRatio(p.highlightForeground, p.highlight)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(p.textPrimary, p.highlight)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(p.textSecondary, p.highlight)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(p.link, p.highlight)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it(`${mode} mode: field edges and the tide accent have >= 3:1 non-text contrast on ground and cards`, () => {
+      for (const surface of [p.ground, p.surface1]) {
+        expect(contrastRatio(p.input, surface)).toBeGreaterThanOrEqual(3.0);
+        expect(contrastRatio(p.tide, surface)).toBeGreaterThanOrEqual(3.0);
+      }
+    });
+
     it(`${mode} mode: focus ring has >= 3:1 non-text contrast against ground and surface1`, () => {
       expect(contrastRatio(p.ring, p.ground)).toBeGreaterThanOrEqual(3.0);
       expect(contrastRatio(p.ring, p.surface1)).toBeGreaterThanOrEqual(3.0);
     });
   }
+
+  it("light mode is a bright, cool white: no warm cast on the ground and white cards above it", () => {
+    const { ground, surface1 } = APP_THEME_PALETTES.light;
+    const [r, , b] = [1, 3, 5].map((i) => parseInt(ground.slice(i, i + 2), 16));
+    expect(b).toBeGreaterThanOrEqual(r);
+    expect(surface1).toBe("#FFFFFF");
+    expect(contrastRatio(ground, "#FFFFFF")).toBeLessThan(1.12);
+  });
 });

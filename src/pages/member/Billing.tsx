@@ -99,7 +99,7 @@ export default function Billing() {
             <h1 className="font-hero text-3xl uppercase">Membership & Billing</h1>
             <p className="mt-2 text-muted-foreground">Your plan, class credits, payments and message settings.</p>
           </header>
-          {environment === 'sandbox' && <div role="status" className="rounded-lg border bg-accent px-4 py-3 text-sm text-accent-foreground">Test payments only. No real money will be charged.</div>}
+          {environment === 'sandbox' && <div role="status" className="rounded-lg border border-focal-strong/40 bg-accent/15 px-4 py-3 text-sm font-medium text-foreground">Test payments only. No real money will be charged.</div>}
           {configurationError && <p role="alert" className="text-destructive">{configurationError}</p>}
           {message && (
             <div role="alert" className="rounded-lg border border-destructive p-4 text-destructive">

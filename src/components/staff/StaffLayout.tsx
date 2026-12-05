@@ -9,6 +9,7 @@ import OfflineNotice from '@/components/OfflineNotice';
 import { PortalDock } from '@/components/portal/PortalDock';
 import { PortalOutlet } from '@/components/portal/PortalOutlet';
 import { AppearanceControl } from '@/components/theme/AppearanceControl';
+import { WithTip } from '@/components/ui/info-tip';
 import { warmOnIntent } from '@/lib/portalScreens';
 import type { StaffMode } from '@/lib/staffMode';
 import logo from '@/assets/drake-fitness-logo2.png';
@@ -27,7 +28,7 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <div className="touch-comfort min-h-dvh bg-background text-foreground overscroll-y-contain">
+    <div className="touch-comfort app-canvas min-h-dvh text-foreground overscroll-y-contain">
       <a href="#staff-content" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:bg-accent focus:p-3 focus:text-accent-foreground">Skip to content</a>
 
       <header className="sticky top-0 z-40 border-b bg-surface-1/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
@@ -36,6 +37,7 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
             <img src={logo} alt="Drake Fitness" className="w-28" />
           </Link>
           <StaffModeSwitcher currentMode={mode} compact />
+          <WithTip tip={`All ${nav.name.toLowerCase()} screens, appearance and sign out`} side="bottom">
           <Button
             variant="ghost"
             size="icon"
@@ -46,6 +48,7 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
           >
             <MoreHorizontal className="h-5 w-5" />
           </Button>
+          </WithTip>
         </div>
       </header>
 
@@ -63,7 +66,7 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
             {nav.items.map((item, idx) => (
               <div key={item.href}>
                 {item.section && item.section !== nav.items[idx - 1]?.section && (
-                  <p className={cn('px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground', idx > 0 && 'pt-3')}>
+                  <p className={cn('app-kicker px-4 pb-1', idx > 0 && 'pt-3')}>
                     {item.section}
                   </p>
                 )}
@@ -71,7 +74,7 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
                   <Link
                     to={item.href}
                     aria-current={isActive(item.href) ? 'page' : undefined}
-                    className={cn(menuRow, isActive(item.href) ? 'bg-accent text-accent-foreground' : 'text-foreground hover:bg-muted')}
+                    className={cn(menuRow, isActive(item.href) ? 'app-nav-current' : 'text-foreground hover:bg-muted')}
                     {...warmOnIntent(item.href)}
                   >
                     <item.icon className="h-5 w-5" aria-hidden />
@@ -102,7 +105,7 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
         </DrawerContent>
       </Drawer>
 
-      <aside className="fixed left-0 top-0 hidden h-dvh w-64 flex-col overflow-y-auto border-r bg-surface-1 md:flex">
+      <aside className="fixed left-0 top-0 z-30 hidden h-dvh w-64 flex-col overflow-y-auto border-r bg-surface-1 shadow-[1px_0_0_hsl(var(--border)),8px_0_24px_-16px_hsl(187_40%_12%/0.18)] md:flex">
         <div className="space-y-3 border-b p-5">
           <Link to={nav.home} aria-label={`Drake Fitness ${nav.name.toLowerCase()} home`} className="block">
             <img src={logo} alt="Drake Fitness" className="w-40" />
@@ -115,7 +118,7 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
           {nav.items.map((item, idx) => (
             <div key={item.href}>
               {item.section && item.section !== nav.items[idx - 1]?.section && (
-                <p className={cn('px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground', idx > 0 && 'pt-4')}>
+                <p className={cn('app-kicker px-4 pb-1', idx > 0 && 'pt-4')}>
                   {item.section}
                 </p>
               )}
@@ -124,7 +127,7 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
                 aria-current={isActive(item.href) ? 'page' : undefined}
                 className={cn(
                   'flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors',
-                  isActive(item.href) ? 'bg-accent text-accent-foreground' : quiet,
+                  isActive(item.href) ? 'app-nav-current' : quiet,
                 )}
                 {...warmOnIntent(item.href)}
               >

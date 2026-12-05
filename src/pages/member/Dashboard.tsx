@@ -1,3 +1,5 @@
+import { WithTip } from '@/components/ui/info-tip';
+import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -86,7 +88,7 @@ export default function MemberDashboard() {
               <p className="text-sm text-muted-foreground">{formatStudio(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</p>
               <h1 className="font-hero text-3xl uppercase md:text-4xl">Welcome{profile?.first_name ? `, ${profile.first_name}` : ''}</h1>
             </div>
-            <Button variant="ghost" size="icon" aria-label="Sign out" onClick={signOut} className="h-12 w-12 shrink-0 text-muted-foreground"><LogOut /></Button>
+            <WithTip tip="Sign out of your member account" side="left"><Button variant="ghost" size="icon" aria-label="Sign out" onClick={signOut} className="h-12 w-12 shrink-0 text-muted-foreground"><LogOut /></Button></WithTip>
           </header>
 
           {membership?.status === 'past_due' && (
@@ -105,17 +107,17 @@ export default function MemberDashboard() {
               { label: 'Credits', value: !billing ? '—' : unlimited ? '∞' : String(billing.balance), hint: unlimited ? 'Unlimited classes' : 'Classes available', to: '/member/billing' },
               { label: 'Plan', value: plan?.name?.split(' / ')[0] ?? 'None', hint: renewal, to: '/member/billing' },
               { label: 'Balance due', value: usd(balanceDue), hint: balanceDue > 0 ? 'Tap to pay' : 'All paid up', to: '/member/billing' },
-            ].map(tile => (
-              <Link key={tile.label} to={tile.to} className="rounded-xl bg-card p-3 text-foreground transition-transform active:scale-[0.98] sm:p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{tile.label}</p>
+            ].map((tile, index) => (
+              <Link key={tile.label} to={tile.to} title={`${tile.label}: open Membership & Billing`} className={cn('rounded-xl p-3 transition-[transform,box-shadow] hover:-translate-y-0.5 active:scale-[0.98] sm:p-4', index === 0 ? 'bg-primary text-primary-foreground shadow-[0_10px_24px_-10px_hsl(var(--primary)/0.6)]' : 'border bg-card text-foreground')}>
+                <p className={cn('text-[11px] font-semibold uppercase tracking-wide sm:tracking-[0.12em]', index === 0 ? 'text-primary-foreground/80' : 'text-link')}>{tile.label}</p>
                 <p className="mt-1 truncate font-hero text-2xl leading-tight sm:text-3xl">{tile.value}</p>
-                <p className="mt-1 truncate text-xs text-muted-foreground">{tile.hint}</p>
+                <p className={cn('mt-1 truncate text-xs', index === 0 ? 'text-primary-foreground/80' : 'text-muted-foreground')}>{tile.hint}</p>
               </Link>
             ))}
           </section>
 
-          <section aria-labelledby="next-class" className="rounded-xl border-l-4 border-accent bg-card p-5 text-foreground">
-            <h2 id="next-class" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your next class</h2>
+          <section aria-labelledby="next-class" className="rounded-xl border border-l-4 border-l-accent bg-card p-5 text-foreground">
+            <h2 id="next-class" className="app-kicker">Your next class</h2>
             {home.isLoading ? <Skeleton className="mt-3 h-16 w-full" /> : home.isError ? (
               <p role="alert" className="mt-2 text-sm text-destructive">We couldn't load your classes. Pull down to refresh or try again shortly.</p>
             ) : next && nextBooking ? (
@@ -145,13 +147,13 @@ export default function MemberDashboard() {
             {home.isLoading ? <Skeleton className="h-40 w-full rounded-xl" /> : bookable.length === 0 ? (
               <p className="rounded-xl bg-card p-5 text-sm text-muted-foreground">No open classes in the next two weeks yet. <Link to="/member/bookings" className="underline">See the full list</Link>.</p>
             ) : (
-              <ul className="divide-y divide-border overflow-hidden rounded-xl bg-card text-foreground">
+              <ul className="divide-y divide-border overflow-hidden rounded-xl border bg-card text-foreground">
                 {bookable.map(session => {
                   const left = Math.max(0, session.capacity - (session.booked_count ?? 0));
                   return (
-                    <li key={session.id} className="flex items-center gap-3 p-4">
+                    <li key={session.id} className="flex items-center gap-3 p-4 transition-colors hover:bg-surface-2">
                       <div className="w-20 shrink-0 whitespace-nowrap text-center">
-                        <p className="text-xs font-semibold uppercase text-muted-foreground">{formatClassDay(session.start_time).split(',')[0]}</p>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-link">{formatClassDay(session.start_time).split(',')[0]}</p>
                         <p className="font-hero text-lg leading-tight">{formatClassTime(session.start_time)}</p>
                       </div>
                       <div className="min-w-0 flex-1">
@@ -159,7 +161,7 @@ export default function MemberDashboard() {
                         <p className="truncate text-sm text-muted-foreground">{formatClassDay(session.start_time)} · {session.classes?.is_online ? 'Zoom' : 'Studio'}{session.instructor_name ? ` · ${session.instructor_name}` : ''} · {left === 0 ? 'Full' : `${left} left`}</p>
                       </div>
                       {hasCredits
-                        ? <Button variant={left === 0 ? 'secondary' : 'gold'} disabled={busyId === session.id} onClick={() => book(session.id)} aria-label={`${left === 0 ? 'Join waitlist for' : 'Book'} ${className(session)} ${formatClassDay(session.start_time)} ${formatClassTime(session.start_time)}`}>{busyId === session.id ? '…' : left === 0 ? 'Waitlist' : 'Book'}</Button>
+                        ? <Button variant={left === 0 ? 'secondary' : 'default'} disabled={busyId === session.id} onClick={() => book(session.id)} aria-label={`${left === 0 ? 'Join waitlist for' : 'Book'} ${className(session)} ${formatClassDay(session.start_time)} ${formatClassTime(session.start_time)}`}>{busyId === session.id ? '…' : left === 0 ? 'Waitlist' : 'Book'}</Button>
                         : <Button asChild variant="outline"><Link to="/member/billing">Get credits</Link></Button>}
                     </li>
                   );
@@ -191,8 +193,8 @@ export default function MemberDashboard() {
               { to: '/member/workouts', label: 'Workouts', icon: Dumbbell },
               { to: '/member/videos', label: 'Videos', icon: PlayCircle },
             ].map(item => (
-              <Link key={item.to} to={item.to} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border bg-muted/40 p-3 text-sm font-medium transition-transform active:scale-[0.98]">
-                <item.icon className="h-5 w-5 text-link" />{item.label}
+              <Link key={item.to} to={item.to} className="group flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border bg-card p-3 text-sm font-medium text-foreground transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-highlight hover:text-highlight-foreground active:scale-[0.98]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-highlight text-highlight-foreground transition-colors group-hover:bg-card"><item.icon className="h-5 w-5" /></span>{item.label}
               </Link>
             ))}
           </nav>

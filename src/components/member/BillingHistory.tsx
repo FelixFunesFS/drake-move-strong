@@ -21,7 +21,7 @@ export function BillingHistory({ userId, invoiceAction }: { userId: string; invo
       <section>
         <h2 className="mb-4 font-hero text-xl uppercase">Payments & receipts</h2>
         {!invoices.length && <p className="text-muted-foreground">No payments yet.</p>}
-        <div className="divide-y">
+        <div className="divide-y rounded-xl border bg-card px-4 text-foreground empty:hidden sm:px-5">
           {invoices.map(invoice => (
             <div key={invoice.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
               <div className="min-w-0">
@@ -39,7 +39,7 @@ export function BillingHistory({ userId, invoiceAction }: { userId: string; invo
       <section>
         <h2 className="mb-4 font-hero text-xl uppercase">Class credit history</h2>
         {!data?.ledger.length && <p className="text-muted-foreground">No credit activity yet.</p>}
-        <div className="divide-y">
+        <div className="divide-y rounded-xl border bg-card px-4 text-foreground empty:hidden sm:px-5">
           {data?.ledger.map(entry => (
             <div key={entry.id} className="flex items-start justify-between gap-4 py-3">
               <div className="min-w-0"><p>{entry.reason || entry.entry_type}</p><p className="text-sm text-muted-foreground">{day(entry.created_at)}</p></div>

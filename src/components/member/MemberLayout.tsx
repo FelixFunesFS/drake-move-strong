@@ -76,12 +76,12 @@ export default function MemberLayout() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="member-shell min-h-dvh bg-background text-foreground overscroll-y-contain">
+      <div className="member-shell app-canvas min-h-dvh text-foreground overscroll-y-contain">
         <a href="#member-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-accent focus:text-accent-foreground focus:p-3">Skip to content</a>
-        <header className="sticky top-0 z-40 flex min-h-20 items-center justify-between gap-3 border-b bg-background/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
+        <header className="sticky top-0 z-40 flex min-h-20 items-center justify-between gap-3 border-b bg-surface-1/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
           <Link to="/member/dashboard" aria-label="Drake Fitness member home"><img src={logo} alt="Drake Fitness" className="w-36" /></Link>
           <Drawer shouldScaleBackground={false}>
-            <DrawerTrigger asChild><Button variant="ghost" size="icon" aria-label="More member options" className="h-12 w-12 text-foreground"><MoreHorizontal /></Button></DrawerTrigger>
+            <DrawerTrigger asChild><Button variant="ghost" size="icon" aria-label="More member options" title="Videos, contracts, profile and appearance" className="h-12 w-12 text-foreground"><MoreHorizontal /></Button></DrawerTrigger>
             <DrawerContent className="pb-[max(1rem,env(safe-area-inset-bottom))]">
               <DrawerHeader><DrawerTitle className="font-hero text-2xl uppercase tracking-normal">Your member account</DrawerTitle><DrawerDescription>Drake Fitness</DrawerDescription></DrawerHeader>
               <div className="mx-auto grid w-full max-w-md gap-2 px-4 pb-4">
@@ -99,14 +99,14 @@ export default function MemberLayout() {
           </Drawer>
         </header>
         <div className="flex min-h-dvh">
-          <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r bg-surface-1 p-5 md:flex lg:w-64 lg:p-6">
+          <aside className="sticky top-0 z-30 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r bg-surface-1 p-5 shadow-[8px_0_24px_-16px_hsl(187_40%_12%/0.18)] md:flex lg:w-64 lg:p-6">
             <Link to="/member/dashboard" aria-label="Drake Fitness member home" className="mb-2 block py-4"><img src={logo} alt="Drake Fitness" className="w-44" /></Link>
-            <p className="mb-8 text-xs text-muted-foreground">MEMBER PORTAL</p>
+            <p className="app-kicker mb-8">Member portal</p>
             <nav aria-label="Member navigation" className="space-y-1.5">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Button key={item.href} asChild variant="ghost" className={cn('relative min-h-12 w-full justify-start gap-3 px-3 text-sm normal-case tracking-normal', active(item.href) ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+                  <Button key={item.href} asChild variant="ghost" className={cn('relative min-h-12 w-full justify-start gap-3 px-3 text-sm normal-case tracking-normal', active(item.href) ? 'app-nav-current hover:bg-highlight' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
                     <Link to={item.href} aria-current={active(item.href) ? 'page' : undefined} {...warmOnIntent(item.href)}><Icon className="h-5 w-5" />{item.label}</Link>
                   </Button>
                 );
@@ -130,7 +130,7 @@ export default function MemberLayout() {
           <main id="member-content" className="portal-content min-w-0 flex-1 p-4 sm:p-6 md:p-8 lg:p-10">
             <OfflineNotice action="Booking and payments" className="mx-auto mb-5 max-w-5xl" />
             {showTransferBanner && (
-              <Link to="/member/billing" className="mx-auto mb-5 flex max-w-5xl items-center gap-3 rounded-2xl border border-accent bg-accent/10 p-4 text-sm text-foreground transition-colors hover:bg-accent/20">
+              <Link to="/member/billing" className="mx-auto mb-5 flex max-w-5xl items-center gap-3 rounded-2xl border border-focal-strong/40 bg-accent/15 p-4 text-sm text-foreground transition-colors hover:bg-accent/25">
                 <CreditCard className="h-5 w-5 shrink-0 text-focal-strong" />
                 <span className="flex-1"><strong>Finish moving your membership.</strong> Add your card to keep it going{renewal && renewal >= studioDateKey(new Date()) ? `. Nothing is charged before ${formatStudio(`${renewal}T17:00:00Z`, { month: 'long', day: 'numeric' })}` : ''}.</span>
                 <ChevronRight className="h-4 w-4 shrink-0" />

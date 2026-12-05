@@ -28,7 +28,7 @@ export function PortalDock({ label, items, onOpenMore }: PortalDockProps) {
     <MotionConfig reducedMotion="user">
       <nav
         aria-label={label}
-        className="fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col border-t bg-surface-1/95 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-dock backdrop-blur-xl md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col border-t bg-surface-1/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-dock backdrop-blur-xl md:hidden"
       >
         {items.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -37,13 +37,13 @@ export function PortalDock({ label, items, onOpenMore }: PortalDockProps) {
               key={item.href}
               to={item.href}
               aria-current={active ? 'page' : undefined}
-              className={cn(slot, active ? 'font-semibold text-focal-strong' : idle)}
+              className={cn(slot, active ? 'font-semibold text-highlight-foreground' : idle)}
               {...warmOnIntent(item.href)}
             >
               {active && (
                 <motion.span
                   layoutId={`${label}-active`}
-                  className="absolute inset-x-1.5 inset-y-0 rounded-lg bg-accent/15"
+                  className="absolute inset-x-1.5 inset-y-0 rounded-lg bg-highlight"
                   transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                 />
               )}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { InfoTip } from '@/components/ui/info-tip';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,12 +28,14 @@ export function ReportState({ query, children }: { query: { isLoading: boolean; 
   return <div className="space-y-8">{children}</div>;
 }
 
-export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'good' | 'warn' }) {
+export function Stat({ label, value, hint, tone, tip }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'good' | 'warn'; tip?: string }) {
   return (
-    <div className="rounded-xl border bg-card p-4 shadow-card">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className={`mt-1 font-hero text-3xl leading-tight ${tone === 'good' ? 'text-primary' : tone === 'warn' ? 'text-destructive' : ''}`}>{value}</p>
-      {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
+    <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-xl border bg-card p-4 text-foreground before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-tide/70">
+      <p className="app-kicker flex items-start justify-between gap-1 !tracking-[0.08em]"><span className="min-w-0">{label}</span>{tip && <InfoTip tip={tip} label={`About ${label}`} className="-my-1 -mr-1" />}</p>
+      <div>
+        <p className={`mt-1 font-hero text-3xl leading-tight ${tone === 'good' ? 'text-link' : tone === 'warn' ? 'text-destructive' : ''}`}>{value}</p>
+        {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
+      </div>
     </div>
   );
 }

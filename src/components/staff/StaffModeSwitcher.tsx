@@ -80,7 +80,7 @@ export function StaffModeSwitcher({ currentMode, compact = false }: StaffModeSwi
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
                 currentMode === 'coach'
-                  ? 'bg-card text-foreground shadow-sm'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -93,7 +93,7 @@ export function StaffModeSwitcher({ currentMode, compact = false }: StaffModeSwi
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
                 currentMode === 'owner'
-                  ? 'bg-accent text-accent-foreground shadow-sm'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >

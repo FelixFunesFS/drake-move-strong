@@ -1,146 +1,270 @@
-import type { ExportSizeId } from "@/lib/graphics/export";
 import type { PalettePresetId } from "@/lib/graphics/palette";
 
 export type PromoTemplateId =
-  | "intro-offer"
-  | "class-highlight"
-  | "announcement"
-  | "price-offer"
-  | "quote"
-  | "event";
+  | "floating-card"
+  | "type-interlock"
+  | "duo-frame"
+  | "offer-spotlight"
+  | "quote-monolith"
+  | "event-plate"
+  | "schedule-board";
 
-export type PhotoTreatmentId =
-  | "cinematic"
-  | "duotone-teal"
-  | "duotone-clay"
-  | "mask-left"
-  | "mask-bottom";
+export type PhotoTreatmentId = "natural" | "cinematic" | "duotone" | "mono";
 
-export interface PromoConfig {
+export interface ScheduleRow {
+  day: string;
+  time: string;
+  name: string;
+  tag: string;
+}
+
+export type PromoField = "kicker" | "headline" | "subtitle" | "focal" | "stat" | "statLabel" | "footer" | "ghostWord";
+
+/** One graphic. A carousel is a list of these sharing one export size. */
+export interface PromoSlide extends Record<PromoField, string> {
   template: PromoTemplateId;
   presetId: PalettePresetId;
-  sizeId: ExportSizeId;
   treatment: PhotoTreatmentId;
-  photoIndex: number;
-  kicker: string;
-  headline: string;
-  subtitle: string;
-  focalBadge: string;
-  priceOrStat: string;
-  footerNote: string;
+  /** Photo sources (a bundled studio photo or an uploaded one). */
+  photo: string;
+  photo2: string;
+  rows: ScheduleRow[];
+}
+
+export interface PromoFieldSpec {
+  key: PromoField;
+  /** What this field is called in this layout, in the owner's words. */
+  label: string;
+  hint: string;
+  /** Length that still fits every size; longer text is shrunk and flagged. */
+  max: number;
+  wide?: boolean;
 }
 
 export interface PromoTemplateMeta {
   id: PromoTemplateId;
   label: string;
-  defaults: Partial<PromoConfig>;
+  /** When to reach for this layout. */
+  bestFor: string;
+  /** How the layout builds depth, in one line. */
+  layers: string;
+  photos: 0 | 1 | 2;
+  usesRows?: boolean;
+  fields: PromoFieldSpec[];
+  defaults: Partial<PromoSlide>;
 }
+
+const kicker: PromoFieldSpec = { key: "kicker", label: "Small label", hint: "Sets the context above the headline: place, class type or date.", max: 34 };
+const headline: PromoFieldSpec = { key: "headline", label: "Headline", hint: "The message in 2 to 5 words. Shorter reads bigger.", max: 38, wide: true };
+const subtitle: PromoFieldSpec = { key: "subtitle", label: "Supporting line", hint: "One sentence. Hidden automatically on the smallest email banner.", max: 90, wide: true };
+const footer: PromoFieldSpec = { key: "footer", label: "Signature line", hint: "Address, web link or a short promise. Sits beside the rule at the bottom.", max: 52, wide: true };
+const focalPill: PromoFieldSpec = { key: "focal", label: "Focal badge", hint: "The one bright element. Keep it to 3 words so the eye lands here first.", max: 24 };
+const quietChip: PromoFieldSpec = { key: "focal", label: "Outline tag", hint: "A quiet tag: the big number is already the focal point of this layout.", max: 24 };
 
 export const PROMO_TEMPLATES: PromoTemplateMeta[] = [
   {
-    id: "intro-offer",
-    label: "Intro Offer",
+    id: "floating-card",
+    label: "Floating Card",
+    bestFor: "Intro offers, announcements and class highlights. The most versatile layout.",
+    layers: "A frosted card floats over the seam between the photo and the colour field.",
+    photos: 1,
+    fields: [kicker, headline, subtitle, focalPill, footer],
     defaults: {
       presetId: "studio-night",
-      treatment: "mask-left",
+      treatment: "cinematic",
       kicker: "WEST ASHLEY · CHARLESTON",
       headline: "2-CLASS INTRO EXPERIENCE",
-      subtitle: "Small-group strength & mobility coaching built for real bodies.",
-      focalBadge: "FREE INTRO",
-      priceOrStat: "$0",
-      footerNote: "drake.fitness/intro · Sign up and show up",
+      subtitle: "Small-group strength and mobility coaching built for real bodies.",
+      focal: "FREE INTRO",
+      footer: "drake.fitness/intro · Sign up and show up",
     },
   },
   {
-    id: "class-highlight",
-    label: "Class Highlight",
+    id: "type-interlock",
+    label: "Type Interlock",
+    bestFor: "Brand moments and class names: one strong word and one strong photo.",
+    layers: "A giant word runs behind the arched photo and continues across it as an outline.",
+    photos: 1,
+    fields: [
+      { key: "ghostWord", label: "Giant background word", hint: "One short word, 4 to 8 letters, set huge behind the photo.", max: 9 },
+      kicker, headline, subtitle, focalPill, footer,
+    ],
     defaults: {
       presetId: "tide",
       treatment: "cinematic",
+      ghostWord: "STRONG",
       kicker: "STRENGTH & MOBILITY",
       headline: "KETTLEBELL FOUNDATIONS",
-      subtitle: "Master the swing, goblet squat, and Turkish get-up with hands-on coaching.",
-      focalBadge: "MAX 12 IN STUDIO",
-      priceOrStat: "60 MIN",
-      footerNote: "95 Tall Oak Ave, Suite 102 · Charleston, SC",
+      subtitle: "Master the swing, goblet squat and Turkish get-up with hands-on coaching.",
+      focal: "MAX 12 IN STUDIO",
+      footer: "95 Tall Oak Ave, Suite 102 · Charleston, SC",
     },
   },
   {
-    id: "announcement",
-    label: "Announcement",
-    defaults: {
-      presetId: "classic-brand",
-      treatment: "mask-bottom",
-      kicker: "STUDIO UPDATE",
-      headline: "NEW MORNING SESSIONS",
-      subtitle: "Additional 6:00 AM and 7:15 AM classes now open on the schedule.",
-      focalBadge: "NOW OPEN",
-      priceOrStat: "MON–FRI",
-      footerNote: "Book inside the Drake Fitness member app",
-    },
-  },
-  {
-    id: "price-offer",
-    label: "Price / Offer",
-    defaults: {
-      presetId: "ember-offer",
-      treatment: "duotone-clay",
-      kicker: "FIRST MONTH UNLIMITED",
-      headline: "50% OFF YOUR FIRST MONTH",
-      subtitle: "Unlimited studio & Zoom classes after your 2-Class Intro Experience.",
-      focalBadge: "$125 FIRST MONTH",
-      priceOrStat: "$125",
-      footerNote: "Normally $250/mo · No long-term contract",
-    },
-  },
-  {
-    id: "quote",
-    label: "Quote / Testimonial",
+    id: "duo-frame",
+    label: "Duo Frame",
+    bestFor: "Community and behind-the-scenes posts that need a wide shot plus a detail.",
+    layers: "A framed detail photo is pinned over the full-bleed scene, with film grain over both.",
+    photos: 2,
+    fields: [kicker, headline, subtitle, { ...focalPill, hint: "Pinned to the corner of the small photo. Keep it to 3 words." }, footer],
     defaults: {
       presetId: "field",
-      treatment: "duotone-teal",
-      kicker: "MEMBER STORY",
-      headline: "“MY BACK PAIN DISAPPEARED IN SIX WEEKS.”",
-      subtitle: "Consistent mobility work and smart kettlebell coaching changed how I move every day.",
-      focalBadge: "CHARLESTON MEMBER",
-      priceOrStat: "4+ YEARS",
-      footerNote: "Drake Fitness · Strength. Mobility. Longevity.",
+      treatment: "cinematic",
+      kicker: "INSIDE THE STUDIO",
+      headline: "COACHING YOU CAN FEEL",
+      subtitle: "Every class is capped so your coach can watch every rep.",
+      focal: "MAX 12 IN STUDIO",
+      footer: "Drake Fitness · Strength. Mobility. Longevity.",
     },
   },
   {
-    id: "event",
-    label: "Event",
+    id: "offer-spotlight",
+    label: "Offer Spotlight",
+    bestFor: "Prices and limited offers, where one number has to be read first.",
+    layers: "The price overlaps the photo edge inside thin concentric rings.",
+    photos: 1,
+    fields: [
+      { key: "stat", label: "Big number", hint: "The price or number, as short as possible: $125, 50%, $0.", max: 5 },
+      { key: "statLabel", label: "Note beside the number", hint: "What the number means: FIRST MONTH, OFF, TODAY.", max: 16 },
+      kicker, { ...headline, max: 34 }, subtitle, quietChip, footer,
+    ],
+    defaults: {
+      presetId: "ember-offer",
+      treatment: "duotone",
+      stat: "$125",
+      statLabel: "FIRST MONTH",
+      kicker: "AFTER YOUR INTRO",
+      headline: "50% OFF UNLIMITED",
+      subtitle: "Unlimited studio and Zoom classes for your first month.",
+      focal: "NORMALLY $250",
+      footer: "No long-term contract · drake.fitness/pricing",
+    },
+  },
+  {
+    id: "quote-monolith",
+    label: "Quote Monolith",
+    bestFor: "Member reviews and proof. Words lead, the photo supports.",
+    layers: "A tall photo slab with a proof chip overlapping its corner, beside the quote.",
+    photos: 1,
+    fields: [
+      kicker,
+      { key: "headline", label: "Quote", hint: "A real member's words, up to about 110 characters. Trim with … rather than rewording.", max: 110, wide: true },
+      { key: "focal", label: "Who said it", hint: "First name and last initial, as on the Google review.", max: 22 },
+      { key: "subtitle", label: "Detail under the name", hint: "Where the review is from, or what changed for them.", max: 48 },
+      { key: "stat", label: "Proof number", hint: "A rating or count: 5.0, 31, 25+.", max: 5 },
+      { key: "statLabel", label: "Proof label", hint: "What the number is: GOOGLE RATING, REVIEWS, YEARS.", max: 16 },
+      footer,
+    ],
+    defaults: {
+      presetId: "field",
+      treatment: "duotone",
+      kicker: "MEMBER STORY",
+      headline: "“I have had 3 lower back surgeries… they helped me get back to working out consistently.”",
+      focal: "CAITLIN P.",
+      subtitle: "Verified Google review",
+      stat: "5.0",
+      statLabel: "GOOGLE RATING",
+      footer: "Drake Fitness · West Ashley, Charleston",
+    },
+  },
+  {
+    id: "event-plate",
+    label: "Event Plate",
+    bestFor: "Dated events: community class, workshops, holiday hours.",
+    layers: "A date block breaks out of a frosted plate laid over the full photo.",
+    photos: 1,
+    fields: [
+      { key: "stat", label: "Date block, large", hint: "Day or time: 06, SAT, 9AM.", max: 4 },
+      { key: "statLabel", label: "Date block, small", hint: "The rest of the date: DEC, FIRST SAT.", max: 10 },
+      kicker, { ...headline, max: 34 }, subtitle, quietChip, footer,
+    ],
     defaults: {
       presetId: "studio-night",
       treatment: "cinematic",
-      kicker: "FIRST SATURDAY · 9:00 AM",
+      stat: "9AM",
+      statLabel: "FIRST SAT",
+      kicker: "FREE COMMUNITY CLASS",
       headline: "COMMUNITY STRENGTH CLASS",
       subtitle: "Bring a friend for a free 60-minute mobility and kettlebell session.",
-      focalBadge: "FREE COMMUNITY CLASS",
-      priceOrStat: "9:00 AM",
-      footerNote: "95 Tall Oak Ave, Suite 102 · Reserve your spot",
+      focal: "RESERVE YOUR SPOT",
+      footer: "95 Tall Oak Ave, Suite 102 · Charleston, SC",
+    },
+  },
+  {
+    id: "schedule-board",
+    label: "Schedule Board",
+    bestFor: "This week's classes, pulled from the live schedule or typed by hand.",
+    layers: "A raised timetable board overlaps a toned photo band.",
+    photos: 1,
+    usesRows: true,
+    fields: [kicker, { ...headline, max: 22 }, subtitle, focalPill, footer],
+    defaults: {
+      presetId: "classic-brand",
+      treatment: "duotone",
+      kicker: "WEST ASHLEY · CHARLESTON",
+      headline: "THIS WEEK",
+      subtitle: "Studio and Zoom classes. Sign up and show up.",
+      focal: "BOOK IN THE APP",
+      footer: "drake.fitness/schedule",
     },
   },
 ];
 
-export const PHOTO_TREATMENTS: { id: PhotoTreatmentId; label: string }[] = [
-  { id: "cinematic", label: "Cinematic Grade" },
-  { id: "mask-left", label: "Left Mask" },
-  { id: "mask-bottom", label: "Bottom Mask" },
-  { id: "duotone-teal", label: "Duotone Ink→Teal" },
-  { id: "duotone-clay", label: "Duotone Ink→Clay" },
+export const PHOTO_TREATMENTS: { id: PhotoTreatmentId; label: string; use: string }[] = [
+  { id: "cinematic", label: "Cinematic", use: "Deeper contrast and a soft colour wash. Makes phone photos look shot on purpose." },
+  { id: "natural", label: "Natural", use: "The photo as taken, lightly balanced. Best for bright, well-lit pictures." },
+  { id: "duotone", label: "Duotone", use: "Two brand colours only. Unifies mismatched photos and keeps text readable." },
+  { id: "mono", label: "Black & white", use: "Strong black and white, so the one coloured element stands out." },
 ];
 
-export const DEFAULT_PROMO_CONFIG: PromoConfig = {
-  template: "intro-offer",
-  presetId: "studio-night",
-  sizeId: "email-card",
-  treatment: "mask-left",
-  photoIndex: 0,
-  kicker: "WEST ASHLEY · CHARLESTON",
-  headline: "2-CLASS INTRO EXPERIENCE",
-  subtitle: "Small-group strength & mobility coaching built for real bodies.",
-  focalBadge: "FREE INTRO",
-  priceOrStat: "$0",
-  footerNote: "drake.fitness/intro · Sign up and show up",
-};
+/** Typical week, used until the live schedule is loaded. */
+export const SAMPLE_ROWS: ScheduleRow[] = [
+  { day: "MON", time: "8:00 AM", name: "KB Strong", tag: "Studio" },
+  { day: "MON", time: "11:00 AM", name: "KB Strong", tag: "Studio" },
+  { day: "WED", time: "6:45 AM", name: "KB Strong", tag: "Studio" },
+  { day: "WED", time: "8:00 AM", name: "KB Strong", tag: "Studio" },
+  { day: "FRI", time: "8:00 AM", name: "KB Strong", tag: "Studio" },
+  { day: "FRI", time: "11:00 AM", name: "KB Strong", tag: "Studio" },
+];
+
+export const MAX_SLIDES = 10;
+
+export function getTemplate(id: string): PromoTemplateMeta {
+  return PROMO_TEMPLATES.find((template) => template.id === id) ?? PROMO_TEMPLATES[0];
+}
+
+const EMPTY_TEXT: Record<PromoField, string> = { kicker: "", headline: "", subtitle: "", focal: "", stat: "", statLabel: "", footer: "", ghostWord: "" };
+
+/** A fresh slide for a layout: its own sample copy and colours, with the chosen photos. */
+export function createSlide(templateId: string, photo: string, photo2: string, overrides: Partial<PromoSlide> = {}): PromoSlide {
+  const template = getTemplate(templateId);
+  return {
+    ...EMPTY_TEXT,
+    template: template.id,
+    presetId: "studio-night",
+    treatment: "cinematic",
+    photo,
+    photo2,
+    rows: SAMPLE_ROWS,
+    ...template.defaults,
+    ...overrides,
+  };
+}
+
+/** "Mon 8:00 AM | KB Strong | Studio", one class per line. */
+export function rowsToText(rows: ScheduleRow[]): string {
+  return rows.map((row) => `${row.day} ${row.time} | ${row.name}${row.tag ? ` | ${row.tag}` : ""}`).join("\n");
+}
+
+export function textToRows(text: string): ScheduleRow[] {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 40)
+    .map((line) => {
+      const [when = "", name = "", tag = ""] = line.split("|").map((part) => part.trim());
+      const [day = "", ...rest] = when.split(/\s+/);
+      return { day: day.slice(0, 4).toUpperCase(), time: rest.join(" ").slice(0, 10), name: name.slice(0, 40), tag: tag.slice(0, 12) };
+    });
+}

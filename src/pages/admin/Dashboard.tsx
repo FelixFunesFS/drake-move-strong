@@ -61,11 +61,11 @@ export default function AdminDashboard() {
         <ReportState query={query}>
           {data && <>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <Stat label="Active members" value={data.active_members} />
-              <Stat label="Recurring / 4 weeks" value={centsToUsd(data.recurring_cents)} />
-              <Stat label="Collected, 7 days" value={centsToUsd(data.collected_7d_cents)} />
-              <Stat label="New sign-ups, 7 days" value={data.signups_7d} />
-              <Stat label="Check-ins, 7 days" value={data.checkins_7d} />
+              <Stat label="Active members" value={data.active_members} tip="Members with a paid, current membership right now. Holds and cancelled plans are not counted." />
+              <Stat label="Recurring / 4 weeks" value={centsToUsd(data.recurring_cents)} tip="What active memberships bill together in one 4-week cycle, before refunds or failed cards." />
+              <Stat label="Collected, 7 days" value={centsToUsd(data.collected_7d_cents)} tip="Payments that actually cleared in the last 7 days, including class packs." />
+              <Stat label="New sign-ups, 7 days" value={data.signups_7d} tip="New accounts created in the last 7 days, whether or not they have bought anything yet." />
+              <Stat label="Check-ins, 7 days" value={data.checkins_7d} tip="Members marked as attended in the last 7 days, by a coach, the front desk or their own QR check-in." />
             </div>
 
             <div className="grid gap-8 xl:grid-cols-[3fr_2fr]">
@@ -75,7 +75,7 @@ export default function AdminDashboard() {
                   <ul className="divide-y rounded-xl border bg-card">
                     {data.classes.map(item => (
                       <li key={item.id}>
-                        <Link to="/coach/classes" className="flex items-center gap-4 p-4 transition-colors hover:bg-muted/60">
+                        <Link to="/coach/classes" className="flex items-center gap-4 p-4 transition-colors hover:bg-highlight/60">
                           <div className="w-20 shrink-0 text-sm font-medium tabular-nums">{formatClassTime(item.start_time)}<span className="block font-normal text-muted-foreground">to {formatClassTime(item.end_time)}</span></div>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2 font-medium">{item.class_type}{item.online && <Badge variant="outline"><Monitor className="mr-1 h-3 w-3" />Zoom</Badge>}{item.status === 'cancelled' && <Badge variant="destructive">Cancelled</Badge>}</div>
@@ -95,7 +95,7 @@ export default function AdminDashboard() {
                   {attention.length === 0 ? <p className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm"><CheckCircle2 className="h-5 w-5 text-primary" />All clear. Nothing is waiting on you.</p> : (
                     <ul className="divide-y rounded-xl border bg-card">
                       {attention.map(item => (
-                        <li key={item.label}><Link to={item.to} className="flex items-center gap-3 p-4 text-sm transition-colors hover:bg-muted/60"><AlertTriangle className="h-4 w-4 shrink-0 text-destructive" /><span className="flex-1">{item.label}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></Link></li>
+                        <li key={item.label}><Link to={item.to} className="flex items-center gap-3 p-4 text-sm transition-colors hover:bg-highlight/60"><AlertTriangle className="h-4 w-4 shrink-0 text-destructive" /><span className="flex-1">{item.label}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></Link></li>
                       ))}
                     </ul>
                   )}
@@ -104,7 +104,7 @@ export default function AdminDashboard() {
                   <h2 id="recent-signups" className="font-hero text-xl uppercase">Newest accounts</h2>
                   <ul className="divide-y rounded-xl border bg-card">
                     {data.recent_signups.map(person => (
-                      <li key={person.id}><Link to={`/admin/members/${person.id}`} className="flex items-center gap-3 p-4 text-sm transition-colors hover:bg-muted/60">
+                      <li key={person.id}><Link to={`/admin/members/${person.id}`} className="flex items-center gap-3 p-4 text-sm transition-colors hover:bg-highlight/60">
                         <span className="min-w-0 flex-1"><span className="block truncate font-medium">{person.member || person.email}</span><span className="block truncate text-muted-foreground">{formatStudio(person.created_at, { month: 'short', day: 'numeric' })} · from {person.source}</span></span>
                         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                       </Link></li>
