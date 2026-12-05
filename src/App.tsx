@@ -82,6 +82,8 @@ const MemberVideoPlayer = screen('/member/videos/:id');
 const MemberContracts = screen('/member/contracts');
 const MemberWorkouts = screen('/member/workouts');
 const MemberCheckIn = screen('/member/checkin');
+const MemberChallenges = screen('/member/challenges');
+const MemberChallengeDetail = screen('/member/challenges/:id');
 const MemberWorkoutSession = lazy(() => import("./pages/member/WorkoutSession"));
 const Kiosk = lazy(() => import("./pages/Kiosk"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
@@ -97,6 +99,7 @@ const AdminScheduleManager = screen('/admin/schedule');
 const AdminClassTypes = screen('/admin/class-types');
 const AdminExercises = screen('/admin/exercises');
 const AdminVideos = screen('/admin/videos');
+const AdminChallenges = screen('/admin/challenges');
 const AdminContracts = screen('/admin/contracts');
 const AdminMessagingMonitor = screen('/admin/messaging');
 const Promotions = screen('/admin/promotions');
@@ -230,6 +233,8 @@ const AppLayout = () => {
                 <Route path="/member/contracts" element={<MemberContracts />} />
                 <Route path="/member/workouts" element={<MemberWorkouts />} />
                 <Route path="/member/checkin" element={<MemberCheckIn />} />
+                <Route path="/member/challenges" element={<MemberChallenges />} />
+                <Route path="/member/challenges/:id" element={<MemberChallengeDetail />} />
               </Route>
               {/* Follow-along workouts intentionally keep their distraction-free full screen. */}
               <Route path="/member/workouts/:planId/session" element={<ProtectedRoute><MemberWorkoutSession /></ProtectedRoute>} />
@@ -246,6 +251,7 @@ const AppLayout = () => {
                 <Route path="/admin/class-types" element={<AdminClassTypes />} />
                 <Route path="/admin/exercises" element={<AdminExercises />} />
                 <Route path="/admin/videos" element={<AdminVideos />} />
+                <Route path="/admin/challenges" element={<AdminChallenges />} />
                 <Route path="/admin/contracts" element={<AdminContracts />} />
                 <Route path="/admin/messaging" element={<AdminMessagingMonitor />} />
                 <Route path="/admin/promotions" element={<Promotions />} />

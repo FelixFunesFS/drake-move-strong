@@ -16,6 +16,8 @@ export const PORTAL_SCREENS = defineScreens({
   '/member/contracts': () => import('@/pages/member/Contracts'),
   '/member/workouts': () => import('@/pages/member/Workouts'),
   '/member/checkin': () => import('@/pages/member/CheckIn'),
+  '/member/challenges': () => import('@/pages/member/Challenges'),
+  '/member/challenges/:id': () => import('@/pages/member/ChallengeDetail'),
 
   '/coach/dashboard': () => import('@/pages/coach/Dashboard'),
   '/coach/members': () => import('@/pages/coach/Members'),
@@ -34,6 +36,7 @@ export const PORTAL_SCREENS = defineScreens({
   '/admin/class-types': () => import('@/pages/admin/ClassTypes'),
   '/admin/exercises': () => import('@/pages/admin/Exercises'),
   '/admin/videos': () => import('@/pages/admin/Videos'),
+  '/admin/challenges': () => import('@/pages/admin/Challenges'),
   '/admin/contracts': () => import('@/pages/admin/Contracts'),
   '/admin/messaging': () => import('@/pages/admin/MessagingMonitor'),
   '/admin/promotions': () => import('@/pages/admin/Promotions'),

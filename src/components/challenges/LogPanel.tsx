@@ -6,7 +6,7 @@ import { InfoTip } from '@/components/ui/info-tip';
 import { cn } from '@/lib/utils';
 import { useChallengeActions } from '@/hooks/useChallenges';
 import { addDaysToKey } from '@/lib/studioTime';
-import { LOG_GRACE_DAYS, amountWithUnit, formatAmount, formatChallengeDay, formatChallengeWeekday, logProblem, logWindow, parseAmount, type Challenge } from '@/lib/challenges';
+import { LOG_GRACE_DAYS, amountWithUnit, daysBetween, formatAmount, formatChallengeDay, formatChallengeWeekday, logProblem, logWindow, parseAmount, type Challenge } from '@/lib/challenges';
 
 interface LogPanelProps {
   challenge: Challenge;
@@ -34,6 +34,8 @@ export function LogPanel({ challenge, today, days }: LogPanelProps) {
   const afterEnd = today > challenge.ends_on;
   const dayName = day === today ? 'today' : day === addDaysToKey(today, -1) ? 'yesterday' : formatChallengeWeekday(day);
   const left = Math.max(0, Math.round((challenge.max_per_day - dayTotal) * 100) / 100);
+  // Challenge days before yesterday, newest first, for entries someone forgot to log.
+  const earlier = Array.from({ length: Math.max(0, daysBetween(window.first, yesterday)) }, (_, index) => addDaysToKey(yesterday, -index - 1));
 
   const send = (amount: number | null) => {
     const refusal = logProblem(challenge, today, day, amount, dayTotal);
@@ -89,7 +91,7 @@ export function LogPanel({ challenge, today, days }: LogPanelProps) {
           placeholder={`Other amount of ${challenge.unit_many}`} aria-invalid={Boolean(problem)} aria-describedby={problem ? 'challenge-amount-problem' : undefined}
           className="h-12 min-w-0 flex-1 text-base"
         />
-        <Button type="submit" variant="gold" disabled={log.isPending || !typed.trim()} className="h-12 px-6">{log.isPending ? 'Saving…' : 'Log'}</Button>
+        <Button type="submit" variant="gold" disabled={log.isPending} className="h-12 px-6">{log.isPending ? 'Saving…' : 'Log'}</Button>
       </form>
       {problem && <p id="challenge-amount-problem" role="alert" className="mt-2 text-sm text-destructive">{problem}</p>}
 
@@ -98,14 +100,17 @@ export function LogPanel({ challenge, today, days }: LogPanelProps) {
           {dayButton(window.last, afterEnd ? `Last day · ${formatChallengeDay(window.last)}` : 'Today')}
           {yesterday >= window.first && dayButton(yesterday, afterEnd ? formatChallengeDay(yesterday) : 'Yesterday')}
         </div>
-        {addDaysToKey(yesterday, -1) >= window.first && (
+        {earlier.length > 0 && (
           <>
             <label htmlFor="challenge-day" className="sr-only">Pick an earlier day</label>
-            <input
-              id="challenge-day" type="date" min={window.first} max={window.last} value={day}
-              onChange={event => { if (event.target.value >= window.first && event.target.value <= window.last) { setDay(event.target.value); setProblem(null); } }}
-              className={cn('min-h-10 rounded-full border bg-card px-3 text-sm text-foreground', day !== window.last && day !== yesterday && 'border-transparent bg-highlight text-highlight-foreground')}
-            />
+            <select
+              id="challenge-day" value={earlier.includes(day) ? day : ''}
+              onChange={event => { if (event.target.value) { setDay(event.target.value); setProblem(null); } }}
+              className={cn('min-h-10 max-w-[11rem] rounded-full border px-3 text-sm font-medium transition-colors', earlier.includes(day) ? 'border-transparent bg-highlight text-highlight-foreground' : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground')}
+            >
+              <option value="">Earlier day…</option>
+              {earlier.map(key => <option key={key} value={key}>{formatChallengeWeekday(key)}</option>)}
+            </select>
           </>
         )}
         <Button type="button" variant="ghost" size="sm" aria-expanded={noteOpen} onClick={() => setNoteOpen(open => !open)} className="ml-auto min-h-10 text-muted-foreground normal-case tracking-normal">

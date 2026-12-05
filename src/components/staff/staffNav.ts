@@ -18,6 +18,7 @@ import {
   SlidersHorizontal,
   Tags,
   TrendingUp,
+  Trophy,
   Users,
 } from 'lucide-react';
 import type { PortalDockItem } from '@/components/portal/PortalDock';
@@ -74,6 +75,7 @@ export const STAFF_NAV: Record<StaffMode, StaffNav> = {
       { href: '/admin/exercises', label: 'Movement Library', icon: Dumbbell, section: 'Classes & Training' },
       { href: '/coach/templates', label: 'Workouts & Studio Screen', icon: ClipboardList, section: 'Classes & Training' },
       { href: '/admin/videos', label: 'Videos', icon: PlayCircle, section: 'Classes & Training' },
+      { href: '/admin/challenges', label: 'Challenges', icon: Trophy, section: 'Classes & Training' },
       { href: '/admin/contracts', label: 'Contracts', icon: FileText, section: 'Classes & Training' },
       { href: '/admin/messaging', label: 'Messaging', icon: Mail, section: 'Marketing & Content' },
       { href: '/admin/promotions', label: 'Promotions', icon: Megaphone, section: 'Marketing & Content' },

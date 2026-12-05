@@ -3,7 +3,26 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
-## Current request
+## Current request: studio challenges (free member perk)
+- [x] Owner screen (Admin → Challenges): ready-made 10,000 swing, 100-mile ruck and mobility-minute challenges or start from scratch; goal, what is counted, quick-add amounts, daily limit, dates, finisher reward, studio board on/off; draft → publish → archive (a joined challenge is never deleted); member preview of a draft; participant list with spreadsheet export; owner can remove a mistaken entry (audited).
+- [x] Member screens: Challenges list and challenge page (join with a board-name choice, one-tap logging, typed amounts, yesterday or an earlier day, optional note, undo, pace sentence, quarter milestones, daily chart with streak, studio total and board, own entries, leave) plus a challenge card on member home with one-tap logging and an invitation when a challenge is open.
+- [x] Rules in the database: members only (active, on-hold or payment-due membership, or staff); entries above zero, for challenge days up to today, inside the owner's daily limit; entries stay open 3 days after the end; totals and finishes are worked out from entries; board names are first name + last initial and only for members who agree; "Download my data" includes challenge entries and account deletion removes them.
+- [x] Checked: 14 rule tests, 2 database tests, and a signed-in run in the preview (create → publish → join → quick add, daily limit refusal, backdate, typed amount, remove, board on/off, home card, owner participant list and entries, phone size without sideways scroll, light and dark, leave).
+- [!] Owner: review the two hidden drafts (10,000 Swing Challenge, Jan 1–30; 100-Mile Ruck Challenge, Feb 1 – Mar 2): dates, daily limit, wording and finisher reward are suggestions. Publish when ready.
+- [ ] Not yet observed: someone without a membership being refused on screen (needs a second, non-member sign-in; enforced in the database); a challenge passing its end date in real time (final-entries window, closed state); the share sheet on a real iPhone.
+
+### Challenges: ready to build next
+- [ ] Coach "credit the class": after class, add that day's swings or miles to every checked-in member who is in the challenge, in one tap.
+- [ ] Challenge emails through the message outbox, editable in Messaging: announcement when one is published, a nudge to members who stopped logging, finisher congratulations.
+- [ ] Attendance challenges that count check-ins automatically (for example 20 classes in 30 days).
+- [ ] Finisher share image for members, built on the Social Graphics layouts (sharing is text only today).
+- [ ] Coach portal view of the board and participants (owner only today).
+- [ ] Studio TV: studio total and leaders between classes.
+- [ ] Finished challenges shown as badges on the member profile.
+- [ ] Team or partner challenges.
+- [ ] Decide whether Challenges takes a place on the phone dock while a challenge is running (today: home card, shortcut tile and the menu).
+
+## Light theme and Social Graphics (previous request)
 - [x] Light theme rebuilt bright: cool-white ground, white cards, mineral insets, two-part shadows, soft tide light on the canvas; tide added as the 4th colour (`highlight`, `tide`) for selected / hover / grouped states; gold kept for one focal action (menus, dock, mode switch and class-list Book buttons no longer gold); field edges now 3:1. Checked by 15 contrast tests and signed-in screenshots of member, owner, coach and billing in Light, plus Dark.
 - [x] Grouping and labels: shared number tiles with explanations, kicker labels, billing lists grouped in cards, quieter test-mode notice, tooltips on icon-only controls (new `InfoTip` / `WithTip`).
 - [x] Social Graphics rebuilt as one design studio: 7 layered layouts, 7 colour sets (2 light), 4 photo finishes, 6 sizes with story safe areas, JPG / PNG / WebP, slides and two ready-made carousels from the live schedule. The AI packages tab and the caption writer (was the separate Content Studio screen) are now tabs on the same screen and keep their results while you move between tabs; the old address redirects. Exports embed the brand fonts; checked by downloading real files (dark and light) and viewing every layout in every size.

@@ -3,9 +3,10 @@ import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { AlertTriangle, CalendarPlus, CheckCircle2, ChevronRight, Circle, Dumbbell, LogOut, MapPin, Monitor, PlayCircle, QrCode } from 'lucide-react';
+import { AlertTriangle, CalendarPlus, CheckCircle2, ChevronRight, Circle, Dumbbell, LogOut, MapPin, Monitor, PlayCircle, QrCode, Trophy } from 'lucide-react';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { SEO } from '@/components/SEO';
+import { ChallengeHomeCard } from '@/components/challenges/ChallengeHomeCard';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBillingData } from '@/hooks/useBillingData';
@@ -139,6 +140,8 @@ export default function MemberDashboard() {
             )}
           </section>
 
+          <ChallengeHomeCard />
+
           <section aria-labelledby="book-next" className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 id="book-next" className="font-hero text-xl uppercase">Book your next class</h2>
@@ -187,11 +190,12 @@ export default function MemberDashboard() {
             </section>
           )}
 
-          <nav aria-label="Shortcuts" className="grid grid-cols-3 gap-2 sm:gap-4">
+          <nav aria-label="Shortcuts" className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
             {[
               { to: '/member/checkin', label: 'Check in', icon: QrCode },
               { to: '/member/workouts', label: 'Workouts', icon: Dumbbell },
               { to: '/member/videos', label: 'Videos', icon: PlayCircle },
+              { to: '/member/challenges', label: 'Challenges', icon: Trophy },
             ].map(item => (
               <Link key={item.to} to={item.to} className="group flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border bg-card p-3 text-sm font-medium text-foreground transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-highlight hover:text-highlight-foreground active:scale-[0.98]">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-highlight text-highlight-foreground transition-colors group-hover:bg-card"><item.icon className="h-5 w-5" /></span>{item.label}

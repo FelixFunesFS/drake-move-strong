@@ -41,7 +41,8 @@ export function Stat({ label, value, hint, tone, tip }: { label: string; value: 
 }
 export const StatGrid = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
 
-export interface Column<T> { label: string; value: (row: T) => string | number | null | undefined; align?: 'right'; csv?: (row: T) => string | number | null | undefined }
+/** `value` is what the table and the spreadsheet show; `render` replaces only the on-screen cell (a link or button, for instance). */
+export interface Column<T> { label: string; value: (row: T) => string | number | null | undefined; align?: 'right'; csv?: (row: T) => string | number | null | undefined; render?: (row: T) => ReactNode }
 
 /** Every report table can be downloaded as a spreadsheet file with the same columns. */
 export function ReportTable<T>({ title, description, columns, rows, filename, empty }: { title: string; description?: string; columns: Column<T>[]; rows: T[]; filename: string; empty: string }) {
@@ -55,7 +56,7 @@ export function ReportTable<T>({ title, description, columns, rows, filename, em
         <div className="overflow-x-auto rounded-xl border bg-card">
           <Table>
             <TableHeader><TableRow>{columns.map(column => <TableHead key={column.label} className={column.align === 'right' ? 'text-right' : undefined}>{column.label}</TableHead>)}</TableRow></TableHeader>
-            <TableBody>{rows.map((row, index) => <TableRow key={index}>{columns.map(column => <TableCell key={column.label} className={column.align === 'right' ? 'text-right tabular-nums' : undefined}>{column.value(row) ?? '—'}</TableCell>)}</TableRow>)}</TableBody>
+            <TableBody>{rows.map((row, index) => <TableRow key={index}>{columns.map(column => <TableCell key={column.label} className={column.align === 'right' ? 'text-right tabular-nums' : undefined}>{column.render ? column.render(row) : column.value(row) ?? '—'}</TableCell>)}</TableRow>)}</TableBody>
           </Table>
         </div>
       )}

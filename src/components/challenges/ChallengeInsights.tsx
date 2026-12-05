@@ -20,10 +20,10 @@ export function Milestones({ challenge, total }: { challenge: Challenge; total: 
                 <span className="block h-full bg-primary transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${fill}%` }} />
               </span>
               <span className={cn('relative z-[1] flex h-9 w-9 items-center justify-center rounded-full border-2 text-xs font-semibold', reached ? (mark === 1 ? 'border-accent bg-accent text-accent-foreground' : 'border-primary bg-primary text-primary-foreground') : 'border-border bg-card text-muted-foreground')}>
-                {reached ? <Check className="h-4 w-4" aria-hidden /> : `${mark * 100}`}
+                {reached ? <Check className="h-4 w-4" aria-hidden /> : <span className="text-[10px]">{mark * 100}%</span>}
               </span>
               <span className={cn('mt-2 text-sm font-semibold tabular-nums', !reached && 'text-muted-foreground')}>{formatAmount(amount, challenge.decimals)}</span>
-              <span className="text-xs text-muted-foreground">{mark === 1 ? 'Goal' : `${mark * 100}%`}<span className="sr-only">{reached ? ', reached' : ', not reached yet'}</span></span>
+              <span className="text-xs text-muted-foreground">{reached ? 'Reached' : mark === 1 ? 'Goal' : <span className="sr-only">not reached yet</span>}</span>
             </li>
           );
         })}

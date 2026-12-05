@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { LayoutDashboard, Calendar, User, PlayCircle, FileText, Dumbbell, CreditCard, MoreHorizontal, ArrowUpRight, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Calendar, User, PlayCircle, FileText, Dumbbell, CreditCard, MoreHorizontal, ArrowUpRight, ChevronRight, Trophy } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,7 @@ const navItems = [
   { href: '/member/billing', label: 'Membership & Billing', icon: CreditCard },
   { href: '/member/bookings', label: 'Classes & Bookings', icon: Calendar },
   { href: '/member/workouts', label: 'Workouts', icon: Dumbbell },
+  { href: '/member/challenges', label: 'Challenges', icon: Trophy },
   { href: '/member/videos', label: 'Videos', icon: PlayCircle },
   { href: '/member/contracts', label: 'Contracts', icon: FileText },
   { href: '/member/profile', label: 'Profile', icon: User },
@@ -39,6 +40,9 @@ const dockItems = [
   { href: '/member/billing', label: 'Billing', icon: CreditCard },
   { href: '/member/profile', label: 'Profile', icon: User },
 ];
+
+/** Phone menu: the screens that are not on the dock (Profile has its own entry below). */
+const drawerItems = navItems.filter(item => item.href !== '/member/profile' && !dockItems.some(dock => dock.href === item.href));
 
 export default function MemberLayout() {
   const location = useLocation();
@@ -81,7 +85,7 @@ export default function MemberLayout() {
         <header className="sticky top-0 z-40 flex min-h-20 items-center justify-between gap-3 border-b bg-surface-1/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
           <Link to="/member/dashboard" aria-label="Drake Fitness member home"><img src={logo} alt="Drake Fitness" className="w-36" /></Link>
           <Drawer shouldScaleBackground={false}>
-            <DrawerTrigger asChild><Button variant="ghost" size="icon" aria-label="More member options" title="Videos, contracts, profile and appearance" className="h-12 w-12 text-foreground"><MoreHorizontal /></Button></DrawerTrigger>
+            <DrawerTrigger asChild><Button variant="ghost" size="icon" aria-label="More member options" title="Challenges, videos, contracts, profile and appearance" className="h-12 w-12 text-foreground"><MoreHorizontal /></Button></DrawerTrigger>
             <DrawerContent className="pb-[max(1rem,env(safe-area-inset-bottom))]">
               <DrawerHeader><DrawerTitle className="font-hero text-2xl uppercase tracking-normal">Your member account</DrawerTitle><DrawerDescription>Drake Fitness</DrawerDescription></DrawerHeader>
               <div className="mx-auto grid w-full max-w-md gap-2 px-4 pb-4">
@@ -89,7 +93,7 @@ export default function MemberLayout() {
                   <p className="mb-1.5 text-xs font-medium text-muted-foreground">Appearance</p>
                   <AppearanceControl />
                 </div>
-                {navItems.slice(4, 6).map(item => <DrawerClose asChild key={item.href}><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to={item.href} {...warmOnIntent(item.href)}><item.icon />{item.label}</Link></Button></DrawerClose>)}
+                {drawerItems.map(item => <DrawerClose asChild key={item.href}><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to={item.href} {...warmOnIntent(item.href)}><item.icon />{item.label}</Link></Button></DrawerClose>)}
                 <DrawerClose asChild><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to="/member/profile" {...warmOnIntent('/member/profile')}><User />Profile & app installation</Link></Button></DrawerClose>
                 {isAdmin && <DrawerClose asChild><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to="/admin/dashboard">Admin Portal<ArrowUpRight /></Link></Button></DrawerClose>}
                 {(isAdmin || isCoach) && <DrawerClose asChild><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to="/coach/dashboard">Coach Portal<ArrowUpRight /></Link></Button></DrawerClose>}

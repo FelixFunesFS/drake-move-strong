@@ -14,7 +14,8 @@ import { ProgressRing } from '@/components/challenges/ProgressRing';
 import { CHALLENGE_ICONS } from '@/components/challenges/kinds';
 import { useChallengeActions, useChallengeDetail } from '@/hooks/useChallenges';
 import { formatStudio } from '@/lib/studioTime';
-import { amountWithUnit, canJoinChallenge, challengePace, formatAmount, formatChallengeDates, formatChallengeDay, paceSentence, phaseLabel } from '@/lib/challenges';
+import { cn } from '@/lib/utils';
+import { amountWithUnit, canJoinChallenge, challengePace, daysBetween, formatAmount, formatChallengeDates, formatChallengeDay, paceSentence, phaseLabel } from '@/lib/challenges';
 
 const ordinal = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : Math.min(n % 10, 4) % 4]}`;
 const heroButton = 'bg-primary-foreground text-primary hover:bg-primary-foreground/90';
@@ -68,10 +69,13 @@ export default function MemberChallengeDetail() {
     { label: 'Dates', value: formatChallengeDates(challenge) },
     { label: 'Even pace', value: `${amountWithUnit(challenge, pace.dailyTarget)} a day` },
   ];
+  const untilStart = daysBetween(today, challenge.starts_on);
   const tiles = me ? [
-    { label: 'Today', value: formatAmount(me.today_total, challenge.decimals), hint: pace.phase === 'running' ? `even pace is ${formatAmount(pace.dailyTarget, challenge.decimals)}` : challenge.unit_many },
-    { label: finished ? 'Extra' : 'To go', value: formatAmount(finished ? pace.total - challenge.target : pace.remaining, challenge.decimals), hint: finished ? 'past the goal' : pace.perDayToFinish ? `${formatAmount(pace.perDayToFinish, challenge.decimals)} a day to finish` : challenge.unit_many },
-    { label: pace.phase === 'upcoming' ? 'Starts in' : 'Days left', value: String(pace.phase === 'upcoming' ? Math.max(1, pace.totalDays - pace.daysLeft + 1 - pace.dayNumber) : pace.daysLeft), hint: pace.phase === 'upcoming' ? `opens ${formatChallengeDay(challenge.starts_on)}` : `ends ${formatChallengeDay(challenge.ends_on)}` },
+    { label: 'Today', value: formatAmount(me.today_total, challenge.decimals), hint: pace.phase === 'running' ? `pace: ${formatAmount(pace.dailyTarget, challenge.decimals)} a day` : challenge.unit_many },
+    { label: finished ? 'Extra' : 'To go', value: formatAmount(finished ? pace.total - challenge.target : pace.remaining, challenge.decimals), hint: finished ? 'past the goal' : pace.perDayToFinish ? `${formatAmount(pace.perDayToFinish, challenge.decimals)} a day` : challenge.unit_many },
+    pace.phase === 'upcoming'
+      ? { label: 'Starts in', value: String(untilStart), hint: `${untilStart === 1 ? 'day' : 'days'} · opens ${formatChallengeDay(challenge.starts_on)}` }
+      : { label: 'Days left', value: String(pace.daysLeft), hint: `${pace.phase === 'running' ? 'ends' : 'ended'} ${formatChallengeDay(challenge.ends_on)}` },
   ] : [];
 
   return (
@@ -82,7 +86,7 @@ export default function MemberChallengeDetail() {
         {preview && <p role="status" className="rounded-xl border border-dashed bg-card p-3 text-sm text-foreground">Preview of a draft. Members cannot see or join it until you publish it.</p>}
 
         <section aria-labelledby="challenge-title" className="relative overflow-hidden rounded-2xl bg-primary p-5 text-primary-foreground shadow-[0_18px_40px_-18px_hsl(var(--primary)/0.7)] sm:p-7">
-          <Icon aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-40 w-40 opacity-[0.08]" strokeWidth={1.25} />
+          <Icon aria-hidden className={cn('pointer-events-none absolute -right-6 -top-6 h-40 w-40 opacity-[0.08]', me && 'md:hidden')} strokeWidth={1.25} />
           <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:gap-8">
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-primary-foreground/80">Member perk · {phaseLabel(challenge, pace)}</p>
@@ -142,7 +146,7 @@ export default function MemberChallengeDetail() {
               <div key={tile.label} className="rounded-xl border bg-card p-3 text-foreground sm:p-4">
                 <dt className="app-kicker">{tile.label}</dt>
                 <dd className="mt-1 truncate font-hero text-2xl leading-tight sm:text-3xl">{tile.value}</dd>
-                <dd className="mt-0.5 truncate text-xs text-muted-foreground">{tile.hint}</dd>
+                <dd className="mt-0.5 text-xs text-muted-foreground">{tile.hint}</dd>
               </div>
             ))}
           </dl>
