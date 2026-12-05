@@ -316,3 +316,35 @@ export function adminStateLabel(challenge: Dates & Pick<Challenge, 'status'>, to
   const phase = challengePhase(challenge, today);
   return phase === 'upcoming' ? 'Starts soon' : phase === 'running' ? 'Running' : phase === 'grace' ? 'Final entries' : 'Ended';
 }
+
+/* ───────────── Display helpers ───────────── */
+
+const dayFormat = (key: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...options }).format(new Date(utc(key)));
+/** "Jan 1" for a studio date key. */
+export const formatChallengeDay = (key: string) => dayFormat(key, { month: 'short', day: 'numeric' });
+export const formatChallengeWeekday = (key: string) => dayFormat(key, { weekday: 'short', month: 'short', day: 'numeric' });
+export const formatChallengeDates = (challenge: Dates) => `${formatChallengeDay(challenge.starts_on)} – ${formatChallengeDay(challenge.ends_on)}`;
+
+/** The short status shown on a challenge: where it is in its run, or the member's result. */
+export function phaseLabel(challenge: Dates, pace: ChallengePace): string {
+  if (pace.status === 'finished') return 'Finished';
+  switch (pace.phase) {
+    case 'upcoming': return `Starts ${formatChallengeDay(challenge.starts_on)}`;
+    case 'running': return `Day ${pace.dayNumber} of ${pace.totalDays}`;
+    case 'grace': return `Final entries until ${formatChallengeDay(addDaysToKey(challenge.ends_on, LOG_GRACE_DAYS))}`;
+    case 'closed': return `Ended ${formatChallengeDay(challenge.ends_on)}`;
+  }
+}
+
+/** Days in a row with an entry, counting back from today (or from yesterday when today is still empty). */
+export function challengeStreak(days: Record<string, number>, today: string, startsOn: string): number {
+  let cursor = (days[today] ?? 0) > 0 ? today : addDaysToKey(today, -1);
+  let streak = 0;
+  while (cursor >= startsOn && (days[cursor] ?? 0) > 0) { streak += 1; cursor = addDaysToKey(cursor, -1); }
+  return streak;
+}
+
+/** How a member appears on the studio board: first name and last initial. */
+export const boardName = (firstName?: string | null, lastName?: string | null) =>
+  `${firstName?.trim() || 'Member'}${lastName?.trim() ? ` ${lastName.trim()[0].toUpperCase()}.` : ''}`;
