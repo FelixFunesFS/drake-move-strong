@@ -3,7 +3,24 @@ import { Button } from '@/components/ui/button';
 import { Sparkles, Copy, ExternalLink, Loader2, ImageIcon, Wand2, Check } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { PackagePost, TemplateId, DEFAULT_PHOTOS } from './types';
+import { STUDIO_PHOTOS } from './photos';
+import { getTemplate } from './types';
+
+export interface PackagePost {
+  number: number;
+  caption_ig: string;
+  caption_fb: string;
+  caption_linkedin: string;
+  suggested_template: string;
+  headline: string;
+  detail: string;
+  cta: string;
+  hashtags: string[];
+  image_prompt: string;
+  suggested_photo_tags: string[];
+  generatedImageUrl?: string;
+  matchedPhotoIndex?: number;
+}
 
 interface ContentPackageTabProps {
   onLoadPost: (post: PackagePost, imageUrl?: string) => void;
@@ -21,14 +38,14 @@ const PACKAGE_SIZES = [10, 20, 30];
 
 const matchPhoto = (tags: string[]): number => {
   if (!tags || tags.length === 0) return 0;
-  const scored = DEFAULT_PHOTOS.map((p, idx) => ({
+  const scored = STUDIO_PHOTOS.map((p, idx) => ({
     idx,
     score: tags.filter(t =>
       p.label.toLowerCase().includes(t.toLowerCase())
     ).length,
   }));
   scored.sort((a, b) => b.score - a.score);
-  return scored[0]?.score > 0 ? scored[0].idx : Math.floor(Math.random() * DEFAULT_PHOTOS.length);
+  return scored[0]?.score > 0 ? scored[0].idx : Math.floor(Math.random() * STUDIO_PHOTOS.length);
 };
 
 export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps) {
@@ -100,7 +117,7 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
 
   const getImageForPost = (post: PackagePost): string | undefined => {
     if (post.generatedImageUrl) return post.generatedImageUrl;
-    if (post.matchedPhotoIndex !== undefined) return DEFAULT_PHOTOS[post.matchedPhotoIndex]?.src;
+    if (post.matchedPhotoIndex !== undefined) return STUDIO_PHOTOS[post.matchedPhotoIndex]?.src;
     return undefined;
   };
 
@@ -152,14 +169,14 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
           <h3 className="text-sm font-semibold">Generated Content ({posts.length} posts)</h3>
           <div className="grid gap-3 max-h-[600px] overflow-y-auto pr-1">
             {posts.map((post, postIndex) => {
-              const matchedPhoto = post.matchedPhotoIndex !== undefined ? DEFAULT_PHOTOS[post.matchedPhotoIndex] : null;
+              const matchedPhoto = post.matchedPhotoIndex !== undefined ? STUDIO_PHOTOS[post.matchedPhotoIndex] : null;
               const isGenerating = generatingImage === postIndex;
 
               return (
                 <div key={post.number} className="border border-border rounded-lg p-4 bg-card space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded">Post #{post.number}</span>
-                    <span className="text-[10px] text-muted-foreground">{post.suggested_template}</span>
+                    <span className="text-[11px] text-muted-foreground">{getTemplate(post.suggested_template).label} layout</span>
                   </div>
 
                   <div>
@@ -261,7 +278,7 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
                     onClick={() => onLoadPost(post, getImageForPost(post))}
                     className="text-xs"
                   >
-                    <ExternalLink className="h-3 w-3 mr-1" /> Open in Editor
+                    <ExternalLink className="h-3 w-3 mr-1" /> Open in Design
                   </Button>
                 </div>
               );

@@ -1,127 +1,108 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Download, Upload, Copy, Check, ShieldCheck } from "lucide-react";
+import { Check, Copy, Download, Images, ShieldAlert, ShieldCheck, Upload } from "lucide-react";
 import { toast } from "sonner";
-import {
-  exportNodeToBlob,
-  getExportSize,
-  uploadPromoAsset,
-  type ExportFormat,
-  type ExportSizeId,
-} from "@/lib/graphics/export";
+import { Button } from "@/components/ui/button";
+import { WithTip } from "@/components/ui/info-tip";
+import { EXPORT_FORMATS, getExportSize, type ExportFormat, type ExportSizeId } from "@/lib/graphics/export";
 import { checkPresetContrast, type GraphicsPalettePreset } from "@/lib/graphics/palette";
+import { cn } from "@/lib/utils";
 
 interface ExportBarProps {
-  canvasRef: React.RefObject<HTMLDivElement>;
   sizeId: ExportSizeId;
   preset: GraphicsPalettePreset;
-  slug: string;
+  slideCount: number;
+  /** Each action resolves when its work is done and rejects with a readable message. */
+  onDownload: (format: ExportFormat) => Promise<number>;
+  onDownloadAll: (format: ExportFormat) => Promise<void>;
+  onUpload: (format: ExportFormat) => Promise<string>;
 }
 
-export function ExportBar({ canvasRef, sizeId, preset, slug }: ExportBarProps) {
-  const [format, setFormat] = useState<ExportFormat>("image/webp");
-  const [busy, setBusy] = useState<"download" | "upload" | null>(null);
+export function ExportBar({ sizeId, preset, slideCount, onDownload, onDownloadAll, onUpload }: ExportBarProps) {
+  const [format, setFormat] = useState<ExportFormat>("image/jpeg");
+  const [busy, setBusy] = useState<"download" | "all" | "upload" | null>(null);
   const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const spec = getExportSize(sizeId);
   const contrast = checkPresetContrast(preset);
 
-  const handleDownload = async () => {
-    if (!canvasRef.current) return;
-    setBusy("download");
-    try {
-      const { blob, sizeKb } = await exportNodeToBlob(canvasRef.current, { sizeId, format });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      const ext = format === "image/webp" ? "webp" : "png";
-      a.href = url;
-      a.download = `drake-${slug || "promo"}-${sizeId}.${ext}`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast.success(`Exported ${ext.toUpperCase()} (${sizeKb} KB · budget ${spec.budgetKb} KB)`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Export failed");
-    } finally {
-      setBusy(null);
-    }
+  const run = async (kind: NonNullable<typeof busy>, work: () => Promise<void>) => {
+    setBusy(kind);
+    try { await work(); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "That did not work. Try again."); }
+    finally { setBusy(null); }
   };
 
-  const handleUpload = async () => {
-    if (!canvasRef.current) return;
-    setBusy("upload");
+  const copy = async (url: string) => {
     try {
-      const { blob, sizeKb } = await exportNodeToBlob(canvasRef.current, { sizeId, format });
-      const url = await uploadPromoAsset(blob, slug || sizeId, format);
-      setUploadedUrl(url);
-      await navigator.clipboard.writeText(url).catch(() => {});
+      await navigator.clipboard.writeText(url);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-      toast.success(`Uploaded (${sizeKb} KB) & copied URL`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
-    } finally {
-      setBusy(null);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.info("Select the link and copy it by hand: your browser blocked the clipboard.");
     }
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-card p-3 text-foreground">
+    <div className="space-y-3 rounded-xl border bg-card p-3 text-foreground sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2">
-          <Badge variant={contrast.passesAA ? "secondary" : "destructive"} className="gap-1">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            AA {contrast.headlineRatio}:1 / {contrast.focalRatio}:1
-          </Badge>
-          <span className="text-muted-foreground">
-            {spec.width}×{spec.height} @2× · max {spec.budgetKb} KB
+        <WithTip tip={contrast.passesAA
+          ? `These colours pass the readability standard (WCAG AA). Headline ${contrast.headlineRatio}:1, small text ${Math.min(contrast.bodyRatio, contrast.supportRatio)}:1, focal ${contrast.focalRatio}:1.`
+          : "This colour set falls below the readability standard. Choose another set before publishing."}>
+          <span tabIndex={0} className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold", contrast.passesAA ? "bg-highlight text-highlight-foreground" : "bg-destructive/15 text-destructive")}>
+            {contrast.passesAA ? <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> : <ShieldAlert className="h-3.5 w-3.5" aria-hidden />}
+            {contrast.passesAA ? "Readable" : "Low contrast"}
           </span>
-        </div>
-
-        <div className="inline-flex rounded-md border border-border p-0.5">
-          {(["image/webp", "image/png"] as ExportFormat[]).map((fmt) => (
-            <button
-              key={fmt}
-              type="button"
-              onClick={() => setFormat(fmt)}
-              className={`px-2.5 py-1 text-xs font-medium rounded ${
-                format === fmt
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {fmt === "image/webp" ? "WebP" : "PNG"}
-            </button>
+        </WithTip>
+        <span className="text-muted-foreground">{spec.width * spec.scale}×{spec.height * spec.scale}px · up to {spec.budgetKb} KB</span>
+        <div role="radiogroup" aria-label="File type" className="inline-flex rounded-lg border bg-muted p-0.5">
+          {EXPORT_FORMATS.map((option) => (
+            <WithTip key={option.id} tip={option.use}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={format === option.id}
+                onClick={() => setFormat(option.id)}
+                className={cn("!min-h-9 rounded-md px-3 text-xs font-semibold transition-colors", format === option.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+              >
+                {option.label}
+              </button>
+            </WithTip>
           ))}
         </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Button onClick={handleDownload} disabled={busy !== null} variant="gold" className="flex-1">
-          <Download className="mr-2 h-4 w-4" />
-          {busy === "download" ? "Exporting…" : "Download Graphic"}
+        <Button
+          variant="gold"
+          className="min-w-40 flex-1"
+          disabled={busy !== null}
+          onClick={() => run("download", async () => { const sizeKb = await onDownload(format); toast.success(`Saved to your downloads (${sizeKb} KB)`); })}
+        >
+          <Download className="h-4 w-4" />
+          {busy === "download" ? "Preparing…" : slideCount > 1 ? "Download this slide" : "Download graphic"}
         </Button>
-        <Button onClick={handleUpload} disabled={busy !== null} variant="outline">
-          <Upload className="mr-2 h-4 w-4" />
-          {busy === "upload" ? "Uploading…" : "Upload & Copy URL"}
-        </Button>
+        {slideCount > 1 && (
+          <WithTip tip="Saves every slide as its own numbered file, in order, ready to upload as a carousel. Your browser may ask to allow several downloads.">
+            <Button variant="outline" disabled={busy !== null} onClick={() => run("all", async () => { await onDownloadAll(format); toast.success(`Saved all ${slideCount} slides`); })}>
+              <Images className="h-4 w-4" />
+              {busy === "all" ? "Saving slides…" : `All ${slideCount} slides`}
+            </Button>
+          </WithTip>
+        )}
+        <WithTip tip="Stores the graphic in the studio's image library and copies a web link you can paste into an email or a share-image field.">
+          <Button variant="outline" disabled={busy !== null} onClick={() => run("upload", async () => { const url = await onUpload(format); setUploadedUrl(url); await copy(url); toast.success("Stored. Link copied."); })}>
+            <Upload className="h-4 w-4" />
+            {busy === "upload" ? "Storing…" : "Get a link"}
+          </Button>
+        </WithTip>
       </div>
 
       {uploadedUrl && (
-        <div className="flex items-center gap-2 rounded bg-muted px-2.5 py-1.5 text-xs">
-          <span className="truncate flex-1 font-mono text-muted-foreground">{uploadedUrl}</span>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-7 px-2"
-            onClick={async () => {
-              await navigator.clipboard.writeText(uploadedUrl);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2000);
-            }}
-          >
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+        <div className="flex items-center gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs">
+          <span className="min-w-0 flex-1 select-all truncate font-mono text-muted-foreground">{uploadedUrl}</span>
+          <Button size="sm" variant="ghost" aria-label="Copy link" onClick={() => copy(uploadedUrl)}>
+            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
           </Button>
         </div>
       )}

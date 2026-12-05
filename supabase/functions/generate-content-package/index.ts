@@ -69,7 +69,7 @@ Generate exactly ${packageSize} social media posts. Return ONLY a JSON array usi
                         caption_ig: { type: "string", description: "Instagram caption with emojis and hashtags" },
                         caption_fb: { type: "string", description: "Facebook caption, slightly longer and conversational" },
                         caption_linkedin: { type: "string", description: "LinkedIn caption, professional tone" },
-                        suggested_template: { type: "string", enum: ["full-bleed", "split-left", "centered", "editorial", "split-right", "collage", "schedule-grid", "class-highlight"] },
+                        suggested_template: { type: "string", enum: ["floating-card", "type-interlock", "duo-frame", "offer-spotlight", "quote-monolith", "event-plate", "schedule-board"], description: "Graphic layout: floating-card for offers, announcements and class highlights; type-interlock for brand or class-name posts built on one strong word; duo-frame for community and behind-the-scenes; offer-spotlight when a price or number leads; quote-monolith for member reviews; event-plate for dated events; schedule-board for the weekly timetable." },
                         headline: { type: "string", description: "Short headline for the graphic (2-5 words)" },
                         detail: { type: "string", description: "Detail line for the graphic" },
                         cta: { type: "string", description: "CTA button text" },
