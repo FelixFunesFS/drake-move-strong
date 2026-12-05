@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { withAlpha } from "@/lib/graphics/palette";
-import { fitText, type Rect, type TemplateProps } from "../frame";
+import { fitText, scheduleBoardLayout, type Rect, type TemplateProps } from "../frame";
 import { DISPLAY, Fade, Footer, Grain, Kicker, Logo, Photo, Pill, TEXT, TextStack } from "../parts";
 
 /** One giant word behind an arched photo, continuing across it as an outline. */
@@ -12,10 +12,12 @@ export function TypeInterlock({ frame: f, slide: s }: TemplateProps) {
   const word = (s.ghostWord.trim() || "STRONG").toUpperCase();
   const win: Rect = wide
     ? { x: w * 0.56, y: pad, w: w * 0.44 - pad, h: h - 2 * pad }
-    : { x: w * 0.16, y: f.safe.top + h * (story ? 0.085 : 0.115), w: w * 0.68, h: h * (story ? 0.4 : 0.43) };
-  const size = wide ? Math.min(h * 0.56, (w * 0.94) / (word.length * 0.5)) : Math.min(w * 0.36, (w * 1.02) / (word.length * 0.5));
-  const top = wide ? h * 0.46 - size * 0.6 : win.y + win.h - size * 0.62;
-  const arch = `${win.w / 2}px ${win.w / 2}px ${16 * u}px ${16 * u}px`;
+    : { x: pad, y: f.safe.top + h * (story ? 0.085 : 0.115), w: w - 2 * pad, h: h * (story ? 0.35 : 0.43) };
+  const size = wide ? Math.min(h * 0.5, (w * 0.94) / (word.length * 0.5)) : Math.min(w * 0.36, (w * 1.02) / (word.length * 0.5));
+  // The word crosses the lower part of the picture, below where faces usually are.
+  const top = wide ? h * 0.6 - size * 0.5 : win.y + win.h - size * 0.62;
+  const shoulder = Math.min(win.w / 2, 240 * u);
+  const arch = `${shoulder}px ${shoulder}px ${16 * u}px ${16 * u}px`;
   // The same word is set twice at one position: filled behind the photo, outlined on top of it.
   const wordStyle: CSSProperties = {
     position: "absolute", top, fontFamily: DISPLAY, fontWeight: 700, fontSize: size, lineHeight: 1, letterSpacing: "0.01em", whiteSpace: "nowrap",
@@ -24,10 +26,10 @@ export function TypeInterlock({ frame: f, slide: s }: TemplateProps) {
   return (
     <>
       <Fade rect={{ x: 0, y: 0, w, h }} background={`radial-gradient(ellipse at ${wide ? "72% 40%" : "50% 34%"}, ${withAlpha(p.tint, p.isLight ? 0.22 : 0.5)} 0%, ${withAlpha(p.tint, 0)} 62%)`} />
-      <div style={{ ...wordStyle, color: withAlpha(p.headline, p.isLight ? 0.1 : 0.11) }}>{word}</div>
+      <div style={{ ...wordStyle, color: withAlpha(p.headline, 0.09) }}>{word}</div>
       <Photo frame={f} src={s.photo} treatment={s.treatment} rect={win} radius={arch} style={{ boxShadow: `0 ${30 * u}px ${70 * u}px -${24 * u}px rgba(4, 12, 14, ${p.isLight ? 0.35 : 0.7})` }}>
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg, rgba(4, 12, 14, 0.45) 0%, rgba(4, 12, 14, 0) 45%)" }} />
-        <div style={{ ...wordStyle, top: top - win.y, left: (wide ? pad * 0.5 : 0) - win.x, color: "transparent", WebkitTextStroke: `${Math.max(1.2, 2.2 * u)}px rgba(255, 255, 255, 0.88)` }}>{word}</div>
+        <div style={{ ...wordStyle, top: top - win.y, left: (wide ? pad * 0.5 : 0) - win.x, color: "transparent", WebkitTextStroke: `${Math.max(1.2, 2.2 * u)}px rgba(255, 255, 255, 0.62)` }}>{word}</div>
       </Photo>
       <Grain frame={f} opacity={0.06} />
       <Logo frame={f} />
@@ -98,12 +100,13 @@ export function QuoteMonolith({ frame: f, slide: s }: TemplateProps) {
   const { w, h, u, pad } = f;
   const p = f.preset;
   const wide = f.orient === "wide";
+  const story = f.safe.top > 0;
   const slab: Rect = wide
     ? { x: w - pad - w * 0.24, y: pad, w: w * 0.24, h: h - 2 * pad }
-    : { x: pad, y: f.safe.top + pad * 2.3, w: w - 2 * pad, h: h * (f.orient === "square" ? 0.27 : 0.3) };
+    : { x: pad, y: f.safe.top + pad * 2.3, w: w - 2 * pad, h: h * (story ? 0.2 : f.orient === "square" ? 0.27 : 0.3) };
   const chipW = Math.max(84, 158 * u);
   const chip = wide ? { x: slab.x - chipW * 0.36, y: slab.y + slab.h - Math.max(62, 128 * u) } : { x: slab.x + slab.w - chipW - 26 * u, y: slab.y + slab.h - Math.max(34, 62 * u) };
-  const quoteSize = fitText(s.headline, Math.max(17, 46 * u), wide ? 64 : 80, 0.62);
+  const quoteSize = fitText(s.headline, Math.max(17, (wide ? 46 : story ? 50 : 60) * u), wide ? 64 : 80, 0.62);
   return (
     <>
       <Fade rect={{ x: 0, y: 0, w, h }} background={`radial-gradient(ellipse at 12% 8%, ${withAlpha(p.tint, p.isLight ? 0.2 : 0.42)} 0%, ${withAlpha(p.tint, 0)} 60%)`} />
@@ -148,17 +151,10 @@ export function ScheduleBoard({ frame: f, slide: s }: TemplateProps) {
   const { w, h, u, pad } = f;
   const p = f.preset;
   const wide = f.orient === "wide";
-  const story = f.safe.top > 0;
-  const band: Rect = wide ? { x: 0, y: 0, w: w * 0.46, h } : { x: 0, y: 0, w, h: h * 0.36 };
-  const board: Rect = wide
-    ? { x: w * 0.42, y: pad * 0.9, w: w * 0.58 - pad, h: h - pad * 1.8 }
-    : { x: pad, y: h * (story ? 0.36 : 0.34), w: w - 2 * pad, h: h * (story ? 0.4 : f.orient === "square" ? 0.47 : 0.49) };
-  const inset = Math.max(12, 22 * u);
-  const rowH = Math.max(30, 54 * u);
-  const capacity = Math.max(1, Math.floor((board.h - inset * 2) / rowH));
+  const { band, board, inset, rowH, capacity, k } = scheduleBoardLayout(f);
   const overflow = s.rows.length > capacity;
   const shown = overflow ? s.rows.slice(0, capacity - 1) : s.rows;
-  const small = Math.max(9, 12 * u);
+  const small = Math.max(9, 12 * u * k);
   return (
     <>
       <Photo frame={f} src={s.photo} treatment={s.treatment} rect={band} />
@@ -194,14 +190,14 @@ export function ScheduleBoard({ frame: f, slide: s }: TemplateProps) {
             <div
               key={`${row.day}-${row.time}-${row.name}-${index}`}
               style={{
-                height: rowH, display: "grid", gridTemplateColumns: `${Math.max(30, 56 * u)}px ${Math.max(60, 112 * u)}px 1fr auto`, alignItems: "center", columnGap: Math.max(6, 12 * u),
+                height: rowH, display: "grid", gridTemplateColumns: `${Math.max(30, 56 * u * k)}px ${Math.max(60, 112 * u * k)}px 1fr auto`, alignItems: "center", columnGap: Math.max(6, 12 * u),
                 borderTop: index === 0 ? "none" : `1px solid ${withAlpha(p.headline, newDay ? 0.22 : 0.08)}`,
               }}
             >
               <span style={{ fontFamily: TEXT, fontWeight: 600, fontSize: small, letterSpacing: "0.14em", color: p.support }}>{newDay ? row.day : ""}</span>
-              <span style={{ justifySelf: "start", fontFamily: DISPLAY, fontWeight: 600, fontSize: Math.max(11, 19 * u), lineHeight: 1, color: p.headline, background: withAlpha(p.headline, 0.09), borderRadius: 6 * u, padding: "0.32em 0.55em", whiteSpace: "nowrap" }}>{row.time}</span>
-              <span style={{ fontFamily: TEXT, fontWeight: 600, fontSize: Math.max(11.5, 19 * u), color: p.headline, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{row.name}</span>
-              {row.tag ? <span style={{ fontFamily: TEXT, fontWeight: 600, fontSize: Math.max(8, 11 * u), letterSpacing: "0.12em", textTransform: "uppercase", color: p.support, border: `1px solid ${withAlpha(p.support, 0.55)}`, borderRadius: 999, padding: "0.3em 0.75em" }}>{row.tag}</span> : <span />}
+              <span style={{ justifySelf: "start", fontFamily: DISPLAY, fontWeight: 600, fontSize: Math.max(11, 19 * u * k), lineHeight: 1, color: p.headline, background: withAlpha(p.headline, 0.09), borderRadius: 6 * u, padding: "0.32em 0.55em", whiteSpace: "nowrap" }}>{row.time}</span>
+              <span style={{ fontFamily: TEXT, fontWeight: 600, fontSize: Math.max(11.5, 19 * u * k), color: p.headline, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{row.name}</span>
+              {row.tag ? <span style={{ fontFamily: TEXT, fontWeight: 600, fontSize: Math.max(8, 11 * u * k), letterSpacing: "0.12em", textTransform: "uppercase", color: p.support, border: `1px solid ${withAlpha(p.support, 0.55)}`, borderRadius: 999, padding: "0.3em 0.75em" }}>{row.tag}</span> : <span />}
             </div>
           );
         })}

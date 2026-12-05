@@ -1,4 +1,5 @@
-import { forwardRef, useId, useMemo } from "react";
+import { forwardRef, useEffect, useId, useMemo } from "react";
+import { installGraphicFonts } from "@/lib/graphics/fonts";
 import { getExportSize, type ExportSizeId } from "@/lib/graphics/export";
 import { buildDuotoneMatrix, getPreset } from "@/lib/graphics/palette";
 import { buildFrame } from "./frame";
@@ -22,6 +23,9 @@ export const PromoCanvas = forwardRef<HTMLDivElement, PromoCanvasProps>(({ slide
     [spec, preset, uid],
   );
   const Template = TEMPLATE_RENDERERS[slide.template] ?? TEMPLATE_RENDERERS["floating-card"];
+
+  // If the font files cannot be fetched the graphic still draws in the site fonts; export reports the failure.
+  useEffect(() => { installGraphicFonts().catch(() => undefined); }, []);
 
   return (
     <div style={{ width: spec.width * scale, height: spec.height * scale, position: "relative", overflow: "hidden", borderRadius: 6, flex: "none" }}>

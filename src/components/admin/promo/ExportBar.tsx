@@ -80,7 +80,7 @@ export function ExportBar({ sizeId, preset, slideCount, onDownload, onDownloadAl
           onClick={() => run("download", async () => { const sizeKb = await onDownload(format); toast.success(`Saved to your downloads (${sizeKb} KB)`); })}
         >
           <Download className="h-4 w-4" />
-          {busy === "download" ? "Preparing…" : slideCount > 1 ? "Download this slide" : "Download graphic"}
+          {busy === "download" ? "Preparing…" : slideCount > 1 ? "Download slide" : "Download graphic"}
         </Button>
         {slideCount > 1 && (
           <WithTip tip="Saves every slide as its own numbered file, in order, ready to upload as a carousel. Your browser may ask to allow several downloads.">

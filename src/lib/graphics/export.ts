@@ -1,6 +1,7 @@
 import { domToBlob } from "modern-screenshot";
 import imageCompression from "browser-image-compression";
 import { supabase } from "@/integrations/supabase/client";
+import { embeddedFontCss, installGraphicFonts } from "./fonts";
 
 export type ExportSizeId =
   | "ig-post"
@@ -56,9 +57,9 @@ export async function exportNodeToBlob(
   node: HTMLElement,
   options: { sizeId: ExportSizeId; format: ExportFormat },
 ): Promise<{ blob: Blob; sizeKb: number }> {
-  if (typeof document !== "undefined" && document.fonts?.ready) {
-    await document.fonts.ready;
-  }
+  await installGraphicFonts();
+  await document.fonts.ready;
+  const fontCss = await embeddedFontCss();
 
   const spec = getExportSize(options.sizeId);
   // The preview is scaled down with a transform; the export always renders the graphic at its true size.
@@ -68,8 +69,8 @@ export async function exportNodeToBlob(
     scale: spec.scale,
     type: options.format,
     quality: 0.92,
-    backgroundColor: options.format === "image/jpeg" ? "#000000" : undefined,
     style: { transform: "none" },
+    font: { cssText: fontCss },
   });
 
   if (!rawBlob) {

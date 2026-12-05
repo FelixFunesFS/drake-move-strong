@@ -10,7 +10,7 @@ export function FloatingCard({ frame: f, slide: s }: TemplateProps) {
   const photo: Rect = wide ? { x: w * 0.36, y: 0, w: w * 0.64, h } : { x: 0, y: 0, w, h: h * 0.6 };
   const card: Rect = wide
     ? { x: pad, y: h * 0.2, w: w * 0.52, h: h * 0.62 }
-    : { x: pad, y: h * (story ? 0.4 : f.orient === "square" ? 0.43 : 0.42), w: w - 2 * pad, h: h * (story ? 0.42 : f.orient === "square" ? 0.45 : 0.46) };
+    : { x: pad, y: h * (story ? 0.43 : f.orient === "square" ? 0.46 : 0.47), w: w - 2 * pad, h: h * (story ? 0.26 : f.orient === "square" ? 0.3 : 0.28) };
   const inset = Math.max(16, 38 * u);
   return (
     <>
@@ -23,9 +23,9 @@ export function FloatingCard({ frame: f, slide: s }: TemplateProps) {
       />
       <Grain frame={f} />
       <Logo frame={f} />
-      <Glass frame={f} rect={card} photo={{ src: s.photo, rect: photo, treatment: s.treatment }}>
+      <Glass frame={f} rect={card} grow={!wide} photo={{ src: s.photo, rect: photo, treatment: s.treatment }}>
         <div style={{ position: "absolute", left: inset, top: 0, width: 64 * u, height: Math.max(2, 3 * u), background: p.support }} />
-        <TextStack frame={f} slide={s} headlineScale={0.86} style={{ height: "100%", justifyContent: "center", padding: inset }} />
+        <TextStack frame={f} slide={s} headlineScale={wide ? 0.86 : 0.95} style={{ height: wide ? "100%" : "auto", justifyContent: "center", padding: inset }} />
       </Glass>
       <Footer frame={f} text={s.footer} />
     </>

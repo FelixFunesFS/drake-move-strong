@@ -1,0 +1,6 @@
+# Generated graphics (Social Graphics design studio)
+- One renderer per layout in `templates/`, sized only from `Frame` metrics (`frame.ts`) and palette roles; a layout must draw every export size, including the story safe areas.
+- Fades are ground-colour gradients and frosted plates are a blurred photo copy (`Glass`); no CSS masks or `backdrop-filter`, because the exporter does not draw them reliably.
+- Type comes from `src/lib/graphics/fonts.ts` (own font files under their own family names) so the preview and the exported file wrap identically; the exporter embeds the same files.
+- One focal element per graphic: layouts whose number or date is the focal render the badge text as an outline tag.
+- Read class times through `carousels.ts` (`fetchPublicSchedule`); rows are already studio time.

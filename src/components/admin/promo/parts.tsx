@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
+import { GRAPHIC_FONTS } from "@/lib/graphics/fonts";
 import { withAlpha } from "@/lib/graphics/palette";
 import { fitText, type Frame, type Rect } from "./frame";
 import { logoOnDark, logoOnLight } from "./photos";
 import type { PhotoTreatmentId, PromoSlide } from "./types";
 
-export const DISPLAY = "Oswald, 'Arial Narrow', sans-serif";
-export const TEXT = "Inter, system-ui, sans-serif";
+export const DISPLAY = GRAPHIC_FONTS.display;
+export const TEXT = GRAPHIC_FONTS.text;
 
 export const abs = (rect: Rect): CSSProperties => ({ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h });
 
@@ -76,17 +77,20 @@ interface GlassProps {
   photo?: { src: string; rect: Rect; treatment: PhotoTreatmentId };
   /** How much of the surface colour covers the blur: 1 is solid. */
   tone?: number;
+  /** Treat the rect's height as a minimum and let the plate grow downward with its content. */
+  grow?: boolean;
   style?: CSSProperties;
   children?: ReactNode;
 }
 
 /** A frosted plate: blurred photo, a wash of the surface colour, a hairline edge and a deep soft shadow. */
-export function Glass({ frame, rect, radius, photo, tone = 0.76, style, children }: GlassProps) {
+export function Glass({ frame, rect, radius, photo, tone = 0.76, grow = false, style, children }: GlassProps) {
   const { u, preset: p } = frame;
   return (
     <div
       style={{
         ...abs(rect),
+        ...(grow ? { height: "auto", minHeight: rect.h, display: "flex", flexDirection: "column", justifyContent: "center" } : null),
         overflow: "hidden",
         borderRadius: radius ?? 18 * u,
         border: `${Math.max(1, 1.2 * u)}px solid ${withAlpha(p.headline, 0.16)}`,
@@ -114,7 +118,7 @@ export function Glass({ frame, rect, radius, photo, tone = 0.76, style, children
         />
       )}
       <div style={{ position: "absolute", inset: 0, background: withAlpha(p.surface, tone) }} />
-      <div style={{ position: "relative", width: "100%", height: "100%" }}>{children}</div>
+      <div style={{ position: "relative", width: "100%", height: grow ? "auto" : "100%" }}>{children}</div>
     </div>
   );
 }

@@ -74,9 +74,9 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
       } else {
         throw new Error('No posts returned');
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error('Package generation error:', err);
-      toast.error(err.message || 'Failed to generate package');
+      toast.error(err instanceof Error && err.message ? err.message : 'The package could not be generated. Try again.');
     } finally {
       setLoading(false);
     }
@@ -102,9 +102,9 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
         i === postIndex ? { ...p, generatedImageUrl: data.imageUrl } : p
       ));
       toast.success('AI graphic generated!');
-    } catch (err: any) {
+    } catch (err) {
       console.error('Image generation error:', err);
-      toast.error(err.message || 'Failed to generate image');
+      toast.error(err instanceof Error && err.message ? err.message : 'The image could not be generated. Try again.');
     } finally {
       setGeneratingImage(null);
     }

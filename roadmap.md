@@ -4,6 +4,21 @@ Source of truth for scope: the PRD in the user's Files (drake-fitness-member-pla
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
 ## Current request
+- [x] Light theme rebuilt bright: cool-white ground, white cards, mineral insets, two-part shadows, soft tide light on the canvas; tide added as the 4th colour (`highlight`, `tide`) for selected / hover / grouped states; gold kept for one focal action (menus, dock, mode switch and class-list Book buttons no longer gold); field edges now 3:1. Checked by 15 contrast tests and signed-in screenshots of member, owner, coach and billing in Light, plus Dark.
+- [x] Grouping and labels: shared number tiles with explanations, kicker labels, billing lists grouped in cards, quieter test-mode notice, tooltips on icon-only controls (new `InfoTip` / `WithTip`).
+- [x] Social Graphics rebuilt as one design studio: 7 layered layouts, 7 colour sets (2 light), 4 photo finishes, 6 sizes with story safe areas, JPG / PNG / WebP, slides and two ready-made carousels from the live schedule, AI packages tab kept. Exports embed the brand fonts; checked by downloading real files (dark and light) and viewing every layout in every size.
+- [x] Removed: the 16-template editor (`TemplatePreview`, thumbnails, elements, schedule presets, old types), the first Promo Studio tab and photo treatment, the `html-to-image` library.
+
+### Before publishing and presenting (found in this pass)
+- [ ] Confirm the studio address: saved notes say 95 Tall Oak Ave, Suite 102; the project contact block says 2 Avondale Ave. Graphics samples use Tall Oak.
+- [ ] Confirm sample copy on the layouts (Caitlin P. review and 5.0 rating used in ads, "Coaching you can feel", $125 first month / normally $250).
+- [ ] Photo consent: members are recognisable in the studio photos used for ads.
+- [ ] Try an export on a real iPhone and iPad (Safari draws exported images differently from Chrome; not testable here).
+- [ ] Designs and uploaded photos are not saved between visits; add saved designs / a brand photo library if the owner wants to return to a draft.
+- [ ] "Get a link" files stay public in the image library with no list or delete screen.
+- [ ] iPhone HEIC photos chosen on a desktop browser cannot be opened (a message asks for JPG / PNG); add conversion if it comes up.
+- [ ] Light theme walk-through of the deeper owner screens (Reports tabs, Messaging editor, Schedule tabs, Launch & Migration) and the front-desk screen; only shells, the three home screens, billing and Social Graphics were viewed.
+- [ ] Very long words in fixed-height wide layouts can still clip after shrinking; the field shows a warning but does not block.
 - [x] Studio workouts step 1: ladders/pyramids now advance rung by rung with exact reps and optional per-rung loads; EMOMs support ascending/descending reps and per-minute loads with general-load fallback. Builder, parser, database publish validation, TV, remote and next-up wording stay in step. Checked with 138 app tests, database accept/refuse cases and a signed-in builder → publish → TV → phone remote run (all four progressive minutes matched); test displays removed and the published verification workout archived to preserve immutable version history.
 - [x] Coach and Owner portals keep one shell mounted (shared with the member pattern): one staff layout, nested routes, screen prefetch, skeleton and cross-fade.
 - [x] One Light/Dark scope around sign-in, Member, Coach, Owner and front desk; sign-in page themed; dead light-only class removed.
@@ -138,7 +153,7 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [x] Studio screen and coach remote now use a forced-dark token scope (`app-shell dark`) on both shell and document root.
 - [x] Owner menu now has unique icons for all 19 destinations grouped under Studio, Classes & Training, and Marketing & Content.
 - [ ] Public photo frames still mix `shadow-lg`/`shadow-xl`/`shadow-2xl`; decide one photo depth level.
-- [ ] Platform preview mock-ups and ad templates use fixed colours by design; confirm they should stay outside the theme.
+- [ ] Platform preview mock-ups and ad templates (Content Studio) use fixed colours by design; confirm they should stay outside the theme.
 - [x] Social Graphics header Download PNG button changed to outline so only one gold action shows per view.
 - [ ] Workouts: demonstration clips on the studio screen, only after checking file size, legibility and rights (PRD phase D).
 - [ ] After this version is published: remove the retired `workout_template_exercises` list and the two retired on/off fields on workouts (needs the "backward incompatible changes" permission in Settings → Agent permissions).
