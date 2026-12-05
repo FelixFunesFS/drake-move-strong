@@ -33,6 +33,11 @@ All colors MUST be HSL.
     --accent: 40 87% 61%;
     --accent-foreground: 0 0% 10%;
 
+    /* Hover / selected surface. Gold on the public site; the app shell replaces it with the tide tint. */
+    --highlight: 40 87% 61%;
+    --highlight-foreground: 0 0% 10%;
+    --tide: 182 78% 28%;
+
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
@@ -95,6 +100,8 @@ All colors MUST be HSL.
 
     --accent: 42 90% 60%;
     --accent-foreground: 220 20% 10%;
+    --highlight: 42 90% 60%;
+    --highlight-foreground: 220 20% 10%;
 
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 98%;
@@ -114,25 +121,30 @@ All colors MUST be HSL.
   }
 }
 
-/* Harmonized PWA app shell tokens (light default, dark via .app-shell.dark). Public pages remain untouched. */
+/* Harmonized PWA app shell tokens (light default, dark via .app-shell.dark). Public pages remain untouched.
+   Light layers: cool-white ground -> white cards -> mineral insets, lifted by a two-part shadow.
+   Four colour roles: ink text, deep teal actions, one gold focal action, tide for selected / hover / progress. */
 .app-shell {
-  --background: 39 39% 93%;
+  --background: 180 16% 96.3%;
   --foreground: 180 14% 7%;
   --card: 0 0% 100%;
   --card-foreground: 180 14% 7%;
   --surface-1: 0 0% 100%;
-  --surface-2: 38 44% 97%;
+  --surface-2: 180 20% 95.1%;
   --overlay: 0 0% 100%;
   --popover: 0 0% 100%;
   --popover-foreground: 180 14% 7%;
-  --muted: 38 28% 91%;
+  --muted: 180 18% 93.3%;
   --muted-foreground: 180 7% 31%;
-  --border: 38 24% 85%;
-  --input: 38 19% 80%;
+  --border: 180 15% 88%;
+  --input: 180 8% 53.1%;
   --primary: 187 76% 18%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 38 28% 91%;
-  --secondary-foreground: 180 14% 7%;
+  --secondary: 180 33% 90.6%;
+  --secondary-foreground: 187 76% 18%;
+  --highlight: 180 33% 90.6%;
+  --highlight-foreground: 187 76% 18%;
+  --tide: 183 44% 40.8%;
   --accent: 39 87% 61%;
   --accent-foreground: 180 14% 7%;
   --focal: 39 87% 61%;
@@ -156,9 +168,10 @@ All colors MUST be HSL.
   --info-foreground: 0 0% 100%;
   --ring: 187 76% 18%;
   --radius: 0.75rem;
-  --app-shadow-card: 0 2px 10px -2px hsl(180 14% 7% / 0.08), 0 1px 3px hsl(180 14% 7% / 0.05);
-  --app-shadow-overlay: 0 12px 32px -8px hsl(180 14% 7% / 0.16), 0 4px 12px hsl(180 14% 7% / 0.08);
-  --app-shadow-dock: 0 -4px 24px hsl(180 14% 7% / 0.08);
+  --app-shadow-card: 0 1px 2px hsl(187 40% 12% / 0.06), 0 8px 24px -8px hsl(187 40% 12% / 0.12);
+  --app-shadow-overlay: 0 4px 12px hsl(187 40% 12% / 0.08), 0 24px 48px -12px hsl(187 40% 12% / 0.24);
+  --app-shadow-dock: 0 -8px 28px hsl(187 40% 12% / 0.08);
+  --app-glow: hsl(var(--tide) / 0.10);
   color-scheme: light;
 }
 .app-shell.dark {
@@ -174,11 +187,14 @@ All colors MUST be HSL.
   --muted: 180 8% 15%;
   --muted-foreground: 39 19% 77%;
   --border: 180 8% 20%;
-  --input: 180 8% 25%;
+  --input: 180 5% 44.3%;
   --primary: 181 35% 48%;
   --primary-foreground: 180 14% 7%;
-  --secondary: 180 8% 15%;
-  --secondary-foreground: 39 39% 93%;
+  --secondary: 184 33% 15.9%;
+  --secondary-foreground: 181 43% 75.3%;
+  --highlight: 184 33% 15.9%;
+  --highlight-foreground: 181 43% 75.3%;
+  --tide: 181 35% 48%;
   --accent: 39 87% 61%;
   --accent-foreground: 180 14% 7%;
   --focal: 39 87% 61%;
@@ -204,6 +220,7 @@ All colors MUST be HSL.
   --app-shadow-card: 0 1px 2px hsl(0 0% 0% / 0.35);
   --app-shadow-overlay: 0 14px 36px -6px hsl(0 0% 0% / 0.55);
   --app-shadow-dock: 0 -4px 24px hsl(0 0% 0% / 0.35);
+  --app-glow: hsl(var(--tide) / 0.08);
   color-scheme: dark;
 }
 .app-shell body {
@@ -216,6 +233,32 @@ All colors MUST be HSL.
 }
 .app-shell .bg-card {
   box-shadow: var(--app-shadow-card);
+}
+/* Floating layers (menus, dialogs, sheets, tooltips) sit one step above cards. */
+.app-shell :is([role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"]) {
+  box-shadow: var(--app-shadow-overlay);
+}
+/* Portal ground: a soft tide light from the top keeps the canvas bright without flattening it. */
+.app-canvas {
+  background-color: hsl(var(--background));
+  background-image: radial-gradient(70rem 26rem at 78% -8rem, var(--app-glow), transparent 70%);
+  background-repeat: no-repeat;
+}
+/* Small label that opens a group of content: the eye's entry point into a card or section. */
+.app-kicker {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: hsl(var(--link));
+}
+/* Current destination in a portal menu. */
+.app-nav-current {
+  background-color: hsl(var(--highlight));
+  color: hsl(var(--highlight-foreground));
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 hsl(var(--primary));
 }
 /* Room for the fixed phone dock and the home indicator beneath a portal's content. */
 @media (max-width: 767px) {

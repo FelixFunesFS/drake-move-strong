@@ -12,9 +12,9 @@ const buttonVariants = cva(
         default: "bg-primary text-primary-foreground hover:bg-primary/90 rounded-[10px]",
         gold: "bg-drake-gold text-drake-dark hover:bg-[hsl(38_85%_55%)] rounded-[10px]",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-[10px]",
-        outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-[10px]",
+        outline: "border border-input bg-background hover:bg-highlight hover:text-highlight-foreground rounded-[10px]",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 rounded-[10px]",
-        ghost: "hover:bg-accent hover:text-accent-foreground rounded-md",
+        ghost: "hover:bg-highlight hover:text-highlight-foreground rounded-md",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

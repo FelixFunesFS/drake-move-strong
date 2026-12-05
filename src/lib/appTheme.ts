@@ -13,6 +13,13 @@ export interface AppSurfacePalette {
   textPrimary: string;
   textSecondary: string;
   border: string;
+  /** Edge of form fields and outline buttons: at least 3:1 against the surfaces they sit on. */
+  input: string;
+  /** Fourth brand colour (mineral tide): progress, indicators and decorative accents, never body text. */
+  tide: string;
+  /** Tinted tide surface for selected, hovered and grouped items, with its text colour. */
+  highlight: string;
+  highlightForeground: string;
   primary: string;
   primaryForeground: string;
   link: string;
@@ -35,14 +42,18 @@ export interface AppSurfacePalette {
 
 export const APP_THEME_PALETTES: Record<"light" | "dark", AppSurfacePalette> = {
   light: {
-    ground: GRAPHICS_PALETTE.neutrals.bone,
+    ground: "#F4F7F7",
     surface1: "#FFFFFF",
-    surface2: "#FBF8F3",
-    muted: "#EFE9DF",
+    surface2: "#F0F5F5",
+    muted: "#EBF1F1",
     overlay: "#FFFFFF",
     textPrimary: GRAPHICS_PALETTE.ground.ink,
     textSecondary: "#4A5555",
-    border: "#E2DBCF",
+    border: "#DCE5E5",
+    input: "#7E9191",
+    tide: "#3A9296",
+    highlight: "#DFEFEF",
+    highlightForeground: GRAPHICS_PALETTE.ground.deepTeal,
     primary: GRAPHICS_PALETTE.ground.deepTeal,
     primaryForeground: "#FFFFFF",
     link: GRAPHICS_PALETTE.ground.teal,
@@ -70,6 +81,10 @@ export const APP_THEME_PALETTES: Record<"light" | "dark", AppSurfacePalette> = {
     textPrimary: GRAPHICS_PALETTE.neutrals.bone,
     textSecondary: GRAPHICS_PALETTE.neutrals.stone,
     border: "#2F3737",
+    input: "#6B7777",
+    tide: GRAPHICS_PALETTE.support.tide,
+    highlight: "#1B3436",
+    highlightForeground: "#A5DADB",
     primary: GRAPHICS_PALETTE.support.tide,
     primaryForeground: GRAPHICS_PALETTE.ground.ink,
     link: "#6FC0C1",

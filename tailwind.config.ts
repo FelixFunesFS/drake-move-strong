@@ -73,6 +73,11 @@ export default {
         "surface-2": "hsl(var(--surface-2))",
         overlay: "hsl(var(--overlay))",
         link: "hsl(var(--link))",
+        tide: "hsl(var(--tide))",
+        highlight: {
+          DEFAULT: "hsl(var(--highlight))",
+          foreground: "hsl(var(--highlight-foreground))",
+        },
         focal: {
           DEFAULT: "hsl(var(--focal))",
           foreground: "hsl(var(--focal-foreground))",
