@@ -1,4 +1,4 @@
-import { GRAPHICS_PALETTE } from "@/lib/graphics/palette";
+import { GRAPHICS_PALETTE } from "@/lib/graphics/tokens";
 
 export const APP_THEME_STORAGE_KEY = "drake-app-theme";
 
@@ -18,6 +18,8 @@ export interface AppSurfacePalette {
   link: string;
   focal: string;
   focalForeground: string;
+  /** Gold-family emphasis for text and icons: stays readable on every app surface. */
+  focalStrong: string;
   urgency: string;
   urgencyForeground: string;
   success: string;
@@ -46,6 +48,7 @@ export const APP_THEME_PALETTES: Record<"light" | "dark", AppSurfacePalette> = {
     link: GRAPHICS_PALETTE.ground.teal,
     focal: GRAPHICS_PALETTE.focal.gold,
     focalForeground: GRAPHICS_PALETTE.ground.ink,
+    focalStrong: "#915507",
     urgency: "#B4501F",
     urgencyForeground: "#FFFFFF",
     success: "#0F6C56",
@@ -72,6 +75,7 @@ export const APP_THEME_PALETTES: Record<"light" | "dark", AppSurfacePalette> = {
     link: "#6FC0C1",
     focal: GRAPHICS_PALETTE.focal.gold,
     focalForeground: GRAPHICS_PALETTE.ground.ink,
+    focalStrong: GRAPHICS_PALETTE.focal.gold,
     urgency: "#E07A45",
     urgencyForeground: GRAPHICS_PALETTE.ground.ink,
     success: "#37BE9E",
