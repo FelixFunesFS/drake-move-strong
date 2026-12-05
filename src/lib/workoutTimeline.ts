@@ -3,7 +3,7 @@
  * The clock is always derived from elapsed time against a server-stamped anchor, never from a ticking counter,
  * so a throttled tab, a sleeping screen or a dropped connection cannot make the workout drift.
  */
-import { doseLabel, parseLadder, type ProgramContent, type ProgramStep } from './workoutProgram';
+import { doseLabel, parseLadder, roundDose, roundLoad, type ProgramContent, type ProgramStep } from './workoutProgram';
 
 export type SegmentKind = 'prep' | 'work' | 'rest' | 'switch';
 export interface Segment {
@@ -19,7 +19,9 @@ export interface Segment {
   cues: string[];
   stop: string | null;
   side: 'Left' | 'Right' | null;
-  round: { current: number; total: number; unit: 'Round' | 'Minute' | 'Interval' } | null;
+  round: { current: number; total: number; unit: 'Round' | 'Minute' | 'Interval' | 'Rung' } | null;
+  /** For ladders: which complete trip through the rungs this is. */
+  cycle: { current: number; total: number } | null;
   /** null = open stopwatch that waits for the coach. */
   durationMs: number | null;
 }
@@ -53,14 +55,34 @@ export function buildTimeline(content: ProgramContent): Segment[] {
       stepId: step.id, blockIndex, stepIndex, blockTitle: block.title, title: step.name, dose: doseLabel(step),
       load: step.load?.trim() || null, cues: step.cues.filter(Boolean).slice(0, 4), stop: step.stop?.trim() || null,
     };
-    const push = (kind: SegmentKind, durationMs: number | null, extra: Partial<Pick<Segment, 'side' | 'round'>> = {}) =>
-      timeline.push({ ...base, kind, durationMs, side: null, round: null, ...extra });
+    const push = (kind: SegmentKind, durationMs: number | null, extra: Partial<Pick<Segment, 'side' | 'round' | 'cycle' | 'dose' | 'load'>> = {}) =>
+      timeline.push({ ...base, kind, durationMs, side: null, round: null, cycle: null, ...extra });
 
     if (seconds(step.prepSeconds) > 0) push('prep', seconds(step.prepSeconds));
     if (step.mode === 'emom') {
       const total = Math.max(1, step.rounds ?? 1);
       const every = Math.max(1, step.workSeconds ?? 60);
-      for (let current = 1; current <= total; current++) push('work', every * 1000, { round: { current, total, unit: every === 60 ? 'Minute' : 'Interval' } });
+      for (let current = 1; current <= total; current++) push('work', every * 1000, {
+        dose: roundDose(step, current), load: roundLoad(step, current),
+        round: { current, total, unit: every === 60 ? 'Minute' : 'Interval' },
+      });
+    } else if (step.mode === 'ladder') {
+      const rungs = parseLadder(step.ladder) ?? [1];
+      const totalSets = Math.max(1, step.sets ?? 1);
+      const duration = seconds(step.capSeconds) > 0 ? seconds(step.capSeconds) : null;
+      for (let set = 1; set <= totalSets; set++) {
+        for (let rung = 1; rung <= rungs.length; rung++) {
+          const round = { current: rung, total: rungs.length, unit: 'Rung' as const };
+          const cycle = { current: set, total: totalSets };
+          const target = { dose: roundDose(step, rung), load: roundLoad(step, rung), round, cycle };
+          if (step.sides === 'each') {
+            push('work', duration, { ...target, side: 'Left' });
+            if (seconds(step.switchSeconds) > 0) push('switch', seconds(step.switchSeconds), { round, cycle });
+            push('work', duration, { ...target, side: 'Right' });
+          } else push('work', duration, target);
+        }
+        if (set < totalSets && seconds(step.restSeconds) > 0) push('rest', seconds(step.restSeconds), { cycle: { current: set, total: totalSets } });
+      }
     } else if (step.mode === 'time') {
       const total = Math.max(1, step.rounds ?? 1);
       const work = Math.max(1, step.workSeconds ?? 1) * 1000;
@@ -89,7 +111,8 @@ function openStepSeconds(step: ProgramStep): number {
   if (step.mode === 'sets') return sets * 30 * sides + Math.max(0, sets - 1) * rest;
   if (step.mode === 'ladder') {
     const reps = (parseLadder(step.ladder) ?? [1]).reduce((sum, rung) => sum + rung, 0);
-    return sets * (reps * 5 * sides + rest);
+    // Rest between complete ladders is already a timed timeline segment.
+    return sets * reps * 5 * sides;
   }
   return 120;
 }
@@ -176,7 +199,12 @@ export function nextLabel(next: Segment | null): string {
   if (next.kind === 'rest') return `Rest · ${formatClock(next.durationMs ?? 0)}`;
   if (next.kind === 'switch') return 'Switch sides';
   if (next.kind === 'prep') return `Get ready · ${next.title}`;
-  const detail = next.side ? `${next.side} side` : next.round ? `${next.round.unit} ${next.round.current} of ${next.round.total}` : next.dose;
+  const detail = [
+    next.side ? `${next.side} side` : null,
+    next.round ? `${next.round.unit} ${next.round.current} of ${next.round.total}` : null,
+    next.dose,
+    next.load,
+  ].filter(Boolean).join(' · ');
   return detail ? `${next.title} · ${detail}` : next.title;
 }
 

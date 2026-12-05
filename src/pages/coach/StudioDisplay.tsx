@@ -222,7 +222,9 @@ function Stage({ sessionId }: { sessionId: string }) {
           {segment && status !== 'ready' && <span className="shrink-0 rounded-md bg-drake-teal px-[calc(var(--u)*0.8)] py-[calc(var(--u)*0.2)] text-white">{segment.blockTitle}</span>}
         </p>
         <p className="flex shrink-0 items-center gap-[calc(var(--u)*1.5)] font-hero uppercase tabular-nums tracking-[0.08em]" style={size(1.35, '0.8rem')}>
-          {segment?.round && status !== 'ready' && <span className="text-drake-gold">{segment.round.unit} {segment.round.current} of {segment.round.total}</span>}
+          {segment?.round && status !== 'ready' && <span className="text-drake-gold">
+            {segment.cycle && segment.cycle.total > 1 ? `Ladder ${segment.cycle.current} of ${segment.cycle.total} · ` : ''}{segment.round.unit} {segment.round.current} of {segment.round.total}
+          </span>}
           <span className="text-white/75">{formatStudio(new Date(display.serverNow()), { hour: 'numeric', minute: '2-digit' })}</span>
         </p>
       </header>

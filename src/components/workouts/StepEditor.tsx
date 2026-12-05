@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
-import { doseLabel, LIMITS, MODE_LABELS, MODE_ORDER, type ProgramStep, type StepMode } from '@/lib/workoutProgram';
+import { doseLabel, LIMITS, loadLabel, MODE_LABELS, MODE_ORDER, type ProgramStep, type StepMode } from '@/lib/workoutProgram';
 
 /** Fills in what a timer type needs when the coach switches to it, keeping anything already entered. */
 function withModeDefaults(step: ProgramStep, mode: StepMode): Partial<ProgramStep> {
@@ -70,6 +70,7 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
   const panelId = useId();
   const [cue, setCue] = useState('');
   const dose = doseLabel(step);
+  const load = loadLabel(step);
   const sides = step.sides === 'each';
   const label = step.name.trim() || 'movement';
   const addCue = () => {
@@ -91,7 +92,7 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="min-w-0 flex-1">
             <span className={cn('block truncate font-medium', !step.name.trim() && 'italic text-muted-foreground')}>{step.name.trim() || 'Unnamed movement'}</span>
-            <span className="block truncate text-xs text-muted-foreground">{[dose, step.load?.trim()].filter(Boolean).join(' · ') || MODE_LABELS[step.mode].label}</span>
+            <span className="block truncate text-xs text-muted-foreground">{[dose, load].filter(Boolean).join(' · ') || MODE_LABELS[step.mode].label}</span>
           </span>
           <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />
         </button>
@@ -127,12 +128,34 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
               <NumberField label="Rest between sets" value={step.restSeconds} onChange={restSeconds => onChange({ restSeconds })} min={0} max={3600} suffix="sec" />
             </>}
             {step.mode === 'ladder' && <>
-              <TextField label="Rungs" value={step.ladder} onChange={ladder => onChange({ ladder })} placeholder="1, 2, 3" maxLength={40} />
-              <NumberField label="Times through" value={step.sets} onChange={sets => onChange({ sets })} min={1} max={50} />
-              <NumberField label="Rest between ladders" value={step.restSeconds} onChange={restSeconds => onChange({ restSeconds })} min={0} max={3600} suffix="sec" />
+              <TextField label="Rungs or pyramid" value={step.ladder} onChange={ladder => onChange({ ladder })} placeholder="2, 4, 6, 4, 2" maxLength={40} hint="Each rung gets its own screen with the exact rep target." />
+              <NumberField label="Times through" value={step.sets} onChange={sets => onChange({ sets })} min={LIMITS.sets[0]} max={LIMITS.sets[1]} />
+              <NumberField label="Rest between ladders" value={step.restSeconds} onChange={restSeconds => onChange({ restSeconds })} min={LIMITS.restSeconds[0]} max={LIMITS.restSeconds[1]} suffix="sec" />
             </>}
             {step.mode === 'emom' && <>
-              <TextField label="Work each interval" value={step.reps} onChange={reps => onChange({ reps })} placeholder="10 swings" maxLength={24} />
+              <div className="col-span-2 space-y-1.5 sm:col-span-3">
+                <Label htmlFor={`${panelId}-rep-scheme`}>Rep scheme</Label>
+                <Select value={step.repProgression ? 'progressive' : 'fixed'} onValueChange={scheme => {
+                  if (scheme === 'fixed') {
+                    const progression = step.repProgression;
+                    onChange({ repProgression: null, reps: step.reps || (progression ? `${progression.start} ${progression.unit}` : '10 reps') });
+                  } else {
+                    const match = step.reps?.trim().match(/^(\d{1,2})(?:\s+(.+))?$/);
+                    onChange({ repProgression: { start: Number(match?.[1] ?? 10), step: 2, unit: match?.[2] || 'reps' } });
+                  }
+                }}>
+                  <SelectTrigger id={`${panelId}-rep-scheme`} className="h-11"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="fixed">Same reps every interval</SelectItem>
+                    <SelectItem value="progressive">Increase or decrease reps</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {step.repProgression ? <>
+                <NumberField label="Starting reps" value={step.repProgression.start} onChange={start => onChange({ repProgression: { ...step.repProgression!, start: start ?? 0 } })} min={LIMITS.progressionStart[0]} max={LIMITS.progressionStart[1]} />
+                <NumberField label="Change each interval" value={step.repProgression.step} onChange={change => onChange({ repProgression: { ...step.repProgression!, step: change ?? 0 } })} min={LIMITS.progressionStep[0]} max={LIMITS.progressionStep[1]} hint="Example: 2 builds up; -2 comes down." />
+                <TextField label="Reps label" value={step.repProgression.unit} onChange={unit => onChange({ repProgression: { ...step.repProgression!, unit } })} placeholder="reps" maxLength={LIMITS.progressionUnit} />
+              </> : <TextField label="Work each interval" value={step.reps} onChange={reps => onChange({ reps })} placeholder="10 swings" maxLength={24} />}
               <NumberField label="Every" value={step.workSeconds} onChange={workSeconds => onChange({ workSeconds })} min={1} max={3600} suffix="sec" hint="60 = every minute" />
               <NumberField label="Intervals" value={step.rounds} onChange={rounds => onChange({ rounds })} min={1} max={100} />
             </>}
@@ -154,6 +177,17 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
               <NumberField label="Switch sides" value={step.switchSeconds} onChange={switchSeconds => onChange({ switchSeconds })} min={0} max={120} suffix="sec" />
             )}
           </div>
+
+          {(step.mode === 'ladder' || step.mode === 'emom') && (
+            <TextField
+              label={step.mode === 'ladder' ? 'Load by rung (optional)' : 'Load by interval (optional)'}
+              value={step.loadSequence?.join(', ') ?? ''}
+              onChange={value => onChange({ loadSequence: value ? value.split(',').map(load => load.trim()).slice(0, LIMITS.loadSequence) : null })}
+              placeholder={step.mode === 'ladder' ? '16 kg, 20 kg, 24 kg, 20 kg, 16 kg' : '16 kg, 20 kg, 24 kg'}
+              maxLength={LIMITS.loadSequence * (LIMITS.load + 2)}
+              hint="Separate loads with commas. The sequence repeats with each ladder; later EMOM intervals use the general load guidance below."
+            />
+          )}
 
           {step.mode !== 'emom' && step.mode !== 'open' && (
             <div className="flex min-h-11 items-center gap-3">
@@ -187,7 +221,7 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Load guidance (optional)" value={step.load} onChange={load => onChange({ load })} placeholder="A bell you can press 8 times" maxLength={60} hint="A range for the group, never one member's weight." />
+            <TextField label="General load guidance (optional)" value={step.load} onChange={load => onChange({ load })} placeholder="A bell you can press 8 times" maxLength={LIMITS.load} hint="A range for the group, never one member's weight. Also fills rounds without a specific load." />
             <TextField label="Easier option (optional)" value={step.regression} onChange={regression => onChange({ regression })} placeholder="Half-kneeling press" maxLength={80} hint="For your reference and the member's own screen." />
           </div>
           <TextField label="When to stop (optional)" value={step.stop} onChange={stop => onChange({ stop })} placeholder="Stop the set when speed or position changes." maxLength={80} />

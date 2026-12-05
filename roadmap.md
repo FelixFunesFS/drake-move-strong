@@ -4,6 +4,7 @@ Source of truth for scope: the PRD in the user's Files (drake-fitness-member-pla
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
 ## Current request
+- [x] Studio workouts step 1: ladders/pyramids now advance rung by rung with exact reps and optional per-rung loads; EMOMs support ascending/descending reps and per-minute loads with general-load fallback. Builder, parser, database publish validation, TV, remote and next-up wording stay in step. Checked with 138 app tests, database accept/refuse cases and a signed-in builder → publish → TV → phone remote run (all four progressive minutes matched); test displays removed and the published verification workout archived to preserve immutable version history.
 - [x] Coach and Owner portals keep one shell mounted (shared with the member pattern): one staff layout, nested routes, screen prefetch, skeleton and cross-fade.
 - [x] One Light/Dark scope around sign-in, Member, Coach, Owner and front desk; sign-in page themed; dead light-only class removed.
 - [x] Colour sweep of staff and member screens to theme tokens; gold text now uses the readable `focal-strong` colour in light mode.

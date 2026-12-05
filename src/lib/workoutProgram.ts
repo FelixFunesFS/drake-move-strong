@@ -8,6 +8,15 @@ export type MovementFamily = 'breathing' | 'rolling_rocking' | 'crawling' | 'bal
 export type Visibility = 'private' | 'shared' | 'official';
 export type TemplateStatus = 'draft' | 'published' | 'archived';
 
+export interface RepProgression {
+  /** Reps in the first EMOM interval. */
+  start: number;
+  /** Reps added each interval; negative values descend. */
+  step: number;
+  /** Short label after the number, such as "reps" or "swings". */
+  unit: string;
+}
+
 export interface ProgramStep {
   id: string;
   exerciseId: string | null;
@@ -17,8 +26,12 @@ export interface ProgramStep {
   sets?: number | null;
   /** sets: reps per set ("5", "8-10"); emom: work each interval ("10 swings"); open: free wording. */
   reps?: string | null;
-  /** ladder rungs, e.g. "1, 2, 3". */
+  /** ladder rungs, e.g. "1, 2, 3" or a pyramid such as "2, 4, 6, 4, 2". */
   ladder?: string | null;
+  /** emom: optional arithmetic rep progression instead of the same reps every interval. */
+  repProgression?: RepProgression | null;
+  /** ladder and emom: optional load for each rung/interval; missing entries use `load`. */
+  loadSequence?: string[] | null;
   sides?: 'none' | 'each';
   /** time: rounds; emom: number of intervals. */
   rounds?: number | null;
@@ -90,6 +103,8 @@ export const LIMITS = {
   blocks: 12, stepsPerBlock: 30, cues: 4, name: 80, blockTitle: 60, cue: 80,
   sets: [1, 50], rounds: [1, 100], workSeconds: [0, 3600], restSeconds: [0, 3600],
   prepSeconds: [0, 120], switchSeconds: [0, 120], capSeconds: [0, 7200],
+  progressionStart: [1, 99], progressionStep: [-50, 50], progressionUnit: 24,
+  loadSequence: 100, load: 60,
 } as const;
 const NUMERIC_FIELDS = ['sets', 'rounds', 'workSeconds', 'restSeconds', 'prepSeconds', 'switchSeconds', 'capSeconds'] as const;
 const FIELD_LABELS: Record<(typeof NUMERIC_FIELDS)[number], string> = {
@@ -137,6 +152,34 @@ export function shortDuration(seconds: number): string {
 
 const sideSuffix = (step: ProgramStep) => (step.sides === 'each' ? ' each side' : '');
 
+/** The exact target for one rung or interval, so athletes never calculate the progression on the floor. */
+export function roundDose(step: ProgramStep, current: number): string {
+  if (step.doseOverride?.trim()) return step.doseOverride.trim();
+  if (step.mode === 'emom') {
+    const progression = step.repProgression;
+    if (!progression) return step.reps?.trim() ?? '';
+    const reps = progression.start + (Math.max(1, current) - 1) * progression.step;
+    return `${reps} ${progression.unit.trim() || 'reps'}`;
+  }
+  if (step.mode === 'ladder') {
+    const rungs = parseLadder(step.ladder);
+    const rung = rungs?.[Math.max(1, current) - 1];
+    return rung == null ? '' : `${rung} reps`;
+  }
+  return doseLabel(step);
+}
+
+/** A per-round load wins; otherwise the general group guidance remains the fallback. */
+export function roundLoad(step: ProgramStep, current: number): string | null {
+  return step.loadSequence?.[Math.max(1, current) - 1]?.trim() || step.load?.trim() || null;
+}
+
+/** Compact load wording for the collapsed builder row and member workout summary. */
+export function loadLabel(step: ProgramStep): string | null {
+  const sequence = step.loadSequence?.map(load => load.trim()).filter(Boolean).join(' → ');
+  return sequence || step.load?.trim() || null;
+}
+
 /** The dose a coach intends, in StrongFirst-friendly notation: "(1, 2, 3) × 3", "5L / 5R", "10 reps · EMOM 10 min". */
 export function doseLabel(step: ProgramStep): string {
   if (step.doseOverride?.trim()) return step.doseOverride.trim();
@@ -155,7 +198,11 @@ export function doseLabel(step: ProgramStep): string {
     case 'emom': {
       const every = step.workSeconds ?? 60;
       const rounds = step.rounds ?? 1;
-      const lead = reps ? `${reps} · ` : '';
+      const progression = step.repProgression;
+      const progressionText = progression
+        ? `${progression.start} ${progression.unit.trim() || 'reps'}, ${progression.step > 0 ? '+' : '−'}${Math.abs(progression.step)} each ${every === 60 ? 'minute' : 'interval'}`
+        : reps;
+      const lead = progressionText ? `${progressionText} · ` : '';
       return every === 60 ? `${lead}EMOM ${rounds} min` : `${lead}every ${shortDuration(every)} × ${rounds}`;
     }
     case 'time': {
@@ -195,6 +242,17 @@ export function validateProgram(content: ProgramContent): ProgramIssue[] {
       }
       if ((step.mode === 'time' || step.mode === 'emom') && !((step.workSeconds ?? 0) >= 1)) flag('set a work time of at least 1 second.');
       if (step.mode === 'ladder' && !parseLadder(step.ladder)) flag('enter ladder rungs such as 1, 2, 3.');
+      const progression = step.repProgression;
+      if (step.mode === 'emom' && progression) {
+        if (!Number.isInteger(progression.start) || progression.start < LIMITS.progressionStart[0] || progression.start > LIMITS.progressionStart[1]) flag('starting reps must be a whole number from 1 to 99.');
+        if (!Number.isInteger(progression.step) || progression.step === 0 || progression.step < LIMITS.progressionStep[0] || progression.step > LIMITS.progressionStep[1]) flag('rep change must be a non-zero whole number from -50 to 50.');
+        if (!progression.unit.trim() || progression.unit.length > LIMITS.progressionUnit) flag(`the reps label must be 1 to ${LIMITS.progressionUnit} characters.`);
+        const rounds = Math.max(1, step.rounds ?? 1);
+        const first = progression.start;
+        const last = progression.start + (rounds - 1) * progression.step;
+        if (Math.min(first, last) < 1 || Math.max(first, last) > 99) flag(`the progression must stay between 1 and 99 reps across all ${rounds} intervals.`);
+      }
+      if (step.loadSequence && (step.loadSequence.length > LIMITS.loadSequence || step.loadSequence.some(load => load.length > LIMITS.load))) flag(`use at most ${LIMITS.loadSequence} round loads of ${LIMITS.load} characters each.`);
       if (step.cues.length > LIMITS.cues) flag(`show at most ${LIMITS.cues} cues.`);
       if (step.cues.some(cue => cue.length > LIMITS.cue)) flag(`each cue is up to ${LIMITS.cue} characters.`);
     }
@@ -221,6 +279,12 @@ export function parseProgram(raw: unknown): ProgramContent {
         name: text(step.name) ?? '',
         mode: MODE_ORDER.find(mode => mode === step.mode) ?? 'sets',
         sets: whole(step.sets), reps: text(step.reps), ladder: text(step.ladder),
+        repProgression: step.repProgression && typeof step.repProgression === 'object' ? {
+          start: whole((step.repProgression as Record<string, unknown>).start) ?? 0,
+          step: whole((step.repProgression as Record<string, unknown>).step) ?? 0,
+          unit: text((step.repProgression as Record<string, unknown>).unit) ?? '',
+        } : null,
+        loadSequence: Array.isArray(step.loadSequence) ? step.loadSequence.filter((load): load is string => typeof load === 'string').slice(0, LIMITS.loadSequence) : null,
         sides: step.sides === 'each' ? 'each' : 'none',
         rounds: whole(step.rounds), workSeconds: whole(step.workSeconds), restSeconds: whole(step.restSeconds),
         prepSeconds: whole(step.prepSeconds), switchSeconds: whole(step.switchSeconds), capSeconds: whole(step.capSeconds),
@@ -247,7 +311,7 @@ export function memberWorkoutItems(content: ProgramContent): MemberWorkoutItem[]
       reps: step.mode === 'ladder' ? (parseLadder(step.ladder)?.join(', ') ?? null) : (step.reps?.trim() || null),
       durationSeconds: timed ? (step.workSeconds ?? null) : null,
       restSeconds: step.mode === 'emom' ? null : (step.restSeconds || null),
-      cues: step.cues, regression: step.regression?.trim() || null, load: step.load?.trim() || null, videoId: step.videoId ?? null,
+      cues: step.cues, regression: step.regression?.trim() || null, load: loadLabel(step), videoId: step.videoId ?? null,
     };
   }));
 }

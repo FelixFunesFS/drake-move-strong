@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { defaultSkeleton, doseLabel, memberWorkoutItems, parseProgram, validateProgram, type ProgramContent, type ProgramStep } from '../src/lib/workoutProgram';
-import { buildTimeline, estimateSeconds, formatClock, planCommand, resolvePosition, type ClockState } from '../src/lib/workoutTimeline';
+import { buildTimeline, estimateSeconds, formatClock, nextLabel, planCommand, resolvePosition, type ClockState } from '../src/lib/workoutTimeline';
 
 const step = (overrides: Partial<ProgramStep>): ProgramStep => ({ id: overrides.id ?? 's', exerciseId: null, name: 'Swing', mode: 'sets', cues: [], ...overrides });
 const program = (...steps: ProgramStep[]): ProgramContent => ({ blocks: [{ id: 'b', kind: 'capacity', title: 'Capacity', steps }] });
@@ -11,6 +11,8 @@ describe('StrongFirst-friendly notation', () => {
     expect(doseLabel(step({ mode: 'ladder', ladder: '1, 2, 3', sets: 3 }))).toBe('(1, 2, 3) × 3');
     expect(doseLabel(step({ mode: 'sets', sets: 3, reps: '5', sides: 'each' }))).toBe('3 × 5L / 5R');
     expect(doseLabel(step({ mode: 'emom', reps: '10 swings', rounds: 10, workSeconds: 60 }))).toBe('10 swings · EMOM 10 min');
+    expect(doseLabel(step({ mode: 'emom', rounds: 6, workSeconds: 60, repProgression: { start: 10, step: 2, unit: 'swings' } }))).toBe('10 swings, +2 each minute · EMOM 6 min');
+    expect(doseLabel(step({ mode: 'emom', rounds: 4, workSeconds: 45, repProgression: { start: 20, step: -5, unit: 'reps' } }))).toBe('20 reps, −5 each interval · every 45s × 4');
     expect(doseLabel(step({ mode: 'time', workSeconds: 30, restSeconds: 30, rounds: 4 }))).toBe('30s work / 30s rest × 4');
     expect(doseLabel(step({ mode: 'time', workSeconds: 120, rounds: 1 }))).toBe('2 min');
     expect(doseLabel(step({ mode: 'sets', sets: 3, reps: '5', doseOverride: '2 × 3 easy' }))).toBe('2 × 3 easy');
@@ -41,6 +43,20 @@ describe('publish rules', () => {
     ]);
     expect(validateProgram(program(step({ mode: 'emom', rounds: 10, workSeconds: 60, reps: '10' })))).toEqual([]);
   });
+  test('progressions must produce a safe, concrete target in every interval', () => {
+    expect(validateProgram(program(step({ mode: 'emom', rounds: 4, workSeconds: 60, repProgression: { start: 10, step: 2, unit: 'swings' } })))).toEqual([]);
+    const messages = validateProgram(program(
+      step({ id: 'a', mode: 'emom', rounds: 4, workSeconds: 60, repProgression: { start: 5, step: -2, unit: 'reps' } }),
+      step({ id: 'b', mode: 'emom', rounds: 4, workSeconds: 60, repProgression: { start: 10, step: 0, unit: 'reps' } }),
+    )).map(issue => issue.message);
+    expect(messages).toContain('Swing: the progression must stay between 1 and 99 reps across all 4 intervals.');
+    expect(messages).toContain('Swing: rep change must be a non-zero whole number from -50 to 50.');
+  });
+  test('progression content is parsed defensively', () => {
+    const parsed = parseProgram({ blocks: [{ title: 'A', steps: [{ name: 'Swing', mode: 'emom', repProgression: { start: 10.4, step: -2.2, unit: 'swings' }, loadSequence: ['16 kg', 20, '24 kg'] }] }] });
+    expect(parsed.blocks[0].steps[0].repProgression).toEqual({ start: 10, step: -2, unit: 'swings' });
+    expect(parsed.blocks[0].steps[0].loadSequence).toEqual(['16 kg', '24 kg']);
+  });
   test('malformed stored content is read safely', () => {
     expect(parseProgram(null)).toEqual({ blocks: [] });
     const parsed = parseProgram({ blocks: [{ title: 'A', steps: [{ name: 'Swing', mode: 'nonsense', cues: [1, 'Snap the hips'], sets: '3' }, 7] }, 'x'] });
@@ -56,7 +72,35 @@ describe('timeline', () => {
     expect(timeline.map(segment => segment.kind)).toEqual(['prep', ...Array(10).fill('work')]);
     expect(timeline[0].durationMs).toBe(10_000);
     expect(timeline[3].round).toEqual({ current: 3, total: 10, unit: 'Minute' });
+    expect(timeline.slice(1).every(segment => segment.dose === '10')).toBe(true);
     expect(estimateSeconds(program(step({ mode: 'emom', rounds: 10, workSeconds: 60 })))).toBe(600);
+  });
+  test('progressive EMOM resolves exact reps and loads for each minute', () => {
+    const timeline = buildTimeline(program(step({
+      mode: 'emom', rounds: 4, workSeconds: 60, load: 'Moderate bell', loadSequence: ['16 kg', '20 kg'],
+      repProgression: { start: 10, step: 2, unit: 'swings' },
+    })));
+    expect(timeline.map(segment => segment.dose)).toEqual(['10 swings', '12 swings', '14 swings', '16 swings']);
+    expect(timeline.map(segment => segment.load)).toEqual(['16 kg', '20 kg', 'Moderate bell', 'Moderate bell']);
+    expect(nextLabel(timeline[1])).toBe('Swing · Minute 2 of 4 · 12 swings · 20 kg');
+  });
+  test('descending EMOM resolves the actual target instead of asking athletes to calculate it', () => {
+    const timeline = buildTimeline(program(step({ mode: 'emom', rounds: 4, workSeconds: 60, repProgression: { start: 20, step: -5, unit: 'reps' } })));
+    expect(timeline.map(segment => segment.dose)).toEqual(['20 reps', '15 reps', '10 reps', '5 reps']);
+  });
+  test('a pyramid becomes discrete open rungs, repeats its load sequence, and rests between ladders', () => {
+    const timeline = buildTimeline(program(step({
+      mode: 'ladder', ladder: '2, 4, 2', sets: 2, restSeconds: 30, loadSequence: ['16 kg', '24 kg', '16 kg'],
+    })));
+    expect(timeline.map(segment => segment.kind)).toEqual(['work', 'work', 'work', 'rest', 'work', 'work', 'work']);
+    expect(timeline.filter(segment => segment.kind === 'work').map(segment => segment.dose)).toEqual(['2 reps', '4 reps', '2 reps', '2 reps', '4 reps', '2 reps']);
+    expect(timeline.filter(segment => segment.kind === 'work').map(segment => segment.load)).toEqual(['16 kg', '24 kg', '16 kg', '16 kg', '24 kg', '16 kg']);
+    expect(timeline[4]).toMatchObject({ round: { current: 1, total: 3, unit: 'Rung' }, cycle: { current: 2, total: 2 } });
+    expect(estimateSeconds(program(step({ mode: 'ladder', ladder: '1, 2', sets: 2, restSeconds: 30 })))).toBe(60);
+  });
+  test('a live dose override stays authoritative on every resolved rung', () => {
+    const timeline = buildTimeline(program(step({ mode: 'ladder', ladder: '1, 2, 3', sets: 1, doseOverride: 'Easy pace · crisp reps' })));
+    expect(timeline.map(segment => segment.dose)).toEqual(['Easy pace · crisp reps', 'Easy pace · crisp reps', 'Easy pace · crisp reps']);
   });
   test('intervals rest between rounds but not after the last one', () => {
     const timeline = buildTimeline(program(step({ mode: 'time', workSeconds: 30, restSeconds: 15, rounds: 3 })));
@@ -68,7 +112,7 @@ describe('timeline', () => {
   });
   test('sets, ladders and stopwatch steps are open until the coach moves on; a cap turns them into a countdown', () => {
     const timeline = buildTimeline(program(step({ id: 'a', mode: 'ladder', ladder: '1,2,3', sets: 3 }), step({ id: 'b', mode: 'open' }), step({ id: 'c', mode: 'open', capSeconds: 300 })));
-    expect(timeline.map(segment => segment.durationMs)).toEqual([null, null, 300_000]);
+    expect(timeline.map(segment => segment.durationMs)).toEqual([...Array(10).fill(null), 300_000]);
   });
 });
 

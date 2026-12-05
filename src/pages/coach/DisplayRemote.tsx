@@ -95,7 +95,9 @@ export default function DisplayRemote() {
           </div>
           <h1 className="mt-4 text-balance font-hero text-3xl uppercase leading-tight">{headline}</h1>
           {detail && <p className="mt-1 text-white/75">{detail}</p>}
-          {segment?.round && !ended && <p className="mt-1 text-sm text-white/55">{segment.round.unit} {segment.round.current} of {segment.round.total}</p>}
+          {segment?.round && !ended && <p className="mt-1 text-sm text-white/55">
+            {segment.cycle && segment.cycle.total > 1 ? `Ladder ${segment.cycle.current} of ${segment.cycle.total} · ` : ''}{segment.round.unit} {segment.round.current} of {segment.round.total}
+          </p>}
           {!ended && (
             <p className={cn('mt-3 font-hero text-7xl leading-none tabular-nums', running ? 'text-drake-gold' : 'text-white/60')} role="timer">{clock}</p>
           )}
