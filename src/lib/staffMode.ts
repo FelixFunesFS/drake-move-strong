@@ -7,7 +7,6 @@ export interface StaffSessionWindow {
 }
 
 const SESSION_MODE_KEY = 'drake_staff_mode';
-const GUIDE_DISMISSED_KEY = 'drake_staff_guide_dismissed';
 
 const BEFORE_START_MS = 30 * 60_000;
 const AFTER_START_MS = 60 * 60_000;
@@ -75,23 +74,6 @@ export function getStoredStaffMode(): StaffMode | null {
 export function setStoredStaffMode(mode: StaffMode): void {
   try {
     sessionStorage.setItem(SESSION_MODE_KEY, mode);
-  } catch {
-    // ignore storage errors
-  }
-}
-
-export function getStaffGuideDismissed(): boolean {
-  try {
-    return localStorage.getItem(GUIDE_DISMISSED_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function setStaffGuideDismissed(dismissed: boolean): void {
-  try {
-    if (dismissed) localStorage.setItem(GUIDE_DISMISSED_KEY, '1');
-    else localStorage.removeItem(GUIDE_DISMISSED_KEY);
   } catch {
     // ignore storage errors
   }

@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, Navigate, Outlet } from "react-router-dom";
 import { LazyAuthProvider } from "@/contexts/LazyAuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { PORTAL_SCREENS, loadAppThemeScope, loadMemberShell, loadStaffShell, warmPortalEntry, type PortalScreenPath } from "@/lib/portalScreens";
@@ -239,7 +239,9 @@ const AppLayout = () => {
               {/* Follow-along workouts intentionally keep their distraction-free full screen. */}
               <Route path="/member/workouts/:planId/session" element={<ProtectedRoute><MemberWorkoutSession /></ProtectedRoute>} />
 
-              <Route path="/admin" element={<ProtectedRoute requiredRoles={['admin']}><StaffLayout mode="owner" /></ProtectedRoute>}>
+              {/* Coach and Owner share one shell, so switching modes changes only the screen. Owner screens keep their own admin check. */}
+              <Route element={<ProtectedRoute requiredRoles={['coach', 'admin']}><StaffLayout /></ProtectedRoute>}>
+              <Route path="/admin" element={<ProtectedRoute requiredRoles={['admin']}><Outlet /></ProtectedRoute>}>
                 <Route index element={<Navigate to="/admin/dashboard" replace />} />
                 <Route path="/admin/dashboard" element={<AdminDashboard />} />
                 <Route path="/admin/reports" element={<AdminRevenueReports />} />
@@ -265,7 +267,7 @@ const AppLayout = () => {
                 <Route path="/admin/analytics" element={<Navigate to="/admin/reports" replace />} />
               </Route>
 
-              <Route path="/coach" element={<ProtectedRoute requiredRoles={['coach', 'admin']}><StaffLayout mode="coach" /></ProtectedRoute>}>
+              <Route path="/coach">
                 <Route index element={<Navigate to="/coach/dashboard" replace />} />
                 <Route path="/coach/dashboard" element={<CoachDashboard />} />
                 <Route path="/coach/members" element={<CoachMembers />} />
@@ -274,6 +276,7 @@ const AppLayout = () => {
                 <Route path="/coach/templates/builder" element={<CoachTemplateBuilder />} />
                 <Route path="/coach/templates/builder/:id" element={<CoachTemplateBuilder />} />
                 <Route path="/coach/progress" element={<CoachProgress />} />
+              </Route>
               </Route>
             </Route>
 

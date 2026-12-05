@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUpRight, Eye, LogOut, MoreHorizontal } from 'lucide-react';
+import { ArrowUpRight, Eye, HelpCircle, LogOut, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { Button } from '@/components/ui/button';
@@ -13,22 +13,30 @@ import { WithTip } from '@/components/ui/info-tip';
 import { warmOnIntent } from '@/lib/portalScreens';
 import type { StaffMode } from '@/lib/staffMode';
 import logo from '@/assets/drake-fitness-logo2.png';
+import { StaffGuideDialog } from './StaffGuideDialog';
 import { StaffModeSwitcher } from './StaffModeSwitcher';
 import { STAFF_NAV } from './staffNav';
 
 const menuRow = 'flex min-h-12 w-full items-center gap-3 rounded-lg px-4 py-2.5 text-left text-sm font-medium transition-colors';
 const quiet = 'text-muted-foreground hover:bg-muted hover:text-foreground';
 
-/** The Coach and Owner shell. It stays mounted while staff move between screens and modes; only the outlet changes. */
-export default function StaffLayout({ mode }: { mode: StaffMode }) {
+/**
+ * The Coach and Owner shell: one instance for both modes, so the header, menu and dock stay mounted while staff
+ * move between screens and switch modes; only the outlet changes. The mode follows the address and is
+ * presentation only: Owner screens carry their own admin check in App.tsx.
+ */
+export default function StaffLayout() {
   const { pathname } = useLocation();
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, isAdmin } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const mode: StaffMode = isAdmin && pathname.startsWith('/admin') ? 'owner' : 'coach';
   const nav = STAFF_NAV[mode];
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <div className="touch-comfort app-canvas min-h-dvh text-foreground overscroll-y-contain">
+    <div className="touch-comfort app-canvas min-h-dvh text-foreground">
       <a href="#staff-content" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:bg-accent focus:p-3 focus:text-accent-foreground">Skip to content</a>
 
       <header className="sticky top-0 z-40 border-b bg-surface-1/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
@@ -39,6 +47,7 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
           <StaffModeSwitcher currentMode={mode} compact />
           <WithTip tip={`All ${nav.name.toLowerCase()} screens, appearance and sign out`} side="bottom">
           <Button
+            ref={moreButtonRef}
             variant="ghost"
             size="icon"
             onClick={() => setMenuOpen(true)}
@@ -84,6 +93,14 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
               </div>
             ))}
             <div className="mt-2 space-y-1.5 border-t pt-3">
+              {isAdmin && (
+                <DrawerClose asChild>
+                  <button type="button" onClick={() => setGuideOpen(true)} className={cn(menuRow, quiet)}>
+                    <HelpCircle className="h-5 w-5" aria-hidden />
+                    How Coach &amp; Owner modes work
+                  </button>
+                </DrawerClose>
+              )}
               <DrawerClose asChild>
                 <Link to="/member/dashboard" className={cn(menuRow, quiet)}>
                   <Eye className="h-5 w-5" aria-hidden />
@@ -111,7 +128,7 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
             <img src={logo} alt="Drake Fitness" className="w-40" />
           </Link>
           <p className="text-sm text-muted-foreground">{profile?.first_name || nav.fallbackName}</p>
-          <StaffModeSwitcher currentMode={mode} />
+          <StaffModeSwitcher currentMode={mode} onOpenGuide={() => setGuideOpen(true)} />
         </div>
 
         <nav aria-label={`${nav.name} navigation`} className="flex-1 space-y-1 p-4">
@@ -159,6 +176,7 @@ export default function StaffLayout({ mode }: { mode: StaffMode }) {
       </main>
 
       <PortalDock label={`${nav.name} navigation`} items={nav.dock} onOpenMore={() => setMenuOpen(true)} />
+      {isAdmin && <StaffGuideDialog open={guideOpen} onOpenChange={setGuideOpen} returnFocusRef={moreButtonRef} />}
     </div>
   );
 }

@@ -3,7 +3,21 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
-## Current request: clean-up pass before publishing
+## Current request: coach scrolling and Coach / Owner switching
+- [x] Coach and Owner screens scroll on a phone from the first visit: the "how the modes work" guide no longer opens by itself (an open guide locks the page behind it). Owners open it from the question-mark button beside the mode switch, or from the More menu on a phone.
+- [x] Switching Coach / Owner keeps the same top bar, menu and bottom bar on screen; only the screen in the middle changes. Owner screens still check for the owner role on their own.
+- [x] Removed: the guide's "already seen" flag and the second copy of the guide, plus a scroll setting on the member and staff shells that had no effect.
+- [x] Checked signed in, phone and desktop size: no guide on arrival, both homes scroll, the same top bar survives Coach → Owner → Coach, guide opens on request and closes cleanly, old addresses still land on the right screen.
+- [ ] Not observed: a coach-only sign-in typing an owner address (sent to the member home, as before; needs a second account). Real iPhone and Android scrolling.
+
+### Screen changes: ready to build next
+- [ ] Portal tab taps: keep the current screen visible until the next one is ready instead of fading to a placeholder (the fade-out, placeholder, fade-in sequence is what reads as a reload).
+- [ ] Public pages (About, Schedule, Pricing, Contact): show the page frame while the next page downloads instead of a blank area.
+- [ ] Member view ↔ Staff: the two shells still swap as a whole; share the frame if owners switch often.
+- [ ] Decide whether pulling down at the top of a screen should reload the installed app (it does today on Android); if not, turn it off for the app screens and add a refresh control where data can go stale.
+- [ ] Class booking, intro and purchase links open PunchPass outside the app until the native booking cutover.
+
+## Clean-up pass before publishing (earlier request)
 - [x] Nick Poppa removed everywhere: welcome email wording, the About gallery photo, the win-back "last call" email photo, and the cover and share card of "The Drake Philosophy" article (now David coaching a Turkish get-up). His six photo files were deleted from the project and his stored copies from the image library.
 - [x] Home-screen shortcuts (long-press the app icon on Android): Book a class, Challenges, My workouts, Class schedule, each with its own teal and gold icon. iPhones do not show shortcuts.
 - [x] Unused slider and collapsible parts and their two libraries removed. Card shadows: only two hover states still differed (class rows on the public schedule, member video cards); both now use the single card level. Photo frames, buttons and floating controls keep their own depth by design.

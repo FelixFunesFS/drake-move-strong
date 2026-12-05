@@ -80,7 +80,7 @@ export default function MemberLayout() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="member-shell app-canvas min-h-dvh text-foreground overscroll-y-contain">
+      <div className="member-shell app-canvas min-h-dvh text-foreground">
         <a href="#member-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-accent focus:text-accent-foreground focus:p-3">Skip to content</a>
         <header className="sticky top-0 z-40 flex min-h-20 items-center justify-between gap-3 border-b bg-surface-1/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
           <Link to="/member/dashboard" aria-label="Drake Fitness member home"><img src={logo} alt="Drake Fitness" className="w-36" /></Link>
