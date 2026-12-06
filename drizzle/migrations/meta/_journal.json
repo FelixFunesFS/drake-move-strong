@@ -260,6 +260,13 @@
       "when": 1796510791526,
       "tag": "0036_challenge_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796515625671,
+      "tag": "0037_validate_workout_complex_parts",
+      "breakpoints": true
     }
   ]
 }
