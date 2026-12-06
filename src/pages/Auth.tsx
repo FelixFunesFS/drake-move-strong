@@ -181,7 +181,6 @@ export default function Auth() {
       <main className="auth-arrival touch-comfort relative isolate min-h-dvh bg-background text-foreground">
         <div className="auth-photo pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
           <img src={studioPhoto} alt="" className="h-full w-full object-cover" fetchPriority="high" />
-          <div className="auth-photo-blend absolute inset-0" />
         </div>
         <header className="auth-topbar relative z-10 flex items-center justify-between gap-3">
           <Link to="/" className="inline-flex min-h-12 items-center gap-2 rounded-md bg-background/95 px-3 text-sm font-medium text-foreground transition-colors hover:text-primary">
@@ -194,7 +193,7 @@ export default function Auth() {
         <div className="auth-composition">
           <section className="auth-statement hidden lg:block" aria-label="Drake Fitness studio">
             <p className="mb-4 text-sm font-medium">Charleston, South Carolina</p>
-            <p className="font-hero text-6xl uppercase leading-[1.08]">Move strong.<br />Live pain free.</p>
+            <p className="font-hero text-5xl uppercase leading-[1.08] xl:text-6xl">Move strong.<br />Live pain free.</p>
             <div className="mt-6 h-1 w-12 bg-accent" />
           </section>
           <section className="auth-form-area min-w-0" aria-labelledby="auth-title">
