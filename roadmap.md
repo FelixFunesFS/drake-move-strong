@@ -3,6 +3,11 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
+## Current request: card-free studio login
+- [x] Removed the floating login card; authentic studio photography dissolves into the themed canvas, with a card-free form, tide tabs, one gold action and password visibility controls.
+- [x] Verified real password sign-in to the member dashboard, invitation email and password visibility, 24 light/dark viewport checks (320–1440px), and reachable submission at keyboard-sized heights. 19 auth-destination/contrast tests pass, targeted lint is clean, and automated WCAG A/AA checks pass on both forms in both themes at phone/desktop sizes. The existing remote-return logic is unchanged and covered by regression tests, not a new remote-session browser run.
+- [ ] Physical iPhone/Android keyboard and installed-app checks remain outside browser verification.
+
 ## Current request: Studio timer-step clipping
 - [x] Constrained the display grid, header, main and footer to the viewport; long Next titles shrink before controls, coaching cues wrap, and narrow layouts stack the footer.
 - [x] Verified both examples’ timer steps and matrices at 1920×1080, 1280×720, 1189×827 and tablet size, plus phone remote links at 320/390px. Short landscape TV views keep controls visible and allow the workout area to scroll rather than compressing or clipping rounds. Workout regression tests pass; class history is unchanged.

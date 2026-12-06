@@ -5,11 +5,13 @@ import { useStaffMode } from '@/hooks/useStaffMode';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { SEO } from '@/components/SEO';
-import { Loader2, ArrowLeft } from 'lucide-react';
+import { Loader2, ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { WithTip } from '@/components/ui/info-tip';
+import { AppearanceControl } from '@/components/theme/AppearanceControl';
+import studioPhoto from '@/assets/studio-kettlebells.jpg?format=webp&w=1920';
 import { z } from 'zod';
 import { trackMetaEvent } from '@/hooks/useMetaPixel';
 import { clearAuthDestination, readAuthDestination, safeAuthDestination } from '@/lib/authDestination';
@@ -24,6 +26,8 @@ export default function Auth() {
   const { isStaff, defaultHomePath, isLoading: staffModeLoading } = useStaffMode();
   
   const [isLoading, setIsLoading] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
   // An activation invite opens the sign-up form with the invited email filled in.
   const [searchParams] = useSearchParams();
   const invitedEmail = (searchParams.get('email') ?? '').trim().slice(0, 254);
@@ -157,37 +161,45 @@ export default function Auth() {
         canonical="https://www.drake.fitness/auth"
       />
       
-      <main className="touch-comfort flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-12 text-foreground">
-        <div className="w-full max-w-md">
-          {/* Back to Home */}
-          <Link 
-            to="/" 
-            className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Drake Fitness
+      <main className="auth-arrival touch-comfort relative isolate min-h-dvh bg-background text-foreground">
+        <div className="auth-photo pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+          <img src={studioPhoto} alt="" className="h-full w-full object-cover" fetchPriority="high" />
+          <div className="auth-photo-blend absolute inset-0" />
+        </div>
+        <header className="auth-topbar relative z-10 flex items-center justify-between gap-3">
+          <Link to="/" className="inline-flex min-h-12 items-center gap-2 rounded-md bg-background/95 px-3 text-sm font-medium text-foreground transition-colors hover:text-primary">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Back to Drake Fitness</span>
+            <span className="sr-only sm:hidden">Back to Drake Fitness</span>
           </Link>
-
-          <Card className="shadow-card">
-            <CardHeader className="text-center">
-              <CardTitle className="font-hero text-2xl uppercase">{returningToRemote ? 'Studio Remote' : 'Member Portal'}</CardTitle>
-              <CardDescription>
-                {returningToRemote ? 'Sign in with your staff account to return to this workout.' : 'Sign in to book classes and manage your membership'}
-              </CardDescription>
-            </CardHeader>
-            
-            <CardContent>
+          <AppearanceControl compact className="shrink-0" />
+        </header>
+        <div className="auth-composition">
+          <section className="auth-statement hidden lg:block" aria-label="Drake Fitness studio">
+            <p className="mb-4 text-sm font-medium">Charleston, South Carolina</p>
+            <p className="font-hero text-6xl uppercase leading-[1.08]">Move strong.<br />Live pain free.</p>
+            <div className="mt-6 h-1 w-12 bg-accent" />
+          </section>
+          <section className="auth-form-area min-w-0" aria-labelledby="auth-title">
+            <div className="mb-6">
+              <p className="app-kicker mb-2">{returningToRemote ? 'Studio Remote' : 'Member Portal'}</p>
+              <h1 id="auth-title" className="font-hero text-4xl uppercase leading-tight sm:text-5xl">Drake Fitness</h1>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {returningToRemote ? 'Sign in with your staff account to return to this workout.' : activeTab === 'login' ? 'Welcome back. Your next strong day starts here.' : 'Your next chapter starts here.'}
+              </p>
+            </div>
               <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'login' | 'signup')}>
-                <TabsList className="grid w-full grid-cols-2 mb-6">
-                  <TabsTrigger value="login">Sign In</TabsTrigger>
-                  <TabsTrigger value="signup">Create Account</TabsTrigger>
+                <TabsList className="mb-5 grid w-full grid-cols-2 rounded-md border border-border bg-muted p-1">
+                  <TabsTrigger className="rounded-sm data-[state=active]:bg-highlight data-[state=active]:text-highlight-foreground data-[state=active]:shadow-none" value="login">Sign In</TabsTrigger>
+                  <TabsTrigger className="rounded-sm data-[state=active]:bg-highlight data-[state=active]:text-highlight-foreground data-[state=active]:shadow-none" value="signup">Create Account</TabsTrigger>
                 </TabsList>
                 
                 <TabsContent value="login">
-                  <form onSubmit={handleLogin} className="space-y-4">
+                  <form onSubmit={handleLogin} className="space-y-4" aria-busy={isLoading}>
                     <div className="space-y-2">
                       <Label htmlFor="login-email">Email</Label>
                       <Input
+                        className="auth-input"
                         id="login-email"
                         type="email"
                         placeholder="you@example.com"
@@ -201,9 +213,11 @@ export default function Auth() {
                     
                     <div className="space-y-2">
                       <Label htmlFor="login-password">Password</Label>
+                      <div className="relative">
                       <Input
                         id="login-password"
-                        type="password"
+                        className="auth-input pr-14"
+                        type={showLoginPassword ? 'text' : 'password'}
                         placeholder="••••••••"
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
@@ -211,28 +225,35 @@ export default function Auth() {
                         disabled={isLoading}
                         autoComplete="current-password"
                       />
+                        <WithTip tip={showLoginPassword ? 'Hide password' : 'Show password'}>
+                          <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-11 w-11 -translate-y-1/2 text-muted-foreground" aria-label={showLoginPassword ? 'Hide password' : 'Show password'} aria-pressed={showLoginPassword} disabled={isLoading} onClick={() => setShowLoginPassword(value => !value)}>
+                            {showLoginPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                          </Button>
+                        </WithTip>
+                      </div>
                     </div>
                     
-                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    <Button type="submit" className="auth-submit h-12 w-full rounded-md bg-focal text-focal-foreground hover:bg-focal/90" disabled={isLoading}>
                       {isLoading ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           Signing in...
                         </>
                       ) : (
-                        'Sign In'
+                        <>Sign In <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /></>
                       )}
                     </Button>
                   </form>
                 </TabsContent>
                 
                 <TabsContent value="signup">
-                  <form onSubmit={handleSignup} className="space-y-4">
+                  <form onSubmit={handleSignup} className="space-y-4" aria-busy={isLoading}>
                     {invitedEmail && <p className="rounded-lg bg-muted p-3 text-sm">Create your account with <strong>{invitedEmail}</strong> so we can match your PunchPass membership.</p>}
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="signup-firstname">First Name</Label>
                         <Input
+                        className="auth-input"
                           id="signup-firstname"
                           type="text"
                           placeholder="John"
@@ -247,6 +268,7 @@ export default function Auth() {
                       <div className="space-y-2">
                         <Label htmlFor="signup-lastname">Last Name</Label>
                         <Input
+                        className="auth-input"
                           id="signup-lastname"
                           type="text"
                           placeholder="Doe"
@@ -261,6 +283,7 @@ export default function Auth() {
                     <div className="space-y-2">
                       <Label htmlFor="signup-email">Email</Label>
                       <Input
+                        className="auth-input"
                         id="signup-email"
                         type="email"
                         placeholder="you@example.com"
@@ -274,9 +297,11 @@ export default function Auth() {
                     
                     <div className="space-y-2">
                       <Label htmlFor="signup-password">Password</Label>
+                      <div className="relative">
                       <Input
                         id="signup-password"
-                        type="password"
+                        className="auth-input pr-14"
+                        type={showSignupPassword ? 'text' : 'password'}
                         placeholder="••••••••"
                         value={signupPassword}
                         onChange={(e) => setSignupPassword(e.target.value)}
@@ -285,35 +310,39 @@ export default function Auth() {
                         autoComplete="new-password"
                         minLength={6}
                       />
+                        <WithTip tip={showSignupPassword ? 'Hide password' : 'Show password'}>
+                          <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-11 w-11 -translate-y-1/2 text-muted-foreground" aria-label={showSignupPassword ? 'Hide password' : 'Show password'} aria-pressed={showSignupPassword} disabled={isLoading} onClick={() => setShowSignupPassword(value => !value)}>
+                            {showSignupPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                          </Button>
+                        </WithTip>
+                      </div>
                       <p className="text-xs text-muted-foreground">
                         Must be at least 6 characters
                       </p>
                     </div>
                     
-                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    <Button type="submit" className="auth-submit h-12 w-full rounded-md bg-focal text-focal-foreground hover:bg-focal/90" disabled={isLoading}>
                       {isLoading ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           Creating account...
                         </>
                       ) : (
-                        'Create Account'
+                        <>Create Account <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /></>
                       )}
                     </Button>
                   </form>
                 </TabsContent>
               </Tabs>
-            </CardContent>
-            
-            <CardFooter className="flex flex-col text-center text-sm text-muted-foreground">
+            <footer className="mt-6 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
               <p>
                 By signing in, you agree to our{' '}
                 <Link to="/terms" className="underline hover:text-foreground">Terms</Link>
                 {' '}and{' '}
                 <Link to="/privacy" className="underline hover:text-foreground">Privacy Policy</Link>
               </p>
-            </CardFooter>
-          </Card>
+            </footer>
+          </section>
         </div>
       </main>
     </>
