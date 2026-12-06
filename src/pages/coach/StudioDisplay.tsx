@@ -248,9 +248,9 @@ function Stage({ sessionId }: { sessionId: string }) {
           <p className={cn('font-hero leading-none tabular-nums', running ? 'text-drake-gold' : 'text-white/50')} style={size(rail ? 8.5 : 10.5, '4rem')}
             role="timer" aria-label={position.remainingMs != null ? `${clockText} remaining` : `${clockText} elapsed`}>{clockText}</p>
         )}
-        {showClock && (selfPaced || position.remainingMs == null) && (
+        {showClock && !(selfPaced && rail) && (selfPaced || position.remainingMs == null) && (
           <p className={cn('font-hero uppercase tracking-[0.16em]', selfPaced ? 'text-white/75' : 'text-white/50')} style={size(1.1, '0.75rem')}>
-            {!selfPaced ? 'Stopwatch · coach moves on when the group is ready' : rail ? `Self-paced · work through the ${rail.name === 'Round' ? 'rounds' : rail.name === 'Rung' ? 'rungs' : 'intervals'} in order · rest as needed` : 'Self-paced · rest as needed'}
+            {!selfPaced ? 'Stopwatch · coach moves on when the group is ready' : 'Self-paced · rest as needed'}
           </p>
         )}
         {rail && <RoundRail rail={rail} current={selfPaced ? null : segment!.round?.current ?? null} variant="screen" />}

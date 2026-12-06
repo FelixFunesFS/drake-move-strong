@@ -3,6 +3,10 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
+## Current request: remove repeated studio instructions and reduce Light login haze
+- [x] Removed the redundant self-paced instruction above round boards; retained coaching cues below the board and the stopwatch label for coach-led work.
+- [x] Narrowed only the Light login photo fade by 80% (mobile 50% → 10% of the image, desktop 35% → 7%); verified loaded photos and unchanged Dark masks at 320, 390 and 1682px, with no horizontal overflow. Signed-in live studio matrix retains its timer/table and lower cues without the repeated upper instruction. 53 targeted regression tests pass; build OK. No session or history data changed.
+
 ## Current request: easier-to-scan workout tables
 - [x] Centered and constrained TV matrices, tightened movement-to-round spacing, and added alternating row bands while retaining current-round highlighting and phone chunking.
 - [x] Removed the two requested procedural cues from the descending circuit and published version 3 through the coach builder; the flow required no cue changes. Earlier versions and class history remain intact.
