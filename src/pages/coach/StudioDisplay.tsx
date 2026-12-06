@@ -250,7 +250,7 @@ function Stage({ sessionId }: { sessionId: string }) {
         )}
         {showClock && (selfPaced || position.remainingMs == null) && (
           <p className={cn('font-hero uppercase tracking-[0.16em]', selfPaced ? 'text-white/75' : 'text-white/50')} style={size(1.1, '0.75rem')}>
-            {!selfPaced ? 'Stopwatch · coach moves on when the group is ready' : rail ? 'Self-paced · work through the rungs in order · rest as needed' : 'Self-paced · rest as needed'}
+            {!selfPaced ? 'Stopwatch · coach moves on when the group is ready' : rail ? `Self-paced · work through the ${rail.name === 'Round' ? 'rounds' : rail.name === 'Rung' ? 'rungs' : 'intervals'} in order · rest as needed` : 'Self-paced · rest as needed'}
           </p>
         )}
         {rail && <RoundRail rail={rail} current={selfPaced ? null : segment!.round?.current ?? null} variant="screen" />}

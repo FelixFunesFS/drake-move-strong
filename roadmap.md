@@ -3,6 +3,13 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
+## Current request: responsive studio round boards
+- [x] Replaced repeated multi-movement round cards with one fitted movement-by-round matrix: large rep numerals, one movement label, active-round highlighting and a per-round load row.
+- [x] Single-movement ladders use fractional grid tracks inside the 16:9 frame; phone matrices with more than five rounds split into complete vertical tables instead of clipping or horizontal scrolling.
+- [x] Converted and published new versions of the descending circuit and four-round flow examples with real round matrices. Existing published versions and completed class history remain intact.
+- [x] Verified live Present → remote → TV flows at 1920×1080 and 1280×720, plus remote panels at 320, 390 and 768 pixels: no horizontal overflow, no main-screen vertical clipping and no page errors. Both new practice sessions were ended.
+- [ ] Not observed on a physical studio TV or phone browser.
+
 ## Current request: phone remote handoff
 - [x] Wait for staff identity after sign-in and preserve the exact destination across a sign-in page refresh; token refreshes keep the screen mounted and old-account requests cannot overwrite the role.
 - [x] Portrait phones offer the matching remote instead of squeezing the wall display; an explicit TV-view option remains available.

@@ -103,7 +103,7 @@ export default function DisplayRemote() {
           <h1 className="mt-4 break-words font-hero text-3xl uppercase leading-tight">{headline}</h1>
           {segment && !ended && segment.kind !== 'rest' && segment.parts.length > 0 && <div className="mt-2"><ComplexFlow parts={segment.parts} variant="phone" /></div>}
           {detail && <p className="mt-1 text-muted-foreground">{detail}</p>}
-          {segment?.selfPaced && !ended && <p className="mt-1 text-sm text-muted-foreground">Self-paced · one countdown for the whole ladder</p>}
+          {segment?.selfPaced && !ended && <p className="mt-1 text-sm text-muted-foreground">Self-paced · one countdown for the whole block</p>}
           {segment?.round && !ended && <p className="mt-1 text-sm text-muted-foreground">
             {segment.cycle && segment.cycle.total > 1 ? `Ladder ${segment.cycle.current} of ${segment.cycle.total} · ` : ''}{segment.round.unit} {segment.round.current} of {segment.round.total}
           </p>}
@@ -111,7 +111,7 @@ export default function DisplayRemote() {
             <p className={cn('mt-3 font-hero text-7xl leading-none tabular-nums', running ? 'text-focal-strong' : 'text-muted-foreground')} role="timer">{clock}</p>
           )}
           {segment?.rail && !ended && <div className="mt-4"><RoundRail rail={segment.rail} current={segment.selfPaced ? null : segment.round?.current ?? null} variant="phone" /></div>}
-          {!ended && !position.complete && <p className="mt-3 truncate text-sm text-muted-foreground">Next: {status === 'ready' ? nextLabel(timeline[0] ?? null) : nextLabel(position.next)}</p>}
+          {!ended && !position.complete && <p className="mt-3 break-words text-sm leading-snug text-muted-foreground">Next: {status === 'ready' ? nextLabel(timeline[0] ?? null) : nextLabel(position.next)}</p>}
           {ended && (
             <dl className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 text-left text-sm">
               <div className="rounded-xl bg-surface-2 p-3"><dt className="text-muted-foreground">Length</dt><dd className="font-semibold">{minutes ? `${minutes} min` : 'Not started'}</dd></div>
