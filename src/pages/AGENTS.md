@@ -1,1 +1,1 @@
-- Fade the login photograph only through one eased alpha mask (`--auth-fade`) shared by Light and Dark, ending before the form column; no wash, blend or overlay layers, because any white layer reads as haze on the photo.
+- Fade the login photograph only through one eased alpha mask (`--auth-fade`) shared by Light and Dark, extending behind the form column on desktop; no wash, blend or overlay layers, because any white layer reads as haze on the photo.

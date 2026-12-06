@@ -147,9 +147,12 @@ All colors MUST be HSL.
   box-shadow: 0 0 0 2px hsl(var(--background));
 }
 @media (min-width: 1024px) {
-  .auth-arrival { --auth-photo-mask: linear-gradient(to right, var(--auth-fade)); }
-  .auth-photo { width: 56%; height: 100%; }
-  .auth-photo img { object-position: 42% center; }
+  .auth-arrival {
+    --auth-fade: hsl(var(--auth-mask-ink)) 0%, hsl(var(--auth-mask-ink)) 44%, hsl(var(--auth-mask-ink) / .72) 54%, hsl(var(--auth-mask-ink) / .32) 64%, hsl(var(--auth-mask-ink) / .12) 78%, transparent 100%;
+    --auth-photo-mask: linear-gradient(to right, var(--auth-fade));
+  }
+  .auth-photo { width: 88%; height: 100%; }
+  .auth-photo img { object-position: 32% center; }
   .auth-arrival .auth-topbar { padding-inline: 3rem; }
   .auth-composition { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; padding: 2rem 3rem 3rem; }
   .auth-statement {
