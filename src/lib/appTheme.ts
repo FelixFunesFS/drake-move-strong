@@ -2,7 +2,7 @@ import { GRAPHICS_PALETTE } from "@/lib/graphics/tokens";
 
 export const APP_THEME_STORAGE_KEY = "drake-app-theme";
 
-export type AppThemeMode = "light" | "dark" | "system";
+export type AppThemeMode = "light" | "dark";
 
 export interface AppSurfacePalette {
   ground: string;

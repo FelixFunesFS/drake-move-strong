@@ -37,7 +37,7 @@ function ThemeDocumentSync() {
  */
 export default function AppThemeScope() {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem storageKey={APP_THEME_STORAGE_KEY} disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} storageKey={APP_THEME_STORAGE_KEY} disableTransitionOnChange>
       <ThemeDocumentSync />
       <Suspense fallback={<PortalSplash />}>
         <Outlet />

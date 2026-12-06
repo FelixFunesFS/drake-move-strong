@@ -1,4 +1,4 @@
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 import type { AppThemeMode } from "@/lib/appTheme";
@@ -6,7 +6,6 @@ import type { AppThemeMode } from "@/lib/appTheme";
 const OPTIONS: { value: AppThemeMode; label: string; icon: typeof Sun }[] = [
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
 ];
 
 interface AppearanceControlProps {
@@ -17,14 +16,14 @@ interface AppearanceControlProps {
 
 export function AppearanceControl({ className, compact = false, tone = "default" }: AppearanceControlProps) {
   const { theme, setTheme } = useTheme();
-  const current = (theme as AppThemeMode | undefined) ?? "system";
+  const current: AppThemeMode = theme === "light" ? "light" : "dark";
 
   return (
     <div
       role="radiogroup"
       aria-label="Appearance"
       className={cn(
-        "grid grid-cols-3 gap-1 rounded-xl border p-1",
+        "grid grid-cols-2 gap-1 rounded-xl border p-1",
         tone === "sidebar"
           ? "border-primary-foreground/20 bg-primary-foreground/10"
           : "border-border bg-muted",
