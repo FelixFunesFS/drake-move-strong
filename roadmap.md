@@ -3,6 +3,13 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
+## Current request: AI workout structures
+- [x] AI drafting now distinguishes multi-movement round tables, fixed complexes, single-movement ladders, EMOM rep progressions, load sequences, self-paced time caps, get-ready/side-switch timers, easier options and stop criteria. Full-class requests use the four studio blocks; single-block requests stay scoped.
+- [x] Strict output fields and semantic guards reject uneven tables, duplicate matrix rows, conflicting ladder fields, unsafe progression targets and unsupported time-cap combinations. Studio movement names are sent to the drafter; no published workout, version or class history changed.
+- [x] Draft preview shows the real complex order or every matrix cell, with phone tables split into complete groups of three rounds rather than sideways scrolling. Applying a draft can replace the "Untitled workout" name.
+- [x] Checked with 194 app/database tests, targeted lint and a successful build. One real signed-in generation produced a five-round, three-movement self-paced pyramid with exact per-side targets and loads; it was applied and then deleted. Mocked phone Light preview passed with every round visible and no page overflow.
+- [ ] Rotating EMOMs (a different movement each minute) remain a separate future timer structure; the drafter must flag rather than pretend to represent them exactly.
+
 ## Current request: fields that show what is real
 - [x] Every field has three visible states: empty (blank box, lighter prompt), suggested (dashed edge and a Suggested mark) and entered (solid edge, bolder value). Applies to every form through the shared inputs.
 - [x] Workout builder: no sample text inside boxes; examples moved to hints and tap-to-use buttons; new movements and timer-type switches mark their starting numbers as Suggested with Keep all; ladders and round tables start blank, with an explicit, clearable example.

@@ -21,7 +21,7 @@ import { StepEditor } from '@/components/workouts/StepEditor';
 import { AiWorkoutDrafter } from '@/components/workouts/AiWorkoutDrafter';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { canEditTemplate, FOCUS_LABELS, LEVEL_LABELS, TEMPLATE_COLUMNS, toTemplate, useWorkoutActions, type Difficulty, type FocusArea, type WorkoutTemplate } from '@/hooks/useWorkouts';
+import { canEditTemplate, FOCUS_LABELS, LEVEL_LABELS, TEMPLATE_COLUMNS, toTemplate, useMovements, useWorkoutActions, type Difficulty, type FocusArea, type WorkoutTemplate } from '@/hooks/useWorkouts';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { cn } from '@/lib/utils';
@@ -145,6 +145,7 @@ function Editor({ id }: { id: string }) {
     },
   });
 
+  const movements = useMovements();
   const editable = template.data ? canEditTemplate(template.data, user?.id, isAdmin) && template.data.status !== 'archived' : false;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('saved');
@@ -349,10 +350,12 @@ function Editor({ id }: { id: string }) {
                 <>
                   <AiWorkoutDrafter
                     existing={draft.content}
+                    studioMovements={(movements.data ?? []).map(movement => movement.name)}
                     onApply={(next, mode) => {
+                      const needsName = !draft.name.trim() || draft.name.trim() === 'Untitled workout';
                       change({
                         content: next.content,
-                        ...(mode === 'replace' && next.name && !draft.name.trim() ? { name: next.name } : {}),
+                        ...(mode === 'replace' && next.name && needsName ? { name: next.name } : {}),
                         ...(mode === 'replace' && next.description && !draft.description.trim() ? { description: next.description } : {}),
                       });
                     }}

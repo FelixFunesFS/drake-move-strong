@@ -8,6 +8,7 @@ import {
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
+import { DRAFT_SCHEMA, buildSystemPrompt, validateAiDraft, type AiDraft } from "./draftPolicy.ts";
 
 const RequestSchema = z.object({
   prompt: z.string().trim().min(3, "Describe the workout in at least a few words.").max(1500, "Keep the description under 1,500 characters."),
@@ -36,71 +37,6 @@ const jsonResponse = (body: unknown, status = 200) =>
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
-
-const DRAFT_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["name", "description", "blocks", "questions"],
-  properties: {
-    name: { type: "string" },
-    description: { type: "string" },
-    questions: {
-      type: "array",
-      items: { type: "string" },
-    },
-    blocks: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["kind", "title", "steps"],
-        properties: {
-          kind: { type: "string", enum: ["primer", "strength", "capacity", "reset", "custom"] },
-          title: { type: "string" },
-          steps: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              required: [
-                "name", "mode", "sets", "reps", "ladder", "roundMatrix",
-                "parts", "sides", "rounds", "workSeconds", "restSeconds",
-                "capSeconds", "load", "cues",
-              ],
-              properties: {
-                name: { type: "string" },
-                mode: { type: "string", enum: ["sets", "ladder", "emom", "time", "open"] },
-                sets: { type: ["integer", "null"] },
-                reps: { type: ["string", "null"] },
-                ladder: { type: ["string", "null"] },
-                roundMatrix: {
-                  type: ["array", "null"],
-                  items: {
-                    type: "object",
-                    additionalProperties: false,
-                    required: ["name", "reps"],
-                    properties: {
-                      name: { type: "string" },
-                      reps: { type: "array", items: { type: "string" } },
-                    },
-                  },
-                },
-                parts: { type: ["array", "null"], items: { type: "string" } },
-                sides: { type: "string", enum: ["none", "each"] },
-                rounds: { type: ["integer", "null"] },
-                workSeconds: { type: ["integer", "null"] },
-                restSeconds: { type: ["integer", "null"] },
-                capSeconds: { type: ["integer", "null"] },
-                load: { type: ["string", "null"] },
-                cues: { type: "array", items: { type: "string" } },
-              },
-            },
-          },
-        },
-      },
-    },
-  },
-} as const;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -152,26 +88,11 @@ Deno.serve(async (req) => {
   }
 
   const studioList = (parsed.data.studioMovements ?? []).slice(0, 120);
-  const systemPrompt = [
-    "You are a strength and kettlebell coach assistant for Drake Fitness in Charleston, SC.",
-    "Convert the coach's plain-English workout description into structured blocks and steps.",
-    "Rules:",
-    "- Use the studio's movement names when they match: " + (studioList.length ? studioList.join(", ") : "Kettlebell Swing, Goblet Squat, Turkish Get-Up, Kettlebell Clean & Press, Front Squat, Step-Up, Carry"),
-    "- Never repeat the same movement twice inside one step or block.",
-    "- Choose the right mode:",
-    "  * 'sets' for standard sets x reps (set sets, reps, optional restSeconds, optional parts for a complex).",
-    "  * 'ladder' for single-movement ladders/pyramids (set ladder like '2, 4, 6, 4, 2') OR multi-movement descending/ascending rounds (set roundMatrix where every row has the same number of round reps, e.g. [{name:'Kettlebell Swing', reps:['10','8','6']}]). Add capSeconds for self-paced work.",
-    "  * 'emom' for every-minute-on-the-minute (set rounds and workSeconds=60, plus reps).",
-    "  * 'time' for timed work/rest intervals (set workSeconds >= 1, rounds, restSeconds).",
-    "  * 'open' for untimed/open stopwatch work (optional capSeconds).",
-    "- Keep cues short and physical (max 3 cues per step, under 70 chars each). Never include procedural table instructions.",
-    "- If the description is missing key numbers (reps, rounds, or time), fill sensible studio defaults AND list short questions in `questions` so the coach knows what to review.",
-  ].join("\n");
 
   try {
     const stream = await streamResponse({
       model: "openai/gpt-6.1-sol",
-      instructions: systemPrompt,
+      instructions: buildSystemPrompt(studioList),
       input: parsed.data.prompt,
       text: {
         format: {
@@ -194,7 +115,18 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "No workout draft was returned. Try describing the movements and rounds again." }, 502);
     }
 
-    const draft = JSON.parse(outputText);
+    let draft: AiDraft;
+    try {
+      draft = JSON.parse(outputText) as AiDraft;
+    } catch {
+      console.error("draft-workout returned malformed JSON");
+      return jsonResponse({ error: "The AI returned an unreadable draft. Your text is still here; please try again." }, 502);
+    }
+    const draftIssues = validateAiDraft(draft);
+    if (draftIssues.length > 0) {
+      console.error("draft-workout returned an unsupported structure:", draftIssues);
+      return jsonResponse({ error: "The AI returned a structure the studio cannot use. Your text is still here; please try again." }, 502);
+    }
     return jsonResponse({ draft }, 200);
   } catch (err) {
     if (err instanceof PaymentRequiredError) {

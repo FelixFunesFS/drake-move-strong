@@ -8,10 +8,14 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   type ProgramBlock,
   type ProgramContent,
+  type ProgramStep,
+  type RoundMatrixRow,
   dedupeMovements,
   doseLabel,
   newId,
   parseProgram,
+  stepMatrix,
+  stepParts,
   validateProgram,
 } from '@/lib/workoutProgram';
 import { toast } from 'sonner';
@@ -30,6 +34,65 @@ interface AiWorkoutDrafterProps {
   existing: ProgramContent;
   studioMovements?: string[];
   onApply: (next: { content: ProgramContent; name?: string; description?: string }, mode: 'add' | 'replace') => void;
+}
+
+function DraftMatrixTable({ matrix, start = 0, count }: { matrix: RoundMatrixRow[]; start?: number; count: number }) {
+  const columns = Array.from({ length: count }, (_, index) => start + index);
+  return (
+    <table className="w-full table-fixed border-collapse text-center text-xs">
+      <caption className="sr-only">Movement targets for rounds {start + 1} through {start + columns.length}</caption>
+      <thead>
+        <tr className="bg-muted/60 text-muted-foreground">
+          <th scope="col" className="w-[38%] px-2 py-1.5 text-left font-medium">Movement</th>
+          {columns.map(index => <th key={index} scope="col" className="px-1 py-1.5 font-medium">R{index + 1}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {matrix.map((row, rowIndex) => (
+          <tr key={`${row.name}-${rowIndex}`} className="border-t border-border/60 odd:bg-muted/25">
+            <th scope="row" className="px-2 py-1.5 text-left font-medium text-foreground">{row.name}</th>
+            {columns.map(index => <td key={index} className="whitespace-nowrap px-1 py-1.5 font-semibold text-foreground">{row.reps[index]}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** The real structure the builder will receive, including every table cell rather than a text-only summary. */
+function DraftStepPreview({ step }: { step: ProgramStep }) {
+  const matrix = stepMatrix(step);
+  const parts = stepParts(step);
+  const rounds = matrix?.[0]?.reps.length ?? 0;
+  return (
+    <li className="space-y-2 border-t border-border/70 pt-2 first:border-t-0 first:pt-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="font-medium text-foreground">{step.name}</span>
+        <span className="text-xs text-muted-foreground">{doseLabel(step)}</span>
+      </div>
+      {parts.length > 0 && <p className="text-xs text-muted-foreground">{parts.join(' → ')}</p>}
+      {matrix && (
+        <>
+          <div className="hidden overflow-x-auto rounded-md border border-border sm:block">
+            <DraftMatrixTable matrix={matrix} count={rounds} />
+          </div>
+          <div className="space-y-2 sm:hidden">
+            {Array.from({ length: Math.ceil(rounds / 3) }, (_, index) => (
+              <div key={index} className="overflow-hidden rounded-md border border-border">
+                <DraftMatrixTable matrix={matrix} start={index * 3} count={Math.min(3, rounds - index * 3)} />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {(step.regression || step.stop) && (
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
+          {step.regression && <span className="mr-2">Easier: {step.regression}</span>}
+          {step.stop && <span>Stop: {step.stop}</span>}
+        </p>
+      )}
+    </li>
+  );
 }
 
 export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: AiWorkoutDrafterProps) {
@@ -195,12 +258,7 @@ export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: Ai
                 <div key={block.id} className="rounded-md border border-border bg-background p-3">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{block.title}</p>
                   <ul className="mt-1.5 space-y-1 text-sm">
-                    {block.steps.map(step => (
-                      <li key={step.id} className="flex flex-wrap items-baseline justify-between gap-2">
-                        <span className="font-medium text-foreground">{step.name}</span>
-                        <span className="text-xs text-muted-foreground">{doseLabel(step)}</span>
-                      </li>
-                    ))}
+                    {block.steps.map(step => <DraftStepPreview key={step.id} step={step} />)}
                   </ul>
                 </div>
               ))}
