@@ -3,6 +3,11 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
+## Current request: Studio timer-step clipping
+- [x] Constrained the display grid, header, main and footer to the viewport; long Next titles shrink before controls, coaching cues wrap, and narrow layouts stack the footer.
+- [x] Verified both examples’ timer steps and matrices at 1920×1080, 1280×720, 1189×827 and tablet size, plus phone remote links at 320/390px. Short landscape TV views keep controls visible and allow the workout area to scroll rather than compressing or clipping rounds. Workout regression tests pass; class history is unchanged.
+- [ ] Physical TV and phone checks remain outside browser verification.
+
 ## Current request: responsive studio round boards
 - [x] Replaced repeated multi-movement round cards with one fitted movement-by-round matrix: large rep numerals, one movement label, active-round highlighting and a per-round load row.
 - [x] Single-movement ladders use fractional grid tracks inside the 16:9 frame; phone matrices with more than five rounds split into complete vertical tables instead of clipping or horizontal scrolling.

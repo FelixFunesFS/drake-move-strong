@@ -18,7 +18,7 @@ import { estimateSeconds, formatClock, nextLabel, SEGMENT_HEADLINE, stepOutline 
 /** One unit is 1% of the width of the largest 16:9 frame that fits, so type scales with the screen and never overflows it. */
 const FRAME: CSSProperties = { ['--u' as string]: 'min(1vw, 1.78vh)' };
 const size = (units: number, floor = '1rem'): CSSProperties => ({ fontSize: `max(${floor}, calc(var(--u) * ${units}))` });
-const shell = 'app-shell dark h-[100dvh] w-screen overflow-hidden bg-background text-foreground';
+const shell = 'app-shell dark h-[100dvh] w-full min-w-0 max-w-full overflow-hidden bg-background text-foreground';
 const focusRing = 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-drake-gold';
 
 function useFullscreen() {
@@ -219,15 +219,15 @@ function Stage({ sessionId }: { sessionId: string }) {
   const icon = 'h-[45%] w-[45%]';
 
   return (
-    <div className={cn(shell, 'grid grid-rows-[auto_minmax(0,1fr)_auto] select-none', !visible && 'cursor-none')} style={FRAME}>
+    <div className={cn(shell, 'grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] select-none', !visible && 'cursor-none')} style={FRAME}>
       <SEO title={`${session.title} · Studio screen`} description="Studio display" />
 
-      <header className="flex items-center justify-between gap-6 border-b-[max(3px,calc(var(--u)*0.25))] border-drake-teal px-[calc(var(--u)*2.5)] py-[calc(var(--u)*1.2)]">
-        <p className="flex min-w-0 items-center gap-[calc(var(--u)*1)] font-hero uppercase tracking-[0.08em]" style={size(1.35, '0.8rem')}>
+      <header className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b-[max(3px,calc(var(--u)*0.25))] border-drake-teal px-[calc(var(--u)*2.5)] py-[calc(var(--u)*1.2)]">
+        <p className="flex min-w-0 max-w-full flex-1 items-center gap-[calc(var(--u)*1)] font-hero uppercase tracking-[0.08em]" style={size(1.35, '0.8rem')}>
           <span className="truncate text-white/75">{session.class_name ?? session.title}</span>
-          {segment && status !== 'ready' && <span className="shrink-0 rounded-md bg-drake-teal px-[calc(var(--u)*0.8)] py-[calc(var(--u)*0.2)] text-white">{segment.blockTitle}</span>}
+          {segment && status !== 'ready' && <span className="max-w-[50%] truncate rounded-md bg-drake-teal px-[calc(var(--u)*0.8)] py-[calc(var(--u)*0.2)] text-white">{segment.blockTitle}</span>}
         </p>
-        <p className="flex shrink-0 items-center gap-[calc(var(--u)*1.5)] font-hero uppercase tabular-nums tracking-[0.08em]" style={size(1.35, '0.8rem')}>
+        <p className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-[calc(var(--u)*1.5)] font-hero uppercase tabular-nums tracking-[0.08em] [overflow-wrap:anywhere]" style={size(1.35, '0.8rem')}>
           {segment?.round && status !== 'ready' && <span className="text-drake-gold">
             {segment.cycle && segment.cycle.total > 1 ? `Ladder ${segment.cycle.current} of ${segment.cycle.total} · ` : ''}{segment.round.unit} {segment.round.current} of {segment.round.total}
           </span>}
@@ -236,7 +236,7 @@ function Stage({ sessionId }: { sessionId: string }) {
         </p>
       </header>
 
-      <main className="flex min-h-0 flex-col items-center justify-center gap-[calc(var(--u)*1.1)] px-[calc(var(--u)*4)] text-center" aria-live="polite" aria-atomic="true">
+      <main className="flex min-h-0 min-w-0 max-w-full flex-col items-center gap-[calc(var(--u)*1.1)] overflow-y-auto px-[calc(var(--u)*4)] py-2 text-center [justify-content:safe_center] [overflow-wrap:anywhere] [&>*]:shrink-0" aria-live="polite" aria-atomic="true">
         {segment?.side && status !== 'ready' && (
           <p className="rounded-full border-[max(2px,calc(var(--u)*0.15))] border-drake-gold px-[calc(var(--u)*1.4)] py-[calc(var(--u)*0.2)] font-hero uppercase tracking-[0.14em] text-drake-gold" style={size(1.6, '0.9rem')}>{segment.side} side</p>
         )}
@@ -272,16 +272,16 @@ function Stage({ sessionId }: { sessionId: string }) {
         {segment && status !== 'ready' && status !== 'ended' && segment.kind !== 'rest' && segment.cues.length > 0 && (
           <ul className="flex max-w-full flex-wrap items-center justify-center gap-x-[calc(var(--u)*1.6)] gap-y-1 font-heading font-semibold uppercase tracking-[0.06em] text-white/90" style={size(1.7, '0.95rem')}>
             {segment.cues.slice(0, 3).map((cue, index) => (
-              <li key={cue} className="flex items-center gap-[calc(var(--u)*1.6)]">{index > 0 && <span aria-hidden className="text-drake-gold">·</span>}{cue}</li>
+              <li key={cue} className="flex min-w-0 max-w-full items-center gap-[calc(var(--u)*1.6)]">{index > 0 && <span aria-hidden className="shrink-0 text-drake-gold">·</span>}<span className="min-w-0 [overflow-wrap:anywhere]">{cue}</span></li>
             ))}
           </ul>
         )}
         {working && segment!.stop && status !== 'ready' && <p className="max-w-full truncate text-white/55" style={size(1.2, '0.8rem')}>{segment!.stop}</p>}
       </main>
 
-      <footer>
-        <div className="flex items-end justify-between gap-6 px-[calc(var(--u)*2.5)] pb-[calc(var(--u)*1.3)]">
-          <div className="min-w-0">
+      <footer className="min-w-0 max-w-full">
+        <div className="flex min-w-0 max-w-full flex-col items-stretch justify-between gap-2 px-[calc(var(--u)*2.5)] pb-[calc(var(--u)*1.3)] lg:flex-row lg:items-end lg:gap-6">
+          <div className="min-w-0 max-w-full lg:flex-1">
             {status !== 'ended' && !position.complete && (
               <p className="truncate font-hero uppercase tracking-[0.08em]" style={size(1.5, '0.85rem')}>
                 <span className="text-white/50">Next </span>{status === 'ready' ? nextLabel(timeline[0] ?? null) : nextLabel(position.next)}
@@ -295,10 +295,10 @@ function Stage({ sessionId }: { sessionId: string }) {
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-[calc(var(--u)*1)]">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-[calc(var(--u)*1)] lg:shrink-0">
             {stateWord && <p role="status" className="rounded-full bg-white px-[calc(var(--u)*1.4)] py-[calc(var(--u)*0.4)] font-hero uppercase tracking-[0.12em] text-drake-dark" style={size(1.3, '0.8rem')}>{stateWord}</p>}
             {status !== 'ended' && (
-              <div className={cn('flex items-center gap-[calc(var(--u)*0.6)] transition-opacity duration-500 focus-within:opacity-100 motion-reduce:transition-none', visible ? 'opacity-100' : 'pointer-events-none opacity-0')}>
+              <div className={cn('flex min-w-0 max-w-full flex-wrap items-center justify-end gap-[calc(var(--u)*0.6)] transition-opacity duration-500 focus-within:opacity-100 motion-reduce:transition-none', visible ? 'opacity-100' : 'pointer-events-none opacity-0')}>
                 <button type="button" className={controlButton} disabled={busy} onClick={() => void run('previous')} aria-label="Previous"><SkipBack className={icon} aria-hidden /></button>
                 <button type="button" className={cn(controlButton, 'bg-drake-gold text-drake-dark hover:bg-drake-gold-hover')} disabled={busy}
                   onClick={() => { unlockAudio(); void run('toggle'); }} aria-label={running ? 'Pause' : status === 'ready' ? 'Start' : 'Resume'}>
