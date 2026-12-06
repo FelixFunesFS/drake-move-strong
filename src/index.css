@@ -125,23 +125,29 @@ All colors MUST be HSL.
    A minimum-height canvas intentionally scrolls for keyboards, landscape phones and text zoom. */
 .auth-arrival {
   --auth-mask-ink: 0 0% 0%;
-  --auth-photo-mask: linear-gradient(to bottom, hsl(var(--auth-mask-ink)) 0%, hsl(var(--auth-mask-ink) / .7) 24%, transparent 100%);
+  --auth-photo-mask: linear-gradient(to bottom, hsl(var(--auth-mask-ink)) 0%, hsl(var(--auth-mask-ink) / .65) 22%, transparent 92%);
   --auth-photo-wash: linear-gradient(to bottom, hsl(var(--drake-teal) / .16), hsl(var(--background) / .8));
   letter-spacing: 0;
 }
 .auth-arrival .auth-topbar {
   padding: max(1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) 0 max(1.5rem, env(safe-area-inset-left));
 }
-.auth-photo { height: 18rem; mask-image: var(--auth-photo-mask); -webkit-mask-image: var(--auth-photo-mask); }
+.auth-photo { height: 15rem; mask-image: var(--auth-photo-mask); -webkit-mask-image: var(--auth-photo-mask); }
 .auth-photo img { object-position: center 38%; }
 .auth-photo-blend { background: var(--auth-photo-wash); mix-blend-mode: multiply; }
 .auth-composition { display: grid; align-items: center; min-height: calc(100dvh - 5rem); padding: 2rem 1.5rem max(1.5rem, env(safe-area-inset-bottom)); }
 .auth-form-area { width: 100%; max-width: 25rem; margin-inline: auto; }
-.auth-arrival .auth-input { height: 3rem; font-size: 1rem; background: hsl(var(--surface-1) / .94); }
+.auth-arrival .auth-input { height: 3rem; font-size: 1rem; background: hsl(var(--surface-1)); }
+.auth-arrival .auth-input::placeholder { color: hsl(var(--muted-foreground)); opacity: 1; font-weight: 400; }
 .auth-arrival :is(button, a) { letter-spacing: 0; }
+.auth-arrival :is(button, a, input, [role="tab"]):focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px hsl(var(--background));
+}
 @media (min-width: 1024px) {
-  .auth-arrival { --auth-photo-mask: linear-gradient(to right, hsl(var(--auth-mask-ink)) 0%, hsl(var(--auth-mask-ink)) 50%, transparent 100%); }
-  .auth-photo { width: 58%; height: 100%; }
+  .auth-arrival { --auth-photo-mask: linear-gradient(to right, hsl(var(--auth-mask-ink)) 0%, hsl(var(--auth-mask-ink)) 42%, transparent 92%); }
+  .auth-photo { width: 50%; height: 100%; }
   .auth-photo-blend { background: linear-gradient(to top, hsl(var(--drake-dark) / .96), transparent 65%), var(--auth-photo-wash); }
   .auth-photo img { object-position: 42% center; }
   .auth-arrival .auth-topbar { padding-inline: 3rem; }
@@ -158,6 +164,15 @@ All colors MUST be HSL.
 @media (max-width: 639px) and (max-height: 740px) {
   .auth-composition { padding-top: 1.25rem; }
   .auth-form-area > div:first-child { margin-bottom: 1rem; }
+}
+@media (max-height: 480px) and (max-width: 1023px) {
+  .auth-photo { height: 7rem; }
+}
+@media (forced-colors: active) {
+  .auth-photo, .auth-photo-blend { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-arrival, .auth-arrival * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 
 /* Harmonized PWA app shell tokens (light default, dark via .app-shell.dark). Public pages remain untouched.

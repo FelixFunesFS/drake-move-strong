@@ -404,3 +404,151 @@ export function memberWorkoutItems(content: ProgramContent): MemberWorkoutItem[]
     };
   }));
 }
+
+const MOVEMENT_ALIASES: Record<string, string> = {
+  'tgu': 'turkish get up',
+  'get up': 'turkish get up',
+  'get ups': 'turkish get up',
+  'kb swing': 'kettlebell swing',
+  'swing': 'kettlebell swing',
+  'kb clean': 'kettlebell clean',
+  'kb press': 'kettlebell press',
+  'kb clean and press': 'kettlebell clean and press',
+  'clean and press': 'kettlebell clean and press',
+  'kb snatch': 'kettlebell snatch',
+  'goblet squat': 'goblet squat',
+  'front squat': 'front squat',
+  'step up': 'step up',
+  'step ups': 'step up',
+};
+
+/** Normalizes a movement name into a canonical lookup key for duplicate detection. */
+export function canonicalMovementKey(raw: string): string {
+  let cleaned = raw
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[-_/]+/g, ' ')
+    .replace(/[^a-z0-9\s]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  cleaned = cleaned.replace(/^kb\b/, 'kettlebell');
+  const words = cleaned.split(' ').map(word => {
+    if (word.length > 3 && word.endsWith('es') && /(ch|sh|x|z|s)es$/.test(word)) return word.slice(0, -2);
+    if (word.length > 3 && word.endsWith('s') && !word.endsWith('ss')) return word.slice(0, -1);
+    return word;
+  });
+  const normalized = words.join(' ');
+  return MOVEMENT_ALIASES[normalized] ?? normalized;
+}
+
+export interface DedupeNotice {
+  stepId: string;
+  name: string;
+  reason: 'merged' | 'skipped';
+  existingLocation?: string;
+}
+
+export interface SkippedDraftStep {
+  blockId: string;
+  blockKind: BlockKind;
+  blockTitle: string;
+  step: ProgramStep;
+  existingLocation: string;
+}
+
+export interface DedupeResult {
+  program: ProgramContent;
+  notices: DedupeNotice[];
+  skippedSteps: SkippedDraftStep[];
+}
+
+/**
+ * Tidies movement names against studio movements, merges duplicate rows/parts within a step,
+ * and when adding to an existing workout, flags movements already present so the coach can
+ * skip them by default or opt in to keeping them.
+ */
+export function dedupeMovements(
+  draft: ProgramContent,
+  options: { existing?: ProgramContent; studioNames?: string[]; mode?: 'replace' | 'add' } = {},
+): DedupeResult {
+  const { existing, studioNames = [], mode = 'replace' } = options;
+  const studioMap = new Map<string, string>();
+  for (const name of studioNames) {
+    const key = canonicalMovementKey(name);
+    if (key && !studioMap.has(key)) studioMap.set(key, name.trim());
+  }
+  const resolveName = (raw: string) => {
+    const trimmed = raw.trim();
+    const key = canonicalMovementKey(trimmed);
+    return studioMap.get(key) ?? trimmed;
+  };
+
+  const existingKeys = new Map<string, string>();
+  if (mode === 'add' && existing) {
+    for (const block of existing.blocks) {
+      for (const step of block.steps) {
+        const key = canonicalMovementKey(step.name);
+        if (key && !existingKeys.has(key)) existingKeys.set(key, `${block.title || 'Workout'} (${step.name})`);
+        if (Array.isArray(step.roundMatrix)) {
+          for (const row of step.roundMatrix) {
+            const rowKey = canonicalMovementKey(row.name);
+            if (rowKey && !existingKeys.has(rowKey)) existingKeys.set(rowKey, `${block.title || 'Workout'} (${row.name})`);
+          }
+        }
+      }
+    }
+  }
+
+  const notices: DedupeNotice[] = [];
+  const skippedSteps: SkippedDraftStep[] = [];
+  const blocks: ProgramBlock[] = [];
+
+  for (const block of draft.blocks) {
+    const seenInBlock = new Set<string>();
+    const steps: ProgramStep[] = [];
+    for (const rawStep of block.steps) {
+      const step: ProgramStep = { ...rawStep, name: resolveName(rawStep.name) };
+      if (Array.isArray(step.roundMatrix) && step.roundMatrix.length > 0) {
+        const seenRows = new Set<string>();
+        const mergedRows: RoundMatrixRow[] = [];
+        for (const row of step.roundMatrix) {
+          const rowKey = canonicalMovementKey(row.name);
+          if (!rowKey) continue;
+          if (seenRows.has(rowKey)) {
+            notices.push({ stepId: step.id, name: resolveName(row.name), reason: 'merged' });
+            continue;
+          }
+          seenRows.add(rowKey);
+          mergedRows.push({ name: resolveName(row.name), reps: row.reps });
+        }
+        step.roundMatrix = mergedRows;
+      }
+      if (Array.isArray(step.parts) && step.parts.length > 0) {
+        const seenParts = new Set<string>();
+        step.parts = step.parts.filter(part => {
+          const key = canonicalMovementKey(part);
+          if (!key || seenParts.has(key)) return false;
+          seenParts.add(key);
+          return true;
+        });
+      }
+      const stepKey = canonicalMovementKey(step.name);
+      const isMatrix = Array.isArray(step.roundMatrix) && step.roundMatrix.length > 0;
+      if (!isMatrix && stepKey && seenInBlock.has(stepKey)) {
+        notices.push({ stepId: step.id, name: step.name, reason: 'merged' });
+        continue;
+      }
+      if (!isMatrix && stepKey && mode === 'add' && existingKeys.has(stepKey)) {
+        const existingLocation = existingKeys.get(stepKey)!;
+        notices.push({ stepId: step.id, name: step.name, reason: 'skipped', existingLocation });
+        skippedSteps.push({ blockId: block.id, blockKind: block.kind, blockTitle: block.title, step, existingLocation });
+        continue;
+      }
+      if (stepKey) seenInBlock.add(stepKey);
+      steps.push(step);
+    }
+    if (steps.length > 0) blocks.push({ ...block, steps });
+  }
+
+  return { program: { blocks }, notices, skippedSteps };
+}

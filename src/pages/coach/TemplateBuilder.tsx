@@ -18,6 +18,7 @@ import { MovementPicker } from '@/components/workouts/MovementPicker';
 import { PresentDialog } from '@/components/workouts/PresentDialog';
 import { SessionOutline } from '@/components/workouts/SessionOutline';
 import { StepEditor } from '@/components/workouts/StepEditor';
+import { AiWorkoutDrafter } from '@/components/workouts/AiWorkoutDrafter';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { canEditTemplate, FOCUS_LABELS, LEVEL_LABELS, TEMPLATE_COLUMNS, toTemplate, useWorkoutActions, type Difficulty, type FocusArea, type WorkoutTemplate } from '@/hooks/useWorkouts';
@@ -341,6 +342,16 @@ function Editor({ id }: { id: string }) {
             <div className="min-w-0 space-y-5">
               {editable ? (
                 <>
+                  <AiWorkoutDrafter
+                    existing={draft.content}
+                    onApply={(next, mode) => {
+                      change({
+                        content: next.content,
+                        ...(mode === 'replace' && next.name && !draft.name.trim() ? { name: next.name } : {}),
+                        ...(mode === 'replace' && next.description && !draft.description.trim() ? { description: next.description } : {}),
+                      });
+                    }}
+                  />
                   <Card className="shadow-card">
                     <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
                       <div className="space-y-1.5 sm:col-span-2">

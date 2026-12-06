@@ -36,12 +36,14 @@ export default function Auth() {
   // Login form state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState<{ field?: 'email' | 'password'; message: string } | null>(null);
   
   // Signup form state
   const [signupEmail, setSignupEmail] = useState(invitedEmail);
   const [signupPassword, setSignupPassword] = useState('');
   const [signupFirstName, setSignupFirstName] = useState('');
   const [signupLastName, setSignupLastName] = useState('');
+  const [signupError, setSignupError] = useState<{ field?: 'firstName' | 'email' | 'password'; message: string } | null>(null);
 
   // Get the intended destination
   const from = (location.state as { from?: { pathname: string; search?: string; hash?: string } } | null)?.from;
@@ -66,17 +68,22 @@ export default function Auth() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoginError(null);
     
     // Validate inputs
     const emailResult = emailSchema.safeParse(loginEmail);
     if (!emailResult.success) {
-      toast.error(emailResult.error.errors[0].message);
+      const message = emailResult.error.errors[0].message;
+      setLoginError({ field: 'email', message });
+      toast.error(message);
       return;
     }
     
     const passwordResult = passwordSchema.safeParse(loginPassword);
     if (!passwordResult.success) {
-      toast.error(passwordResult.error.errors[0].message);
+      const message = passwordResult.error.errors[0].message;
+      setLoginError({ field: 'password', message });
+      toast.error(message);
       return;
     }
 
@@ -85,11 +92,11 @@ export default function Auth() {
     const { error } = await signIn(loginEmail.trim(), loginPassword);
     
     if (error) {
-      if (error.message.includes('Invalid login credentials')) {
-        toast.error('Invalid email or password. Please try again.');
-      } else {
-        toast.error(error.message);
-      }
+      const message = error.message.includes('Invalid login credentials')
+        ? 'Invalid email or password. Please try again.'
+        : error.message;
+      setLoginError({ message });
+      toast.error(message);
       setIsLoading(false);
       return;
     }
@@ -100,22 +107,29 @@ export default function Auth() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSignupError(null);
     
     // Validate inputs
     const emailResult = emailSchema.safeParse(signupEmail);
     if (!emailResult.success) {
-      toast.error(emailResult.error.errors[0].message);
+      const message = emailResult.error.errors[0].message;
+      setSignupError({ field: 'email', message });
+      toast.error(message);
       return;
     }
     
     const passwordResult = passwordSchema.safeParse(signupPassword);
     if (!passwordResult.success) {
-      toast.error(passwordResult.error.errors[0].message);
+      const message = passwordResult.error.errors[0].message;
+      setSignupError({ field: 'password', message });
+      toast.error(message);
       return;
     }
 
     if (!signupFirstName.trim()) {
-      toast.error('Please enter your first name');
+      const message = 'Please enter your first name';
+      setSignupError({ field: 'firstName', message });
+      toast.error(message);
       return;
     }
 
@@ -130,10 +144,13 @@ export default function Auth() {
     
     if (error) {
       if (error.message.includes('already registered')) {
-        toast.error('This email is already registered. Please log in instead.');
+        const message = 'This email is already registered. Please log in instead.';
+        setLoginError({ field: 'email', message });
+        toast.error(message);
         setActiveTab('login');
         setLoginEmail(signupEmail);
       } else {
+        setSignupError({ message: error.message });
         toast.error(error.message);
       }
       setIsLoading(false);
@@ -188,26 +205,27 @@ export default function Auth() {
                 {returningToRemote ? 'Sign in with your staff account to return to this workout.' : activeTab === 'login' ? 'Welcome back. Your next strong day starts here.' : 'Your next chapter starts here.'}
               </p>
             </div>
-              <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'login' | 'signup')}>
+              <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v as 'login' | 'signup'); setLoginError(null); setSignupError(null); }}>
                 <TabsList className="mb-5 grid w-full grid-cols-2 rounded-md border border-border bg-muted p-1">
-                  <TabsTrigger className="rounded-sm data-[state=active]:bg-highlight data-[state=active]:text-highlight-foreground data-[state=active]:shadow-none" value="login">Sign In</TabsTrigger>
-                  <TabsTrigger className="rounded-sm data-[state=active]:bg-highlight data-[state=active]:text-highlight-foreground data-[state=active]:shadow-none" value="signup">Create Account</TabsTrigger>
+                  <TabsTrigger className="rounded-sm border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-highlight data-[state=active]:font-semibold data-[state=active]:text-highlight-foreground data-[state=active]:shadow-none" value="login">Sign In</TabsTrigger>
+                  <TabsTrigger className="rounded-sm border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-highlight data-[state=active]:font-semibold data-[state=active]:text-highlight-foreground data-[state=active]:shadow-none" value="signup">Create Account</TabsTrigger>
                 </TabsList>
                 
                 <TabsContent value="login">
-                  <form onSubmit={handleLogin} className="space-y-4" aria-busy={isLoading}>
+                  <form onSubmit={handleLogin} className="space-y-4" aria-busy={isLoading} noValidate>
                     <div className="space-y-2">
                       <Label htmlFor="login-email">Email</Label>
                       <Input
                         className="auth-input"
                         id="login-email"
                         type="email"
-                        placeholder="you@example.com"
                         value={loginEmail}
-                        onChange={(e) => setLoginEmail(e.target.value)}
+                        onChange={(e) => { setLoginEmail(e.target.value); if (loginError) setLoginError(null); }}
                         required
                         disabled={isLoading}
                         autoComplete="email"
+                        aria-invalid={loginError?.field === 'email' || (!loginError?.field && Boolean(loginError))}
+                        aria-describedby={loginError ? 'login-form-error' : undefined}
                       />
                     </div>
                     
@@ -218,12 +236,13 @@ export default function Auth() {
                         id="login-password"
                         className="auth-input pr-14"
                         type={showLoginPassword ? 'text' : 'password'}
-                        placeholder="••••••••"
                         value={loginPassword}
-                        onChange={(e) => setLoginPassword(e.target.value)}
+                        onChange={(e) => { setLoginPassword(e.target.value); if (loginError) setLoginError(null); }}
                         required
                         disabled={isLoading}
                         autoComplete="current-password"
+                        aria-invalid={loginError?.field === 'password' || (!loginError?.field && Boolean(loginError))}
+                        aria-describedby={loginError ? 'login-form-error' : undefined}
                       />
                         <WithTip tip={showLoginPassword ? 'Hide password' : 'Show password'}>
                           <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-11 w-11 -translate-y-1/2 text-muted-foreground" aria-label={showLoginPassword ? 'Hide password' : 'Show password'} aria-pressed={showLoginPassword} disabled={isLoading} onClick={() => setShowLoginPassword(value => !value)}>
@@ -243,11 +262,14 @@ export default function Auth() {
                         <>Sign In <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /></>
                       )}
                     </Button>
+                    <div id="login-form-error" role="alert" aria-live="assertive" className="min-h-5 text-sm font-medium text-destructive">
+                      {loginError?.message ?? ''}
+                    </div>
                   </form>
                 </TabsContent>
                 
                 <TabsContent value="signup">
-                  <form onSubmit={handleSignup} className="space-y-4" aria-busy={isLoading}>
+                  <form onSubmit={handleSignup} className="space-y-4" aria-busy={isLoading} noValidate>
                     {invitedEmail && <p className="rounded-lg bg-muted p-3 text-sm">Create your account with <strong>{invitedEmail}</strong> so we can match your PunchPass membership.</p>}
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
@@ -256,12 +278,13 @@ export default function Auth() {
                         className="auth-input"
                           id="signup-firstname"
                           type="text"
-                          placeholder="John"
                           value={signupFirstName}
-                          onChange={(e) => setSignupFirstName(e.target.value)}
+                          onChange={(e) => { setSignupFirstName(e.target.value); if (signupError) setSignupError(null); }}
                           required
                           disabled={isLoading}
                           autoComplete="given-name"
+                          aria-invalid={signupError?.field === 'firstName'}
+                          aria-describedby={signupError?.field === 'firstName' ? 'signup-form-error' : undefined}
                         />
                       </div>
                       
@@ -271,7 +294,6 @@ export default function Auth() {
                         className="auth-input"
                           id="signup-lastname"
                           type="text"
-                          placeholder="Doe"
                           value={signupLastName}
                           onChange={(e) => setSignupLastName(e.target.value)}
                           disabled={isLoading}
@@ -286,12 +308,13 @@ export default function Auth() {
                         className="auth-input"
                         id="signup-email"
                         type="email"
-                        placeholder="you@example.com"
                         value={signupEmail}
-                        onChange={(e) => setSignupEmail(e.target.value)}
+                        onChange={(e) => { setSignupEmail(e.target.value); if (signupError) setSignupError(null); }}
                         required
                         disabled={isLoading}
                         autoComplete="email"
+                        aria-invalid={signupError?.field === 'email'}
+                        aria-describedby={signupError?.field === 'email' ? 'signup-form-error' : undefined}
                       />
                     </div>
                     
@@ -302,13 +325,14 @@ export default function Auth() {
                         id="signup-password"
                         className="auth-input pr-14"
                         type={showSignupPassword ? 'text' : 'password'}
-                        placeholder="••••••••"
                         value={signupPassword}
-                        onChange={(e) => setSignupPassword(e.target.value)}
+                        onChange={(e) => { setSignupPassword(e.target.value); if (signupError) setSignupError(null); }}
                         required
                         disabled={isLoading}
                         autoComplete="new-password"
                         minLength={6}
+                        aria-invalid={signupError?.field === 'password'}
+                        aria-describedby={signupError?.field === 'password' ? 'signup-password-hint signup-form-error' : 'signup-password-hint'}
                       />
                         <WithTip tip={showSignupPassword ? 'Hide password' : 'Show password'}>
                           <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-11 w-11 -translate-y-1/2 text-muted-foreground" aria-label={showSignupPassword ? 'Hide password' : 'Show password'} aria-pressed={showSignupPassword} disabled={isLoading} onClick={() => setShowSignupPassword(value => !value)}>
@@ -316,7 +340,7 @@ export default function Auth() {
                           </Button>
                         </WithTip>
                       </div>
-                      <p className="text-xs text-muted-foreground">
+                      <p id="signup-password-hint" className="text-xs text-muted-foreground">
                         Must be at least 6 characters
                       </p>
                     </div>
@@ -331,6 +355,9 @@ export default function Auth() {
                         <>Create Account <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /></>
                       )}
                     </Button>
+                    <div id="signup-form-error" role="alert" aria-live="assertive" className="min-h-5 text-sm font-medium text-destructive">
+                      {signupError?.message ?? ''}
+                    </div>
                   </form>
                 </TabsContent>
               </Tabs>
