@@ -44,7 +44,7 @@ export default function JoinLinksCard() {
         {classes.data?.length === 0 && <p className="text-sm text-muted-foreground">No online classes yet.</p>}
         {(classes.data ?? []).map(row => (
           <form key={row.id} className="flex items-end gap-3" onSubmit={event => { event.preventDefault(); save.mutate(row.id); }}>
-            <div className="flex-1 space-y-1.5"><Label htmlFor={`link-${row.id}`}>{row.name}</Label><Input id={`link-${row.id}`} type="url" value={values[row.id] ?? ''} onChange={event => setValues(current => ({ ...current, [row.id]: event.target.value }))} placeholder="https://zoom.us/j/…" /></div>
+            <div className="flex-1 space-y-1.5"><Label htmlFor={`link-${row.id}`}>{row.name}</Label><Input id={`link-${row.id}`} type="url" value={values[row.id] ?? ''} onChange={event => setValues(current => ({ ...current, [row.id]: event.target.value }))} placeholder="Paste the meeting link" /></div>
             <Button type="submit" variant="outline" disabled={save.isPending || (values[row.id] ?? '') === row.url}>Save</Button>
           </form>
         ))}

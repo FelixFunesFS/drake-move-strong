@@ -120,7 +120,7 @@ export function LogPanel({ challenge, today, days }: LogPanelProps) {
       {noteOpen && (
         <div className="mt-2">
           <label htmlFor="challenge-note" className="sr-only">Note for this entry</label>
-          <Input id="challenge-note" value={note} onChange={event => setNote(event.target.value)} maxLength={200} placeholder="Optional: 24 kg, after class, trail ruck…" className="h-11" />
+          <Input id="challenge-note" value={note} onChange={event => setNote(event.target.value)} maxLength={200} placeholder="Optional note, e.g. 24 kg, after class" className="h-11" />
           <p className="mt-1 text-xs text-muted-foreground">Saved with your next entry. Only you and the studio owner can read it.</p>
         </div>
       )}

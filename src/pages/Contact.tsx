@@ -157,7 +157,6 @@ const Contact = () => {
                           id="firstName"
                           value={formData.firstName}
                           onChange={(e) => { setFormData({ ...formData, firstName: e.target.value }); setFieldErrors(prev => ({ ...prev, firstName: "" })); }}
-                          placeholder="Jane"
                           className={fieldErrors.firstName ? "border-destructive" : ""}
                         />
                         {fieldErrors.firstName && <p className="text-destructive text-xs mt-1">{fieldErrors.firstName}</p>}
@@ -168,7 +167,6 @@ const Contact = () => {
                           id="lastName"
                           value={formData.lastName}
                           onChange={(e) => { setFormData({ ...formData, lastName: e.target.value }); setFieldErrors(prev => ({ ...prev, lastName: "" })); }}
-                          placeholder="Doe"
                           className={fieldErrors.lastName ? "border-destructive" : ""}
                         />
                         {fieldErrors.lastName && <p className="text-destructive text-xs mt-1">{fieldErrors.lastName}</p>}
@@ -183,7 +181,6 @@ const Contact = () => {
                           type="email"
                           value={formData.email}
                           onChange={(e) => { setFormData({ ...formData, email: e.target.value }); setFieldErrors(prev => ({ ...prev, email: "" })); }}
-                          placeholder="jane@example.com"
                           className={fieldErrors.email ? "border-destructive" : ""}
                         />
                         {fieldErrors.email && <p className="text-destructive text-xs mt-1">{fieldErrors.email}</p>}
@@ -195,7 +192,6 @@ const Contact = () => {
                           type="tel"
                           value={formData.phone}
                           onChange={(e) => { setFormData({ ...formData, phone: e.target.value }); setFieldErrors(prev => ({ ...prev, phone: "" })); }}
-                          placeholder="(555) 123-4567"
                           className={fieldErrors.phone ? "border-destructive" : ""}
                         />
                         {fieldErrors.phone && <p className="text-destructive text-xs mt-1">{fieldErrors.phone}</p>}

@@ -338,7 +338,7 @@ export default function BlogAdmin() {
               <Input
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}
-                placeholder="mobility, strength, beginners"
+                placeholder="e.g. mobility, strength, beginners"
               />
             </div>
             <div>

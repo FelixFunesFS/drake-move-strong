@@ -13,6 +13,13 @@ describe("PWA app shell light/dark WCAG 2.2 AA contrast", () => {
       }
     });
 
+    it(`${mode} mode: prompt text in an empty field passes AA (>= 4.5:1) and stays clearly lighter than a typed value`, () => {
+      for (const surface of [p.ground, p.surface1, p.surface2, p.muted, p.overlay, p.highlight]) {
+        expect(contrastRatio(p.placeholder, surface)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(p.textPrimary, surface) / contrastRatio(p.placeholder, surface)).toBeGreaterThanOrEqual(2);
+      }
+    });
+
     it(`${mode} mode: links pass AA (>= 4.5:1) on ground and surface1`, () => {
       expect(contrastRatio(p.link, p.ground)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(p.link, p.surface1)).toBeGreaterThanOrEqual(4.5);

@@ -67,7 +67,7 @@ export default function CommunicationPreferences() {
           <Switch id={row.id} checked={row.checked} onCheckedChange={row.onChange} disabled={disabled} />
         </div>
       ))}
-      <div className="space-y-2"><Label htmlFor="sms-phone">Mobile number</Label><Input id="sms-phone" type="tel" autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value)} placeholder="(843) 555-0123" /></div>
+      <div className="space-y-2"><Label htmlFor="sms-phone">Mobile number</Label><Input id="sms-phone" type="tel" autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value)} /></div>
       <div className="flex items-center justify-between gap-4">
         <div><Label htmlFor="sms-messages">Text reminders</Label><p className="text-sm text-muted-foreground">Class reminders, waitlist and class-change alerts, and payment problems.</p></div>
         <Switch id="sms-messages" checked={sms} onCheckedChange={setSms} disabled={disabled} />

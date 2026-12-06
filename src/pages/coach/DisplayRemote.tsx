@@ -186,7 +186,8 @@ export default function DisplayRemote() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="remote-dose">Dose shown</Label>
-              <Input id="remote-dose" className="h-12" value={form.dose} maxLength={60} onChange={event => setForm(current => ({ ...current, dose: event.target.value }))} placeholder="3 × 5" />
+              <Input id="remote-dose" className="h-12" value={form.dose} maxLength={60} onChange={event => setForm(current => ({ ...current, dose: event.target.value }))} aria-describedby="remote-dose-hint" />
+              <p id="remote-dose-hint" className="text-xs text-muted-foreground">Shown under the movement name, for example 3 × 5.</p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="remote-cues">Cues, one per line (up to {LIMITS.cues})</Label>

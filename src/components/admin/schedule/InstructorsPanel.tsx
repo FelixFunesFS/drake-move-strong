@@ -100,7 +100,7 @@ export default function InstructorsPanel() {
         <CardHeader><CardTitle>Staff access</CardTitle><CardDescription>Coaches see their rosters and assigned members. Front desk can only check members in to today’s classes on the studio tablet.</CardDescription></CardHeader>
         <CardContent className="space-y-4">
           <form className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end" onSubmit={event => { event.preventDefault(); grant.mutate(); }}>
-            <div className="space-y-1.5"><Label htmlFor="staff-email">Account email</Label><Input id="staff-email" type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="coach@example.com" /></div>
+            <div className="space-y-1.5"><Label htmlFor="staff-email">Account email</Label><Input id="staff-email" type="email" required value={email} onChange={event => setEmail(event.target.value)} /></div>
             <Select value={newRole} onValueChange={value => setNewRole(value as 'coach' | 'front_desk')}>
               <SelectTrigger className="sm:w-36" aria-label="Role to grant"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="coach">Coach</SelectItem><SelectItem value="front_desk">Front desk</SelectItem></SelectContent>

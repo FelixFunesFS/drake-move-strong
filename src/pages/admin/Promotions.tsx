@@ -201,7 +201,7 @@ const Promotions = () => {
                     id="title"
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    placeholder="🎉 New Year Special: 50% Off!"
+                    placeholder="e.g. New Year special"
                     required
                   />
                 </div>
@@ -211,7 +211,7 @@ const Promotions = () => {
                     id="description"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Start 2026 stronger — unlimited classes for just $99"
+                    placeholder="e.g. Start the year stronger with a month of unlimited classes"
                     rows={2}
                   />
                 </div>
@@ -222,7 +222,7 @@ const Promotions = () => {
                       id="cta_text"
                       value={formData.cta_text}
                       onChange={(e) => setFormData({ ...formData, cta_text: e.target.value })}
-                      placeholder="Claim Offer"
+                      placeholder="e.g. Claim offer"
                     />
                   </div>
                   <div>
@@ -231,7 +231,7 @@ const Promotions = () => {
                       id="cta_link"
                       value={formData.cta_link}
                       onChange={(e) => setFormData({ ...formData, cta_link: e.target.value })}
-                      placeholder="/new-year"
+                      placeholder="e.g. /pricing"
                     />
                   </div>
                 </div>

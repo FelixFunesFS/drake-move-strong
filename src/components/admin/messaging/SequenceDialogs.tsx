@@ -142,7 +142,7 @@ export function NewSequenceDialog({ open, onOpenChange }: { open: boolean; onOpe
         <div className="grid gap-5">
           <div className="grid gap-2">
             <Label htmlFor="sequence-name">Name</Label>
-            <Input id="sequence-name" value={name} maxLength={80} onChange={event => setName(event.target.value)} placeholder="Spring challenge" />
+            <Input id="sequence-name" value={name} maxLength={80} onChange={event => setName(event.target.value)} placeholder="e.g. Spring challenge" />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="sequence-description">What it is for (optional)</Label>

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { defaultSkeleton, doseLabel, memberWorkoutItems, parseProgram, validateProgram, type ProgramContent, type ProgramStep } from '../src/lib/workoutProgram';
+import { blankMatrix, defaultSkeleton, doseLabel, memberWorkoutItems, modeDefaults, parseProgram, starterFields, stepFromMovement, validateProgram, type ProgramContent, type ProgramStep } from '../src/lib/workoutProgram';
 import { buildTimeline, estimateSeconds, formatClock, nextLabel, planCommand, resolvePosition, stepOutline, type ClockState } from '../src/lib/workoutTimeline';
 
 const step = (overrides: Partial<ProgramStep>): ProgramStep => ({ id: overrides.id ?? 's', exerciseId: null, name: 'Swing', mode: 'sets', cues: [], ...overrides });
@@ -266,5 +266,35 @@ describe('multi-movement round matrix', () => {
     expect(coachLed).toHaveLength(3);
     expect(coachLed[1].round).toEqual({ current: 2, total: 3, unit: 'Round' });
     expect(coachLed[1].dose).toBe('9 Swings · 1 Squats · 2 Clean & Press');
+  });
+});
+
+describe('Builder fields: suggested values and examples', () => {
+  test('switching the timer type keeps what the coach entered and reports only what the app filled in', () => {
+    const entered = modeDefaults(step({ mode: 'open', sets: 4, reps: '8', restSeconds: 90 }), 'sets');
+    expect(entered).toEqual({ patch: { mode: 'sets' }, suggested: [] });
+
+    const blank = modeDefaults(step({ mode: 'open' }), 'sets');
+    expect(blank.patch).toEqual({ mode: 'sets', sets: 3, reps: '5', restSeconds: 60 });
+    expect(blank.suggested).toEqual(['sets', 'reps', 'restSeconds']);
+
+    const emom = modeDefaults(step({ mode: 'time', workSeconds: 30, rounds: 6, restSeconds: 30 }), 'emom');
+    expect(emom.patch).toEqual({ mode: 'emom', reps: '10 reps', prepSeconds: 10, workSeconds: 60 });
+    expect(emom.suggested).toEqual(['reps', 'prepSeconds', 'workSeconds']);
+  });
+
+  test('rungs and round tables are never invented: a ladder starts without rungs and a table without sample movements', () => {
+    const ladder = modeDefaults(step({ mode: 'sets', sets: 3, reps: '5', restSeconds: 60 }), 'ladder');
+    expect(ladder.patch).toEqual({ mode: 'ladder' });
+    expect('ladder' in ladder.patch).toBe(false);
+
+    expect(blankMatrix()).toEqual([{ name: '', reps: [] }, { name: '', reps: [] }]);
+    expect(blankMatrix(['2 cleans', ' 1 press ', ''])).toEqual([{ name: '2 cleans', reps: [] }, { name: '1 press', reps: [] }]);
+    const unfinished = validateProgram(program(step({ mode: 'ladder', sets: 1, roundMatrix: blankMatrix() })));
+    expect(unfinished.map(issue => issue.message)).toEqual(['Swing: each movement in a round matrix is 1 to 40 characters.']);
+  });
+
+  test('a new movement reports the starting dose it was given', () => {
+    expect(starterFields(stepFromMovement(null, 'Goblet squat'))).toEqual(['sets', 'reps', 'restSeconds']);
   });
 });

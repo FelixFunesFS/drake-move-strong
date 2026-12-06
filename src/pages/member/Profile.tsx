@@ -151,7 +151,6 @@ export default function MemberProfile() {
                       id="first_name"
                       value={formData.first_name}
                       onChange={(e) => handleChange('first_name', e.target.value)}
-                      placeholder="John"
                     />
                   </div>
                   <div className="space-y-2">
@@ -160,7 +159,6 @@ export default function MemberProfile() {
                       id="last_name"
                       value={formData.last_name}
                       onChange={(e) => handleChange('last_name', e.target.value)}
-                      placeholder="Doe"
                     />
                   </div>
                 </div>
@@ -186,7 +184,6 @@ export default function MemberProfile() {
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => handleChange('phone', e.target.value)}
-                    placeholder="(555) 123-4567"
                   />
                 </div>
               </CardContent>
@@ -208,7 +205,6 @@ export default function MemberProfile() {
                       id="emergency_name"
                       value={formData.emergency_contact_name}
                       onChange={(e) => handleChange('emergency_contact_name', e.target.value)}
-                      placeholder="Jane Doe"
                     />
                   </div>
                   <div className="space-y-2">
@@ -218,7 +214,6 @@ export default function MemberProfile() {
                       type="tel"
                       value={formData.emergency_contact_phone}
                       onChange={(e) => handleChange('emergency_contact_phone', e.target.value)}
-                      placeholder="(555) 987-6543"
                     />
                   </div>
                 </div>

@@ -148,6 +148,53 @@ export function stepFromMovement(movement: Movement | null, name = ''): ProgramS
   }
 }
 
+/** Dose fields the app can fill in for the coach. The builder marks them "Suggested" until they are changed. */
+export const STARTER_FIELDS = ['sets', 'reps', 'rounds', 'workSeconds', 'restSeconds', 'prepSeconds', 'switchSeconds', 'stop'] as const;
+export type StarterField = (typeof STARTER_FIELDS)[number] | 'repProgression';
+
+/** The starting values a new step came with, so the builder can mark them. */
+export const starterFields = (step: ProgramStep): StarterField[] => STARTER_FIELDS.filter(field => step[field] != null && step[field] !== '');
+
+const MODE_STARTERS: Record<StepMode, Partial<Pick<ProgramStep, (typeof STARTER_FIELDS)[number]>>> = {
+  sets: { sets: 3, reps: '5', restSeconds: 60 },
+  ladder: { sets: 3, restSeconds: 60 },
+  emom: { reps: '10 reps', rounds: 10, prepSeconds: 10 },
+  time: { workSeconds: 30, restSeconds: 30, rounds: 4 },
+  open: {},
+};
+
+/**
+ * What a timer type needs when the coach switches to it. Anything already entered is kept, and `suggested` lists the
+ * fields the app filled in. Rungs and round tables are never invented: the coach types them or taps an example.
+ */
+export function modeDefaults(step: ProgramStep, mode: StepMode): { patch: Partial<ProgramStep>; suggested: StarterField[] } {
+  const patch: Partial<ProgramStep> = { mode };
+  const suggested: StarterField[] = [];
+  for (const field of STARTER_FIELDS) {
+    const starter = MODE_STARTERS[mode][field];
+    const current = step[field];
+    if (starter === undefined || !(current == null || current === '' || (field === 'workSeconds' && current === 0))) continue;
+    Object.assign(patch, { [field]: starter });
+    suggested.push(field);
+  }
+  // An EMOM interval is a minute unless the coach says otherwise; a work time from another timer type does not carry over.
+  if (mode === 'emom' && step.workSeconds !== 60) { patch.workSeconds = 60; suggested.push('workSeconds'); }
+  return { patch, suggested };
+}
+
+/** A round table starts from the coach's own complex movements, or blank rows; sample movements are never saved as real ones. */
+export function blankMatrix(parts?: string[] | null): RoundMatrixRow[] {
+  const names = (parts ?? []).map(part => part.trim().slice(0, LIMITS.matrixName)).filter(Boolean).slice(0, LIMITS.matrixRows);
+  return (names.length > 0 ? names : ['', '']).map(name => ({ name, reps: [] }));
+}
+
+/** Loaded only when the coach asks for an example, and labelled as one until it is edited. */
+export const MATRIX_EXAMPLE: RoundMatrixRow[] = [
+  { name: 'Swings', reps: ['10', '9', '10'] },
+  { name: 'Squats', reps: ['2', '1', '2'] },
+  { name: 'Clean & Press', reps: ['3', '2', '3'] },
+];
+
 export function parseLadder(text: string | null | undefined): number[] | null {
   if (!text || !/^\s*\d{1,2}(\s*,\s*\d{1,2}){0,9}\s*$/.test(text)) return null;
   const rungs = text.split(',').map(part => Number(part.trim()));

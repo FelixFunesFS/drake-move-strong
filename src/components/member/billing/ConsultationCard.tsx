@@ -46,7 +46,7 @@ export default function ConsultationCard({ latest }: { latest: { status: string;
           <DialogHeader><DialogTitle>Free mobility consultation</DialogTitle><DialogDescription>Tell us what you want to work on and when you are usually free. We will contact you to book a time at the studio.</DialogDescription></DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5"><Label htmlFor="consult-goals">What would you like help with?</Label><Textarea id="consult-goals" rows={4} maxLength={1000} value={goals} onChange={event => setGoals(event.target.value)} placeholder="For example: tight hips and a sore lower back when I squat" /></div>
-            <div className="space-y-1.5"><Label htmlFor="consult-times">Best days and times (optional)</Label><Input id="consult-times" maxLength={300} value={availability} onChange={event => setAvailability(event.target.value)} placeholder="Weekday mornings" /></div>
+            <div className="space-y-1.5"><Label htmlFor="consult-times">Best days and times (optional)</Label><Input id="consult-times" maxLength={300} value={availability} onChange={event => setAvailability(event.target.value)} placeholder="For example: weekday mornings" /></div>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           </div>
           <DialogFooter><Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>Cancel</Button><Button disabled={saving} onClick={submit}>{saving ? 'Sending…' : 'Send request'}</Button></DialogFooter>

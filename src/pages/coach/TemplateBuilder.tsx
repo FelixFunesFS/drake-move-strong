@@ -157,6 +157,8 @@ function Editor({ id }: { id: string }) {
   const [removeBlock, setRemoveBlock] = useState<ProgramBlock | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const edits = useRef(0);
+  // Movements added in this visit: their starting dose is shown as Suggested until the coach changes or keeps it.
+  const freshSteps = useRef(new Set<string>());
   const draftRef = useRef(draft); draftRef.current = draft;
   const stateRef = useRef(saveState); stateRef.current = saveState;
 
@@ -228,6 +230,7 @@ function Editor({ id }: { id: string }) {
         : { exerciseId: null, name: customName ?? '', videoId: null });
     } else {
       const step = stepFromMovement(movement, customName);
+      freshSteps.current.add(step.id);
       changeBlock(picker.blockId, block => ({ ...block, steps: [...block.steps, step] }));
       setOpenStep(step.id);
     }
@@ -313,7 +316,9 @@ function Editor({ id }: { id: string }) {
               {editable ? (
                 <>
                   <Label htmlFor="workout-name" className="sr-only">Workout name</Label>
-                  <Input id="workout-name" value={draft.name} onChange={event => change({ name: event.target.value })} maxLength={120} placeholder="Workout name"
+                  <Input id="workout-name" value={draft.name} onChange={event => change({ name: event.target.value })} maxLength={120} placeholder="Name this workout"
+                    // A new draft is saved as "Untitled workout": select it so the first keystroke replaces it.
+                    onFocus={event => { if (draft.name.trim() === 'Untitled workout') event.currentTarget.select(); }}
                     className="h-14 bg-background font-hero text-2xl uppercase md:text-3xl" />
                 </>
               ) : <h1 className="font-hero text-3xl uppercase md:text-4xl">{draft.name}</h1>}
@@ -356,7 +361,8 @@ function Editor({ id }: { id: string }) {
                     <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
                       <div className="space-y-1.5 sm:col-span-2">
                         <Label htmlFor="workout-description">Short description</Label>
-                        <Textarea id="workout-description" value={draft.description} onChange={event => change({ description: event.target.value })} maxLength={600} rows={2} placeholder="What this session trains and who it suits." />
+                        <Textarea id="workout-description" value={draft.description} onChange={event => change({ description: event.target.value })} maxLength={600} rows={2} aria-describedby="workout-description-hint" />
+                        <p id="workout-description-hint" className="text-xs text-muted-foreground">What this session trains and who it suits.</p>
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="workout-class">Class type</Label>
@@ -394,8 +400,8 @@ function Editor({ id }: { id: string }) {
                       </div>
                       <div className="space-y-1.5 sm:col-span-2">
                         <Label htmlFor="workout-notes">Coach notes</Label>
-                        <Textarea id="workout-notes" value={draft.coachNotes} onChange={event => change({ coachNotes: event.target.value })} maxLength={2000} rows={2} placeholder="Set-up, bell sizes to lay out, what to watch for." />
-                        <p className="text-xs text-muted-foreground">Private to you and admins. Never shown on the studio screen, to members, or in copies made by other coaches.</p>
+                        <Textarea id="workout-notes" value={draft.coachNotes} onChange={event => change({ coachNotes: event.target.value })} maxLength={2000} rows={2} aria-describedby="workout-notes-hint" />
+                        <p id="workout-notes-hint" className="text-xs text-muted-foreground">Set-up, bell sizes to lay out, what to watch for. Private to you and admins. Never shown on the studio screen, to members, or in copies made by other coaches.</p>
                       </div>
                     </CardContent>
                   </Card>
@@ -431,7 +437,7 @@ function Editor({ id }: { id: string }) {
                         <MotionConfig reducedMotion="user">
                         <Reorder.Group axis="y" as="ul" values={block.steps} onReorder={steps => changeBlock(block.id, current => ({ ...current, steps }))} className="space-y-2">
                           {block.steps.map((step, stepIndex) => (
-                            <StepEditor key={step.id} step={step} open={openStep === step.id} issues={showIssues ? issuesByStep.get(step.id) ?? [] : []}
+                            <StepEditor key={step.id} step={step} fresh={freshSteps.current.has(step.id)} open={openStep === step.id} issues={showIssues ? issuesByStep.get(step.id) ?? [] : []}
                               canMoveUp={stepIndex > 0} canMoveDown={stepIndex < block.steps.length - 1}
                               onToggle={() => setOpenStep(openStep === step.id ? null : step.id)}
                               onChange={patch => changeStep(block.id, step.id, patch)}

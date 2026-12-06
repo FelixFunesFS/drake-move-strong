@@ -146,9 +146,14 @@ export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: Ai
             onChange={e => { setPrompt(e.target.value); if (error) setError(null); }}
             rows={2}
             maxLength={1500}
-            placeholder="e.g. Descending circuit 10 min cap: swings 10/8/6, step ups 10/8/6, squats 5/3/1, plus warm up and cooldown"
+            placeholder="Describe the session in your own words"
+            aria-describedby="ai-workout-example"
             disabled={loading}
           />
+          <p id="ai-workout-example" className="text-xs text-muted-foreground">
+            For example: {AI_PROMPT_EXAMPLE}{' '}
+            {!prompt.trim() && <button type="button" disabled={loading} onClick={() => setPrompt(AI_PROMPT_EXAMPLE)} className="rounded font-medium text-link underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Use this example</button>}
+          </p>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <p className="text-xs text-muted-foreground">Drafts stay unpublished until you review and publish.</p>
             <Button type="button" onClick={() => void handleDraft()} disabled={loading || prompt.trim().length < 3} className="h-10">

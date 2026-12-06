@@ -74,6 +74,7 @@ export default {
         overlay: "hsl(var(--overlay))",
         link: "hsl(var(--link))",
         tide: "hsl(var(--tide))",
+        placeholder: "hsl(var(--placeholder))",
         highlight: {
           DEFAULT: "hsl(var(--highlight))",
           foreground: "hsl(var(--highlight-foreground))",

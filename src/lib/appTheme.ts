@@ -17,6 +17,8 @@ export interface AppSurfacePalette {
   input: string;
   /** Fourth brand colour (mineral tide): progress, indicators and decorative accents, never body text. */
   tide: string;
+  /** Prompt text inside an empty field: clearly lighter than a typed value, still AA on every surface. */
+  placeholder: string;
   /** Tinted tide surface for selected, hovered and grouped items, with its text colour. */
   highlight: string;
   highlightForeground: string;
@@ -49,6 +51,7 @@ export const APP_THEME_PALETTES: Record<"light" | "dark", AppSurfacePalette> = {
     overlay: "#FFFFFF",
     textPrimary: GRAPHICS_PALETTE.ground.ink,
     textSecondary: "#4A5555",
+    placeholder: "#5F6D6D",
     border: "#DCE5E5",
     input: "#7E9191",
     tide: "#3A9296",
@@ -80,6 +83,7 @@ export const APP_THEME_PALETTES: Record<"light" | "dark", AppSurfacePalette> = {
     overlay: "#2A3131",
     textPrimary: GRAPHICS_PALETTE.neutrals.bone,
     textSecondary: GRAPHICS_PALETTE.neutrals.stone,
+    placeholder: "#A39C8F",
     border: "#2F3737",
     input: "#6B7777",
     tide: GRAPHICS_PALETTE.support.tide,

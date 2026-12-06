@@ -385,7 +385,7 @@ export default function AdminContracts() {
                       slug: isCreating ? generateSlug(e.target.value) : formData.slug,
                     });
                   }}
-                  placeholder="Liability Waiver"
+                  placeholder="e.g. Liability Waiver"
                 />
               </div>
               <div>
@@ -393,7 +393,7 @@ export default function AdminContracts() {
                 <Input
                   value={formData.slug}
                   onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                  placeholder="liability-waiver"
+                  placeholder="e.g. liability-waiver"
                   disabled={!!editingTemplate}
                 />
               </div>
@@ -424,7 +424,7 @@ export default function AdminContracts() {
                 value={formData.content}
                 onChange={(e) => setFormData({ ...formData, content: e.target.value })}
                 rows={15}
-                placeholder="# Contract Title&#10;&#10;## Section 1&#10;Content here..."
+                placeholder="Write the agreement here. Start the title with # and each section heading with ##."
                 className="font-mono text-sm"
               />
             </div>

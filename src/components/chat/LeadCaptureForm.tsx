@@ -54,7 +54,6 @@ const LeadCaptureForm = ({ onSubmit, onCancel, isSubmitting }: LeadCaptureFormPr
             id="lead-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="John Doe"
             className="h-9 text-sm"
           />
         </div>
@@ -68,7 +67,6 @@ const LeadCaptureForm = ({ onSubmit, onCancel, isSubmitting }: LeadCaptureFormPr
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
             required
             className="h-9 text-sm"
           />
@@ -83,7 +81,6 @@ const LeadCaptureForm = ({ onSubmit, onCancel, isSubmitting }: LeadCaptureFormPr
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="(843) 555-0123"
             className="h-9 text-sm"
           />
         </div>

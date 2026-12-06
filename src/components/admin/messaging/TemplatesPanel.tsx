@@ -97,7 +97,7 @@ export default function TemplatesPanel() {
                 <div className="space-y-1.5"><Label htmlFor="tpl-body">Message (blank line between paragraphs)</Label><Textarea id="tpl-body" value={draft.body} rows={11} maxLength={4000} onChange={event => set({ body: event.target.value })} /></div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5"><Label htmlFor="tpl-cta">Button label</Label><Input id="tpl-cta" value={draft.cta_label ?? ''} maxLength={60} onChange={event => set({ cta_label: event.target.value })} /></div>
-                  <div className="space-y-1.5"><Label htmlFor="tpl-path">Button opens</Label><Input id="tpl-path" value={draft.cta_path ?? ''} maxLength={200} onChange={event => set({ cta_path: event.target.value })} placeholder="/member/bookings" /></div>
+                  <div className="space-y-1.5"><Label htmlFor="tpl-path">Button opens</Label><Input id="tpl-path" value={draft.cta_path ?? ''} maxLength={200} onChange={event => set({ cta_path: event.target.value })} placeholder="e.g. /member/bookings" /></div>
                 </div>
                 {draft.category !== 'marketing' && <div className="space-y-1.5"><Label htmlFor="tpl-sms">Text message (leave empty for email only)</Label><Textarea id="tpl-sms" value={draft.sms_body ?? ''} rows={3} maxLength={300} onChange={event => set({ sms_body: event.target.value })} /></div>}
                 <p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">Placeholders: {VARIABLES}</p>

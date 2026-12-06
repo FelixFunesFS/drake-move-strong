@@ -299,7 +299,7 @@ Tags: ${post.tags.join(', ')}`;
               <CardContent className="space-y-4">
                 <div className="flex gap-2">
                   <Input
-                    placeholder="https://youtube.com/watch?v=..."
+                    placeholder="Paste a YouTube link"
                     value={youtubeUrl}
                     onChange={(e) => setYoutubeUrl(e.target.value)}
                     className="flex-1"
