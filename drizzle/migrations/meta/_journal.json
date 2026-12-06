@@ -267,6 +267,13 @@
       "when": 1796515625671,
       "tag": "0037_validate_workout_complex_parts",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796522551346,
+      "tag": "0038_validate_workout_round_matrix",
+      "breakpoints": true
     }
   ]
 }

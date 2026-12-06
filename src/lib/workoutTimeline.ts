@@ -3,15 +3,21 @@
  * The clock is always derived from elapsed time against a server-stamped anchor, never from a ticking counter,
  * so a throttled tab, a sleeping screen or a dropped connection cannot make the workout drift.
  */
-import { complexLabel, doseLabel, parseLadder, roundDose, roundLoad, shortDuration, stepParts, type ProgramContent, type ProgramStep } from './workoutProgram';
+import { complexLabel, doseLabel, parseLadder, roundDose, roundLoad, shortDuration, stepMatrix, stepParts, type ProgramContent, type ProgramStep } from './workoutProgram';
 
 export type SegmentKind = 'prep' | 'work' | 'rest' | 'switch';
+export interface RailItem {
+  value: string;
+  load: string | null;
+  /** Multi-movement round lines shown inside each round column. */
+  lines?: { reps: string; name: string }[];
+}
 /** Every rung of a ladder, or every interval of a progressive EMOM, so the whole plan can stay on screen. */
 export interface Rail {
-  name: 'Rung' | 'Minute' | 'Interval';
+  name: 'Rung' | 'Round' | 'Minute' | 'Interval';
   /** What the numbers count: "reps", "per side", "swings". */
   unit: string;
-  items: { value: string; load: string | null }[];
+  items: RailItem[];
 }
 export interface Segment {
   stepId: string;
@@ -70,6 +76,20 @@ function stepRail(step: ProgramStep): Rail | null {
   if (step.doseOverride?.trim()) return null;
   const load = (index: number) => step.loadSequence?.[index]?.trim() || null;
   if (step.mode === 'ladder') {
+    const matrix = stepMatrix(step);
+    if (matrix) {
+      const roundCount = matrix[0]?.reps.length ?? 0;
+      if (roundCount < 1) return null;
+      return {
+        name: 'Round',
+        unit: step.sides === 'each' ? 'per side' : '',
+        items: Array.from({ length: roundCount }, (_, index) => ({
+          value: String(index + 1),
+          load: load(index),
+          lines: matrix.map(row => ({ reps: row.reps[index] ?? '', name: row.name })),
+        })),
+      };
+    }
     const rungs = parseLadder(step.ladder);
     if (!rungs || rungs.length < 2) return null;
     return { name: 'Rung', unit: step.sides === 'each' ? 'per side' : 'reps', items: rungs.map((rung, index) => ({ value: String(rung), load: load(index) })) };
@@ -104,12 +124,13 @@ export function buildTimeline(content: ProgramContent): Segment[] {
         round: { current, total, unit: every === 60 ? 'Minute' : 'Interval' },
       });
     } else if (step.mode === 'ladder' && !step.capSeconds) {
-      const rungs = parseLadder(step.ladder) ?? [1];
+      const matrix = stepMatrix(step);
+      const roundCount = matrix ? Math.max(1, matrix[0]?.reps.length ?? 1) : (parseLadder(step.ladder)?.length ?? 1);
       const totalSets = Math.max(1, step.sets ?? 1);
       const duration = null;
       for (let set = 1; set <= totalSets; set++) {
-        for (let rung = 1; rung <= rungs.length; rung++) {
-          const round = { current: rung, total: rungs.length, unit: 'Rung' as const };
+        for (let rung = 1; rung <= roundCount; rung++) {
+          const round = { current: rung, total: roundCount, unit: matrix ? 'Round' as const : 'Rung' as const };
           const cycle = { current: set, total: totalSets };
           const target = { dose: roundDose(step, rung), load: roundLoad(step, rung), round, cycle };
           if (step.sides === 'each') {

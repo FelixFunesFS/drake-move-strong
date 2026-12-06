@@ -17,6 +17,13 @@ export interface RepProgression {
   unit: string;
 }
 
+export interface RoundMatrixRow {
+  /** Movement name, e.g. "Swings", "Squats", "Clean & Press". */
+  name: string;
+  /** Rep target for each round in order, e.g. ["10", "9", "10"]. */
+  reps: string[];
+}
+
 export interface ProgramStep {
   id: string;
   exerciseId: string | null;
@@ -28,6 +35,8 @@ export interface ProgramStep {
   reps?: string | null;
   /** ladder rungs, e.g. "1, 2, 3" or a pyramid such as "2, 4, 6, 4, 2". */
   ladder?: string | null;
+  /** ladder: multi-movement rounds where each movement has its own rep target per round. */
+  roundMatrix?: RoundMatrixRow[] | null;
   /** emom: optional arithmetic rep progression instead of the same reps every interval. */
   repProgression?: RepProgression | null;
   /** ladder and emom: optional load for each rung/interval; missing entries use `load`. */
@@ -107,6 +116,7 @@ export const LIMITS = {
   prepSeconds: [0, 120], switchSeconds: [0, 120], capSeconds: [0, 7200],
   progressionStart: [1, 99], progressionStep: [-50, 50], progressionUnit: 24,
   loadSequence: 100, load: 60, parts: 6, part: 40,
+  matrixRows: 6, matrixRounds: 10, matrixName: 40, matrixRep: 12,
 } as const;
 const NUMERIC_FIELDS = ['sets', 'rounds', 'workSeconds', 'restSeconds', 'prepSeconds', 'switchSeconds', 'capSeconds'] as const;
 const FIELD_LABELS: Record<(typeof NUMERIC_FIELDS)[number], string> = {
@@ -144,6 +154,17 @@ export function parseLadder(text: string | null | undefined): number[] | null {
   return rungs.every(rung => rung >= 1) ? rungs : null;
 }
 
+/** Normalized multi-movement round matrix rows, or null when not set. */
+export function stepMatrix(step: Pick<ProgramStep, 'roundMatrix'>): RoundMatrixRow[] | null {
+  const rows = step.roundMatrix;
+  if (!rows || rows.length === 0) return null;
+  const cleaned = rows.map(row => ({
+    name: row.name.trim(),
+    reps: row.reps.map(rep => rep.trim()).filter(Boolean),
+  })).filter(row => row.name && row.reps.length > 0);
+  return cleaned.length > 0 ? cleaned : null;
+}
+
 /** The movements of a complex, in order; empty for a single movement. */
 export const stepParts = (step: Pick<ProgramStep, 'parts'>): string[] => (step.parts ?? []).map(part => part.trim()).filter(Boolean);
 /** A complex the way a coach writes it: "2 cleans + 1 press + 3 front squats". */
@@ -169,6 +190,11 @@ export function roundDose(step: ProgramStep, current: number): string {
     return `${reps} ${progression.unit.trim() || 'reps'}`;
   }
   if (step.mode === 'ladder') {
+    const matrix = stepMatrix(step);
+    if (matrix) {
+      const index = Math.max(1, current) - 1;
+      return matrix.map(row => `${row.reps[index] ?? ''} ${row.name}`.trim()).filter(Boolean).join(' · ');
+    }
     const rungs = parseLadder(step.ladder);
     const rung = rungs?.[Math.max(1, current) - 1];
     return rung == null ? '' : `${rung} ${rung === 1 ? 'rep' : 'reps'}`;
@@ -198,6 +224,13 @@ export function doseLabel(step: ProgramStep): string {
       return sets > 1 ? (perSet ? `${sets} × ${perSet}` : `${sets} ${stepParts(step).length > 0 ? 'rounds' : 'sets'}`) : perSet;
     }
     case 'ladder': {
+      const matrix = stepMatrix(step);
+      if (matrix) {
+        const roundCount = matrix[0]?.reps.length ?? 0;
+        const sets = step.sets ?? 1;
+        const base = `${roundCount} ${roundCount === 1 ? 'round' : 'rounds'} · ${matrix.length} ${matrix.length === 1 ? 'movement' : 'movements'}`;
+        return `${base}${sets > 1 ? ` × ${sets}` : ''}${sideSuffix(step)}`;
+      }
       const rungs = parseLadder(step.ladder);
       const ladder = rungs ? `(${rungs.join(', ')})` : '(ladder)';
       return `${ladder} × ${step.sets ?? 1}${sideSuffix(step)}`;
@@ -248,7 +281,39 @@ export function validateProgram(content: ProgramContent): ProgramIssue[] {
         if (!Number.isFinite(value) || !Number.isInteger(value) || value < low || value > high) flag(`${FIELD_LABELS[field]} must be a whole number from ${low} to ${high}.`);
       }
       if ((step.mode === 'time' || step.mode === 'emom') && !((step.workSeconds ?? 0) >= 1)) flag('set a work time of at least 1 second.');
-      if (step.mode === 'ladder' && !parseLadder(step.ladder)) flag('enter ladder rungs such as 1, 2, 3.');
+      const rawMatrix = step.roundMatrix;
+      const hasMatrix = Array.isArray(rawMatrix) && rawMatrix.length > 0;
+      if (hasMatrix) {
+        if (rawMatrix.length > LIMITS.matrixRows) flag(`a round matrix lists at most ${LIMITS.matrixRows} movements.`);
+        const expectedRounds = rawMatrix[0]?.reps.length ?? 0;
+        let matrixInvalid = false;
+        for (const row of rawMatrix) {
+          const rowName = row.name.trim();
+          if (!rowName || rowName.length > LIMITS.matrixName) {
+            flag(`each movement in a round matrix is 1 to ${LIMITS.matrixName} characters.`);
+            matrixInvalid = true;
+            break;
+          }
+          if (row.reps.length < 1 || row.reps.length > LIMITS.matrixRounds) {
+            flag(`a round matrix has 1 to ${LIMITS.matrixRounds} rounds.`);
+            matrixInvalid = true;
+            break;
+          }
+          if (row.reps.length !== expectedRounds) {
+            flag('every movement in the round matrix needs the same number of rounds.');
+            matrixInvalid = true;
+            break;
+          }
+          if (row.reps.some(rep => !rep.trim() || rep.length > LIMITS.matrixRep)) {
+            flag(`each round rep target is 1 to ${LIMITS.matrixRep} characters.`);
+            matrixInvalid = true;
+            break;
+          }
+        }
+        void matrixInvalid;
+      } else if (step.mode === 'ladder' && !parseLadder(step.ladder)) {
+        flag('enter ladder rungs such as 1, 2, 3.');
+      }
       const progression = step.repProgression;
       if (step.mode === 'emom' && progression) {
         if (!Number.isInteger(progression.start) || progression.start < LIMITS.progressionStart[0] || progression.start > LIMITS.progressionStart[1]) flag('starting reps must be a whole number from 1 to 99.');
@@ -288,6 +353,17 @@ export function parseProgram(raw: unknown): ProgramContent {
         name: text(step.name) ?? '',
         mode: MODE_ORDER.find(mode => mode === step.mode) ?? 'sets',
         sets: whole(step.sets), reps: text(step.reps), ladder: text(step.ladder),
+        roundMatrix: Array.isArray(step.roundMatrix)
+          ? step.roundMatrix
+            .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object')
+            .slice(0, LIMITS.matrixRows)
+            .map(row => ({
+              name: text(row.name) ?? '',
+              reps: Array.isArray(row.reps)
+                ? row.reps.filter((rep): rep is string => typeof rep === 'string').slice(0, LIMITS.matrixRounds)
+                : [],
+            }))
+          : null,
         repProgression: step.repProgression && typeof step.repProgression === 'object' ? {
           start: whole((step.repProgression as Record<string, unknown>).start) ?? 0,
           step: whole((step.repProgression as Record<string, unknown>).step) ?? 0,
@@ -315,10 +391,13 @@ export interface MemberWorkoutItem {
 export function memberWorkoutItems(content: ProgramContent): MemberWorkoutItem[] {
   return content.blocks.flatMap(block => block.steps.map(step => {
     const timed = step.mode === 'time' || step.mode === 'emom';
+    const matrix = stepMatrix(step);
     return {
       id: step.id, block: block.title, name: step.name, dose: [complexLabel(step), doseLabel(step)].filter(Boolean).join(' · '),
       sets: Math.max(1, (timed ? step.rounds : step.sets) ?? 1),
-      reps: step.mode === 'ladder' ? (parseLadder(step.ladder)?.join(', ') ?? null) : (step.reps?.trim() || null),
+      reps: step.mode === 'ladder'
+        ? (matrix ? matrix.map(row => `${row.name}: ${row.reps.join('/')}`).join(' · ') : (parseLadder(step.ladder)?.join(', ') ?? null))
+        : (step.reps?.trim() || null),
       durationSeconds: timed ? (step.workSeconds ?? null) : null,
       restSeconds: step.mode === 'emom' ? null : (step.restSeconds || null),
       cues: step.cues, regression: step.regression?.trim() || null, load: loadLabel(step), videoId: step.videoId ?? null,

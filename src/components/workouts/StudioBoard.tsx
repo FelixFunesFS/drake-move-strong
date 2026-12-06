@@ -6,7 +6,7 @@ type Variant = 'screen' | 'phone';
 
 /** Type on the studio TV scales with its 16:9 frame (`--u`, set by the display); the phone remote uses fixed sizes. */
 const scaled = (units: number, floor: string) => ({ fontSize: `max(${floor}, calc(var(--u) * ${units}))` });
-const SHORT_NAME: Record<Rail['name'], string> = { Rung: 'Rung', Minute: 'Min', Interval: 'No.' };
+const SHORT_NAME: Record<Rail['name'], string> = { Rung: 'Rung', Round: 'Round', Minute: 'Min', Interval: 'No.' };
 
 /** A complex: its movements in the order they are done, back to back. */
 export function ComplexFlow({ parts, variant }: { parts: string[]; variant: Variant }) {
@@ -36,6 +36,55 @@ interface RoundRailProps {
 export function RoundRail({ rail, current, variant }: RoundRailProps) {
   const screen = variant === 'screen';
   const count = rail.items.length;
+  const isMatrix = rail.items.some(item => item.lines && item.lines.length > 0);
+  if (isMatrix) {
+    const lineUnits = count <= 4 ? 1.55 : count <= 6 ? 1.25 : 1.05;
+    return (
+      <ol aria-label={`All ${count} rounds`}
+        className={screen ? 'flex w-full justify-center gap-[calc(var(--u)*0.8)]' : 'grid grid-cols-1 gap-2 sm:grid-cols-2'}>
+        {rail.items.map((item, index) => {
+          const place = index + 1;
+          const state = current == null ? 'open' : place < current ? 'done' : place === current ? 'now' : 'ahead';
+          return (
+            <li key={place} aria-current={state === 'now' ? 'step' : undefined}
+              className={cn(
+                'flex min-w-0 flex-col text-left transition-colors duration-300 motion-reduce:transition-none',
+                screen
+                  ? 'max-w-[calc(var(--u)*22)] flex-1 basis-0 gap-[calc(var(--u)*0.55)] rounded-[calc(var(--u)*0.9)] border-[max(2px,calc(var(--u)*0.15))] px-[calc(var(--u)*1)] py-[calc(var(--u)*0.85)]'
+                  : 'gap-1.5 rounded-xl border p-3',
+                state === 'now' ? 'border-drake-gold bg-drake-gold text-drake-dark'
+                  : state === 'done' ? 'border-white/10 text-white/50'
+                  : 'border-white/20 bg-white/[0.07] text-white',
+              )}>
+              <span className={cn('font-hero uppercase tracking-[0.14em]', state === 'now' ? 'text-drake-dark/80' : state === 'done' ? 'text-white/50' : 'text-drake-gold', !screen && 'text-xs')}
+                style={screen ? scaled(1, '0.7rem') : undefined}>
+                Round {place}{state === 'done' && <span className="sr-only"> done</span>}
+              </span>
+              <ul className={cn('flex flex-col', screen ? 'gap-[calc(var(--u)*0.35)]' : 'gap-1')}>
+                {(item.lines ?? []).map((line, lineIndex) => (
+                  <li key={`${line.name}-${lineIndex}`} className="flex items-baseline gap-2 leading-snug"
+                    style={screen ? scaled(lineUnits, '0.85rem') : undefined}>
+                    <span className={cn('shrink-0 font-hero tabular-nums', state === 'now' ? 'text-drake-dark' : state === 'done' ? 'text-white/50' : 'text-drake-gold', !screen && 'text-base')}>
+                      {line.reps}
+                    </span>
+                    <span className={cn('min-w-0 truncate font-heading font-semibold', !screen && 'text-sm')}>
+                      {line.name}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {item.load && (
+                <span className={cn('mt-auto truncate font-heading font-semibold opacity-75', !screen && 'text-xs')}
+                  style={screen ? scaled(0.95, '0.65rem') : undefined}>
+                  {item.load}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    );
+  }
   const valueUnits = count <= 6 ? 3.4 : count <= 9 ? 2.8 : 2.2;
   return (
     <ol aria-label={`All ${count} ${rail.name.toLowerCase()}s`}

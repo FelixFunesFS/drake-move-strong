@@ -231,3 +231,40 @@ describe('member view of an assigned version', () => {
     expect(items[1]).toMatchObject({ name: 'Farmer carry', sets: 3, durationSeconds: 45, restSeconds: 45 });
   });
 });
+
+describe('multi-movement round matrix', () => {
+  const matrix = [
+    { name: 'Swings', reps: ['10', '9', '10'] },
+    { name: 'Squats', reps: ['2', '1', '2'] },
+    { name: 'Clean & Press', reps: ['3', '2', '3'] },
+  ];
+
+  test('validates synchronized rounds and rejects mismatched round counts', () => {
+    const valid = program(step({ id: 'm1', name: 'Circuit', mode: 'ladder', ladder: null, roundMatrix: matrix, capSeconds: 600 }));
+    expect(validateProgram(valid)).toEqual([]);
+
+    const mismatched = program(step({
+      id: 'm2', name: 'Broken', mode: 'ladder', ladder: null,
+      roundMatrix: [{ name: 'Swings', reps: ['10', '9', '10'] }, { name: 'Squats', reps: ['2', '1'] }],
+    }));
+    expect(validateProgram(mismatched).some(i => i.message.includes('same number of rounds'))).toBe(true);
+  });
+
+  test('builds a self-paced countdown with all round columns when capped, or coach-led rounds when uncapped', () => {
+    const capped = buildTimeline(program(step({ id: 'm1', name: 'Circuit', mode: 'ladder', ladder: null, roundMatrix: matrix, capSeconds: 600 })));
+    expect(capped).toHaveLength(1);
+    expect(capped[0].selfPaced).toBe(true);
+    expect(capped[0].rail?.name).toBe('Round');
+    expect(capped[0].rail?.items).toHaveLength(3);
+    expect(capped[0].rail?.items[0].lines).toEqual([
+      { reps: '10', name: 'Swings' },
+      { reps: '2', name: 'Squats' },
+      { reps: '3', name: 'Clean & Press' },
+    ]);
+
+    const coachLed = buildTimeline(program(step({ id: 'm1', name: 'Circuit', mode: 'ladder', ladder: null, roundMatrix: matrix, sets: 1 })));
+    expect(coachLed).toHaveLength(3);
+    expect(coachLed[1].round).toEqual({ current: 2, total: 3, unit: 'Round' });
+    expect(coachLed[1].dose).toBe('9 Swings · 1 Squats · 2 Clean & Press');
+  });
+});

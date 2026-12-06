@@ -1,13 +1,13 @@
 import { useEffect, useId, useState } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
-import { ArrowDown, ArrowUp, ChevronDown, Copy, GripVertical, Replace, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Copy, GripVertical, Plus, Replace, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
-import { complexLabel, doseLabel, LIMITS, loadLabel, MODE_LABELS, MODE_ORDER, type ProgramStep, type StepMode } from '@/lib/workoutProgram';
+import { complexLabel, doseLabel, LIMITS, loadLabel, MODE_LABELS, MODE_ORDER, type ProgramStep, type RoundMatrixRow, type StepMode } from '@/lib/workoutProgram';
 
 /** Fills in what a timer type needs when the coach switches to it, keeping anything already entered. */
 function withModeDefaults(step: ProgramStep, mode: StepMode): Partial<ProgramStep> {
@@ -68,6 +68,18 @@ function ListField({ items, parse, onChange, ...field }: {
   // Follow a change made elsewhere without overwriting what is being typed.
   useEffect(() => { setText(current => (parse(current).join(', ') === saved ? current : saved)); }, [saved]); // eslint-disable-line react-hooks/exhaustive-deps
   return <TextField {...field} value={text} onChange={value => { setText(value); const next = parse(value); onChange(next.length > 0 ? next : null); }} />;
+}
+
+const parseMatrixReps = (text: string) => text.split(',').map(part => part.trim()).filter(Boolean).slice(0, LIMITS.matrixRounds);
+
+function MatrixRepsInput({ reps, onChange, ariaLabel }: { reps: string[]; onChange: (reps: string[]) => void; ariaLabel: string }) {
+  const saved = reps.join(', ');
+  const [text, setText] = useState(saved);
+  useEffect(() => { setText(current => (parseMatrixReps(current).join(', ') === saved ? current : saved)); }, [saved]);
+  return (
+    <Input aria-label={ariaLabel} value={text} maxLength={LIMITS.matrixRounds * (LIMITS.matrixRep + 2)} placeholder="10, 9, 10" className="h-10"
+      onChange={event => { const value = event.target.value; setText(value); onChange(parseMatrixReps(value)); }} />
+  );
 }
 
 interface StepEditorProps {
@@ -156,7 +168,68 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
               <NumberField label="Rest between sets" value={step.restSeconds} onChange={restSeconds => onChange({ restSeconds })} min={0} max={3600} suffix="sec" />
             </>}
             {step.mode === 'ladder' && <>
-              <TextField label="Rungs or pyramid" value={step.ladder} onChange={ladder => onChange({ ladder })} placeholder="2, 4, 6, 4, 2" maxLength={40} hint="Pyramid by weight? Repeat the reps: 5, 5, 5." />
+              <div className="col-span-2 space-y-1.5 sm:col-span-3">
+                <Label htmlFor={`${panelId}-ladder-format`}>Round format</Label>
+                <Select value={step.roundMatrix && step.roundMatrix.length > 0 ? 'matrix' : 'rungs'} onValueChange={format => {
+                  if (format === 'rungs') {
+                    onChange({ roundMatrix: null, ladder: step.ladder || '2, 4, 6, 4, 2' });
+                  } else {
+                    const starter: RoundMatrixRow[] = (step.parts && step.parts.length > 0)
+                      ? step.parts.slice(0, LIMITS.matrixRows).map(part => ({ name: part, reps: ['10', '8', '6'] }))
+                      : [
+                          { name: 'Swings', reps: ['10', '9', '10'] },
+                          { name: 'Squats', reps: ['2', '1', '2'] },
+                          { name: 'Clean & Press', reps: ['3', '2', '3'] },
+                        ];
+                    onChange({ roundMatrix: starter, ladder: null });
+                  }
+                }}>
+                  <SelectTrigger id={`${panelId}-ladder-format`} className="h-11"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="rungs">Single movement (rungs, e.g. 2, 4, 6, 4, 2)</SelectItem>
+                    <SelectItem value="matrix">Multi-movement rounds (each movement has its own reps)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {step.roundMatrix && step.roundMatrix.length > 0 ? (
+                <div className="col-span-2 space-y-2.5 rounded-lg border bg-surface-1 p-3 sm:col-span-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-muted-foreground">Enter each movement and its reps per round separated by commas (same number of rounds for each).</p>
+                  </div>
+                  <div className="space-y-2">
+                    {step.roundMatrix.map((row, rowIndex) => (
+                      <div key={rowIndex} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
+                        <Input aria-label={`Movement ${rowIndex + 1}`} value={row.name} maxLength={LIMITS.matrixName} placeholder="Swings" className="h-10"
+                          onChange={event => {
+                            const next = step.roundMatrix!.map((item, i) => i === rowIndex ? { ...item, name: event.target.value } : item);
+                            onChange({ roundMatrix: next });
+                          }} />
+                        <MatrixRepsInput ariaLabel={`Reps per round for ${row.name || `movement ${rowIndex + 1}`}`} reps={row.reps}
+                          onChange={reps => {
+                            const next = step.roundMatrix!.map((item, i) => i === rowIndex ? { ...item, reps } : item);
+                            onChange({ roundMatrix: next });
+                          }} />
+                        <Button type="button" variant="ghost" size="icon" className="h-10 w-10 shrink-0" disabled={step.roundMatrix!.length <= 1}
+                          aria-label={`Remove ${row.name || `movement ${rowIndex + 1}`}`}
+                          onClick={() => onChange({ roundMatrix: step.roundMatrix!.filter((_, i) => i !== rowIndex) })}>
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                  {step.roundMatrix.length < LIMITS.matrixRows && (
+                    <Button type="button" variant="outline" size="sm" className="h-9"
+                      onClick={() => {
+                        const cols = Math.max(1, step.roundMatrix![0]?.reps.length ?? 3);
+                        onChange({ roundMatrix: [...step.roundMatrix!, { name: '', reps: Array.from({ length: cols }, () => '5') }] });
+                      }}>
+                      <Plus className="mr-1.5 h-3.5 w-3.5" />Add movement
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <TextField label="Rungs or pyramid" value={step.ladder} onChange={ladder => onChange({ ladder })} placeholder="2, 4, 6, 4, 2" maxLength={40} hint="Pyramid by weight? Repeat the reps: 5, 5, 5." />
+              )}
               <NumberField label="Times through" value={step.sets} onChange={sets => onChange({ sets })} min={LIMITS.sets[0]} max={LIMITS.sets[1]} />
               <NumberField label="Rest between ladders" value={step.restSeconds} onChange={restSeconds => onChange({ restSeconds })} min={LIMITS.restSeconds[0]} max={LIMITS.restSeconds[1]} suffix="sec" />
             </>}
