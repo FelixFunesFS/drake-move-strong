@@ -156,7 +156,7 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
               <NumberField label="Rest between sets" value={step.restSeconds} onChange={restSeconds => onChange({ restSeconds })} min={0} max={3600} suffix="sec" />
             </>}
             {step.mode === 'ladder' && <>
-              <TextField label="Rungs or pyramid" value={step.ladder} onChange={ladder => onChange({ ladder })} placeholder="2, 4, 6, 4, 2" maxLength={40} hint="Every rung is shown with its exact target. A pyramid by weight repeats the reps: 5, 5, 5." />
+              <TextField label="Rungs or pyramid" value={step.ladder} onChange={ladder => onChange({ ladder })} placeholder="2, 4, 6, 4, 2" maxLength={40} hint="Pyramid by weight? Repeat the reps: 5, 5, 5." />
               <NumberField label="Times through" value={step.sets} onChange={sets => onChange({ sets })} min={LIMITS.sets[0]} max={LIMITS.sets[1]} />
               <NumberField label="Rest between ladders" value={step.restSeconds} onChange={restSeconds => onChange({ restSeconds })} min={LIMITS.restSeconds[0]} max={LIMITS.restSeconds[1]} suffix="sec" />
             </>}

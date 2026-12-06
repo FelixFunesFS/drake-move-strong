@@ -135,6 +135,7 @@ describe('timeline', () => {
     const ladder = buildTimeline(program(step({ mode: 'ladder', ladder: '1, 2, 3', sets: 2, restSeconds: 30 })));
     expect(ladder.every(segment => !segment.selfPaced && segment.rail?.items.map(item => item.value).join() === '1,2,3')).toBe(true);
     expect(ladder[1].round?.current).toBe(2);
+    expect(ladder.slice(0, 2).map(segment => segment.dose)).toEqual(['1 rep', '2 reps']);
     const emom = buildTimeline(program(step({ mode: 'emom', rounds: 4, workSeconds: 60, loadSequence: ['16 kg'], repProgression: { start: 20, step: -5, unit: 'swings' } })));
     expect(emom[0].rail).toEqual({ name: 'Minute', unit: 'swings', items: [{ value: '20', load: '16 kg' }, { value: '15', load: null }, { value: '10', load: null }, { value: '5', load: null }] });
     // Nothing to compare: the same reps every minute, a single rung, an EMOM too long to read, or a dose the coach rewrote.

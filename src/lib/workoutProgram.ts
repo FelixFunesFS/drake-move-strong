@@ -171,7 +171,7 @@ export function roundDose(step: ProgramStep, current: number): string {
   if (step.mode === 'ladder') {
     const rungs = parseLadder(step.ladder);
     const rung = rungs?.[Math.max(1, current) - 1];
-    return rung == null ? '' : `${rung} reps`;
+    return rung == null ? '' : `${rung} ${rung === 1 ? 'rep' : 'reps'}`;
   }
   return doseLabel(step);
 }

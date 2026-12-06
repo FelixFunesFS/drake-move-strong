@@ -61,7 +61,7 @@ export function RoundRail({ rail, current, variant }: RoundRailProps) {
             </span>
             <span className={cn('font-hero tabular-nums', !screen && 'text-2xl')} style={screen ? scaled(valueUnits, '1.25rem') : undefined}>{item.value}</span>
             <span className={cn('max-w-full truncate font-heading font-semibold', !screen && 'text-[11px]')} style={screen ? scaled(1.05, '0.65rem') : undefined}>
-              {item.load ?? rail.unit}
+              {item.load ?? (item.value === '1' && rail.unit === 'reps' ? 'rep' : rail.unit)}
             </span>
           </li>
         );

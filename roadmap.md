@@ -3,6 +3,30 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
+## Current request: screen changes without a reload feel, and self-paced studio boards
+- [x] Tab taps (Member, Coach, Owner): the screen you are on stays in place until the next one is ready, then settles in with a short fade. The grey placeholder is now only for the very first load.
+- [x] Public pages: the page you are on stays while the next one downloads; a thin gold line across the top shows it is on its way. Pointing at, touching or tabbing to any link starts its download early, on the public site and in the app.
+- [x] Studio screen, self-paced ladders and pyramids: add a time cap to a ladder and the TV shows one countdown with every rung (reps and load) on screen at once, marked "Self-paced". Without a cap it stays coach-led, and now also shows the whole ladder with the current rung in gold and finished rungs dimmed.
+- [x] Complexes: a movement can list the movements done back to back, in order (up to 6). The TV, the phone remote, the builder summary and the member's workout show the order.
+- [x] EMOMs that build up or come down (up to 12 intervals) show every minute's target, with the current minute in gold.
+- [x] Builder fix: the "Load by rung" box lost spaces while typing ("16 kg" became "16kg") and would not let a comma be deleted. Both list boxes now keep the text exactly as typed.
+- [x] Wording: one rep now reads "1 rep", not "1 reps".
+- [x] Removed: the per-link preload helper (one listener now covers every link), the old cross-fade that emptied the screen between tabs, and its animation library from the screen frame.
+- [x] Checked: 175 tests (4 new for the board, complexes and limits; the database publish check for complexes), and a signed-in run in the preview: Home stays on screen with the gold line while About is held back; four member screen changes with the placeholder never appearing; complex and loads typed one character at a time in the builder; TV at 16:9 (self-paced board, coach-led ladder of 10, EMOM minute 3 of 6) and the phone remote without sideways scroll. The TV and remote were shown a sample session, so nothing was published; the two drafts made for the builder check were deleted.
+- [ ] Not observed: a real TV across a room (type size of ten rungs), a real phone on a slow connection, and a live class with a self-paced block started from Present (the pieces were checked separately).
+
+### Studio workouts: ready to build next
+- [ ] Rotating EMOM: a different movement each minute (minute 1 swings, minute 2 push-ups, repeat).
+- [ ] Self-paced rounds for time or AMRAP: a round tally the coach taps from the remote, shown on the TV.
+- [ ] A complex whose reps change per movement and per rung (today the rung number applies to the whole complex).
+- [ ] EMOMs longer than 12 intervals show only the current minute; add a paged strip if coaches want the whole plan.
+- [ ] Self-paced ladders one side at a time show "per side" on one board; add left/right prompts only if coaches ask.
+- [ ] Member follow-along screen shows a complex as one line of text; give it the same order strip.
+
+### Loading: ready to build next
+- [ ] After a new version is published, a phone that still has the old one open can fail to open a screen it has not visited; reload once automatically when that happens.
+- [ ] On a slow connection the tapped tab only lights up when its screen appears (the gold line shows first); light the tab on tap as well.
+
 ## Current request: coach scrolling and Coach / Owner switching
 - [x] Coach and Owner screens scroll on a phone from the first visit: the "how the modes work" guide no longer opens by itself (an open guide locks the page behind it). Owners open it from the question-mark button beside the mode switch, or from the More menu on a phone.
 - [x] Switching Coach / Owner keeps the same top bar, menu and bottom bar on screen; only the screen in the middle changes. Owner screens still check for the owner role on their own.
@@ -11,8 +35,8 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [ ] Not observed: a coach-only sign-in typing an owner address (sent to the member home, as before; needs a second account). Real iPhone and Android scrolling.
 
 ### Screen changes: ready to build next
-- [ ] Portal tab taps: keep the current screen visible until the next one is ready instead of fading to a placeholder (the fade-out, placeholder, fade-in sequence is what reads as a reload).
-- [ ] Public pages (About, Schedule, Pricing, Contact): show the page frame while the next page downloads instead of a blank area.
+- [x] Portal tab taps: keep the current screen visible until the next one is ready instead of fading to a placeholder (the fade-out, placeholder, fade-in sequence is what reads as a reload).
+- [x] Public pages (About, Schedule, Pricing, Contact): show the page frame while the next page downloads instead of a blank area.
 - [ ] Member view ↔ Staff: the two shells still swap as a whole; share the frame if owners switch often.
 - [ ] Decide whether pulling down at the top of a screen should reload the installed app (it does today on Android); if not, turn it off for the app screens and add a refresh control where data can go stale.
 - [ ] Class booking, intro and purchase links open PunchPass outside the app until the native booking cutover.
