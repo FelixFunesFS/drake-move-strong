@@ -1,3 +1,4 @@
 # UI primitives
 - Hover and selected states use the `highlight` token (gold in `:root`, tide tint in `.app-shell`); `accent` stays the one gold focal action, so shared buttons look unchanged on public pages while the app keeps gold for a single action.
 - Explain controls with `InfoTip` (opens on hover, focus and tap) or `WithTip` around an icon-only button; never rely on the `title` attribute alone for instructions a phone user needs.
+- A field never shows sample data as its placeholder or saves it as a value: placeholders are short prompts in the `placeholder` colour token, examples go in a hint or a quick-pick button outside the box, and a value the app fills in carries the `SuggestedTag` (workout builder: `StepFields.tsx`, `modeDefaults`) until the user changes or keeps it; otherwise people cannot tell what they entered from what is a sample.

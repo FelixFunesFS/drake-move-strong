@@ -32,11 +32,9 @@ const describedBy = (id: string, hint?: string, suggested?: boolean) => [hint &&
 function FieldShell({ id, label, hint, suggested, children }: FieldAids & { id: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <div className="flex min-h-5 items-center justify-between gap-2">
-        <Label htmlFor={id}>{label}</Label>
-        {suggested && <SuggestedTag id={`${id}-tag`} />}
-      </div>
+      <Label htmlFor={id}>{label}</Label>
       {children}
+      {suggested && <div><SuggestedTag id={`${id}-tag`} /></div>}
       {hint && <p id={`${id}-hint`} className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );

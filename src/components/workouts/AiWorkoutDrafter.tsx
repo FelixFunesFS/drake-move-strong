@@ -23,6 +23,9 @@ interface DraftPayload {
   questions?: string[];
 }
 
+/** Offered under the box and used only when the coach asks for it, so it never passes for something they typed. */
+const AI_PROMPT_EXAMPLE = 'Descending circuit with a 10 minute cap: swings 10/8/6, step-ups 10/8/6, squats 5/3/1, plus a warm-up and a cool-down.';
+
 interface AiWorkoutDrafterProps {
   existing: ProgramContent;
   studioMovements?: string[];

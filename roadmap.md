@@ -3,6 +3,14 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
+## Current request: fields that show what is real
+- [x] Every field has three visible states: empty (blank box, lighter prompt), suggested (dashed edge and a Suggested mark) and entered (solid edge, bolder value). Applies to every form through the shared inputs.
+- [x] Workout builder: no sample text inside boxes; examples moved to hints and tap-to-use buttons; new movements and timer-type switches mark their starting numbers as Suggested with Keep all; ladders and round tables start blank, with an explicit, clearable example.
+- [x] Other forms: sample names, phone numbers, emails, promo wording and contract text removed from boxes or prefixed with "e.g."; number boxes select their content on tap.
+- [ ] Suggested marks last for the visit: after a reload a saved starting value shows as entered. Store the mark with the draft only if coaches ask for it.
+- [ ] Owner forms that open with studio defaults (class length 60, capacity 12) are not marked Suggested; add the mark there if owners find them ambiguous.
+- [ ] Not observed on a physical phone (tap-to-select on number boxes on iOS).
+
 ## Current request: remove repeated studio instructions and reduce Light login haze
 - [x] Removed the redundant self-paced instruction above round boards; retained coaching cues below the board and the stopwatch label for coach-led work.
 - [x] Narrowed only the Light login photo fade by 80% (mobile 50% → 10% of the image, desktop 35% → 7%); verified loaded photos and unchanged Dark masks at 320, 390 and 1682px, with no horizontal overflow. Signed-in live studio matrix retains its timer/table and lower cues without the repeated upper instruction. 53 targeted regression tests pass; build OK. No session or history data changed.
