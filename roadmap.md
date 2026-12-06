@@ -3,6 +3,12 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
+## Current request: easier-to-scan workout tables
+- [x] Centered and constrained TV matrices, tightened movement-to-round spacing, and added alternating row bands while retaining current-round highlighting and phone chunking.
+- [x] Removed the two requested procedural cues from the descending circuit and published version 3 through the coach builder; the flow required no cue changes. Earlier versions and class history remain intact.
+- [x] Both examples passed 14 TV/phone/tablet table checks (320–1920px) with distinct row bands, fitted cells and no horizontal overflow; 31 workout tests pass, targeted lint is clean, and build OK.
+- [ ] Physical studio-TV viewing-distance and phone checks remain outside browser verification.
+
 ## Current request: card-free studio login
 - [x] Removed the floating login card; authentic studio photography dissolves into the themed canvas, with a card-free form, tide tabs, one gold action and password visibility controls.
 - [x] Verified real password sign-in to the member dashboard, invitation email and password visibility, 24 light/dark viewport checks (320–1440px), and reachable submission at keyboard-sized heights. 19 auth-destination/contrast tests pass, targeted lint is clean, and automated WCAG A/AA checks pass on both forms in both themes at phone/desktop sizes. The existing remote-return logic is unchanged and covered by regression tests, not a new remote-session browser run.

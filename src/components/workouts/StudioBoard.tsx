@@ -49,12 +49,12 @@ function MatrixTable({ items, current, variant, offset = 0 }: { items: RailItem[
   const dense = rows.length >= 5;
   const hasLoads = items.some(item => item.load);
   const firstWidth = screen
-    ? items.length <= 3 ? '34%' : items.length <= 5 ? '30%' : '24%'
-    : items.length <= 3 ? '40%' : '34%';
+    ? items.length <= 3 ? '28%' : items.length <= 5 ? '26%' : '24%'
+    : items.length <= 3 ? '36%' : '32%';
   const valueUnits = items.length <= 4 ? (dense ? 2 : 2.65) : items.length <= 6 ? 2.05 : 1.7;
 
   return (
-    <div className={cn('w-full min-w-0 max-w-full overflow-hidden border border-border/70 bg-surface-2/40', screen ? 'rounded-[calc(var(--u)*0.7)]' : 'rounded-xl')}>
+    <div className={cn('mx-auto w-full min-w-0 overflow-hidden border border-border/70 bg-surface-1', screen ? 'max-w-5xl rounded-[calc(var(--u)*0.7)]' : 'max-w-full rounded-lg')}>
       <table className="w-full table-fixed border-collapse" aria-label={`Rounds ${offset + 1} to ${offset + items.length}, with every movement and rep target`}>
         <colgroup>
           <col style={{ width: firstWidth }} />
@@ -81,14 +81,14 @@ function MatrixTable({ items, current, variant, offset = 0 }: { items: RailItem[
         </thead>
         <tbody>
           {rows.map((row, rowIndex) => (
-            <tr key={`${row.name}-${rowIndex}`}>
+            <tr key={`${row.name}-${rowIndex}`} className={rowIndex % 2 === 0 ? 'bg-surface-1' : 'bg-surface-2'}>
               <th scope="row" className={cn('border-b border-border/50 text-left align-middle font-heading font-semibold leading-tight text-foreground [overflow-wrap:anywhere]', screen ? 'px-[calc(var(--u)*0.75)] py-[calc(var(--u)*0.35)]' : 'px-2 py-2.5 text-xs sm:text-sm')}
                 style={screen ? scaled(dense ? 1.05 : 1.25, '0.7rem') : undefined}>{row.name}</th>
               {items.map((item, index) => {
                 const place = offset + index + 1;
                 const state = roundState(place, current);
                 return (
-                  <td key={place} className={cn('border-b border-l border-border/50 text-center align-middle font-hero tabular-nums leading-none', stateClass(state), screen ? 'px-[calc(var(--u)*0.2)] py-[calc(var(--u)*0.35)]' : 'px-0.5 py-2.5', !screen && (items.length > 4 ? 'text-base' : 'text-2xl'))}
+                  <td key={place} className={cn('border-b border-l border-border/50 text-center align-middle font-hero tabular-nums leading-none', state === 'now' ? 'bg-accent text-accent-foreground' : state === 'done' ? 'text-muted-foreground' : 'text-foreground', screen ? 'px-[calc(var(--u)*0.2)] py-[calc(var(--u)*0.35)]' : 'px-0.5 py-2.5', !screen && (items.length > 4 ? 'text-base' : 'text-2xl'))}
                     style={screen ? scaled(valueUnits, '1rem') : undefined}>
                     {item.lines?.[rowIndex]?.reps || '—'}
                   </td>
