@@ -12,6 +12,7 @@ import { SEO } from '@/components/SEO';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { z } from 'zod';
 import { trackMetaEvent } from '@/hooks/useMetaPixel';
+import { clearAuthDestination, readAuthDestination, safeAuthDestination } from '@/lib/authDestination';
 
 const emailSchema = z.string().trim().email('Please enter a valid email address');
 const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
@@ -39,12 +40,15 @@ export default function Auth() {
   const [signupLastName, setSignupLastName] = useState('');
 
   // Get the intended destination
-  const explicitFrom = (location.state as { from?: { pathname: string } })?.from?.pathname;
+  const from = (location.state as { from?: { pathname: string; search?: string; hash?: string } } | null)?.from;
+  const [explicitFrom] = useState(() => safeAuthDestination(from ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}` : null) ?? readAuthDestination());
+  const returningToRemote = explicitFrom?.startsWith('/coach/remote/');
 
   // Redirect if already logged in
   useEffect(() => {
     if (user && !authLoading) {
       if (explicitFrom) {
+        clearAuthDestination();
         navigate(explicitFrom, { replace: true });
         return;
       }
@@ -166,9 +170,9 @@ export default function Auth() {
 
           <Card className="shadow-card">
             <CardHeader className="text-center">
-              <CardTitle className="font-hero text-2xl uppercase">Member Portal</CardTitle>
+              <CardTitle className="font-hero text-2xl uppercase">{returningToRemote ? 'Studio Remote' : 'Member Portal'}</CardTitle>
               <CardDescription>
-                Sign in to book classes and manage your membership
+                {returningToRemote ? 'Sign in with your staff account to return to this workout.' : 'Sign in to book classes and manage your membership'}
               </CardDescription>
             </CardHeader>
             

@@ -48,79 +48,74 @@ export function LazyAuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<AppRole | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const initialized = useRef(false);
+  const currentUserId = useRef<string | null | undefined>(undefined);
+  const dataRequest = useRef(0);
 
   const fetchUserData = useCallback(async (userId: string, client: SupabaseClient<Database>) => {
+    const request = ++dataRequest.current;
     try {
-      // Fetch profile
-      const { data: profileData } = await client
-        .from('profiles')
-        .select('id, email, first_name, last_name, phone, avatar_url')
-        .eq('id', userId)
-        .maybeSingle();
-
-      if (profileData) {
-        setProfile(profileData);
-      }
-
-      // Fetch role
-      // A person can hold several roles; the portal follows the most senior one.
-      const { data: roleRows } = await client.from('user_roles').select('role').eq('user_id', userId);
+      const [profileResult, roleResult] = await Promise.all([
+        client.from('profiles').select('id, email, first_name, last_name, phone, avatar_url').eq('id', userId).maybeSingle(),
+        client.from('user_roles').select('role').eq('user_id', userId),
+      ]);
+      if (request !== dataRequest.current || currentUserId.current !== userId) return;
+      if (roleResult.error) throw roleResult.error;
+      setProfile(profileResult.data ?? null);
+      const roleRows = roleResult.data;
       const held = new Set((roleRows ?? []).map(row => row.role as AppRole));
       const resolved = ROLE_PRIORITY.find(candidate => held.has(candidate));
-      if (resolved) setRole(resolved);
+      setRole(resolved ?? null);
     } catch (error) {
       console.error('Error fetching user data:', error);
     } finally {
-      setIsLoading(false);
+      if (request === dataRequest.current && currentUserId.current === userId) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+    let scheduled: number | undefined;
+
+    const adoptSession = (next: Session | null, client: SupabaseClient<Database>) => {
+      if (cancelled) return;
+      const nextId = next?.user.id ?? null;
+      setSession(next);
+      setUser(next?.user ?? null);
+      // Token refreshes must not replace a working screen with a splash.
+      if (currentUserId.current === nextId) return;
+      currentUserId.current = nextId;
+      ++dataRequest.current; // Discard requests belonging to a previous account.
+      setProfile(null);
+      setRole(null);
+      setIsLoading(Boolean(nextId));
+      if (nextId) window.setTimeout(() => { if (!cancelled && currentUserId.current === nextId) void fetchUserData(nextId, client); }, 0);
+    };
 
     // Defer Supabase initialization until browser is idle to reduce unused JS on initial load
     const initAuth = async () => {
       const client = await getSupabaseClient();
+      if (cancelled) return;
       
       // Set up auth state listener
       const { data: { subscription } } = client.auth.onAuthStateChange(
-        (event, session) => {
-          setSession(session);
-          setUser(session?.user ?? null);
-          
-          if (session?.user) {
-            setTimeout(() => {
-              fetchUserData(session.user.id, client);
-            }, 0);
-          } else {
-            setProfile(null);
-            setRole(null);
-            setIsLoading(false);
-          }
-        }
+        (_event, next) => adoptSession(next, client)
       );
+      unsubscribe = () => subscription.unsubscribe();
 
       // Check for existing session
       const { data: { session } } = await client.auth.getSession();
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        fetchUserData(session.user.id, client);
-      } else {
-        setIsLoading(false);
-      }
-
-      return () => subscription.unsubscribe();
+      if (currentUserId.current === undefined) adoptSession(session, client);
     };
 
     // Delay auth init until after the browser is idle to avoid blocking LCP
     const scheduleInit = () => {
-      if ('requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(() => initAuth(), { timeout: 2000 });
+      if (typeof window.requestIdleCallback === 'function') {
+        scheduled = window.requestIdleCallback(() => { void initAuth(); }, { timeout: 2000 });
       } else {
-        setTimeout(initAuth, 1000);
+        scheduled = window.setTimeout(() => { void initAuth(); }, 1000);
       }
     };
 
@@ -135,6 +130,19 @@ export function LazyAuthProvider({ children }: { children: ReactNode }) {
     } else {
       scheduleInit();
     }
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+      if (scheduled !== undefined) {
+        if ('cancelIdleCallback' in window) window.cancelIdleCallback(scheduled);
+        window.clearTimeout(scheduled);
+      }
+      // Invalidate the latest request, not the generation captured at effect setup.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      ++dataRequest.current;
+      currentUserId.current = undefined;
+      initialized.current = false;
+    };
   }, [fetchUserData]);
 
   const signUp = useCallback(async (email: string, password: string, firstName?: string, lastName?: string) => {

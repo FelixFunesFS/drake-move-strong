@@ -52,6 +52,7 @@ export function PresentDialog({ open, onOpenChange, templateId, scheduleId, plan
     queryKey: ['present-classes', user?.id, isAdmin],
     enabled: open && Boolean(user?.id),
     queryFn: async () => {
+      if (!user) return [];
       const { data, error } = await supabase
         .from('class_schedules')
         .select('id,start_time,coach_id,classes!inner(coach_id,is_online,class_types!inner(name))')
@@ -61,7 +62,7 @@ export function PresentDialog({ open, onOpenChange, templateId, scheduleId, plan
         .order('start_time');
       if (error) throw error;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- joined row
-      return (data ?? []).filter((row: any) => runsSession(row, user!.id, isAdmin)).map((row: any) => ({
+      return (data ?? []).filter((row: any) => runsSession(row, user.id, isAdmin)).map((row: any) => ({
         id: row.id as string,
         label: `${studioDateKey(row.start_time) === studioDateKey(new Date()) ? 'Today' : formatClassDay(row.start_time)} ${formatClassTime(row.start_time)} · ${row.classes.class_types.name}${row.classes.is_online ? ' (Zoom)' : ''}`,
       }));
@@ -94,6 +95,7 @@ export function PresentDialog({ open, onOpenChange, templateId, scheduleId, plan
       void queryClient.invalidateQueries({ queryKey: ['workout-template'] });
       void queryClient.invalidateQueries({ queryKey: ['workout-usage'] });
       void queryClient.invalidateQueries({ queryKey: ['display-active'] });
+      void queryClient.invalidateQueries({ queryKey: ['display-active-links'] });
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -114,16 +116,16 @@ export function PresentDialog({ open, onOpenChange, templateId, scheduleId, plan
             </DialogHeader>
             {!mobile && (
               <div className="flex items-center gap-4 rounded-xl border bg-muted/50 p-4">
-                <div className="rounded-lg bg-white p-2"><QRCodeCanvas value={remoteUrl} size={112} aria-label="QR code that opens the remote on your phone" /></div>
-                <p className="text-sm text-muted-foreground"><strong className="text-foreground">Control it from your phone.</strong> Scan with the phone you are signed in on to open the remote.</p>
+                <div className="shrink-0 rounded-lg bg-card p-2"><QRCodeCanvas value={remoteUrl} size={112} aria-label="QR code that opens the remote on your phone" /></div>
+                <p className="text-sm text-muted-foreground"><strong className="text-foreground">Control from your phone.</strong> Scan to open this workout’s remote. If asked, sign in with your staff account; you return here automatically.</p>
               </div>
             )}
             <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
               <Button asChild className="h-12 w-full" variant={mobile ? 'default' : 'outline'}>
-                <Link to={`/coach/remote/${sessionId}`}><Smartphone className="mr-2 h-4 w-4" />Open the remote{mobile ? '' : ' on this device'}</Link>
+                <Link to={`/coach/remote/${sessionId}`}><Smartphone className="mr-2 h-4 w-4" />Open phone remote</Link>
               </Button>
               <Button asChild className="h-12 w-full" variant={mobile ? 'outline' : 'default'}>
-                <Link to={`/coach/display/${sessionId}`}><Monitor className="mr-2 h-4 w-4" />Open the studio screen{mobile ? ' on this device' : ''}</Link>
+                <Link to={`/coach/display/${sessionId}${mobile ? '?view=tv' : ''}`}><Monitor className="mr-2 h-4 w-4" />{mobile ? 'View TV layout' : 'Open studio TV screen'}</Link>
               </Button>
             </DialogFooter>
           </>

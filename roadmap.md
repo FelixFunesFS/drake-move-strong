@@ -3,6 +3,14 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
+## Current request: phone remote handoff
+- [x] Wait for staff identity after sign-in and preserve the exact destination across a sign-in page refresh; token refreshes keep the screen mounted and old-account requests cannot overwrite the role.
+- [x] Portrait phones offer the matching remote instead of squeezing the wall display; an explicit TV-view option remains available.
+- [x] Authorized active-session links appear in staff and staff-previewed member screens, including practice sessions. Remote controls use shared buttons, wrapping labels, 44px+ targets, and phone safe areas; ended sessions disappear from active links.
+- [x] Verified a real practice session through Present → remote → Start → Pause → End. Password sign-in after refreshing the sign-in page returned to the exact QR destination (query and fragment included), with the role response delayed and no detour to Member view. Remote checked at 320, 390, 768 and 1280px with no sideways overflow; ordinary-member route and database refusal verified.
+- [ ] Not observed: physical QR scan, iOS/Android installed-app versus browser session handoff, and an actual studio TV. These require real-device checks; no login-free pairing is enabled.
+- Pairing without login is not included: a QR link must not grant control of a class to anyone who scans it.
+
 ## Current request: screen changes without a reload feel, and self-paced studio boards
 - [x] Tab taps (Member, Coach, Owner): the screen you are on stays in place until the next one is ready, then settles in with a short fade. The grey placeholder is now only for the very first load.
 - [x] Public pages: the page you are on stays while the next one downloads; a thin gold line across the top shows it is on its way. Pointing at, touching or tabbing to any link starts its download early, on the public site and in the app.

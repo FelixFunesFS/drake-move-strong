@@ -15,6 +15,7 @@ import logo from '@/assets/drake-fitness-logo2.png';
 import { StaffGuideDialog } from './StaffGuideDialog';
 import { StaffModeSwitcher } from './StaffModeSwitcher';
 import { STAFF_NAV } from './staffNav';
+import { ActiveSessionLinks } from '@/components/workouts/ActiveSessionLinks';
 
 const menuRow = 'flex min-h-12 w-full items-center gap-3 rounded-lg px-4 py-2.5 text-left text-sm font-medium transition-colors';
 const quiet = 'text-muted-foreground hover:bg-muted hover:text-foreground';
@@ -169,6 +170,7 @@ export default function StaffLayout() {
 
       <main id="staff-content" className="portal-content min-w-0 p-4 sm:p-6 md:ml-64 md:p-8">
         {nav.offlineAction && <OfflineNotice action={nav.offlineAction} className="mx-auto mb-5 max-w-7xl" />}
+        <div className="mx-auto max-w-7xl"><ActiveSessionLinks /></div>
         <PortalOutlet portal={mode} className="mx-auto max-w-7xl" />
       </main>
 

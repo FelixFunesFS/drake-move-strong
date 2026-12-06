@@ -73,9 +73,10 @@ export function useDisplaySession(sessionId: string | undefined) {
     refetchIntervalInBackground: true,
     refetchInterval: current => (current.state.data?.session.status === 'ended' ? false : live ? 15_000 : 4_000),
     queryFn: async (): Promise<Snapshot> => {
+      if (!sessionId) throw new Error('A display session is required.');
       const known = queryClient.getQueryData<Snapshot>(keyOf(sessionId))?.session.seq;
       const sentAt = Date.now();
-      const { data, error } = await supabase.rpc('get_display_session', { _session_id: sessionId!, _known_seq: known });
+      const { data, error } = await supabase.rpc('get_display_session', { _session_id: sessionId, _known_seq: known });
       if (error) throw error;
       const snapshot = adopt(data as unknown as Payload, sentAt);
       if (!snapshot) throw new Error('This display session could not be loaded.');
@@ -139,6 +140,10 @@ export function useDisplaySession(sessionId: string | undefined) {
       const payload = data as Payload;
       const snapshot = adopt(payload, sentAt);
       if (snapshot) queryClient.setQueryData(keyOf(sessionId), snapshot);
+      if (snapshot?.session.status === 'ended') {
+        void queryClient.invalidateQueries({ queryKey: ['display-active-links'] });
+        void queryClient.invalidateQueries({ queryKey: ['display-active'] });
+      }
       if (payload.stale) toast.info(payload.session?.status === 'ended' ? 'This session has already ended.' : 'The session changed on another device. Showing the latest.');
       return !payload.stale;
     } catch (error) {
@@ -152,18 +157,18 @@ export function useDisplaySession(sessionId: string | undefined) {
   /** Start/pause, next, previous, repeat, skip, jump or end, planned from what this device currently shows. */
   const run = useCallback((intent: Intent) => {
     const current = queryClient.getQueryData<Snapshot>(keyOf(sessionId));
-    if (!current) return Promise.resolve(false);
+    if (!current || !sessionId) return Promise.resolve(false);
     const plan = planCommand(buildTimeline(parseProgram(current.session.content)), clockOf(current.session), Date.now() + current.offsetMs, intent);
     if (!plan) return Promise.resolve(false);
-    return call(seq => supabase.rpc('display_command', { _session_id: sessionId!, _seq: seq, _command: plan.command, _index: plan.index, _elapsed_ms: plan.elapsedMs }));
+    return call(seq => supabase.rpc('display_command', { _session_id: sessionId, _seq: seq, _command: plan.command, _index: plan.index, _elapsed_ms: plan.elapsedMs }));
   }, [call, queryClient, sessionId]);
 
   const setSound = useCallback((on: boolean) =>
-    call(seq => supabase.rpc('display_command', { _session_id: sessionId!, _seq: seq, _command: on ? 'sound_on' : 'sound_off' })), [call, sessionId]);
+    sessionId ? call(seq => supabase.rpc('display_command', { _session_id: sessionId, _seq: seq, _command: on ? 'sound_on' : 'sound_off' })) : Promise.resolve(false), [call, sessionId]);
 
   /** Live coaching change for this session only: new wording for one step. Timing is untouched. */
   const overrideStep = useCallback((stepId: string, name: string, dose: string, cues: string[]) =>
-    call(seq => supabase.rpc('display_override_step', { _session_id: sessionId!, _seq: seq, _step_id: stepId, _name: name, _dose: dose, _cues: cues })), [call, sessionId]);
+    sessionId ? call(seq => supabase.rpc('display_override_step', { _session_id: sessionId, _seq: seq, _step_id: stepId, _name: name, _dose: dose, _cues: cues })) : Promise.resolve(false), [call, sessionId]);
 
   return {
     session, timeline, position, live, busy, serverNow, run, setSound, overrideStep,

@@ -4,6 +4,7 @@ import { ArrowLeft, FastForward, Loader2, Monitor, Pause, PencilLine, Play, Rota
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
+import { WithTip } from '@/components/ui/info-tip';
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,8 +19,8 @@ import { cn } from '@/lib/utils';
 import { doseLabel, LIMITS, parseProgram } from '@/lib/workoutProgram';
 import { formatClock, nextLabel, SEGMENT_HEADLINE, stepOutline } from '@/lib/workoutTimeline';
 
-const shell = 'app-shell dark min-h-[100dvh] bg-background text-foreground overscroll-y-contain';
-const pad = 'inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-white/10 px-4 font-medium transition-colors hover:bg-white/15 active:bg-white/20 disabled:opacity-40 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-drake-gold';
+const shell = 'app-shell dark touch-comfort min-h-dvh w-full min-w-0 bg-background text-foreground';
+const pad = 'h-auto min-h-14 min-w-0 whitespace-normal rounded-xl px-3 py-3 text-sm font-medium normal-case tracking-normal motion-reduce:transition-none';
 
 /** Phone controller for a studio display session. */
 export default function DisplayRemote() {
@@ -49,20 +50,20 @@ export default function DisplayRemote() {
     return (
       <div className={cn(shell, 'flex flex-col items-center justify-center gap-4 p-8 text-center')}>
         <h1 className="font-hero text-2xl uppercase">This session is not available</h1>
-        <p className="max-w-sm text-white/70">It may have been started from another account, or the link is out of date.</p>
+        <p className="max-w-sm text-muted-foreground">It may have been started from another account, or the link is out of date.</p>
         <Button asChild variant="secondary" className="h-12"><Link to="/coach/classes">Back to classes</Link></Button>
       </div>
     );
   }
   if (!session || !position || !content) {
-    return <div className={cn(shell, 'flex items-center justify-center')}><Loader2 className="h-8 w-8 animate-spin text-drake-gold" aria-label="Loading session" /></div>;
+    return <div className={cn(shell, 'flex items-center justify-center')}><Loader2 className="h-8 w-8 animate-spin text-focal-strong" aria-label="Loading session" /></div>;
   }
 
   const status = session.status;
   const ended = status === 'ended';
   const running = status === 'running';
   const locked = busy || offline || ended;
-  const screenOn = Boolean(session.display_seen_at) && display.serverNow() - Date.parse(session.display_seen_at!) < 50_000;
+  const screenOn = Boolean(session.display_seen_at) && display.serverNow() - Date.parse(session.display_seen_at ?? '') < 50_000;
   const working = segment?.kind === 'work';
   const headline = ended ? 'Session ended' : position.complete ? 'Session complete' : !segment ? session.title : working ? segment.title : SEGMENT_HEADLINE[segment.kind];
   const detail = !segment || ended ? '' : working ? [segment.side ? `${segment.side} side` : null, segment.dose, segment.load].filter(Boolean).join(' · ') : [segment.title, segment.dose].filter(Boolean).join(' · ');
@@ -74,96 +75,96 @@ export default function DisplayRemote() {
   return (
     <div className={shell}>
       <SEO title={`${session.title} · Remote`} description="Remote for the studio screen" />
-      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-white/10 bg-drake-dark/95 px-3 py-2 backdrop-blur">
-        <Link to="/coach/classes" aria-label="Back to classes" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-drake-gold">
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-border bg-background/95 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur">
+        <Link to="/coach/classes" aria-label="Back to classes" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <ArrowLeft className="h-5 w-5" aria-hidden />
         </Link>
         <div className="min-w-0 flex-1">
           <p className="truncate font-hero uppercase tracking-wide">{session.title}</p>
-          <p className="truncate text-xs text-white/60">{session.class_name ?? 'Practice run'} · version {session.version}</p>
+          <p className="truncate text-xs text-muted-foreground">{session.class_name ?? 'Practice run'} · version {session.version}</p>
         </div>
-        <p role="status" className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', offline ? 'bg-warning text-warning-foreground' : 'bg-white/10 text-white')}>
+        <p role="status" className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', offline ? 'bg-warning text-warning-foreground' : 'bg-secondary text-secondary-foreground')}>
           {offline ? <WifiOff className="h-3.5 w-3.5" aria-hidden /> : <Wifi className="h-3.5 w-3.5" aria-hidden />}{offline ? 'Offline' : 'Connected'}
         </p>
       </header>
 
-      <main className="mx-auto max-w-md space-y-5 p-4 pb-[calc(3rem+env(safe-area-inset-bottom))]">
+      <main className="mx-auto w-full max-w-xl space-y-5 p-3 sm:p-5 pb-[calc(3rem+env(safe-area-inset-bottom))]">
         {offline && !ended && (
           <p role="alert" className="rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">
             You are offline, so the buttons are paused. The studio screen keeps its timer running. Controls return when your connection does.
           </p>
         )}
 
-        <section className="rounded-3xl bg-white/[0.06] p-5 text-center shadow-[0_20px_60px_-30px_rgba(0,0,0,0.9)]" aria-live="polite">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.14em]">
-            <span className="truncate text-drake-gold">{segment && !ended ? segment.blockTitle : 'Studio session'}</span>
-            <span className={cn('rounded-full px-2.5 py-1', running && !position.complete ? 'bg-drake-gold text-drake-dark' : 'bg-white text-drake-dark')}>{stateWord}</span>
+        <section className="rounded-3xl bg-surface-1 p-5 text-center shadow-[0_20px_60px_-30px_rgba(0,0,0,0.9)]" aria-live="polite">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-[0.14em]">
+            <span className="truncate text-focal-strong">{segment && !ended ? segment.blockTitle : 'Studio session'}</span>
+            <span className={cn('rounded-full px-2.5 py-1', running && !position.complete ? 'bg-accent text-accent-foreground' : 'bg-secondary text-secondary-foreground')}>{stateWord}</span>
           </div>
-          <h1 className="mt-4 text-balance font-hero text-3xl uppercase leading-tight">{headline}</h1>
+          <h1 className="mt-4 break-words font-hero text-3xl uppercase leading-tight">{headline}</h1>
           {segment && !ended && segment.kind !== 'rest' && segment.parts.length > 0 && <div className="mt-2"><ComplexFlow parts={segment.parts} variant="phone" /></div>}
-          {detail && <p className="mt-1 text-white/75">{detail}</p>}
-          {segment?.selfPaced && !ended && <p className="mt-1 text-sm text-white/55">Self-paced · one countdown for the whole ladder</p>}
-          {segment?.round && !ended && <p className="mt-1 text-sm text-white/55">
+          {detail && <p className="mt-1 text-muted-foreground">{detail}</p>}
+          {segment?.selfPaced && !ended && <p className="mt-1 text-sm text-muted-foreground">Self-paced · one countdown for the whole ladder</p>}
+          {segment?.round && !ended && <p className="mt-1 text-sm text-muted-foreground">
             {segment.cycle && segment.cycle.total > 1 ? `Ladder ${segment.cycle.current} of ${segment.cycle.total} · ` : ''}{segment.round.unit} {segment.round.current} of {segment.round.total}
           </p>}
           {!ended && (
-            <p className={cn('mt-3 font-hero text-7xl leading-none tabular-nums', running ? 'text-drake-gold' : 'text-white/60')} role="timer">{clock}</p>
+            <p className={cn('mt-3 font-hero text-7xl leading-none tabular-nums', running ? 'text-focal-strong' : 'text-muted-foreground')} role="timer">{clock}</p>
           )}
           {segment?.rail && !ended && <div className="mt-4"><RoundRail rail={segment.rail} current={segment.selfPaced ? null : segment.round?.current ?? null} variant="phone" /></div>}
-          {!ended && !position.complete && <p className="mt-3 truncate text-sm text-white/60">Next: {status === 'ready' ? nextLabel(timeline[0] ?? null) : nextLabel(position.next)}</p>}
+          {!ended && !position.complete && <p className="mt-3 truncate text-sm text-muted-foreground">Next: {status === 'ready' ? nextLabel(timeline[0] ?? null) : nextLabel(position.next)}</p>}
           {ended && (
-            <dl className="mt-4 grid grid-cols-2 gap-3 text-left text-sm">
-              <div className="rounded-xl bg-white/5 p-3"><dt className="text-white/55">Length</dt><dd className="font-semibold">{minutes ? `${minutes} min` : 'Not started'}</dd></div>
-              <div className="rounded-xl bg-white/5 p-3"><dt className="text-white/55">Reached</dt><dd className="font-semibold">Movement {Math.max(1, reached)} of {outline.length}</dd></div>
-              <div className="col-span-2 rounded-xl bg-white/5 p-3"><dt className="text-white/55">Ended</dt><dd className="font-semibold">{session.ended_at ? formatStudioDateTime(session.ended_at) : ''}</dd></div>
+            <dl className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 text-left text-sm">
+              <div className="rounded-xl bg-surface-2 p-3"><dt className="text-muted-foreground">Length</dt><dd className="font-semibold">{minutes ? `${minutes} min` : 'Not started'}</dd></div>
+              <div className="rounded-xl bg-surface-2 p-3"><dt className="text-muted-foreground">Reached</dt><dd className="font-semibold">Movement {Math.max(1, reached)} of {outline.length}</dd></div>
+              <div className="col-span-2 rounded-xl bg-surface-2 p-3"><dt className="text-muted-foreground">Ended</dt><dd className="font-semibold">{session.ended_at ? formatStudioDateTime(session.ended_at) : ''}</dd></div>
             </dl>
           )}
         </section>
 
         {ended && (
-          <section aria-label="Class note" className="rounded-3xl bg-white/[0.04] p-4">
+          <section aria-label="Class note" className="rounded-3xl bg-surface-1 p-4">
             <SessionNoteForm dark sessionId={session.id} />
           </section>
         )}
 
         {!ended && (
           <>
-            <div className="grid grid-cols-[1fr_1.4fr_1fr] gap-3">
-              <button type="button" className={pad} disabled={locked} onClick={() => void run('previous')} aria-label="Previous"><SkipBack className="h-6 w-6" aria-hidden /></button>
-              <button type="button" disabled={locked} onClick={() => void run('toggle')}
-                className={cn(pad, 'min-h-20 bg-drake-gold text-lg font-semibold text-drake-dark hover:bg-drake-gold-hover active:bg-drake-gold-hover')}>
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] gap-2 sm:gap-3">
+              <WithTip tip="Previous segment"><Button variant="secondary" type="button" className={pad} disabled={locked} onClick={() => void run('previous')} aria-label="Previous"><SkipBack aria-hidden /></Button></WithTip>
+              <Button variant="secondary" type="button" disabled={locked} onClick={() => void run('toggle')}
+                className={cn(pad, 'min-h-20 flex-col gap-1 bg-accent text-base font-semibold text-accent-foreground hover:bg-accent/90 active:bg-accent/90')}>
                 {running ? <Pause className="h-7 w-7" aria-hidden /> : <Play className="h-7 w-7" aria-hidden />}{running ? 'Pause' : status === 'ready' ? 'Start' : 'Resume'}
-              </button>
-              <button type="button" className={pad} disabled={locked} onClick={() => void run('next')} aria-label="Next"><SkipForward className="h-6 w-6" aria-hidden /></button>
+              </Button>
+              <WithTip tip="Next segment"><Button variant="secondary" type="button" className={pad} disabled={locked} onClick={() => void run('next')} aria-label="Next"><SkipForward aria-hidden /></Button></WithTip>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <button type="button" className={pad} disabled={locked || !segment} onClick={() => void run('repeat')}><RotateCcw className="h-5 w-5" aria-hidden />Repeat movement</button>
-              <button type="button" className={pad} disabled={locked || !segment} onClick={() => void run('skip')}><FastForward className="h-5 w-5" aria-hidden />Skip movement</button>
-              <button type="button" className={pad} disabled={locked} aria-pressed={session.sound} onClick={() => void display.setSound(!session.sound)}>
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              <Button variant="secondary" type="button" className={pad} disabled={locked || !segment} onClick={() => void run('repeat')}><RotateCcw className="h-5 w-5" aria-hidden />Repeat movement</Button>
+              <Button variant="secondary" type="button" className={pad} disabled={locked || !segment} onClick={() => void run('skip')}><FastForward className="h-5 w-5" aria-hidden />Skip movement</Button>
+              <Button variant="secondary" type="button" className={pad} disabled={locked} aria-pressed={session.sound} onClick={() => void display.setSound(!session.sound)}>
                 {session.sound ? <Volume2 className="h-5 w-5" aria-hidden /> : <VolumeX className="h-5 w-5" aria-hidden />}{session.sound ? 'Sound on' : 'Sound off'}
-              </button>
-              <button type="button" className={pad} disabled={locked || !step} onClick={() => setEditing(true)}><PencilLine className="h-5 w-5" aria-hidden />Change this step</button>
+              </Button>
+              <Button variant="secondary" type="button" className={pad} disabled={locked || !step} onClick={() => setEditing(true)}><PencilLine className="h-5 w-5" aria-hidden />Change this step</Button>
             </div>
 
-            <p className={cn('flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm', screenOn ? 'bg-white/5 text-white/75' : 'border border-white/15 text-white/75')}>
+            <p className={cn('flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm', screenOn ? 'bg-surface-2 text-muted-foreground' : 'border border-input text-muted-foreground')}>
               <Monitor className="h-4 w-4 shrink-0" aria-hidden />
               {screenOn ? 'The studio screen is showing this session.' : (
-                <span>No studio screen is showing this yet. On the TV, open Workouts → Studio screen, or <Link to={`/coach/display/${session.id}`} className="font-semibold text-drake-gold underline underline-offset-2">open it on this device</Link>.</span>
+                <span>No studio screen is showing this yet. On the TV, open Workouts → Studio screen, or <Link to={`/coach/display/${session.id}?view=tv`} className="font-semibold text-focal-strong underline underline-offset-2">view the TV layout</Link>.</span>
               )}
             </p>
           </>
         )}
 
-        <section aria-label="Session outline" className="rounded-3xl bg-white/[0.04] p-4">
+        <section aria-label="Session outline" className="rounded-3xl bg-surface-1 p-4">
           <SessionOutline dark content={content} activeStepId={ended ? null : segment?.stepId} onJump={locked ? undefined : index => void run({ goto: index })} />
         </section>
 
         {ended ? (
           <Button asChild className="h-12 w-full" variant="secondary"><Link to="/coach/classes">Back to classes</Link></Button>
         ) : (
-          <button type="button" className={cn(pad, 'w-full border border-white/20 bg-transparent text-white/85')} disabled={busy || offline} onClick={() => setConfirmEnd(true)}>
+          <Button variant="secondary" type="button" className={cn(pad, 'w-full border border-input bg-transparent text-foreground')} disabled={busy || offline} onClick={() => setConfirmEnd(true)}>
             <Square className="h-5 w-5" aria-hidden />End session
-          </button>
+          </Button>
         )}
       </main>
 

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Maximize, Minimize, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX, X } from 'lucide-react';
+import { Loader2, Maximize, Minimize, Monitor, Pause, Play, Smartphone, SkipBack, SkipForward, Square, Volume2, VolumeX, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ActiveSessionLinks } from '@/components/workouts/ActiveSessionLinks';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SEO } from '@/components/SEO';
 import { ComplexFlow, RoundRail } from '@/components/workouts/StudioBoard';
@@ -332,10 +334,33 @@ function Stage({ sessionId }: { sessionId: string }) {
 
 export default function StudioDisplay() {
   const { sessionId } = useParams<{ sessionId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [portraitPhone, setPortraitPhone] = useState(() => window.matchMedia('(max-width: 767px) and (orientation: portrait)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px) and (orientation: portrait)');
+    const update = () => setPortraitPhone(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('app-shell', 'dark');
     return () => { root.classList.remove('app-shell', 'dark'); };
   }, []);
+  if (portraitPhone && searchParams.get('view') !== 'tv') {
+    return (
+      <main className="app-shell dark flex min-h-dvh items-center justify-center bg-background p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-foreground">
+        <SEO title="Studio screen · Choose a device" description="Open your workout remote or the studio TV layout." />
+        <div className="w-full max-w-md space-y-5">
+          <Monitor className="h-10 w-10 text-primary" aria-hidden />
+          <h1 className="font-hero text-3xl uppercase">Studio TV screen</h1>
+          <p className="text-muted-foreground">This layout is for the wall display. Your phone remote has the timer, workout and coaching controls.</p>
+          {sessionId ? <Button asChild className="min-h-12 w-full"><Link to={`/coach/remote/${sessionId}`}><Smartphone aria-hidden />Open phone remote</Link></Button> : <ActiveSessionLinks />}
+          <Button variant="outline" className="min-h-12 w-full" onClick={() => setSearchParams(current => { current.set('view', 'tv'); return current; }, { replace: true })}><Monitor aria-hidden />View TV layout anyway</Button>
+          <Button asChild variant="ghost" className="min-h-12 w-full"><Link to="/coach/templates">Back to workouts</Link></Button>
+        </div>
+      </main>
+    );
+  }
   return sessionId ? <Stage key={sessionId} sessionId={sessionId} /> : (<><SEO title="Studio screen" description="Studio display" /><Lobby /></>);
 }
