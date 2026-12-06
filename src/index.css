@@ -125,14 +125,11 @@ All colors MUST be HSL.
    A minimum-height canvas intentionally scrolls for keyboards, landscape phones and text zoom. */
 .auth-arrival {
   --auth-mask-ink: 0 0% 0%;
-  --auth-photo-mask: linear-gradient(to bottom, hsl(var(--auth-mask-ink)) 0%, hsl(var(--auth-mask-ink)) 50%, hsl(var(--auth-mask-ink) / .6) 76%, transparent 100%);
+  /* Eased alpha curve (no overlay): the photo itself turns transparent, so no white film sits on it. */
+  --auth-fade: hsl(var(--auth-mask-ink)) 0%, hsl(var(--auth-mask-ink)) 70%, hsl(var(--auth-mask-ink) / .9) 77%, hsl(var(--auth-mask-ink) / .65) 84%, hsl(var(--auth-mask-ink) / .35) 90%, hsl(var(--auth-mask-ink) / .12) 95.5%, transparent 100%;
+  --auth-photo-mask: linear-gradient(to bottom, var(--auth-fade));
   --auth-type-shadow: 0 2px 4px hsl(var(--drake-dark) / .9), 0 0 16px hsl(var(--drake-dark) / .8);
   letter-spacing: 0;
-}
-/* Light keeps the photograph opaque until the final 10%: an 80% narrower dissolve.
-   Dark retains the original mask. This fades the edge, not the entire photograph. */
-.app-shell.light .auth-arrival {
-  --auth-photo-mask: linear-gradient(to bottom, hsl(var(--auth-mask-ink)) 0%, hsl(var(--auth-mask-ink)) 90%, hsl(var(--auth-mask-ink) / .6) 95.2%, transparent 100%);
 }
 .auth-arrival .auth-topbar {
   padding: max(1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) 0 max(1.5rem, env(safe-area-inset-left));
@@ -150,8 +147,7 @@ All colors MUST be HSL.
   box-shadow: 0 0 0 2px hsl(var(--background));
 }
 @media (min-width: 1024px) {
-  .auth-arrival { --auth-photo-mask: linear-gradient(to right, hsl(var(--auth-mask-ink)) 0%, hsl(var(--auth-mask-ink)) 65%, hsl(var(--auth-mask-ink) / .65) 82%, transparent 100%); }
-  .app-shell.light .auth-arrival { --auth-photo-mask: linear-gradient(to right, hsl(var(--auth-mask-ink)) 0%, hsl(var(--auth-mask-ink)) 93%, hsl(var(--auth-mask-ink) / .65) 96.4%, transparent 100%); }
+  .auth-arrival { --auth-photo-mask: linear-gradient(to right, var(--auth-fade)); }
   .auth-photo { width: 56%; height: 100%; }
   .auth-photo img { object-position: 42% center; }
   .auth-arrival .auth-topbar { padding-inline: 3rem; }
