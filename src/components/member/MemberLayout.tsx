@@ -18,7 +18,6 @@ import { getStripeEnvironment } from '@/lib/stripe';
 import { formatStudio, studioDateKey } from '@/lib/studioTime';
 import { PortalDock } from '@/components/portal/PortalDock';
 import { PortalOutlet } from '@/components/portal/PortalOutlet';
-import { warmOnIntent } from '@/lib/portalScreens';
 import { AppearanceControl } from '@/components/theme/AppearanceControl';
 import logo from '@/assets/drake-fitness-logo2.png';
 
@@ -93,8 +92,8 @@ export default function MemberLayout() {
                   <p className="mb-1.5 text-xs font-medium text-muted-foreground">Appearance</p>
                   <AppearanceControl />
                 </div>
-                {drawerItems.map(item => <DrawerClose asChild key={item.href}><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to={item.href} {...warmOnIntent(item.href)}><item.icon />{item.label}</Link></Button></DrawerClose>)}
-                <DrawerClose asChild><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to="/member/profile" {...warmOnIntent('/member/profile')}><User />Profile & app installation</Link></Button></DrawerClose>
+                {drawerItems.map(item => <DrawerClose asChild key={item.href}><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to={item.href}><item.icon />{item.label}</Link></Button></DrawerClose>)}
+                <DrawerClose asChild><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to="/member/profile"><User />Profile & app installation</Link></Button></DrawerClose>
                 {isAdmin && <DrawerClose asChild><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to="/admin/dashboard">Admin Portal<ArrowUpRight /></Link></Button></DrawerClose>}
                 {(isAdmin || isCoach) && <DrawerClose asChild><Button asChild variant="outline" className="min-h-12 justify-start normal-case tracking-normal"><Link to="/coach/dashboard">Coach Portal<ArrowUpRight /></Link></Button></DrawerClose>}
                 <DrawerClose asChild><Button asChild variant="ghost" className="min-h-12 normal-case tracking-normal"><Link to="/">Studio website<ArrowUpRight /></Link></Button></DrawerClose>
@@ -111,7 +110,7 @@ export default function MemberLayout() {
                 const Icon = item.icon;
                 return (
                   <Button key={item.href} asChild variant="ghost" className={cn('relative min-h-12 w-full justify-start gap-3 px-3 text-sm normal-case tracking-normal', active(item.href) ? 'app-nav-current hover:bg-highlight' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                    <Link to={item.href} aria-current={active(item.href) ? 'page' : undefined} {...warmOnIntent(item.href)}><Icon className="h-5 w-5" />{item.label}</Link>
+                    <Link to={item.href} aria-current={active(item.href) ? 'page' : undefined}><Icon className="h-5 w-5" />{item.label}</Link>
                   </Button>
                 );
               })}

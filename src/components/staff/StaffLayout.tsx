@@ -10,7 +10,6 @@ import { PortalDock } from '@/components/portal/PortalDock';
 import { PortalOutlet } from '@/components/portal/PortalOutlet';
 import { AppearanceControl } from '@/components/theme/AppearanceControl';
 import { WithTip } from '@/components/ui/info-tip';
-import { warmOnIntent } from '@/lib/portalScreens';
 import type { StaffMode } from '@/lib/staffMode';
 import logo from '@/assets/drake-fitness-logo2.png';
 import { StaffGuideDialog } from './StaffGuideDialog';
@@ -84,7 +83,6 @@ export default function StaffLayout() {
                     to={item.href}
                     aria-current={isActive(item.href) ? 'page' : undefined}
                     className={cn(menuRow, isActive(item.href) ? 'app-nav-current' : 'text-foreground hover:bg-muted')}
-                    {...warmOnIntent(item.href)}
                   >
                     <item.icon className="h-5 w-5" aria-hidden />
                     {item.label}
@@ -146,7 +144,6 @@ export default function StaffLayout() {
                   'flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors',
                   isActive(item.href) ? 'app-nav-current' : quiet,
                 )}
-                {...warmOnIntent(item.href)}
               >
                 <item.icon className="h-5 w-5 shrink-0" aria-hidden />
                 {item.label}

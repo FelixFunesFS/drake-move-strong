@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, Plus, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useChallengeActions, useChallengeOverview } from '@/hooks/useChallenges';
-import { warmOnIntent } from '@/lib/portalScreens';
 import { amountWithUnit, canJoinChallenge, challengePace, challengePhase, formatAmount, formatChallengeDates, paceSentence, phaseLabel } from '@/lib/challenges';
 import { ProgressRing } from './ProgressRing';
 import { CHALLENGE_ICONS } from './kinds';
@@ -31,7 +30,7 @@ export function ChallengeHomeCard() {
     const left = current.max_per_day - current.me!.today_total;
     return (
       <section aria-labelledby="home-challenge" className="rounded-xl border bg-card text-foreground">
-        <Link to={href} {...warmOnIntent('/member/challenges/:id')} aria-label={`Open ${current.title}`} className="group flex items-center gap-4 rounded-xl p-4 transition-colors hover:bg-surface-2 sm:p-5">
+        <Link to={href} aria-label={`Open ${current.title}`} className="group flex items-center gap-4 rounded-xl p-4 transition-colors hover:bg-surface-2 sm:p-5">
           <ProgressRing percent={pace.percent} size={76} stroke={8} finished={pace.status === 'finished'} label={`${Math.floor(pace.percent)}% of the goal done`} className="text-primary">
             <span className="font-hero text-lg leading-none text-foreground">{Math.floor(pace.percent)}%</span>
           </ProgressRing>
@@ -64,7 +63,7 @@ export function ChallengeHomeCard() {
     const upcoming = challengePhase(invite, today) === 'upcoming';
     return (
       <Link
-        to={`/member/challenges/${invite.id}`} {...warmOnIntent('/member/challenges/:id')}
+        to={`/member/challenges/${invite.id}`}
         aria-label={`${invite.title}: see the challenge`}
         className="group flex items-center gap-4 rounded-xl border border-tide/40 bg-highlight p-4 text-highlight-foreground transition-[transform,border-color] hover:-translate-y-0.5 hover:border-tide active:scale-[0.99] sm:p-5"
       >

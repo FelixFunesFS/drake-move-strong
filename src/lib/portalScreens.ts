@@ -1,12 +1,9 @@
-import type { ComponentType } from 'react';
+import { prefetchRoute, registerRoutes } from './routeLoading';
 
 export type Portal = 'member' | 'coach' | 'owner';
 
-type ScreenLoader = () => Promise<{ default: ComponentType }>;
-const defineScreens = <Path extends string>(screens: Record<Path, ScreenLoader>) => screens;
-
-/** Every screen that renders inside a portal shell. App.tsx wraps these loaders in React.lazy; the shells prefetch them. */
-export const PORTAL_SCREENS = defineScreens({
+/** Every screen that renders inside a portal shell. App.tsx turns these loaders into routes; the shells and links prefetch them. */
+export const PORTAL_SCREENS = registerRoutes({
   '/member/dashboard': () => import('@/pages/member/Dashboard'),
   '/member/billing': () => import('@/pages/member/Billing'),
   '/member/bookings': () => import('@/pages/member/MyBookings'),
@@ -59,24 +56,6 @@ const CORE_SCREENS: Record<Portal, PortalScreenPath[]> = {
   owner: ['/admin/dashboard', '/admin/members', '/admin/reports', '/admin/messaging'],
 };
 
-const pending = new Map<string, Promise<void>>();
-
-/** Download a screen's code without mounting it or running its queries. Unknown paths are ignored. */
-export function prefetchPortalScreen(path: string): Promise<void> {
-  const loader = (PORTAL_SCREENS as Record<string, ScreenLoader | undefined>)[path];
-  if (!loader) return Promise.resolve();
-
-  const cached = pending.get(path);
-  if (cached) return cached;
-
-  const request = loader().then(() => undefined).catch(() => {
-    // A later tap or hover can retry after an interrupted network request.
-    pending.delete(path);
-  });
-  pending.set(path, request);
-  return request;
-}
-
 /** Download a portal's main screens, unless the visitor asked to save data or is on a very slow connection. */
 export function prefetchCorePortalScreens(portal: Portal) {
   const connection = (navigator as Navigator & {
@@ -84,13 +63,7 @@ export function prefetchCorePortalScreens(portal: Portal) {
   }).connection;
 
   if (connection?.saveData || /(?:^|-)2g/.test(connection?.effectiveType ?? '')) return;
-  CORE_SCREENS[portal].forEach(path => { void prefetchPortalScreen(path); });
-}
-
-/** Link props that start the download as soon as a tap, hover or keyboard focus shows intent. */
-export function warmOnIntent(href: string) {
-  const warm = () => { void prefetchPortalScreen(href); };
-  return { onPointerEnter: warm, onFocus: warm, onTouchStart: warm };
+  CORE_SCREENS[portal].forEach(path => { void prefetchRoute(path); });
 }
 
 /** On a hard load of a portal screen, download its shell and code alongside the sign-in check instead of after it. */
@@ -98,5 +71,5 @@ export function warmPortalEntry(pathname: string) {
   if (!(pathname in PORTAL_SCREENS)) return;
   void loadAppThemeScope();
   void (pathname.startsWith('/member/') ? loadMemberShell() : loadStaffShell());
-  void prefetchPortalScreen(pathname);
+  void prefetchRoute(pathname);
 }

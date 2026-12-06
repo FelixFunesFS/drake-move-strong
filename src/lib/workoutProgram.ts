@@ -32,6 +32,8 @@ export interface ProgramStep {
   repProgression?: RepProgression | null;
   /** ladder and emom: optional load for each rung/interval; missing entries use `load`. */
   loadSequence?: string[] | null;
+  /** Complex: movements done back to back as one unit, in order, e.g. ["2 cleans", "1 press", "3 front squats"]. */
+  parts?: string[] | null;
   sides?: 'none' | 'each';
   /** time: rounds; emom: number of intervals. */
   rounds?: number | null;
@@ -40,7 +42,7 @@ export interface ProgramStep {
   restSeconds?: number | null;
   prepSeconds?: number | null;
   switchSeconds?: number | null;
-  /** sets, ladder and open: optional time cap that turns the stopwatch into a countdown. */
+  /** sets, ladder and open: optional time cap that turns the stopwatch into a countdown. On a ladder it also makes the work self-paced. */
   capSeconds?: number | null;
   load?: string | null;
   cues: string[];
@@ -79,7 +81,7 @@ export const FAMILY_ORDER = Object.keys(FAMILY_LABELS) as MovementFamily[];
 
 export const MODE_LABELS: Record<StepMode, { label: string; hint: string }> = {
   sets: { label: 'Sets × reps', hint: 'Stopwatch counts up; you move on when the group is done.' },
-  ladder: { label: 'Ladder', hint: 'Rungs such as 1, 2, 3 repeated; stopwatch counts up.' },
+  ladder: { label: 'Ladder / pyramid', hint: 'Coach-led rung by rung, or self-paced on one countdown when you add a time cap.' },
   emom: { label: 'EMOM', hint: 'Work at the top of every interval; the screen advances by itself.' },
   time: { label: 'Timed / intervals', hint: 'Work and rest countdowns for one or more rounds.' },
   open: { label: 'Open stopwatch', hint: 'No dose required. Add a time cap to count down instead.' },
@@ -104,7 +106,7 @@ export const LIMITS = {
   sets: [1, 50], rounds: [1, 100], workSeconds: [0, 3600], restSeconds: [0, 3600],
   prepSeconds: [0, 120], switchSeconds: [0, 120], capSeconds: [0, 7200],
   progressionStart: [1, 99], progressionStep: [-50, 50], progressionUnit: 24,
-  loadSequence: 100, load: 60,
+  loadSequence: 100, load: 60, parts: 6, part: 40,
 } as const;
 const NUMERIC_FIELDS = ['sets', 'rounds', 'workSeconds', 'restSeconds', 'prepSeconds', 'switchSeconds', 'capSeconds'] as const;
 const FIELD_LABELS: Record<(typeof NUMERIC_FIELDS)[number], string> = {
@@ -141,6 +143,11 @@ export function parseLadder(text: string | null | undefined): number[] | null {
   const rungs = text.split(',').map(part => Number(part.trim()));
   return rungs.every(rung => rung >= 1) ? rungs : null;
 }
+
+/** The movements of a complex, in order; empty for a single movement. */
+export const stepParts = (step: Pick<ProgramStep, 'parts'>): string[] => (step.parts ?? []).map(part => part.trim()).filter(Boolean);
+/** A complex the way a coach writes it: "2 cleans + 1 press + 3 front squats". */
+export const complexLabel = (step: Pick<ProgramStep, 'parts'>): string => stepParts(step).join(' + ');
 
 /** 45 → "45s", 60 → "1 min", 90 → "1:30". */
 export function shortDuration(seconds: number): string {
@@ -188,7 +195,7 @@ export function doseLabel(step: ProgramStep): string {
     case 'sets': {
       const perSet = step.sides === 'each' && /^\d+$/.test(reps) ? `${reps}L / ${reps}R` : `${reps}${reps ? sideSuffix(step) : ''}`;
       const sets = step.sets ?? 1;
-      return sets > 1 ? (perSet ? `${sets} × ${perSet}` : `${sets} sets`) : perSet;
+      return sets > 1 ? (perSet ? `${sets} × ${perSet}` : `${sets} ${stepParts(step).length > 0 ? 'rounds' : 'sets'}`) : perSet;
     }
     case 'ladder': {
       const rungs = parseLadder(step.ladder);
@@ -254,6 +261,7 @@ export function validateProgram(content: ProgramContent): ProgramIssue[] {
       }
       if (step.loadSequence && (step.loadSequence.length > LIMITS.loadSequence || step.loadSequence.some(load => load.length > LIMITS.load))) flag(`use at most ${LIMITS.loadSequence} round loads of ${LIMITS.load} characters each.`);
       if ((step.load?.length ?? 0) > LIMITS.load) flag(`load guidance is up to ${LIMITS.load} characters.`);
+      if (step.parts && (step.parts.length > LIMITS.parts || step.parts.some(part => !part.trim() || part.length > LIMITS.part))) flag(`a complex lists up to ${LIMITS.parts} movements of 1 to ${LIMITS.part} characters each.`);
       if (step.cues.length > LIMITS.cues) flag(`show at most ${LIMITS.cues} cues.`);
       if (step.cues.some(cue => cue.length > LIMITS.cue)) flag(`each cue is up to ${LIMITS.cue} characters.`);
     }
@@ -286,6 +294,7 @@ export function parseProgram(raw: unknown): ProgramContent {
           unit: text((step.repProgression as Record<string, unknown>).unit) ?? '',
         } : null,
         loadSequence: Array.isArray(step.loadSequence) ? step.loadSequence.filter((load): load is string => typeof load === 'string').slice(0, LIMITS.loadSequence) : null,
+        parts: Array.isArray(step.parts) ? step.parts.filter((part): part is string => typeof part === 'string').slice(0, LIMITS.parts) : null,
         sides: step.sides === 'each' ? 'each' : 'none',
         rounds: whole(step.rounds), workSeconds: whole(step.workSeconds), restSeconds: whole(step.restSeconds),
         prepSeconds: whole(step.prepSeconds), switchSeconds: whole(step.switchSeconds), capSeconds: whole(step.capSeconds),
@@ -307,7 +316,7 @@ export function memberWorkoutItems(content: ProgramContent): MemberWorkoutItem[]
   return content.blocks.flatMap(block => block.steps.map(step => {
     const timed = step.mode === 'time' || step.mode === 'emom';
     return {
-      id: step.id, block: block.title, name: step.name, dose: doseLabel(step),
+      id: step.id, block: block.title, name: step.name, dose: [complexLabel(step), doseLabel(step)].filter(Boolean).join(' · '),
       sets: Math.max(1, (timed ? step.rounds : step.sets) ?? 1),
       reps: step.mode === 'ladder' ? (parseLadder(step.ladder)?.join(', ') ?? null) : (step.reps?.trim() || null),
       durationSeconds: timed ? (step.workSeconds ?? null) : null,

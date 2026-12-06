@@ -2,7 +2,6 @@ import { Link, useLocation } from 'react-router-dom';
 import { motion, MotionConfig } from 'framer-motion';
 import { MoreHorizontal, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { warmOnIntent } from '@/lib/portalScreens';
 
 export interface PortalDockItem {
   href: string;
@@ -38,7 +37,6 @@ export function PortalDock({ label, items, onOpenMore }: PortalDockProps) {
               to={item.href}
               aria-current={active ? 'page' : undefined}
               className={cn(slot, active ? 'font-semibold text-highlight-foreground' : idle)}
-              {...warmOnIntent(item.href)}
             >
               {active && (
                 <motion.span

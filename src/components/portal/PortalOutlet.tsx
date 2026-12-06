@@ -1,12 +1,12 @@
 import { Suspense, useEffect } from 'react';
 import { useLocation, useOutlet } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { prefetchCorePortalScreens, type Portal } from '@/lib/portalScreens';
+import { cn } from '@/lib/utils';
 
-function ScreenSkeleton() {
+function ScreenSkeleton({ className }: { className?: string }) {
   return (
-    <div className="min-h-[45vh] space-y-6" role="status" aria-live="polite">
-      <span className="sr-only">Loading your next screen…</span>
+    <div className={cn('min-h-[45vh] space-y-6', className)} role="status" aria-live="polite">
+      <span className="sr-only">Loading this screen…</span>
       <div className="space-y-3">
         <div className="h-4 w-32 animate-pulse rounded bg-muted" />
         <div className="h-9 w-64 max-w-full animate-pulse rounded bg-muted" />
@@ -25,13 +25,13 @@ interface PortalOutletProps {
 }
 
 /**
- * The only part of a portal shell that changes between screens: a short cross-fade, a skeleton while a
- * screen's code is still downloading, and an idle-time download of the portal's main screens.
+ * The only part of a portal shell that changes between screens. Navigations are transitions, and this one
+ * Suspense boundary stays mounted, so a tab tap keeps the current screen up until the next one can paint;
+ * the skeleton is only for a first load with nothing to keep. The portal's main screens download at idle time.
  */
 export function PortalOutlet({ portal, className }: PortalOutletProps) {
   const { pathname } = useLocation();
   const outlet = useOutlet();
-  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     const warm = () => prefetchCorePortalScreens(portal);
@@ -44,17 +44,9 @@ export function PortalOutlet({ portal, className }: PortalOutletProps) {
   }, [portal]);
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={pathname}
-        initial={reducedMotion ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
-        transition={{ duration: 0.16, ease: 'easeOut' }}
-        className={className}
-      >
-        <Suspense fallback={<ScreenSkeleton />}>{outlet}</Suspense>
-      </motion.div>
-    </AnimatePresence>
+    <Suspense fallback={<ScreenSkeleton className={className} />}>
+      {/* Opacity only: a transform here would re-anchor a screen's fixed bars while it settles. */}
+      <div key={pathname} className={cn('motion-safe:animate-screen-in', className)}>{outlet}</div>
+    </Suspense>
   );
 }

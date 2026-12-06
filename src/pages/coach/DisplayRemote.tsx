@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { MovementPicker } from '@/components/workouts/MovementPicker';
 import { SessionNoteForm } from '@/components/workouts/SessionNoteForm';
 import { SessionOutline } from '@/components/workouts/SessionOutline';
+import { ComplexFlow, RoundRail } from '@/components/workouts/StudioBoard';
 import { useDisplaySession } from '@/hooks/useDisplaySession';
 import { formatStudioDateTime } from '@/lib/studioTime';
 import { cn } from '@/lib/utils';
@@ -99,13 +100,16 @@ export default function DisplayRemote() {
             <span className={cn('rounded-full px-2.5 py-1', running && !position.complete ? 'bg-drake-gold text-drake-dark' : 'bg-white text-drake-dark')}>{stateWord}</span>
           </div>
           <h1 className="mt-4 text-balance font-hero text-3xl uppercase leading-tight">{headline}</h1>
+          {segment && !ended && segment.kind !== 'rest' && segment.parts.length > 0 && <div className="mt-2"><ComplexFlow parts={segment.parts} variant="phone" /></div>}
           {detail && <p className="mt-1 text-white/75">{detail}</p>}
+          {segment?.selfPaced && !ended && <p className="mt-1 text-sm text-white/55">Self-paced · one countdown for the whole ladder</p>}
           {segment?.round && !ended && <p className="mt-1 text-sm text-white/55">
             {segment.cycle && segment.cycle.total > 1 ? `Ladder ${segment.cycle.current} of ${segment.cycle.total} · ` : ''}{segment.round.unit} {segment.round.current} of {segment.round.total}
           </p>}
           {!ended && (
             <p className={cn('mt-3 font-hero text-7xl leading-none tabular-nums', running ? 'text-drake-gold' : 'text-white/60')} role="timer">{clock}</p>
           )}
+          {segment?.rail && !ended && <div className="mt-4"><RoundRail rail={segment.rail} current={segment.selfPaced ? null : segment.round?.current ?? null} variant="phone" /></div>}
           {!ended && !position.complete && <p className="mt-3 truncate text-sm text-white/60">Next: {status === 'ready' ? nextLabel(timeline[0] ?? null) : nextLabel(position.next)}</p>}
           {ended && (
             <dl className="mt-4 grid grid-cols-2 gap-3 text-left text-sm">

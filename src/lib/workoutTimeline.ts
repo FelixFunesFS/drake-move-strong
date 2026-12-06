@@ -3,9 +3,16 @@
  * The clock is always derived from elapsed time against a server-stamped anchor, never from a ticking counter,
  * so a throttled tab, a sleeping screen or a dropped connection cannot make the workout drift.
  */
-import { doseLabel, parseLadder, roundDose, roundLoad, type ProgramContent, type ProgramStep } from './workoutProgram';
+import { complexLabel, doseLabel, parseLadder, roundDose, roundLoad, shortDuration, stepParts, type ProgramContent, type ProgramStep } from './workoutProgram';
 
 export type SegmentKind = 'prep' | 'work' | 'rest' | 'switch';
+/** Every rung of a ladder, or every interval of a progressive EMOM, so the whole plan can stay on screen. */
+export interface Rail {
+  name: 'Rung' | 'Minute' | 'Interval';
+  /** What the numbers count: "reps", "per side", "swings". */
+  unit: string;
+  items: { value: string; load: string | null }[];
+}
 export interface Segment {
   stepId: string;
   blockIndex: number;
@@ -25,6 +32,12 @@ export interface Segment {
   cycle: { current: number; total: number } | null;
   /** null = open stopwatch that waits for the coach. */
   durationMs: number | null;
+  /** Complex: the movements done back to back, in order. Empty for a single movement. */
+  parts: string[];
+  /** The step's full progression; `round.current` marks the room's place unless the step is self-paced. */
+  rail: Rail | null;
+  /** One clock for the whole step: athletes work through the rail at their own pace. */
+  selfPaced: boolean;
 }
 
 export type DisplayStatus = 'ready' | 'running' | 'paused' | 'ended';
@@ -49,14 +62,37 @@ export interface Position {
 
 const seconds = (value: number | null | undefined) => Math.max(0, value ?? 0) * 1000;
 
+/** A longer EMOM would not be readable from the back of the room. */
+const RAIL_MAX = 12;
+
+function stepRail(step: ProgramStep): Rail | null {
+  // A dose the coach rewrote for this class replaces the planned progression.
+  if (step.doseOverride?.trim()) return null;
+  const load = (index: number) => step.loadSequence?.[index]?.trim() || null;
+  if (step.mode === 'ladder') {
+    const rungs = parseLadder(step.ladder);
+    if (!rungs || rungs.length < 2) return null;
+    return { name: 'Rung', unit: step.sides === 'each' ? 'per side' : 'reps', items: rungs.map((rung, index) => ({ value: String(rung), load: load(index) })) };
+  }
+  const progression = step.mode === 'emom' ? step.repProgression : null;
+  const total = Math.max(1, step.rounds ?? 1);
+  if (!progression || total < 2 || total > RAIL_MAX) return null;
+  return {
+    name: (step.workSeconds ?? 60) === 60 ? 'Minute' : 'Interval', unit: progression.unit.trim() || 'reps',
+    items: Array.from({ length: total }, (_, index) => ({ value: String(progression.start + index * progression.step), load: load(index) })),
+  };
+}
+
 export function buildTimeline(content: ProgramContent): Segment[] {
   const timeline: Segment[] = [];
   content.blocks.forEach((block, blockIndex) => block.steps.forEach((step, stepIndex) => {
     const base = {
-      stepId: step.id, blockIndex, stepIndex, blockTitle: block.title, title: step.name, dose: doseLabel(step), summaryDose: doseLabel(step),
+      stepId: step.id, blockIndex, stepIndex, blockTitle: block.title, title: step.name, dose: doseLabel(step),
+      summaryDose: [complexLabel(step), doseLabel(step)].filter(Boolean).join(' · '),
       load: step.load?.trim() || null, cues: step.cues.filter(Boolean).slice(0, 4), stop: step.stop?.trim() || null,
+      parts: stepParts(step), rail: stepRail(step), selfPaced: false,
     };
-    const push = (kind: SegmentKind, durationMs: number | null, extra: Partial<Pick<Segment, 'side' | 'round' | 'cycle' | 'dose' | 'load'>> = {}) =>
+    const push = (kind: SegmentKind, durationMs: number | null, extra: Partial<Pick<Segment, 'side' | 'round' | 'cycle' | 'dose' | 'load' | 'selfPaced'>> = {}) =>
       timeline.push({ ...base, kind, durationMs, side: null, round: null, cycle: null, ...extra });
 
     if (seconds(step.prepSeconds) > 0) push('prep', seconds(step.prepSeconds));
@@ -84,6 +120,11 @@ export function buildTimeline(content: ProgramContent): Segment[] {
         }
         if (set < totalSets && seconds(step.restSeconds) > 0) push('rest', seconds(step.restSeconds), { cycle: { current: set, total: totalSets } });
       }
+    } else if (step.mode === 'ladder') {
+      // A time cap makes the ladder self-paced: one countdown, every rung on screen, nobody waits for the room.
+      const sets = Math.max(1, step.sets ?? 1);
+      const between = sets > 1 && seconds(step.restSeconds) > 0 ? ` · rest ${shortDuration(step.restSeconds ?? 0)} between` : '';
+      push('work', seconds(step.capSeconds), { selfPaced: true, ...(base.rail ? { dose: sets > 1 ? `${sets} times through${between}` : '' } : {}) });
     } else if (step.mode === 'time') {
       const total = Math.max(1, step.rounds ?? 1);
       const work = Math.max(1, step.workSeconds ?? 1) * 1000;
@@ -203,8 +244,9 @@ export function nextLabel(next: Segment | null): string {
   const detail = [
     next.side ? `${next.side} side` : null,
     next.round ? `${next.round.unit} ${next.round.current} of ${next.round.total}` : null,
-    next.dose,
+    next.selfPaced ? next.summaryDose : next.dose,
     next.load,
+    next.selfPaced && next.durationMs != null ? `self-paced ${formatClock(next.durationMs)}` : null,
   ].filter(Boolean).join(' · ');
   return detail ? `${next.title} · ${detail}` : next.title;
 }

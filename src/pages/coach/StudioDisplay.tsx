@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Loader2, Maximize, Minimize, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX, X } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SEO } from '@/components/SEO';
+import { ComplexFlow, RoundRail } from '@/components/workouts/StudioBoard';
 import { useDisplaySession } from '@/hooks/useDisplaySession';
 import { supabase } from '@/integrations/supabase/client';
 import { audioReady, countdownTick, segmentTone, unlockAudio } from '@/lib/displayAudio';
@@ -194,18 +195,21 @@ function Stage({ sessionId }: { sessionId: string }) {
   const running = status === 'running';
   const stepNumber = segment ? outline.findIndex(step => position.index >= step.firstIndex && position.index <= step.lastIndex) + 1 : outline.length;
   const working = segment?.kind === 'work';
+  const live = Boolean(segment) && status !== 'ready' && status !== 'ended';
+  const rail = live ? segment!.rail : null;
+  const selfPaced = live && segment!.selfPaced;
   const headline = status === 'ended' ? 'Session ended'
     : position.complete ? 'Session complete'
     : status === 'ready' ? session.title
     : working ? segment!.title : SEGMENT_HEADLINE[segment!.kind];
-  const headlineUnits = headline.length > 40 ? 3.2 : headline.length > 26 ? 3.9 : 4.6;
+  const headlineUnits = headline.length > 40 ? 3.2 : headline.length > 26 || rail ? 3.9 : 4.6;
   const subline = status === 'ended' ? 'Thank you for training at Drake Fitness.'
     : position.complete ? 'Strong work. Walk it off and breathe through the nose.'
     : status === 'ready' ? `About ${shortDuration(Math.max(60, Math.round(estimateSeconds(content) / 60) * 60))} · ${countSteps(content)} movements`
     : working ? [segment!.dose, segment!.load].filter(Boolean).join(' · ')
     : segment!.kind === 'switch' ? segment!.title
     : [segment!.title, segment!.dose].filter(Boolean).join(' · ');
-  const showClock = Boolean(segment) && status !== 'ready' && status !== 'ended';
+  const showClock = live;
   const clockText = !segment ? '' : position.remainingMs != null ? formatClock(position.remainingMs, true) : formatClock(position.elapsedMs);
   const stateWord = status === 'ready' ? 'Ready · press Start' : status === 'paused' ? 'Paused' : notice;
   const visible = controls || !running;
@@ -225,6 +229,7 @@ function Stage({ sessionId }: { sessionId: string }) {
           {segment?.round && status !== 'ready' && <span className="text-drake-gold">
             {segment.cycle && segment.cycle.total > 1 ? `Ladder ${segment.cycle.current} of ${segment.cycle.total} · ` : ''}{segment.round.unit} {segment.round.current} of {segment.round.total}
           </span>}
+          {selfPaced && <span className="text-drake-gold">Self-paced</span>}
           <span className="text-white/75">{formatStudio(new Date(display.serverNow()), { hour: 'numeric', minute: '2-digit' })}</span>
         </p>
       </header>
@@ -234,13 +239,19 @@ function Stage({ sessionId }: { sessionId: string }) {
           <p className="rounded-full border-[max(2px,calc(var(--u)*0.15))] border-drake-gold px-[calc(var(--u)*1.4)] py-[calc(var(--u)*0.2)] font-hero uppercase tracking-[0.14em] text-drake-gold" style={size(1.6, '0.9rem')}>{segment.side} side</p>
         )}
         <h1 className="line-clamp-2 max-w-full text-balance font-hero uppercase leading-[0.95]" style={size(headlineUnits, '1.75rem')}>{headline}</h1>
+        {live && segment!.kind !== 'rest' && <ComplexFlow parts={segment!.parts} variant="screen" />}
         {subline && <p className="line-clamp-2 max-w-full font-heading font-semibold text-white/85" style={size(2.3, '1.1rem')}>{subline}</p>}
 
         {showClock && (
-          <p className={cn('font-hero leading-none tabular-nums', running ? 'text-drake-gold' : 'text-white/50')} style={size(10.5, '4rem')}
+          <p className={cn('font-hero leading-none tabular-nums', running ? 'text-drake-gold' : 'text-white/50')} style={size(rail ? 8.5 : 10.5, '4rem')}
             role="timer" aria-label={position.remainingMs != null ? `${clockText} remaining` : `${clockText} elapsed`}>{clockText}</p>
         )}
-        {showClock && position.remainingMs == null && <p className="font-hero uppercase tracking-[0.16em] text-white/50" style={size(1.1, '0.75rem')}>Stopwatch · coach moves on when the group is ready</p>}
+        {showClock && (selfPaced || position.remainingMs == null) && (
+          <p className={cn('font-hero uppercase tracking-[0.16em]', selfPaced ? 'text-white/75' : 'text-white/50')} style={size(1.1, '0.75rem')}>
+            {!selfPaced ? 'Stopwatch · coach moves on when the group is ready' : rail ? 'Self-paced · work through the rungs in order · rest as needed' : 'Self-paced · rest as needed'}
+          </p>
+        )}
+        {rail && <RoundRail rail={rail} current={selfPaced ? null : segment!.round?.current ?? null} variant="screen" />}
 
         {status === 'ready' && (
           <ol className="mt-[calc(var(--u)*1)] grid max-w-full grid-flow-col auto-cols-fr gap-[calc(var(--u)*2.5)] text-left">

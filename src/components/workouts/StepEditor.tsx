@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { ArrowDown, ArrowUp, ChevronDown, Copy, GripVertical, Replace, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
-import { doseLabel, LIMITS, loadLabel, MODE_LABELS, MODE_ORDER, type ProgramStep, type StepMode } from '@/lib/workoutProgram';
+import { complexLabel, doseLabel, LIMITS, loadLabel, MODE_LABELS, MODE_ORDER, type ProgramStep, type StepMode } from '@/lib/workoutProgram';
 
 /** Fills in what a timer type needs when the coach switches to it, keeping anything already entered. */
 function withModeDefaults(step: ProgramStep, mode: StepMode): Partial<ProgramStep> {
@@ -48,6 +48,26 @@ function TextField({ label, value, onChange, placeholder, maxLength, hint }: {
       {hint && <p id={`${id}-hint`} className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
+}
+
+/** Loads keep their position, so a blank between commas means "use the general load" for that round. */
+const parseLoads = (text: string) => {
+  const loads = text.split(',').map(load => load.trim()).slice(0, LIMITS.loadSequence);
+  while (loads.length > 0 && !loads[loads.length - 1]) loads.pop();
+  return loads;
+};
+const parseParts = (text: string) => text.split(/[,+]/).map(part => part.trim()).filter(Boolean);
+
+/** A list typed as free text. The text stays exactly as typed, so spaces and commas never jump under the cursor. */
+function ListField({ items, parse, onChange, ...field }: {
+  label: string; items: string[] | null | undefined; parse: (text: string) => string[]; onChange: (items: string[] | null) => void;
+  placeholder?: string; maxLength: number; hint?: string;
+}) {
+  const saved = (items ?? []).join(', ');
+  const [text, setText] = useState(saved);
+  // Follow a change made elsewhere without overwriting what is being typed.
+  useEffect(() => { setText(current => (parse(current).join(', ') === saved ? current : saved)); }, [saved]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <TextField {...field} value={text} onChange={value => { setText(value); const next = parse(value); onChange(next.length > 0 ? next : null); }} />;
 }
 
 interface StepEditorProps {
@@ -96,7 +116,7 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="min-w-0 flex-1">
             <span className={cn('block truncate font-medium', !step.name.trim() && 'italic text-muted-foreground')}>{step.name.trim() || 'Unnamed movement'}</span>
-            <span className="block truncate text-xs text-muted-foreground">{[dose, load].filter(Boolean).join(' · ') || MODE_LABELS[step.mode].label}</span>
+            <span className="block truncate text-xs text-muted-foreground">{[complexLabel(step), dose, load].filter(Boolean).join(' · ') || MODE_LABELS[step.mode].label}</span>
           </span>
           <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />
         </button>
@@ -125,6 +145,10 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
             </div>
           </div>
 
+          <ListField label="Complex: movements in order (optional)" items={step.parts} parse={parseParts} onChange={parts => onChange({ parts })}
+            placeholder="2 cleans, 1 press, 3 front squats" maxLength={LIMITS.parts * (LIMITS.part + 2)}
+            hint={`For movements done back to back as one unit, up to ${LIMITS.parts}, separated by commas. The studio screen shows the order under the name. Leave blank for a single movement.`} />
+
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             {step.mode === 'sets' && <>
               <NumberField label="Sets" value={step.sets} onChange={sets => onChange({ sets })} min={1} max={50} />
@@ -132,7 +156,7 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
               <NumberField label="Rest between sets" value={step.restSeconds} onChange={restSeconds => onChange({ restSeconds })} min={0} max={3600} suffix="sec" />
             </>}
             {step.mode === 'ladder' && <>
-              <TextField label="Rungs or pyramid" value={step.ladder} onChange={ladder => onChange({ ladder })} placeholder="2, 4, 6, 4, 2" maxLength={40} hint="Each rung gets its own screen with the exact rep target." />
+              <TextField label="Rungs or pyramid" value={step.ladder} onChange={ladder => onChange({ ladder })} placeholder="2, 4, 6, 4, 2" maxLength={40} hint="Every rung is shown with its exact target. A pyramid by weight repeats the reps: 5, 5, 5." />
               <NumberField label="Times through" value={step.sets} onChange={sets => onChange({ sets })} min={LIMITS.sets[0]} max={LIMITS.sets[1]} />
               <NumberField label="Rest between ladders" value={step.restSeconds} onChange={restSeconds => onChange({ restSeconds })} min={LIMITS.restSeconds[0]} max={LIMITS.restSeconds[1]} suffix="sec" />
             </>}
@@ -175,7 +199,7 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
               <NumberField label="Get-ready countdown" value={step.prepSeconds} onChange={prepSeconds => onChange({ prepSeconds })} min={0} max={120} suffix="sec" />
             )}
             {step.mode !== 'emom' && step.mode !== 'time' && (
-              <NumberField label="Time cap (optional)" value={step.capSeconds} onChange={capSeconds => onChange({ capSeconds })} min={0} max={7200} suffix="sec" hint={step.mode === 'ladder' ? 'One countdown for the whole ladder; leave blank for coach-led individual rungs.' : 'Counts down instead of up'} />
+              <NumberField label="Time cap (optional)" value={step.capSeconds} onChange={capSeconds => onChange({ capSeconds })} min={0} max={7200} suffix="sec" hint={step.mode === 'ladder' ? 'Makes it self-paced: one countdown with every rung on screen. Leave blank to lead the room rung by rung.' : 'Counts down instead of up'} />
             )}
             {step.mode === 'time' && sides && (
               <NumberField label="Switch sides" value={step.switchSeconds} onChange={switchSeconds => onChange({ switchSeconds })} min={0} max={120} suffix="sec" />
@@ -183,10 +207,9 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
           </div>
 
           {(step.mode === 'ladder' || step.mode === 'emom') && (
-            <TextField
+            <ListField
               label={step.mode === 'ladder' ? 'Load by rung (optional)' : 'Load by interval (optional)'}
-              value={step.loadSequence?.join(', ') ?? ''}
-              onChange={value => onChange({ loadSequence: value ? value.split(',').map(load => load.trim()).slice(0, LIMITS.loadSequence) : null })}
+              items={step.loadSequence} parse={parseLoads} onChange={loadSequence => onChange({ loadSequence })}
               placeholder={step.mode === 'ladder' ? '16 kg, 20 kg, 24 kg, 20 kg, 16 kg' : '16 kg, 20 kg, 24 kg'}
               maxLength={LIMITS.loadSequence * (LIMITS.load + 2)}
               hint="Separate loads with commas. The sequence repeats with each ladder; later EMOM intervals use the general load guidance below."

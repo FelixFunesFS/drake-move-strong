@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight, Medal, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { warmOnIntent } from '@/lib/portalScreens';
 import { amountWithUnit, challengePace, formatAmount, formatChallengeDates, paceSentence, phaseLabel, type Challenge } from '@/lib/challenges';
 import { CHALLENGE_ICONS } from './kinds';
 
@@ -16,7 +15,6 @@ export function ChallengeCard({ challenge, today }: { challenge: Challenge; toda
   return (
     <Link
       to={href}
-      {...warmOnIntent('/member/challenges/:id')}
       className="group block rounded-xl border bg-card p-4 text-foreground shadow-card transition-[transform,border-color] hover:-translate-y-0.5 hover:border-tide/60 active:scale-[0.99] sm:p-5"
     >
       <div className="flex items-start gap-3 sm:gap-4">

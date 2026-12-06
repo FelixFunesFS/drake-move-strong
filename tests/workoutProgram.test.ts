@@ -26,6 +26,15 @@ describe('publish rules', () => {
     expect(issues[0].message).toContain('has no movements yet');
     expect(validateProgram({ blocks: [] })[0].message).toBe('Add at least one block before publishing.');
   });
+  test('a complex lists at most 6 movements of 1 to 40 characters', () => {
+    const issues = (parts: string[]) => validateProgram(program(step({ parts }))).map(issue => issue.message);
+    expect(issues(['Clean', 'Press', 'Front squat'])).toEqual([]);
+    expect(issues(Array(7).fill('Clean'))).toEqual(['Swing: a complex lists up to 6 movements of 1 to 40 characters each.']);
+    expect(issues(['Clean', ' '])).toHaveLength(1);
+    expect(issues(['x'.repeat(41)])).toHaveLength(1);
+    const parsed = parseProgram({ blocks: [{ id: 'b', title: 'A', steps: [{ id: 's', name: 'Complex', mode: 'sets', parts: ['Clean', 7, 'Press'] }, { id: 't', name: 'Swing', mode: 'sets' }] }] });
+    expect(parsed.blocks[0].steps.map(item => item.parts)).toEqual([['Clean', 'Press'], null]);
+  });
   test('impossible values are refused', () => {
     const messages = validateProgram(program(
       step({ id: 'a', name: '' }),
@@ -107,6 +116,40 @@ describe('timeline', () => {
     expect(timeline).toHaveLength(1);
     expect(timeline[0].durationMs).toBe(300_000);
     expect(estimateSeconds(program(step({ mode: 'ladder', ladder: '2, 4, 6, 4, 2', sets: 2, capSeconds: 300 })))).toBe(300);
+  });
+  test('a time cap makes a ladder self-paced: one countdown with every rung and load on screen', () => {
+    const [segment, ...rest] = buildTimeline(program(step({
+      name: 'Double clean', mode: 'ladder', ladder: '2, 4, 6, 4, 2', sets: 2, restSeconds: 60, capSeconds: 720,
+      loadSequence: ['16 kg', '20 kg', '24 kg', '20 kg'], load: 'Moderate bell',
+    })));
+    expect(rest).toHaveLength(0);
+    expect(segment).toMatchObject({ kind: 'work', selfPaced: true, durationMs: 720_000, round: null, side: null, dose: '2 times through · rest 1 min between', load: 'Moderate bell' });
+    expect(segment.rail).toEqual({ name: 'Rung', unit: 'reps', items: [
+      { value: '2', load: '16 kg' }, { value: '4', load: '20 kg' }, { value: '6', load: '24 kg' }, { value: '4', load: '20 kg' }, { value: '2', load: null },
+    ] });
+    expect(nextLabel(segment)).toBe('Double clean · (2, 4, 6, 4, 2) × 2 · Moderate bell · self-paced 12:00');
+    // One side at a time stays one board; the unit says so instead of splitting the countdown.
+    expect(buildTimeline(program(step({ mode: 'ladder', ladder: '1, 2, 3', sides: 'each', capSeconds: 300 })))[0]).toMatchObject({ selfPaced: true, dose: '', rail: { unit: 'per side' } });
+  });
+  test('coach-led ladders and progressive EMOMs keep the whole progression in view', () => {
+    const ladder = buildTimeline(program(step({ mode: 'ladder', ladder: '1, 2, 3', sets: 2, restSeconds: 30 })));
+    expect(ladder.every(segment => !segment.selfPaced && segment.rail?.items.map(item => item.value).join() === '1,2,3')).toBe(true);
+    expect(ladder[1].round?.current).toBe(2);
+    const emom = buildTimeline(program(step({ mode: 'emom', rounds: 4, workSeconds: 60, loadSequence: ['16 kg'], repProgression: { start: 20, step: -5, unit: 'swings' } })));
+    expect(emom[0].rail).toEqual({ name: 'Minute', unit: 'swings', items: [{ value: '20', load: '16 kg' }, { value: '15', load: null }, { value: '10', load: null }, { value: '5', load: null }] });
+    // Nothing to compare: the same reps every minute, a single rung, an EMOM too long to read, or a dose the coach rewrote.
+    expect(buildTimeline(program(step({ mode: 'emom', rounds: 10, workSeconds: 60, reps: '10 swings' })))[0].rail).toBeNull();
+    expect(buildTimeline(program(step({ mode: 'ladder', ladder: '5', capSeconds: 300 })))[0]).toMatchObject({ selfPaced: true, rail: null, dose: '(5) × 1' });
+    expect(buildTimeline(program(step({ mode: 'emom', rounds: 13, workSeconds: 60, repProgression: { start: 1, step: 1, unit: 'reps' } })))[0].rail).toBeNull();
+    expect(buildTimeline(program(step({ mode: 'ladder', ladder: '1, 2, 3', capSeconds: 300, doseOverride: 'Easy singles' })))[0]).toMatchObject({ rail: null, dose: 'Easy singles' });
+  });
+  test('a complex carries its movements, in order, through every segment and summary', () => {
+    const complex = step({ name: 'Armor building complex', mode: 'sets', sets: 5, reps: '', capSeconds: 600, parts: [' 2 cleans ', '1 press', '3 front squats'] });
+    const timeline = buildTimeline(program(complex));
+    expect(timeline[0]).toMatchObject({ parts: ['2 cleans', '1 press', '3 front squats'], dose: '5 rounds', durationMs: 600_000, selfPaced: false });
+    expect(stepOutline(timeline)[0].dose).toBe('2 cleans + 1 press + 3 front squats · 5 rounds');
+    expect(memberWorkoutItems(program(complex))[0].dose).toBe('2 cleans + 1 press + 3 front squats · 5 rounds');
+    expect(buildTimeline(program(step({ mode: 'sets', sets: 3, reps: '5' })))[0].parts).toEqual([]);
   });
   test('the outline retains the whole prescription rather than only the first rung', () => {
     expect(stepOutline(buildTimeline(program(step({ mode: 'ladder', ladder: '2, 4, 2', sets: 2 }))))[0].dose).toBe('(2, 4, 2) × 2');

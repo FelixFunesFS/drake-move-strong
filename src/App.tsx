@@ -7,6 +7,9 @@ import { BrowserRouter, Routes, Route, useLocation, Navigate, Outlet } from "rea
 import { LazyAuthProvider } from "@/contexts/LazyAuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { PORTAL_SCREENS, loadAppThemeScope, loadMemberShell, loadStaffShell, warmPortalEntry, type PortalScreenPath } from "@/lib/portalScreens";
+import { installIntentPrefetch, lazyRoute } from "@/lib/routeLoading";
+import { SITE_PAGES, type SitePagePath } from "@/lib/sitePages";
+import { RouteProgress } from "./components/RouteProgress";
 import Navigation from "./components/Navigation";
 import ScrollToTop from "./components/ScrollToTop";
 import ScrollToTopButton from "./components/ScrollToTopButton";
@@ -33,44 +36,45 @@ const queryClient = new QueryClient({
 // Critical path - loaded immediately
 import Home from "./pages/Home";
 
-// Lazy load non-critical routes
-const About = lazy(() => import("./pages/About"));
-const Classes = lazy(() => import("./pages/Classes"));
-const Coaching = lazy(() => import("./pages/Coaching"));
-const Pricing = lazy(() => import("./pages/Pricing"));
-const Schedule = lazy(() => import("./pages/Schedule"));
-const Contact = lazy(() => import("./pages/Contact"));
-const SuccessStories = lazy(() => import("./pages/SuccessStories"));
-const FAQ = lazy(() => import("./pages/FAQ"));
-const Privacy = lazy(() => import("./pages/Privacy"));
-const Terms = lazy(() => import("./pages/Terms"));
-const NotFound = lazy(() => import("./pages/NotFound"));
-const Insights = lazy(() => import("./pages/Insights"));
-const InsightPost = lazy(() => import("./pages/InsightPost"));
-const Auth = lazy(() => import("./pages/Auth"));
+// Every other page loads on demand through one helper, so navigation, prefetching and the progress bar share the loaders.
+const page = (path: SitePagePath) => lazyRoute(SITE_PAGES[path]);
+const About = page('/about');
+const Classes = page('/classes');
+const Coaching = page('/coaching');
+const Pricing = page('/pricing');
+const Schedule = page('/schedule');
+const Contact = page('/contact');
+const SuccessStories = page('/success-stories');
+const FAQ = page('/faq');
+const Privacy = page('/privacy');
+const Terms = page('/terms');
+const NotFound = lazyRoute(() => import("./pages/NotFound"));
+const Insights = page('/insights');
+const InsightPost = page('/insights/:slug');
+const Auth = page('/auth');
 
 
 // Landing pages
-const NewYearChallenge = lazy(() => import("./pages/NewYearChallenge"));
-const ResetWeekAlt = lazy(() => import("./pages/ResetWeekAlt"));
-const Ruckathon = lazy(() => import("./pages/Ruckathon"));
-const Welcome = lazy(() => import("./pages/Welcome"));
-const CommunityClass = lazy(() => import("./pages/CommunityClass"));
-const Intake = lazy(() => import("./pages/Intake"));
+const NewYearChallenge = page('/new-year');
+const ResetWeekAlt = page('/intro');
+const Ruckathon = page('/ruckathon');
+const Welcome = page('/welcome');
+const CommunityClass = page('/community-class');
+const Intake = page('/intake');
 
 // Service pages
-const LowImpactFitnessCharleston = lazy(() => import("./pages/services/LowImpactFitnessCharleston"));
+const LowImpactFitnessCharleston = page('/low-impact-fitness-charleston');
 
-const StrengthTrainingCharleston = lazy(() => import("./pages/services/StrengthTrainingCharleston"));
-const WestAshleyFitness = lazy(() => import("./pages/services/WestAshleyFitness"));
-const ResetWeekCharleston = lazy(() => import("./pages/services/ResetWeekCharleston"));
+const StrengthTrainingCharleston = page('/strength-training-charleston');
+const WestAshleyFitness = page('/west-ashley-fitness');
+const ResetWeekCharleston = page('/try-free-charleston');
 
 // Portals: shells and screens load on demand, and the same loaders feed prefetching (src/lib/portalScreens.ts).
 warmPortalEntry(window.location.pathname);
-const AppThemeScope = lazy(loadAppThemeScope);
-const MemberLayout = lazy(loadMemberShell);
-const StaffLayout = lazy(loadStaffShell);
-const screen = (path: PortalScreenPath) => lazy(PORTAL_SCREENS[path]);
+const AppThemeScope = lazyRoute(loadAppThemeScope);
+const MemberLayout = lazyRoute(loadMemberShell);
+const StaffLayout = lazyRoute(loadStaffShell);
+const screen = (path: PortalScreenPath) => lazyRoute(PORTAL_SCREENS[path]);
 
 // Member portal
 const MemberDashboard = screen('/member/dashboard');
@@ -84,9 +88,9 @@ const MemberWorkouts = screen('/member/workouts');
 const MemberCheckIn = screen('/member/checkin');
 const MemberChallenges = screen('/member/challenges');
 const MemberChallengeDetail = screen('/member/challenges/:id');
-const MemberWorkoutSession = lazy(() => import("./pages/member/WorkoutSession"));
-const Kiosk = lazy(() => import("./pages/Kiosk"));
-const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
+const MemberWorkoutSession = page('/member/workouts/:planId/session');
+const Kiosk = page('/kiosk');
+const Unsubscribe = page('/unsubscribe');
 
 // Owner portal
 const AdminDashboard = screen('/admin/dashboard');
@@ -117,8 +121,8 @@ const CoachTemplateBuilder = screen('/coach/templates/builder');
 const CoachProgress = screen('/coach/progress');
 
 // Studio screens: full screen and always dark, outside the portal shells
-const StudioDisplay = lazy(() => import("./pages/coach/StudioDisplay"));
-const DisplayRemote = lazy(() => import("./pages/coach/DisplayRemote"));
+const StudioDisplay = page('/coach/display');
+const DisplayRemote = page('/coach/remote/:sessionId');
 
 // Lazy load ChatBot
 const ChatBot = lazy(() => import("./components/chat/ChatBot"));
@@ -135,6 +139,7 @@ const AppLayout = () => {
   const location = useLocation();
   useMetaPixel();
   useEffect(() => { captureAttribution(); }, []);
+  useEffect(() => installIntentPrefetch(), []);
   const { isScrolled, isPastHeader } = useScrollDirection(100);
   const [isBannerVisible, setIsBannerVisible] = useState(false);
   const isHomePage = location.pathname === '/';
@@ -156,6 +161,7 @@ const AppLayout = () => {
 
   return (
     <>
+      <RouteProgress />
       <ScrollToTop />
       <div className="flex flex-col min-h-screen">
         {!hideNavFooter && (
@@ -180,6 +186,7 @@ const AppLayout = () => {
         )}
         {!hideNavFooter && !['/','/about','/schedule','/try-free-charleston','/intro'].includes(location.pathname) && <TodayClassesBanner />}
         <div className="flex-grow">
+          {/* Navigations are transitions: this fallback shows on a first load only, never between pages. */}
           <Suspense fallback={<div className="min-h-screen" />}>
             <Routes>
               {/* Public Routes */}
@@ -314,7 +321,8 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter>
+      {/* startTransition keeps the current page on screen while the next one downloads. */}
+      <BrowserRouter future={{ v7_startTransition: true }}>
         <LazyAuthProvider>
           <AppLayout />
         </LazyAuthProvider>

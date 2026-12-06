@@ -12,6 +12,8 @@ test.skipIf(!url)('database progression validation stays private and guards zero
     expect(row.prosrc).toContain('least(start_reps, last_reps) < 1');
     expect(row.prosrc).toContain('greatest(start_reps, last_reps) > 99');
     expect(row.prosrc).toContain('IF rung < 1 THEN');
+    expect(row.prosrc).toContain('a complex lists at most 6 movements');
+    expect(row.prosrc).toContain('each movement in a complex is 1 to 40 characters');
   } finally {
     await sql.end();
   }
