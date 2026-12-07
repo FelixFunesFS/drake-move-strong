@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Calendar, ChevronRight, ClipboardList, MapPin, Monitor, Star, Users } from 'lucide-react';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { useClassPlans } from '@/hooks/useWorkouts';
@@ -142,16 +141,16 @@ export default function CoachDashboard() {
           )}
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card className="shadow-card">
-            <CardHeader className="flex flex-row items-start justify-between gap-2">
+        <div className="grid gap-8 lg:grid-cols-2">
+          <section className="space-y-3 border-t border-border/60 pt-5">
+            <div className="flex flex-row items-start justify-between gap-2">
               <div>
-                <CardTitle className="font-hero text-xl uppercase">Coming up</CardTitle>
-                <CardDescription>{isAdmin ? 'Every class in the next 7 days' : 'Your classes in the next 7 days'}</CardDescription>
+                <h2 className="font-hero text-xl uppercase">Coming up</h2>
+                <p className="text-sm text-muted-foreground">{isAdmin ? 'Every class in the next 7 days' : 'Your classes in the next 7 days'}</p>
               </div>
               <Button variant="ghost" size="sm" className="shrink-0 whitespace-nowrap" asChild><Link to="/coach/classes">All classes<ChevronRight className="ml-1 h-4 w-4" aria-hidden /></Link></Button>
-            </CardHeader>
-            <CardContent>
+            </div>
+            <div>
               {sessions.isLoading && <div className="space-y-3"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>}
               {sessions.isError && failed('Your classes')}
               {sessions.data && later.length === 0 && <p className="py-4 text-center text-muted-foreground">{next ? 'Nothing else is scheduled this week.' : 'No classes scheduled.'}</p>}
@@ -171,15 +170,15 @@ export default function CoachDashboard() {
                   </li>
                 ))}
               </ul>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
 
-          <Card className="shadow-card">
-            <CardHeader>
-              <CardTitle className="font-hero text-xl uppercase">My classes</CardTitle>
-              <CardDescription>Classes assigned to your coach account. Cancelled classes are left out.</CardDescription>
-            </CardHeader>
-            <CardContent>
+          <section className="space-y-3 border-t border-border/60 pt-5">
+            <div>
+              <h2 className="font-hero text-xl uppercase">My classes</h2>
+              <p className="text-sm text-muted-foreground">Classes assigned to your coach account. Cancelled classes are left out.</p>
+            </div>
+            <div>
               {summary.isLoading && <div className="space-y-3"><Skeleton className="h-8 w-full" /><Skeleton className="h-8 w-full" /><Skeleton className="h-8 w-full" /></div>}
               {summary.isError && failed('Your class counts')}
               {summary.data && (
@@ -202,29 +201,29 @@ export default function CoachDashboard() {
                   </tbody>
                 </table>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
         </div>
 
-        <Card className="shadow-card">
-          <CardHeader className="flex flex-row items-start justify-between gap-2">
+        <section className="space-y-3 border-t border-border/60 pt-5">
+          <div className="flex flex-row items-start justify-between gap-2">
             <div>
-              <CardTitle className="font-hero text-xl uppercase">Member training</CardTitle>
-              <CardDescription>Members following a workout plan you assigned</CardDescription>
+              <h2 className="font-hero text-xl uppercase">Member training</h2>
+              <p className="text-sm text-muted-foreground">Members following a workout plan you assigned</p>
             </div>
             <Button variant="ghost" size="sm" className="shrink-0 whitespace-nowrap" asChild><Link to="/coach/progress">Progress<ChevronRight className="ml-1 h-4 w-4" aria-hidden /></Link></Button>
-          </CardHeader>
-          <CardContent className="space-y-4">
+          </div>
+          <div className="space-y-4">
             {training.isLoading && <Skeleton className="h-16 w-full" />}
             {training.isError && failed('Member training')}
             {training.data && (
               <>
                 <div className="grid grid-cols-2 gap-3">
-                  <Link to="/coach/members" className="rounded-xl bg-muted p-4 transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">
+                  <Link to="/coach/members" className="rounded-xl bg-muted/60 p-4 transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">
                     <span className="block font-hero text-3xl tabular-nums">{training.data.members}</span>
                     <span className="text-sm text-muted-foreground">Members with a plan</span>
                   </Link>
-                  <Link to="/coach/templates" className="rounded-xl bg-muted p-4 transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">
+                  <Link to="/coach/templates" className="rounded-xl bg-muted/60 p-4 transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">
                     <span className="block font-hero text-3xl tabular-nums">{training.data.workouts}</span>
                     <span className="text-sm text-muted-foreground">Workouts you built</span>
                   </Link>
@@ -247,8 +246,8 @@ export default function CoachDashboard() {
                 )}
               </>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
     </>
   );

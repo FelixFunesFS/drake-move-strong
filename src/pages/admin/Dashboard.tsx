@@ -66,7 +66,7 @@ export default function AdminDashboard() {
                 <Stat label="Recurring / 4 weeks" value={centsToUsd(data.recurring_cents)} tip="What active memberships bill together in one 4-week cycle, before refunds or failed cards." />
               </div>
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Last 7 days</p>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
                 <Stat label="Collected" value={centsToUsd(data.collected_7d_cents)} tip="Payments that actually cleared in the last 7 days, including class packs." />
                 <Stat label="New sign-ups" value={data.signups_7d} tip="New accounts created in the last 7 days, whether or not they have bought anything yet." />
                 <Stat label="Check-ins" value={data.checkins_7d} tip="Members marked as attended in the last 7 days, by a coach, the front desk or their own QR check-in." />
@@ -77,11 +77,11 @@ export default function AdminDashboard() {
               <section aria-labelledby="today-classes" className="space-y-3">
                 <h2 id="today-classes" className="font-hero text-xl uppercase">Today's classes ({data.classes.length})</h2>
                 {data.classes.length === 0 ? <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">No classes are scheduled today.</p> : (
-                  <ul className="divide-y rounded-xl border bg-card">
+                  <ul className="divide-y divide-border/60 border-y border-border/60">
                     {data.classes.map(item => (
                       <li key={item.id}>
-                        <Link to="/coach/classes" className="flex items-center gap-4 p-4 transition-colors hover:bg-highlight/60">
-                          <div className="w-20 shrink-0 text-sm font-medium tabular-nums">{formatClassTime(item.start_time)}<span className="block font-normal text-muted-foreground">to {formatClassTime(item.end_time)}</span></div>
+                        <Link to="/coach/classes" className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-4 transition-colors hover:bg-highlight/60">
+                          <div className="w-16 shrink-0 text-sm font-medium tabular-nums">{formatClassTime(item.start_time)}<span className="block font-normal text-muted-foreground">to {formatClassTime(item.end_time)}</span></div>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2 font-medium">{item.class_type}{item.online && <Badge variant="outline"><Monitor className="mr-1 h-3 w-3" />Zoom</Badge>}{item.status === 'cancelled' && <Badge variant="destructive">Cancelled</Badge>}</div>
                             <p className="text-sm text-muted-foreground">{item.instructor} · {item.booked} of {item.capacity} booked{item.waitlist ? ` · ${item.waitlist} waiting` : ''}{item.checked_in ? ` · ${item.checked_in} checked in` : ''}</p>
@@ -97,19 +97,19 @@ export default function AdminDashboard() {
               <div className="space-y-8 max-xl:-order-1">
                 <section aria-labelledby="needs-attention" className="space-y-3">
                   <h2 id="needs-attention" className="font-hero text-xl uppercase">Needs attention</h2>
-                  {attention.length === 0 ? <p className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm"><CheckCircle2 className="h-5 w-5 text-primary" />All clear. Nothing is waiting on you.</p> : (
-                    <ul className="divide-y rounded-xl border bg-card">
+                  {attention.length === 0 ? <p className="flex items-center gap-2 border-y border-border/60 py-4 text-sm"><CheckCircle2 className="h-5 w-5 text-primary" />All clear. Nothing is waiting on you.</p> : (
+                    <ul className="divide-y divide-border/60 border-y border-border/60">
                       {attention.map(item => (
-                        <li key={item.label}><Link to={item.to} className="flex items-center gap-3 p-4 text-sm transition-colors hover:bg-highlight/60"><AlertTriangle className="h-4 w-4 shrink-0 text-destructive" /><span className="flex-1">{item.label}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></Link></li>
+                        <li key={item.label}><Link to={item.to} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-4 text-sm transition-colors hover:bg-highlight/60"><AlertTriangle className="h-4 w-4 shrink-0 text-destructive" /><span className="flex-1">{item.label}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></Link></li>
                       ))}
                     </ul>
                   )}
                 </section>
                 <section aria-labelledby="recent-signups" className="space-y-3">
                   <h2 id="recent-signups" className="font-hero text-xl uppercase">Newest accounts</h2>
-                  <ul className="divide-y rounded-xl border bg-card">
+                  <ul className="divide-y divide-border/60 border-y border-border/60">
                     {data.recent_signups.map(person => (
-                      <li key={person.id}><Link to={`/admin/members/${person.id}`} className="flex items-center gap-3 p-4 text-sm transition-colors hover:bg-highlight/60">
+                      <li key={person.id}><Link to={`/admin/members/${person.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-4 text-sm transition-colors hover:bg-highlight/60">
                         <span className="min-w-0 flex-1"><span className="block truncate font-medium">{person.member || person.email}</span><span className="block truncate text-muted-foreground">{formatStudio(person.created_at, { month: 'short', day: 'numeric' })} · from {person.source}</span></span>
                         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                       </Link></li>
