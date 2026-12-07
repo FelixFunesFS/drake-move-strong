@@ -18,8 +18,6 @@ const friendlyLabels: Record<string, string> = {
   
   // Intro offer links
   'https://drakefitness.punchpass.com/catalogs/purchase/pass/254246?check=1773100034': '🎁 Claim 2 Free Classes',
-  'https://drakefitness.punchpass.com/catalogs/purchase/pass/46002?check=1538140219': '🎁 Claim 2 Free Classes',
-  'https://drakefitness.punchpass.com/org/5950/catalogs/purchase/pass/46002': '🎁 Claim 2 Free Classes',
   
   // Membership purchase links
   'https://drakefitness.punchpass.com/catalogs/purchase/membership/272084': '💪 Join Foundation Membership',
@@ -34,7 +32,6 @@ const friendlyLabels: Record<string, string> = {
   'https://www.drake.fitness/try-free-charleston': '🎁 2-Class Intro Experience',
   'https://www.drake.fitness/about': '👋 About Us',
   'https://www.drake.fitness/coaching': '🎯 Personal Coaching',
-  'https://www.drake.fitness/consultation': '📋 Book Consultation',
 };
 
 const getFriendlyLabel = (url: string): string => {

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { Loader2, ImageIcon, Trash2, Wand2, ExternalLink } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import BucketImagePicker from '@/components/admin/BucketImagePicker';
@@ -69,7 +69,7 @@ export default function OGImages() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        toast({ title: 'Error', description: 'You must be logged in.', variant: 'destructive' });
+        toast.error('You must be logged in.');
         return;
       }
 
@@ -92,14 +92,14 @@ export default function OGImages() {
       const result = await response.json();
 
       if (!response.ok) {
-        toast({ title: 'Generation failed', description: result.error || 'Unknown error', variant: 'destructive' });
+        toast.error('Generation failed', { description: result.error || 'Unknown error' });
         return;
       }
 
-      toast({ title: 'OG image generated!', description: `Saved for ${selectedPage.label}` });
+      toast.success('OG image generated', { description: `Saved for ${selectedPage.label}` });
       await fetchRecords();
-    } catch (err) {
-      toast({ title: 'Error', description: 'Failed to generate OG image', variant: 'destructive' });
+    } catch {
+      toast.error('Failed to generate OG image');
     } finally {
       setGenerating(null);
     }
@@ -114,7 +114,7 @@ export default function OGImages() {
       .remove([record.image_filename]);
 
     if (storageErr) {
-      toast({ title: 'Error', description: 'Failed to delete image file', variant: 'destructive' });
+      toast.error('Failed to delete image file');
       return;
     }
 
@@ -124,11 +124,11 @@ export default function OGImages() {
       .eq('path', path);
 
     if (dbErr) {
-      toast({ title: 'Error', description: 'Failed to remove record', variant: 'destructive' });
+      toast.error('Failed to remove record');
       return;
     }
 
-    toast({ title: 'Deleted', description: 'Reverted to default OG image' });
+    toast.success('Reverted to default OG image');
     await fetchRecords();
   };
 

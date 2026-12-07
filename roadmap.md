@@ -3,6 +3,14 @@
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 
+## Current request: pre-launch content and code cleanup
+- [x] Corrected the assistant's address, experience, contact details, 2-Class Intro Experience and $125 first-month upsell; removed broken consultation links and the pricing page's three-class wording. The assistant function is deployed.
+- [x] Retired the three outdated monthly plan prices from new selections without changing the existing member's plan, and archived nine unnamed private test workouts without deleting versions or class history.
+- [x] Consolidated all notices on Sonner, removed the legacy toast components and dependency, and closed the previous day's unlinked practice displays without deleting session history.
+- [x] Verified 194 tests, targeted lint, build OK, mobile Pricing wording without overflow, and the signed-in Owner promotion error notice; no browser page errors. The failed request was deliberately mocked and changed no data.
+- [!] David to reconcile the group-class cancellation terms: the website says 12 hours, the assistant's saved note says 2 hours, and late-cancel enforcement is off. The owner chose to review this with David; no cancellation rule is changed in this pass.
+- [!] Before publishing: owner approval of member photos/testimonials and challenge dates, physical TV/phone checks, native schedule cutover, and live payment/messaging credentials.
+
 ## Current request: AI workout structures
 - [x] AI drafting now distinguishes multi-movement round tables, fixed complexes, single-movement ladders, EMOM rep progressions, load sequences, self-paced time caps, get-ready/side-switch timers, easier options and stop criteria. Full-class requests use the four studio blocks; single-block requests stay scoped.
 - [x] Strict output fields and semantic guards reject uneven tables, duplicate matrix rows, conflicting ladder fields, unsafe progression targets and unsupported time-cap combinations. Studio movement names are sent to the drafter; no published workout, version or class history changed.

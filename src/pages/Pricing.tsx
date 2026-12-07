@@ -88,11 +88,11 @@ const Pricing = () => {
                   <ul className="space-y-3 mb-8">
                     <li className="flex items-start">
                       <CheckCircle2 className="w-5 h-5 mr-3 mt-0.5 flex-shrink-0 text-primary" />
-                      <span className="text-foreground">3 small-group classes free</span>
+                      <span className="text-foreground">2 small-group classes free</span>
                     </li>
                     <li className="flex items-start">
                       <CheckCircle2 className="w-5 h-5 mr-3 mt-0.5 flex-shrink-0 text-primary" />
-                      <span className="text-foreground">30 days from your first visit to use all 3</span>
+                      <span className="text-foreground">30 days from your first visit to use both classes</span>
                     </li>
                     <li className="flex items-start">
                       <CheckCircle2 className="w-5 h-5 mr-3 mt-0.5 flex-shrink-0 text-primary" />

@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Pencil, Eye, EyeOff, Star } from 'lucide-react';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { format } from 'date-fns';
 
 interface BlogPost {
@@ -113,10 +113,10 @@ export default function BlogAdmin() {
       queryClient.invalidateQueries({ queryKey: ['admin-blog-posts'] });
       queryClient.invalidateQueries({ queryKey: ['blog-posts'] });
       setDialogOpen(false);
-      toast({ title: editingPost.id ? 'Post updated' : 'Post created' });
+      toast.success(editingPost.id ? 'Post updated' : 'Post created');
     },
     onError: (err: Error) => {
-      toast({ title: 'Error', description: err.message, variant: 'destructive' });
+      toast.error('Could not save post', { description: err.message });
     },
   });
 

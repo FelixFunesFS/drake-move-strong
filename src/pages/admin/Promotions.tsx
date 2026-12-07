@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 
@@ -59,7 +59,6 @@ const Promotions = () => {
   const [editingPromotion, setEditingPromotion] = useState<Promotion | null>(null);
   const [formData, setFormData] = useState(defaultPromotion);
   const [isSaving, setIsSaving] = useState(false);
-  const { toast } = useToast();
 
   const fetchPromotions = async () => {
     try {
@@ -70,7 +69,7 @@ const Promotions = () => {
       setPromotions(data.promotions || []);
     } catch (err) {
       console.error('Error fetching promotions:', err);
-      toast({ title: 'Error', description: 'Failed to load promotions', variant: 'destructive' });
+      toast.error('Failed to load promotions');
     } finally {
       setIsLoading(false);
     }
@@ -93,14 +92,14 @@ const Promotions = () => {
       const { error } = await supabase.functions.invoke('manage-promotions', { body });
       if (error) throw error;
 
-      toast({ title: 'Success', description: `Promotion ${editingPromotion ? 'updated' : 'created'}` });
+      toast.success(`Promotion ${editingPromotion ? 'updated' : 'created'}`);
       setIsDialogOpen(false);
       setEditingPromotion(null);
       setFormData(defaultPromotion);
       fetchPromotions();
     } catch (err) {
       console.error('Error saving promotion:', err);
-      toast({ title: 'Error', description: 'Failed to save promotion', variant: 'destructive' });
+      toast.error('Failed to save promotion');
     } finally {
       setIsSaving(false);
     }
@@ -114,7 +113,7 @@ const Promotions = () => {
       if (error) throw error;
       fetchPromotions();
     } catch (err) {
-      toast({ title: 'Error', description: 'Failed to toggle promotion', variant: 'destructive' });
+      toast.error('Failed to toggle promotion');
     }
   };
 
@@ -126,10 +125,10 @@ const Promotions = () => {
         body: { action: 'delete', id },
       });
       if (error) throw error;
-      toast({ title: 'Deleted', description: 'Promotion removed' });
+      toast.success('Promotion removed');
       fetchPromotions();
-    } catch (err) {
-      toast({ title: 'Error', description: 'Failed to delete promotion', variant: 'destructive' });
+    } catch {
+      toast.error('Failed to delete promotion');
     }
   };
 

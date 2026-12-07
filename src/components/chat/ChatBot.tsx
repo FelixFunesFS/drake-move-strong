@@ -3,7 +3,7 @@ import { MessageCircle, X, Send, Calendar, DollarSign, Phone, RotateCcw, Heart }
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import ChatMessage from "./ChatMessage";
 import LeadCaptureForm from "./LeadCaptureForm";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,6 @@ const ChatBot = () => {
   const [isPastHero, setIsPastHero] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { toast } = useToast();
 
   // Hide chat while hero is in view
   useEffect(() => {
@@ -176,10 +175,8 @@ const ChatBot = () => {
     } catch (error) {
       console.error('Chat error:', error);
       setIsLoading(false);
-      toast({
-        title: "Connection error",
+      toast.error("Connection error", {
         description: "Please try again in a moment.",
-        variant: "destructive",
       });
     }
   };
@@ -236,17 +233,14 @@ const ChatBot = () => {
         { ...data, interest: 'general inquiry' }
       );
 
-      toast({
-        title: "Thanks!",
+      toast.success("Thanks!", {
         description: "We'll be in touch soon.",
       });
     } catch (error) {
       console.error('Lead capture error:', error);
       setIsSubmittingLead(false);
-      toast({
-        title: "Something went wrong",
+      toast.error("Something went wrong", {
         description: "Please try again or call us directly.",
-        variant: "destructive",
       });
     }
   };
