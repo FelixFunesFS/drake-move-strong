@@ -87,7 +87,7 @@ export default function MemberDashboard() {
           <header className="flex items-end justify-between gap-4">
             <div>
               <p className="text-sm text-muted-foreground">{formatStudio(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-              <h1 className="font-hero text-3xl uppercase md:text-4xl">Welcome{profile?.first_name ? `, ${profile.first_name}` : ''}</h1>
+              <h1 className="text-balance font-hero text-3xl uppercase md:text-4xl">Welcome{profile?.first_name ? `, ${profile.first_name}` : ''}</h1>
             </div>
             <WithTip tip="Sign out of your member account" side="left"><Button variant="ghost" size="icon" aria-label="Sign out" onClick={signOut} className="h-12 w-12 shrink-0 text-muted-foreground"><LogOut /></Button></WithTip>
           </header>
@@ -103,16 +103,19 @@ export default function MemberDashboard() {
             <p role="status" className="rounded-xl border bg-muted p-4 text-sm">Your membership is on hold{membership.paused_until ? ` until ${formatStudio(membership.paused_until, { month: 'long', day: 'numeric' })}` : ''}. Billing and booking resume automatically.</p>
           )}
 
-          <section aria-label="Membership status" className="grid grid-cols-3 gap-2 sm:gap-4">
+          <section aria-label="Membership status" className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
             {[
               { label: 'Credits', value: !billing ? '—' : unlimited ? '∞' : String(billing.balance), hint: unlimited ? 'Unlimited classes' : 'Classes available', to: '/member/billing' },
               { label: 'Plan', value: plan?.name?.split(' / ')[0] ?? 'None', hint: renewal, to: '/member/billing' },
               { label: 'Balance due', value: usd(balanceDue), hint: balanceDue > 0 ? 'Tap to pay' : 'All paid up', to: '/member/billing' },
             ].map((tile, index) => (
-              <Link key={tile.label} to={tile.to} title={`${tile.label}: open Membership & Billing`} className={cn('rounded-xl p-3 transition-[transform,box-shadow] hover:-translate-y-0.5 active:scale-[0.98] sm:p-4', index === 0 ? 'bg-primary text-primary-foreground shadow-[0_10px_24px_-10px_hsl(var(--primary)/0.6)]' : 'border bg-card text-foreground')}>
-                <p className={cn('text-[11px] font-semibold uppercase tracking-wide sm:tracking-[0.12em]', index === 0 ? 'text-primary-foreground/80' : 'text-link')}>{tile.label}</p>
-                <p className="mt-1 truncate font-hero text-2xl leading-tight sm:text-3xl">{tile.value}</p>
-                <p className={cn('mt-1 truncate text-xs', index === 0 ? 'text-primary-foreground/80' : 'text-muted-foreground')}>{tile.hint}</p>
+              <Link key={tile.label} to={tile.to} title={`${tile.label}: open Membership & Billing`} className={cn('min-w-0 rounded-xl p-3 transition-[transform,box-shadow] hover:-translate-y-0.5 active:scale-[0.98] sm:p-4', index === 0 ? 'col-span-2 flex items-center justify-between gap-4 sm:col-span-1 bg-primary text-primary-foreground shadow-[0_10px_24px_-10px_hsl(var(--primary)/0.6)]' : 'border bg-card text-foreground')}>
+                <div className="min-w-0">
+                  <p className={cn('text-[11px] font-semibold uppercase tracking-wide sm:tracking-[0.12em]', index === 0 ? 'text-primary-foreground/80' : 'text-link')}>{tile.label}</p>
+                  {index !== 0 && <p className="mt-1 truncate font-hero text-2xl leading-tight tabular-nums sm:text-3xl">{tile.value}</p>}
+                  <p className={cn('mt-1 truncate text-xs', index === 0 ? 'text-primary-foreground/80' : 'text-muted-foreground')}>{tile.hint}</p>
+                </div>
+                {index === 0 && <p className="shrink-0 font-hero text-4xl leading-none tabular-nums">{tile.value}</p>}
               </Link>
             ))}
           </section>
@@ -123,11 +126,12 @@ export default function MemberDashboard() {
               <p role="alert" className="mt-2 text-sm text-destructive">We couldn't load your classes. Pull down to refresh or try again shortly.</p>
             ) : next && nextBooking ? (
               <>
-                <p className="mt-2 font-hero text-2xl uppercase leading-tight">{className(next)}</p>
-                <p className="mt-1 font-medium">{formatClassRange(next.start_time, next.end_time)}</p>
+                <p className="mt-2 text-balance font-hero text-2xl uppercase leading-tight">{className(next)}</p>
+                <p className="mt-1 font-medium tabular-nums">{formatClassRange(next.start_time, next.end_time)}</p>
                 <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-                  {next.classes?.is_online ? <Monitor className="h-4 w-4 shrink-0" /> : <MapPin className="h-4 w-4 shrink-0" />}{place(next)}{next.instructor_name ? ` · with ${next.instructor_name}` : ''}
+                  {next.classes?.is_online ? <Monitor className="h-4 w-4 shrink-0" /> : <MapPin className="h-4 w-4 shrink-0" />}<span className="min-w-0">{place(next)}</span>
                 </p>
+                {next.instructor_name && <p className="mt-0.5 pl-[22px] text-sm text-muted-foreground">with {next.instructor_name}</p>}
                 <div className="mt-4 flex flex-wrap gap-2">
                   {next.classes?.is_online && <Button variant="gold" onClick={() => joinOnline(next.id)}><Monitor className="h-4 w-4" />Join on Zoom</Button>}
                   <Button variant="outline" onClick={() => downloadClassIcs({ uid: nextBooking.id, title: `${className(next)} — Drake Fitness`, start: next.start_time, end: next.end_time, location: next.classes?.is_online ? 'Zoom (online)' : STUDIO_ADDRESS })}><CalendarPlus className="h-4 w-4" />Add to calendar</Button>
@@ -148,20 +152,21 @@ export default function MemberDashboard() {
               <Button asChild variant="link" className="px-0 text-link"><Link to="/member/bookings">All classes<ChevronRight className="h-4 w-4" /></Link></Button>
             </div>
             {home.isLoading ? <Skeleton className="h-40 w-full rounded-xl" /> : bookable.length === 0 ? (
-              <p className="rounded-xl bg-card p-5 text-sm text-muted-foreground">No open classes in the next two weeks yet. <Link to="/member/bookings" className="underline">See the full list</Link>.</p>
+              <p className="border-y border-border/60 py-5 text-sm text-muted-foreground">No open classes in the next two weeks yet. <Link to="/member/bookings" className="underline">See the full list</Link>.</p>
             ) : (
-              <ul className="divide-y divide-border overflow-hidden rounded-xl border bg-card text-foreground">
+              <ul className="divide-y divide-border/60 border-y border-border/60">
                 {bookable.map(session => {
                   const left = Math.max(0, session.capacity - (session.booked_count ?? 0));
                   return (
-                    <li key={session.id} className="flex items-center gap-3 p-4 transition-colors hover:bg-surface-2">
-                      <div className="w-20 shrink-0 whitespace-nowrap text-center">
+                    <li key={session.id} className="flex items-center gap-3 py-4 transition-colors">
+                      <div className="w-16 shrink-0 whitespace-nowrap text-center">
                         <p className="text-xs font-semibold uppercase tracking-wide text-link">{formatClassDay(session.start_time).split(',')[0]}</p>
-                        <p className="font-hero text-lg leading-tight">{formatClassTime(session.start_time)}</p>
+                        <p className="font-hero text-lg leading-tight tabular-nums">{formatClassTime(session.start_time)}</p>
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{className(session)}</p>
-                        <p className="truncate text-sm text-muted-foreground">{formatClassDay(session.start_time)} · {session.classes?.is_online ? 'Zoom' : 'Studio'}{session.instructor_name ? ` · ${session.instructor_name}` : ''} · {left === 0 ? 'Full' : `${left} left`}</p>
+                        <p className="truncate text-sm text-muted-foreground">{session.classes?.is_online ? 'Zoom' : 'Studio'}{session.instructor_name ? ` · ${session.instructor_name}` : ''}</p>
+                        <p className={cn('text-xs font-medium', left === 0 ? 'text-muted-foreground' : 'text-link')}>{left === 0 ? 'Full · waitlist open' : `${left} spots left`}</p>
                       </div>
                       {hasCredits
                         ? <Button variant={left === 0 ? 'secondary' : 'default'} disabled={busyId === session.id} onClick={() => book(session.id)} aria-label={`${left === 0 ? 'Join waitlist for' : 'Book'} ${className(session)} ${formatClassDay(session.start_time)} ${formatClassTime(session.start_time)}`}>{busyId === session.id ? '…' : left === 0 ? 'Waitlist' : 'Book'}</Button>
@@ -174,8 +179,12 @@ export default function MemberDashboard() {
           </section>
 
           {onboarding && (
-            <section aria-labelledby="get-started" className="rounded-xl bg-card p-5 text-foreground">
-              <h2 id="get-started" className="font-hero text-xl uppercase">Sign up and show up</h2>
+            <section aria-labelledby="get-started">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="get-started" className="font-hero text-xl uppercase">Sign up and show up</h2>
+                <span className="text-xs font-medium tabular-nums text-muted-foreground">{steps.filter(step => step.done).length} of {steps.length} done</span>
+              </div>
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted" aria-hidden><div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${(steps.filter(step => step.done).length / steps.length) * 100}%` }} /></div>
               <ol className="mt-3 space-y-1">
                 {steps.map(step => (
                   <li key={step.label}>
@@ -190,15 +199,15 @@ export default function MemberDashboard() {
             </section>
           )}
 
-          <nav aria-label="Shortcuts" className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
+          <nav aria-label="Shortcuts" className="grid grid-cols-4 gap-1 border-t border-border/60 pt-4">
             {[
               { to: '/member/checkin', label: 'Check in', icon: QrCode },
               { to: '/member/workouts', label: 'Workouts', icon: Dumbbell },
               { to: '/member/videos', label: 'Videos', icon: PlayCircle },
               { to: '/member/challenges', label: 'Challenges', icon: Trophy },
             ].map(item => (
-              <Link key={item.to} to={item.to} className="group flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border bg-card p-3 text-sm font-medium text-foreground transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-highlight hover:text-highlight-foreground active:scale-[0.98]">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-highlight text-highlight-foreground transition-colors group-hover:bg-card"><item.icon className="h-5 w-5" /></span>{item.label}
+              <Link key={item.to} to={item.to} className="group flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-xl px-1 py-2 text-center text-xs font-medium transition-colors hover:bg-muted active:scale-[0.98] sm:text-sm">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-highlight text-highlight-foreground transition-transform group-hover:-translate-y-0.5"><item.icon className="h-5 w-5" /></span>{item.label}
               </Link>
             ))}
           </nav>
