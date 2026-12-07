@@ -134,9 +134,9 @@ export default function CoachDashboard() {
                 <ClipboardList className="h-4 w-4 shrink-0" aria-hidden />
                 {nextPlan ? <span>Planned workout: <span className="font-semibold text-foreground">{nextPlan.title}</span></span> : 'No workout planned yet'}
               </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <Button variant="gold" className="h-12 px-5" asChild><Link to={`/coach/classes?active=${next.id}`}>Roster and check-in</Link></Button>
-                <Button variant="outline" className="h-12 px-5" asChild><Link to="/coach/templates">Workouts</Link></Button>
+              <div className="mt-5 grid gap-2 sm:flex sm:flex-wrap">
+                <Button variant="gold" className="h-12 w-full px-5 sm:w-auto" asChild><Link to={`/coach/classes?active=${next.id}`}>Roster and check-in</Link></Button>
+                <Button variant="outline" className="h-12 w-full px-5 sm:w-auto" asChild><Link to="/coach/templates">Workouts</Link></Button>
               </div>
             </>
           )}

@@ -52,23 +52,28 @@ export default function AdminDashboard() {
             <h1 className="font-hero text-3xl uppercase md:text-4xl">Today</h1>
             <p className="mt-1 text-muted-foreground">{formatStudio(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}{scope.environment === 'sandbox' ? ' · payment numbers are test mode' : ''}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline"><Link to="/kiosk"><ClipboardCheck className="h-4 w-4" />Front desk check-in</Link></Button>
-            <Button asChild variant="outline"><Link to="/admin/schedule"><CalendarDays className="h-4 w-4" />Schedule</Link></Button>
-            <Button asChild variant="outline"><Link to="/admin/members"><Users className="h-4 w-4" />Members</Link></Button>
-          </div>
+          <nav aria-label="Quick actions" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
+            <Button asChild variant="outline" className="shrink-0 rounded-full sm:rounded-md"><Link to="/kiosk"><ClipboardCheck className="h-4 w-4" />Front desk check-in</Link></Button>
+            <Button asChild variant="outline" className="shrink-0 rounded-full sm:rounded-md"><Link to="/admin/schedule"><CalendarDays className="h-4 w-4" />Schedule</Link></Button>
+            <Button asChild variant="outline" className="shrink-0 rounded-full sm:rounded-md"><Link to="/admin/members"><Users className="h-4 w-4" />Members</Link></Button>
+          </nav>
         </div>
         <ReportState query={query}>
           {data && <>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <Stat label="Active members" value={data.active_members} tip="Members with a paid, current membership right now. Holds and cancelled plans are not counted." />
-              <Stat label="Recurring / 4 weeks" value={centsToUsd(data.recurring_cents)} tip="What active memberships bill together in one 4-week cycle, before refunds or failed cards." />
-              <Stat label="Collected, 7 days" value={centsToUsd(data.collected_7d_cents)} tip="Payments that actually cleared in the last 7 days, including class packs." />
-              <Stat label="New sign-ups, 7 days" value={data.signups_7d} tip="New accounts created in the last 7 days, whether or not they have bought anything yet." />
-              <Stat label="Check-ins, 7 days" value={data.checkins_7d} tip="Members marked as attended in the last 7 days, by a coach, the front desk or their own QR check-in." />
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <Stat label="Active members" value={data.active_members} tip="Members with a paid, current membership right now. Holds and cancelled plans are not counted." />
+                <Stat label="Recurring / 4 weeks" value={centsToUsd(data.recurring_cents)} tip="What active memberships bill together in one 4-week cycle, before refunds or failed cards." />
+              </div>
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Last 7 days</p>
+              <div className="grid grid-cols-3 gap-3">
+                <Stat label="Collected" value={centsToUsd(data.collected_7d_cents)} tip="Payments that actually cleared in the last 7 days, including class packs." />
+                <Stat label="New sign-ups" value={data.signups_7d} tip="New accounts created in the last 7 days, whether or not they have bought anything yet." />
+                <Stat label="Check-ins" value={data.checkins_7d} tip="Members marked as attended in the last 7 days, by a coach, the front desk or their own QR check-in." />
+              </div>
             </div>
 
-            <div className="grid gap-8 xl:grid-cols-[3fr_2fr]">
+            <div className="flex flex-col gap-8 xl:grid xl:grid-cols-[3fr_2fr]">
               <section aria-labelledby="today-classes" className="space-y-3">
                 <h2 id="today-classes" className="font-hero text-xl uppercase">Today's classes ({data.classes.length})</h2>
                 {data.classes.length === 0 ? <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">No classes are scheduled today.</p> : (
@@ -89,7 +94,7 @@ export default function AdminDashboard() {
                 )}
               </section>
 
-              <div className="space-y-8">
+              <div className="space-y-8 max-xl:-order-1">
                 <section aria-labelledby="needs-attention" className="space-y-3">
                   <h2 id="needs-attention" className="font-hero text-xl uppercase">Needs attention</h2>
                   {attention.length === 0 ? <p className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm"><CheckCircle2 className="h-5 w-5 text-primary" />All clear. Nothing is waiting on you.</p> : (
