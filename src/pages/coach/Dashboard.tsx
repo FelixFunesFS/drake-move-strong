@@ -219,11 +219,11 @@ export default function CoachDashboard() {
             {training.data && (
               <>
                 <div className="grid grid-cols-2 gap-3">
-                  <Link to="/coach/members" className="rounded-xl bg-muted/60 p-4 transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">
+                  <Link to="/coach/members" className="rounded-xl bg-muted/60 p-4 transition-[background-color,transform] duration-100 active:scale-[0.98] hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">
                     <span className="block font-hero text-3xl tabular-nums">{training.data.members}</span>
                     <span className="text-sm text-muted-foreground">Members with a plan</span>
                   </Link>
-                  <Link to="/coach/templates" className="rounded-xl bg-muted/60 p-4 transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">
+                  <Link to="/coach/templates" className="rounded-xl bg-muted/60 p-4 transition-[background-color,transform] duration-100 active:scale-[0.98] hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">
                     <span className="block font-hero text-3xl tabular-nums">{training.data.workouts}</span>
                     <span className="text-sm text-muted-foreground">Workouts you built</span>
                   </Link>

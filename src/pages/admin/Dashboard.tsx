@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CalendarDays, CheckCircle2, ChevronRight, ClipboardCheck, Monitor, Users } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ChevronRight, ClipboardCheck, Monitor, Users } from 'lucide-react';
 import { ReportState, Stat, useAdminReport, type ReportScope } from '@/components/admin/reports/shared';
 import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
@@ -51,6 +51,7 @@ export default function AdminDashboard() {
           <div>
             <h1 className="font-hero text-3xl uppercase md:text-4xl">Today</h1>
             <p className="mt-1 text-muted-foreground">{formatStudio(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}{scope.environment === 'sandbox' ? ' · payment numbers are test mode' : ''}</p>
+            {data && attention.length === 0 && <p role="status" className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-support-tide/12 px-2.5 py-1 text-xs font-medium text-tide"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-tide opacity-60 motion-reduce:hidden" /><span className="relative inline-flex h-2 w-2 rounded-full bg-tide" /></span>Studio all clear</p>}
           </div>
           <nav aria-label="Quick actions" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
             <Button asChild variant="outline" className="shrink-0 rounded-full sm:rounded-md"><Link to="/kiosk"><ClipboardCheck className="h-4 w-4" />Front desk check-in</Link></Button>
@@ -60,7 +61,7 @@ export default function AdminDashboard() {
         </div>
         <ReportState query={query}>
           {data && <>
-            <div className="space-y-3">
+            <div className="app-spotlight space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <Stat label="Active members" value={data.active_members} tip="Members with a paid, current membership right now. Holds and cancelled plans are not counted." />
                 <Stat label="Recurring / 4 weeks" value={centsToUsd(data.recurring_cents)} tip="What active memberships bill together in one 4-week cycle, before refunds or failed cards." />
@@ -80,7 +81,7 @@ export default function AdminDashboard() {
                   <ul className="divide-y divide-border/60 border-y border-border/60">
                     {data.classes.map(item => (
                       <li key={item.id}>
-                        <Link to="/coach/classes" className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-4 transition-colors hover:bg-highlight/60">
+                        <Link to="/coach/classes" className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-4 transition-[background-color,transform] duration-100 hover:bg-highlight/60 active:scale-[0.98]">
                           <div className="w-16 shrink-0 text-sm font-medium tabular-nums">{formatClassTime(item.start_time)}<span className="block font-normal text-muted-foreground">to {formatClassTime(item.end_time)}</span></div>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2 font-medium">{item.class_type}{item.online && <Badge variant="outline"><Monitor className="mr-1 h-3 w-3" />Zoom</Badge>}{item.status === 'cancelled' && <Badge variant="destructive">Cancelled</Badge>}</div>
@@ -95,21 +96,19 @@ export default function AdminDashboard() {
               </section>
 
               <div className="space-y-8 max-xl:-order-1">
-                <section aria-labelledby="needs-attention" className="space-y-3">
-                  <h2 id="needs-attention" className="font-hero text-xl uppercase">Needs attention</h2>
-                  {attention.length === 0 ? <p className="flex items-center gap-2 border-y border-border/60 py-4 text-sm"><CheckCircle2 className="h-5 w-5 text-primary" />All clear. Nothing is waiting on you.</p> : (
-                    <ul className="divide-y divide-border/60 border-y border-border/60">
-                      {attention.map(item => (
-                        <li key={item.label}><Link to={item.to} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-4 text-sm transition-colors hover:bg-highlight/60"><AlertTriangle className="h-4 w-4 shrink-0 text-destructive" /><span className="flex-1">{item.label}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></Link></li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
+                {attention.length > 0 && <section aria-labelledby="needs-attention" className="space-y-3 rounded-2xl border border-urgency/30 bg-urgency/[0.07] p-4 animate-fade-in">
+                  <h2 id="needs-attention" className="flex items-center gap-2 font-hero text-xl uppercase text-urgency"><AlertTriangle className="h-5 w-5" />Needs attention ({attention.length})</h2>
+                  <ul className="divide-y divide-urgency/15">
+                    {attention.map(item => (
+                      <li key={item.label}><Link to={item.to} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3.5 text-sm transition-[background-color,transform] duration-100 hover:bg-urgency/10 active:scale-[0.98]"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-urgency" /><span className="flex-1">{item.label}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></Link></li>
+                    ))}
+                  </ul>
+                </section>}
                 <section aria-labelledby="recent-signups" className="space-y-3">
                   <h2 id="recent-signups" className="font-hero text-xl uppercase">Newest accounts</h2>
                   <ul className="divide-y divide-border/60 border-y border-border/60">
                     {data.recent_signups.map(person => (
-                      <li key={person.id}><Link to={`/admin/members/${person.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-4 text-sm transition-colors hover:bg-highlight/60">
+                      <li key={person.id}><Link to={`/admin/members/${person.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-4 text-sm transition-[background-color,transform] duration-100 hover:bg-highlight/60 active:scale-[0.98]">
                         <span className="min-w-0 flex-1"><span className="block truncate font-medium">{person.member || person.email}</span><span className="block truncate text-muted-foreground">{formatStudio(person.created_at, { month: 'short', day: 'numeric' })} · from {person.source}</span></span>
                         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                       </Link></li>

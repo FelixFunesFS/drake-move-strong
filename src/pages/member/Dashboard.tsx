@@ -103,7 +103,7 @@ export default function MemberDashboard() {
             <p role="status" className="rounded-xl border bg-muted p-4 text-sm">Your membership is on hold{membership.paused_until ? ` until ${formatStudio(membership.paused_until, { month: 'long', day: 'numeric' })}` : ''}. Billing and booking resume automatically.</p>
           )}
 
-          <section aria-label="Membership status" className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
+          <section aria-label="Membership status" className="app-spotlight grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
             {[
               { label: 'Credits', value: !billing ? '—' : unlimited ? '∞' : String(billing.balance), hint: unlimited ? 'Unlimited classes' : 'Classes available', to: '/member/billing' },
               { label: 'Plan', value: plan?.name?.split(' / ')[0] ?? 'None', hint: renewal, to: '/member/billing' },
@@ -206,7 +206,7 @@ export default function MemberDashboard() {
               { to: '/member/videos', label: 'Videos', icon: PlayCircle },
               { to: '/member/challenges', label: 'Challenges', icon: Trophy },
             ].map(item => (
-              <Link key={item.to} to={item.to} className="group flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-xl px-1 py-2 text-center text-xs font-medium transition-colors hover:bg-muted active:scale-[0.98] sm:text-sm">
+              <Link key={item.to} to={item.to} className="group flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-xl px-1 py-2 text-center text-xs font-medium transition-[background-color,transform] duration-100 active:scale-[0.98] hover:bg-muted active:scale-[0.98] sm:text-sm">
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-highlight text-highlight-foreground transition-transform group-hover:-translate-y-0.5"><item.icon className="h-5 w-5" /></span>{item.label}
               </Link>
             ))}

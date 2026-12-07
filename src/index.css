@@ -581,3 +581,11 @@ All colors MUST be HSL.
     flex-shrink: 0;
   }
 }
+
+/* One soft studio spotlight behind a view's key numbers: depth without another card. */
+.app-shell .app-spotlight { position: relative; isolation: isolate; }
+.app-shell .app-spotlight::before {
+  content: ""; position: absolute; inset: -2rem -1rem; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 30% 0%, hsl(var(--tide) / 0.16), transparent 65%),
+              radial-gradient(ellipse at 90% 100%, hsl(var(--support-clay) / 0.10), transparent 60%);
+}
