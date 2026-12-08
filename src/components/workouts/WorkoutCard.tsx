@@ -15,6 +15,7 @@ interface WorkoutCardProps {
   usage?: { count: number; last: string };
   favorite: boolean;
   busy: boolean;
+  pendingAction?: 'copy' | 'restore';
   onFavorite: (on: boolean) => void;
   onPresent: () => void;
   onCopy: () => void;
@@ -24,7 +25,7 @@ interface WorkoutCardProps {
 }
 
 /** One workout in the coach library: what it is, how often it ran, and the actions this account may take. */
-export function WorkoutCard({ item, userId, isAdmin, usage, favorite, busy, onFavorite, onPresent, onCopy, onRestore, onArchive, onDelete }: WorkoutCardProps) {
+export function WorkoutCard({ item, userId, isAdmin, usage, favorite, busy, pendingAction, onFavorite, onPresent, onCopy, onRestore, onArchive, onDelete }: WorkoutCardProps) {
   const editable = canEditTemplate(item, userId, isAdmin);
   const steps = countSteps(item.content);
   const archived = item.status === 'archived';
@@ -71,9 +72,9 @@ export function WorkoutCard({ item, userId, isAdmin, usage, favorite, busy, onFa
           <Button size="sm" variant="outline" className="h-10" asChild>
             <Link to={builder}>{editable && !archived ? <><Pencil className="mr-1.5 h-4 w-4" />Edit</> : 'View'}</Link>
           </Button>
-          <Button size="sm" variant="ghost" className="h-10" disabled={busy} onClick={onCopy}><Copy className="mr-1.5 h-4 w-4" />Copy</Button>
+          <Button size="sm" variant="ghost" className="h-10" disabled={busy} loading={pendingAction === 'copy'} loadingText="Copying…" onClick={onCopy}><Copy className="mr-1.5 h-4 w-4" />Copy</Button>
           {editable && (archived
-            ? <Button size="sm" variant="ghost" className="h-10" disabled={busy} onClick={onRestore}><ArchiveRestore className="mr-1.5 h-4 w-4" />Restore</Button>
+            ? <Button size="sm" variant="ghost" className="h-10" disabled={busy} loading={pendingAction === 'restore'} loadingText="Restoring…" onClick={onRestore}><ArchiveRestore className="mr-1.5 h-4 w-4" />Restore</Button>
             : item.currentVersionId
               ? <Button size="sm" variant="ghost" className="h-10" onClick={onArchive}><Archive className="mr-1.5 h-4 w-4" />Archive</Button>
               : <Button size="sm" variant="ghost" className="h-10 text-destructive hover:text-destructive" onClick={onDelete}><Trash2 className="mr-1.5 h-4 w-4" />Delete</Button>)}

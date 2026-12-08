@@ -155,6 +155,8 @@ function Editor({ id }: { id: string }) {
   const [picker, setPicker] = useState<{ blockId: string; swapStepId?: string } | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [presenting, setPresenting] = useState(false);
+  const [preparingPresent, setPreparingPresent] = useState(false);
+  const presentPending = useRef(false);
   const [removeBlock, setRemoveBlock] = useState<ProgramBlock | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const edits = useRef(0);
@@ -265,12 +267,17 @@ function Editor({ id }: { id: string }) {
     return true;
   };
   const present = async () => {
+    if (presentPending.current) return;
+    presentPending.current = true; setPreparingPresent(true);
+    try {
     if (editable) {
       if (blocked()) return;
       if (!(await ensureSaved())) { toast.error('Your latest edits are not saved yet. Check your connection and try again.'); return; }
       await refreshMeta();
     }
     setPresenting(true);
+    } catch { toast.error("Could not prepare this workout. Please try again."); }
+    finally { presentPending.current = false; setPreparingPresent(false); }
   };
 
   if (template.isLoading || (template.data && !draft)) {
@@ -297,7 +304,7 @@ function Editor({ id }: { id: string }) {
     </div>
   );
   const copyButton = (
-    <Button variant="outline" className="h-11" disabled={duplicate.isPending} onClick={() => duplicate.mutate(id, { onSuccess: newId => navigate(`/coach/templates/builder/${newId}`) })}>
+    <Button loading={duplicate.isPending} loadingText="Copying…" variant="outline" className="h-11" disabled={duplicate.isPending} onClick={() => duplicate.mutate(id, { onSuccess: newId => navigate(`/coach/templates/builder/${newId}`) })}>
       <Copy className="mr-2 h-4 w-4" />{editable ? 'Duplicate' : 'Copy to my workouts'}
     </Button>
   );
@@ -328,11 +335,11 @@ function Editor({ id }: { id: string }) {
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" className="h-11 lg:hidden" onClick={() => setPreviewOpen(true)}><Eye className="mr-2 h-4 w-4" />Preview</Button>
               {editable && (
-                <Button variant="outline" className="h-11" disabled={!needsPublish || publish.isPending} onClick={() => { if (!blocked()) publish.mutate(); }}>
-                  {publish.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}Publish
+                <Button loading={publish.isPending} loadingText="Publishing…" variant="outline" className="h-11" disabled={!needsPublish || publish.isPending} onClick={() => { if (!blocked()) publish.mutate(); }}>
+                  <Upload className="mr-2 h-4 w-4" />Publish
                 </Button>
               )}
-              {meta.status !== 'archived' && <Button className="h-11" onClick={() => void present()}><Monitor className="mr-2 h-4 w-4" />Present</Button>}
+              {meta.status !== 'archived' && <Button className="h-11" loading={preparingPresent} loadingText="Preparing…" onClick={() => void present()}><Monitor className="mr-2 h-4 w-4" />Present</Button>}
               {!editable && copyButton}
             </div>
           </div>

@@ -304,17 +304,7 @@ Tags: ${post.tags.join(', ')}`;
                     onChange={(e) => setYoutubeUrl(e.target.value)}
                     className="flex-1"
                   />
-                  <Button
-                    variant="outline"
-                    onClick={handleFetchTranscript}
-                    disabled={isFetchingTranscript || !youtubeUrl.trim()}
-                  >
-                    {isFetchingTranscript ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      "Fetch"
-                    )}
-                  </Button>
+                  <Button variant="outline" onClick={handleFetchTranscript} disabled={!youtubeUrl.trim()} loading={isFetchingTranscript} loadingText="Fetching…">Fetch</Button>
                 </div>
                 
                 {youtubeData && (
@@ -443,25 +433,7 @@ Tags: ${post.tags.join(', ')}`;
             </Card>
 
             {/* Generate Button */}
-            <Button
-              variant="gold"
-              size="lg"
-              className="w-full"
-              onClick={handleGenerate}
-              disabled={isGenerating || !content.trim() || selectedPlatforms.length === 0}
-            >
-              {isGenerating ? (
-                <>
-                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                  Generating...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-5 w-5 mr-2" />
-                  Generate Content
-                </>
-              )}
-            </Button>
+            <Button variant="gold" size="lg" className="w-full" onClick={handleGenerate} disabled={!content.trim() || selectedPlatforms.length === 0} loading={isGenerating} loadingText="Generating…"><Sparkles className="h-5 w-5" />Generate Content</Button>
           </div>
 
           {/* Output Section */}

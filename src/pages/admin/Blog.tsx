@@ -368,8 +368,8 @@ export default function BlogAdmin() {
             </div>
             <div className="flex justify-end gap-3 pt-4">
               <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button onClick={handleSave} disabled={saveMutation.isPending}>
-                {saveMutation.isPending ? 'Saving...' : 'Save'}
+              <Button loading={saveMutation.isPending} loadingText="Saving…" onClick={handleSave} disabled={saveMutation.isPending}>
+                {'Save'}
               </Button>
             </div>
           </div>

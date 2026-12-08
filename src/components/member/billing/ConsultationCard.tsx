@@ -49,7 +49,7 @@ export default function ConsultationCard({ latest }: { latest: { status: string;
             <div className="space-y-1.5"><Label htmlFor="consult-times">Best days and times (optional)</Label><Input id="consult-times" maxLength={300} value={availability} onChange={event => setAvailability(event.target.value)} placeholder="For example: weekday mornings" /></div>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           </div>
-          <DialogFooter><Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>Cancel</Button><Button disabled={saving} onClick={submit}>{saving ? 'Sending…' : 'Send request'}</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>Cancel</Button><Button loading={saving} loadingText="Sending…" disabled={saving} onClick={submit}>{'Send request'}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </section>

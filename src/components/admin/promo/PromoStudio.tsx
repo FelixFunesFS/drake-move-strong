@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, Camera, Copy, ImagePlus, Loader2, RotateCcw, Sparkles, Trash2 } from "lucide-react";
+import { CalendarDays, Camera, Copy, ImagePlus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -326,13 +326,13 @@ export function PromoStudio({ deck }: { deck: PromoDeck }) {
         <Section step={5} title="Ready-made carousels" tip="Builds a full swipe-through post from the live schedule: a cover, the content slides and a closing intro offer. This replaces the slides you have now.">
           <div className="flex flex-wrap gap-2">
             <WithTip tip="Cover, one timetable per six classes for the next 7 days, then the 2-class intro offer.">
-              <Button type="button" variant="outline" size="sm" disabled={building !== null} onClick={() => buildCarousel("week")}>
-                {building === "week" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarDays className="h-4 w-4" />}This week's schedule
+              <Button loading={building === "week"} loadingText="Preparing…" type="button" variant="outline" size="sm" disabled={building !== null} onClick={() => buildCarousel("week")}>
+                <CalendarDays className="h-4 w-4" />This week's schedule
               </Button>
             </WithTip>
             <WithTip tip="Cover, one card for each class on this week's schedule with its description, then the 2-class intro offer.">
-              <Button type="button" variant="outline" size="sm" disabled={building !== null} onClick={() => buildCarousel("classes")}>
-                {building === "classes" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Class spotlight
+              <Button loading={building === "classes"} loadingText="Preparing…" type="button" variant="outline" size="sm" disabled={building !== null} onClick={() => buildCarousel("classes")}>
+                <Sparkles className="h-4 w-4" />Class spotlight
               </Button>
             </WithTip>
           </div>

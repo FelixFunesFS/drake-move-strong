@@ -471,7 +471,7 @@ export default function AdminContracts() {
               >
                 Cancel
               </Button>
-              <Button
+              <Button loading={createMutation.isPending || updateMutation.isPending} loadingText="Saving…"
                 onClick={handleSubmit}
                 disabled={!formData.name || !formData.slug || !formData.content || createMutation.isPending || updateMutation.isPending}
               >

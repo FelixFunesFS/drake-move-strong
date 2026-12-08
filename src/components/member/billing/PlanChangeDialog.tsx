@@ -56,7 +56,7 @@ export default function PlanChangeDialog({ open, onOpenChange, environment, curr
         )}
         <DialogFooter>
           <Button variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>Not now</Button>
-          <Button disabled={!preview || saving} onClick={confirm}>{saving ? 'Changing…' : preview?.kind === 'upgrade' ? 'Upgrade and pay now' : 'Schedule change'}</Button>
+          <Button loading={saving} loadingText="Changing…" disabled={!preview || saving} onClick={confirm}>{preview?.kind === 'upgrade' ? 'Upgrade and pay now' : 'Schedule change'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

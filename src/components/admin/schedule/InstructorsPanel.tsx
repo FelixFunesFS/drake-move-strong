@@ -105,7 +105,7 @@ export default function InstructorsPanel() {
               <SelectTrigger className="sm:w-36" aria-label="Role to grant"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="coach">Coach</SelectItem><SelectItem value="front_desk">Front desk</SelectItem></SelectContent>
             </Select>
-            <Button type="submit" disabled={grant.isPending}><ShieldCheck className="h-4 w-4" />{grant.isPending ? 'Granting…' : 'Grant access'}</Button>
+            <Button loading={grant.isPending} loadingText="Granting…" type="submit" disabled={grant.isPending}><ShieldCheck className="h-4 w-4" />{'Grant access'}</Button>
           </form>
           {staff.isLoading && <Loader2 className="h-6 w-6 animate-spin text-primary" aria-label="Loading staff" />}
           <ul className="divide-y">
@@ -115,7 +115,7 @@ export default function InstructorsPanel() {
                 <div className="flex flex-wrap items-center gap-2">
                   {account.roles.map(role => role === 'admin'
                     ? <Badge key={role}>{ROLE_LABEL[role]}</Badge>
-                    : <Button key={role} size="sm" variant="outline" disabled={revoke.isPending} onClick={() => revoke.mutate({ userId: account.id, role })}><UserMinus className="h-4 w-4" />Remove {ROLE_LABEL[role]}</Button>)}
+                    : <Button loading={revoke.isPending} loadingText="Removing…" key={role} size="sm" variant="outline" disabled={revoke.isPending} onClick={() => revoke.mutate({ userId: account.id, role })}><UserMinus className="h-4 w-4" />Remove {ROLE_LABEL[role]}</Button>)}
                 </div>
               </li>
             ))}

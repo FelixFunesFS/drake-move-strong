@@ -62,9 +62,9 @@ export default function EnrollmentsPanel() {
                 </div>
                 <div className="flex gap-2">
                   {row.status === 'paused'
-                    ? <Button size="sm" variant="outline" disabled={change.isPending} onClick={() => change.mutate({ id: row.id, action: 'resume' })}><Play className="h-4 w-4" />Resume</Button>
-                    : <Button size="sm" variant="outline" disabled={change.isPending} onClick={() => change.mutate({ id: row.id, action: 'pause' })}><Pause className="h-4 w-4" />Pause</Button>}
-                  <Button size="sm" variant="ghost" className="text-destructive" disabled={change.isPending} onClick={() => change.mutate({ id: row.id, action: 'remove' })}><UserMinus className="h-4 w-4" />Remove</Button>
+                    ? <Button loading={change.isPending && change.variables?.id === row.id && change.variables?.action === 'resume'} loadingText="Updating…" size="sm" variant="outline" disabled={change.isPending} onClick={() => change.mutate({ id: row.id, action: 'resume' })}><Play className="h-4 w-4" />Resume</Button>
+                    : <Button loading={change.isPending && change.variables?.id === row.id && change.variables?.action === 'pause'} loadingText="Updating…" size="sm" variant="outline" disabled={change.isPending} onClick={() => change.mutate({ id: row.id, action: 'pause' })}><Pause className="h-4 w-4" />Pause</Button>}
+                  <Button loading={change.isPending && change.variables?.id === row.id && change.variables?.action === 'remove'} loadingText="Removing…" size="sm" variant="ghost" className="text-destructive" disabled={change.isPending} onClick={() => change.mutate({ id: row.id, action: 'remove' })}><UserMinus className="h-4 w-4" />Remove</Button>
                 </div>
               </li>
             ))}

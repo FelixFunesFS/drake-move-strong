@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
@@ -53,6 +53,8 @@ export function useDisplaySession(sessionId: string | undefined) {
   const online = useOnlineStatus();
   const [live, setLive] = useState(false);
   const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
 
   const adopt = useCallback((payload: Payload, sentAt: number): Snapshot | undefined => {
@@ -125,14 +127,16 @@ export function useDisplaySession(sessionId: string | undefined) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `tick` drives the clock
   const position = useMemo(() => (clock ? resolvePosition(timeline, clock, serverNow()) : null), [clock, timeline, serverNow, tick]);
 
-  const call = useCallback(async (request: (seq: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
+  const call = useCallback(async (request: (seq: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>, action: string) => {
     const current = queryClient.getQueryData<Snapshot>(keyOf(sessionId));
-    if (!current || busy) return false;
+    if (!current || pending.current) return false;
     if (!navigator.onLine) {
       toast.error('You are offline, so that was not sent. Controls work again when the connection is back.');
       return false;
     }
+    pending.current = true;
     setBusy(true);
+    setPendingAction(action);
     try {
       const sentAt = Date.now();
       const { data, error } = await request(current.session.seq);
@@ -151,8 +155,10 @@ export function useDisplaySession(sessionId: string | undefined) {
       return false;
     } finally {
       setBusy(false);
+      pending.current = false;
+      setPendingAction(null);
     }
-  }, [adopt, busy, queryClient, sessionId]);
+  }, [adopt, queryClient, sessionId]);
 
   /** Start/pause, next, previous, repeat, skip, jump or end, planned from what this device currently shows. */
   const run = useCallback((intent: Intent) => {
@@ -160,18 +166,18 @@ export function useDisplaySession(sessionId: string | undefined) {
     if (!current || !sessionId) return Promise.resolve(false);
     const plan = planCommand(buildTimeline(parseProgram(current.session.content)), clockOf(current.session), Date.now() + current.offsetMs, intent);
     if (!plan) return Promise.resolve(false);
-    return call(seq => supabase.rpc('display_command', { _session_id: sessionId, _seq: seq, _command: plan.command, _index: plan.index, _elapsed_ms: plan.elapsedMs }));
+    return call(seq => supabase.rpc('display_command', { _session_id: sessionId, _seq: seq, _command: plan.command, _index: plan.index, _elapsed_ms: plan.elapsedMs }), typeof intent === 'string' ? intent : 'goto');
   }, [call, queryClient, sessionId]);
 
   const setSound = useCallback((on: boolean) =>
-    sessionId ? call(seq => supabase.rpc('display_command', { _session_id: sessionId, _seq: seq, _command: on ? 'sound_on' : 'sound_off' })) : Promise.resolve(false), [call, sessionId]);
+    sessionId ? call(seq => supabase.rpc('display_command', { _session_id: sessionId, _seq: seq, _command: on ? 'sound_on' : 'sound_off' }), 'sound') : Promise.resolve(false), [call, sessionId]);
 
   /** Live coaching change for this session only: new wording for one step. Timing is untouched. */
   const overrideStep = useCallback((stepId: string, name: string, dose: string, cues: string[]) =>
-    sessionId ? call(seq => supabase.rpc('display_override_step', { _session_id: sessionId, _seq: seq, _step_id: stepId, _name: name, _dose: dose, _cues: cues })) : Promise.resolve(false), [call, sessionId]);
+    sessionId ? call(seq => supabase.rpc('display_override_step', { _session_id: sessionId, _seq: seq, _step_id: stepId, _name: name, _dose: dose, _cues: cues }), 'override') : Promise.resolve(false), [call, sessionId]);
 
   return {
-    session, timeline, position, live, busy, serverNow, run, setSound, overrideStep,
+    session, timeline, position, live, busy, pendingAction, serverNow, run, setSound, overrideStep,
     isLoading: query.isLoading,
     /** Set only when the session cannot be shown at all (no access, or it does not exist). */
     error: query.data ? null : (query.error as Error | null),

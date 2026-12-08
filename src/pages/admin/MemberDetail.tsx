@@ -182,10 +182,10 @@ export default function MemberDetail() {
           current_period_start: membershipData.current_period_start,
           current_period_end: membershipData.current_period_end,
           plan: {
-            id: (membershipData.membership_plans as any).id,
-            name: (membershipData.membership_plans as any).name,
-            price: (membershipData.membership_plans as any).price,
-            unlimited_classes: (membershipData.membership_plans as any).unlimited_classes,
+            id: membershipData.membership_plans?.id,
+            name: membershipData.membership_plans?.name,
+            price: membershipData.membership_plans?.price,
+            unlimited_classes: membershipData.membership_plans?.unlimited_classes,
           },
         });
       }
@@ -552,7 +552,7 @@ export default function MemberDetail() {
                         Change Plan
                       </Button>
                       {membership.status === 'active' && (
-                        <Button
+                        <Button loading={isSaving} loadingText="Cancelling…"
                           variant="destructive"
                           onClick={handleCancelMembership}
                           disabled={isSaving}
@@ -631,7 +631,7 @@ export default function MemberDetail() {
                   </div>
 
                   <div className="flex gap-2 pt-4">
-                    <Button
+                    <Button loading={isSaving} loadingText="Saving…"
                       onClick={handleAssignMembership}
                       disabled={!selectedPlanId || isSaving}
                     >
@@ -1077,7 +1077,7 @@ function WorkoutPlanAssignDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending || !templateId}>
+            <Button loading={isPending} loadingText="Assigning…" type="submit" disabled={isPending || !templateId}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />

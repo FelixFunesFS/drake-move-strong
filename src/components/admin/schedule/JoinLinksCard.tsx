@@ -45,7 +45,7 @@ export default function JoinLinksCard() {
         {(classes.data ?? []).map(row => (
           <form key={row.id} className="flex items-end gap-3" onSubmit={event => { event.preventDefault(); save.mutate(row.id); }}>
             <div className="flex-1 space-y-1.5"><Label htmlFor={`link-${row.id}`}>{row.name}</Label><Input id={`link-${row.id}`} type="url" value={values[row.id] ?? ''} onChange={event => setValues(current => ({ ...current, [row.id]: event.target.value }))} placeholder="Paste the meeting link" /></div>
-            <Button type="submit" variant="outline" disabled={save.isPending || (values[row.id] ?? '') === row.url}>Save</Button>
+            <Button loading={save.isPending} loadingText="Saving…" type="submit" variant="outline" disabled={save.isPending || (values[row.id] ?? '') === row.url}>Save</Button>
           </form>
         ))}
         {(classes.data ?? []).some(row => !row.url) && <p className="text-sm text-muted-foreground">Online classes without a link send confirmations that only say “Zoom (online)”.</p>}

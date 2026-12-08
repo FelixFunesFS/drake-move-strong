@@ -63,10 +63,9 @@ export default function OGImages() {
   const getRecord = (path: string) => ogRecords.find(r => r.path === path);
 
   const handleGenerate = async () => {
-    if (!selectedPage || !sourceUrl) return;
+    if (!selectedPage || !sourceUrl || generating) return;
 
     setGenerating(selectedPage.path);
-    setDialogOpen(false);
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -98,6 +97,7 @@ export default function OGImages() {
         return;
       }
 
+      setDialogOpen(false);
       toast.success('OG image generated', { description: `Saved for ${selectedPage.label}` });
       await fetchRecords();
     } catch {
@@ -436,7 +436,7 @@ export default function OGImages() {
                 />
               </div>
             )}
-            <Button onClick={handleGenerate} disabled={!sourceUrl} className="w-full">
+            <Button onClick={handleGenerate} loading={Boolean(generating)} loadingText="Generating…" disabled={!sourceUrl || Boolean(generating)} className="w-full">
               <Wand2 className="h-4 w-4 mr-2" />
               Generate 1200×630 OG Image
             </Button>

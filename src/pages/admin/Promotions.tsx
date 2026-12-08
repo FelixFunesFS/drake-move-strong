@@ -400,8 +400,8 @@ const Promotions = () => {
                 <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSaving}>
-                  {isSaving ? 'Saving...' : editingPromotion ? 'Update' : 'Create'}
+                <Button loading={isSaving} loadingText="Saving…" type="submit" disabled={isSaving}>
+                  {editingPromotion ? 'Update' : 'Create'}
                 </Button>
               </div>
             </form>

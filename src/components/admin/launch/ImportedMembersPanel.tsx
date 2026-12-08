@@ -130,7 +130,7 @@ export function ImportedMembersPanel({ environment }: { environment: 'sandbox' |
                   <TableCell className="text-right">
                     {row.status !== 'claimed' && (
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" disabled={!canResend(row) || Boolean(busy)} title={canResend(row) ? undefined : 'Invited in the last 20 hours'} onClick={() => invite([row.id])}><Mail className="h-4 w-4" />{busy === row.id ? 'Sending…' : row.status === 'invited' ? 'Resend' : 'Invite'}</Button>
+                        <Button loading={busy === row.id} loadingText="Sending…" variant="ghost" size="sm" disabled={!canResend(row) || Boolean(busy)} title={canResend(row) ? undefined : 'Invited in the last 20 hours'} onClick={() => invite([row.id])}><Mail className="h-4 w-4" />{busy === row.id ? 'Sending…' : row.status === 'invited' ? 'Resend' : 'Invite'}</Button>
                         <Button variant="ghost" size="icon" aria-label={`Remove ${row.email}`} disabled={Boolean(busy)} onClick={() => setConfirm({ kind: 'remove', row })}><Trash2 className="h-4 w-4" /></Button>
                       </div>
                     )}

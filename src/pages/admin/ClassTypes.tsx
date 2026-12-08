@@ -278,7 +278,7 @@ export default function ClassTypes() {
               </div>
 
               <div className="flex gap-2 pt-4">
-                <Button
+                <Button loading={isSaving} loadingText="Saving…"
                   onClick={editingId ? handleUpdate : handleCreate}
                   disabled={isSaving}
                 >

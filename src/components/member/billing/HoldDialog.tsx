@@ -49,7 +49,7 @@ export default function HoldDialog({ open, onOpenChange, environment, paidThroug
           {starts && ends && <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">The hold starts when your paid cycle ends, on <strong className="text-foreground">{day(starts)}</strong>, and your membership resumes on <strong className="text-foreground">{day(ends)}</strong>. You can keep booking until the hold starts.</p>}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>
-        <DialogFooter><Button variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>Cancel</Button><Button disabled={saving} onClick={submit}>{saving ? 'Sending…' : 'Send request'}</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>Cancel</Button><Button loading={saving} loadingText="Sending…" disabled={saving} onClick={submit}>{'Send request'}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

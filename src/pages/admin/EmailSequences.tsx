@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import {
   Copy, Check, Mail, Clock, Heart, UserCheck,
   TrendingUp, AlertCircle, Sparkles, ArrowRight,
-  Monitor, Smartphone, Moon, Send, Loader2, Eye
+  Monitor, Smartphone, Moon, Send, Eye
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -425,22 +425,22 @@ export default function EmailSequences() {
             <p className="text-muted-foreground mt-1 text-sm md:text-base">Proven sequences for converting leads and re-engaging lapsed members.</p>
           </div>
           <div className="flex flex-col flex-wrap gap-2 sm:flex-row">
-            <Button
+            <Button loading={pushing} loadingText="Pushing…"
               variant="outline"
               onClick={handlePushToResend}
               disabled={pushing}
               title="Push 37 cleaned contacts + 4 broadcast drafts to Resend"
             >
-              {pushing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
-              {pushing ? 'Pushing…' : 'Push Winback to Resend'}
+              <Send className="h-4 w-4 mr-2" />
+              {'Push Winback to Resend'}
             </Button>
-            <Button variant="outline" onClick={handleSendWinbackPreview} disabled={sending} title="Send the 4 win-back drafts to a single address">
-              {sending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Heart className="h-4 w-4 mr-2" />}
+            <Button loading={sending} loadingText="Sending…" variant="outline" onClick={handleSendWinbackPreview} disabled={sending} title="Send the 4 win-back drafts to a single address">
+              <Heart className="h-4 w-4 mr-2" />
               Send Win-Back Preview
             </Button>
-            <Button variant="gold" onClick={handleSendPreviews} disabled={sending}>
-              {sending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
-              {sending ? 'Sending…' : 'Send Preview Emails'}
+            <Button loading={sending} loadingText="Sending…" variant="gold" onClick={handleSendPreviews} disabled={sending}>
+              <Send className="h-4 w-4 mr-2" />
+              {'Send Preview Emails'}
             </Button>
           </div>
         </div>

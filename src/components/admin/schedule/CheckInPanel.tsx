@@ -79,7 +79,7 @@ export default function CheckInPanel() {
           </div>
           <form className="flex items-end gap-3 border-t pt-4" onSubmit={event => { event.preventDefault(); saveApp.mutate({ self_checkin_opens_minutes: minutes }); }}>
             <div className="flex-1 space-y-1.5"><Label htmlFor="checkin-window">Check-in opens (minutes before class)</Label><Input id="checkin-window" type="number" min={5} max={120} value={minutes} onChange={event => setMinutes(Number(event.target.value))} /></div>
-            <Button type="submit" variant="outline" disabled={saveApp.isPending || minutes === settings.data.self_checkin_opens_minutes}>Save</Button>
+            <Button loading={saveApp.isPending} loadingText="Saving…" type="submit" variant="outline" disabled={saveApp.isPending || minutes === settings.data.self_checkin_opens_minutes}>Save</Button>
           </form>
         </CardContent>
       </Card>
@@ -107,7 +107,7 @@ export default function CheckInPanel() {
           <CardContent>
             <form className="flex items-end gap-3" onSubmit={event => { event.preventDefault(); saveApp.mutate({ session_generation_weeks: weeks }); }}>
               <div className="flex-1 space-y-1.5"><Label htmlFor="generation-weeks">Weeks ahead</Label><Input id="generation-weeks" type="number" min={4} max={8} value={weeks} onChange={event => setWeeks(Number(event.target.value))} /></div>
-              <Button type="submit" variant="outline" disabled={saveApp.isPending || weeks === settings.data.session_generation_weeks}>Save</Button>
+              <Button loading={saveApp.isPending} loadingText="Saving…" type="submit" variant="outline" disabled={saveApp.isPending || weeks === settings.data.session_generation_weeks}>Save</Button>
             </form>
           </CardContent>
         </Card>

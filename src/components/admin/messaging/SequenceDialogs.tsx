@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, Loader2, Plus, Search, Trash2 } from 'lucide-react';
+import { Eye, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -89,8 +89,8 @@ function StepFields({ id, step, onChange }: { id: string; step: StepDraft; onCha
         )}
       </div>
       <div>
-        <Button type="button" variant="outline" size="sm" onClick={showPreview} disabled={render.isPending}>
-          {render.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}Preview this email
+        <Button loading={render.isPending} loadingText="Loading…" type="button" variant="outline" size="sm" onClick={showPreview} disabled={render.isPending}>
+          <Eye className="h-4 w-4" />Preview this email
         </Button>
       </div>
       <Dialog open={Boolean(preview)} onOpenChange={open => { if (!open) setPreview(null); }}>
@@ -169,7 +169,7 @@ export function NewSequenceDialog({ open, onOpenChange }: { open: boolean; onOpe
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={submit} disabled={create.isPending}>{create.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Create sequence</Button>
+          <Button loading={create.isPending} loadingText="Creating…" onClick={submit} disabled={create.isPending}>Create sequence</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -202,7 +202,7 @@ export function AddStepDialog({ sequence, onClose }: { sequence: { id: string; n
         {problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit} disabled={add.isPending}>{add.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Add email</Button>
+          <Button loading={add.isPending} loadingText="Saving…" onClick={submit} disabled={add.isPending}>Add email</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -291,8 +291,8 @@ export function EnrollMemberDialog({ open, onOpenChange, presetSequenceId }: { o
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={() => enroll.mutate()} disabled={!member || !sequenceId || enroll.isPending}>
-            {enroll.isPending && <Loader2 className="h-4 w-4 animate-spin" />}{member && sequenceName ? `Add ${memberName(member)}` : 'Add to sequence'}
+          <Button loading={enroll.isPending} loadingText="Adding…" onClick={() => enroll.mutate()} disabled={!member || !sequenceId || enroll.isPending}>
+            {member && sequenceName ? `Add ${memberName(member)}` : 'Add to sequence'}
           </Button>
         </DialogFooter>
       </DialogContent>

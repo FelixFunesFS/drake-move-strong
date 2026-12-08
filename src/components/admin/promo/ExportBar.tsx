@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Check, Copy, Download, Images, ShieldAlert, ShieldCheck, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,14 +23,17 @@ export function ExportBar({ sizeId, preset, slideCount, onDownload, onDownloadAl
   const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const pending = useRef(false);
   const spec = getExportSize(sizeId);
   const contrast = checkPresetContrast(preset);
 
   const run = async (kind: NonNullable<typeof busy>, work: () => Promise<void>) => {
+    if (pending.current) return;
+    pending.current = true;
     setBusy(kind);
     try { await work(); }
     catch (error) { toast.error(error instanceof Error ? error.message : "That did not work. Try again."); }
-    finally { setBusy(null); }
+    finally { pending.current = false; setBusy(null); }
   };
 
   const copy = async (url: string) => {
@@ -73,27 +76,27 @@ export function ExportBar({ sizeId, preset, slideCount, onDownload, onDownloadAl
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Button
+        <Button loading={busy === "download"} loadingText="Preparing…"
           variant="gold"
           className="min-w-40 flex-1"
           disabled={busy !== null}
           onClick={() => run("download", async () => { const sizeKb = await onDownload(format); toast.success(`Saved to your downloads (${sizeKb} KB)`); })}
         >
           <Download className="h-4 w-4" />
-          {busy === "download" ? "Preparing…" : slideCount > 1 ? "Download slide" : "Download graphic"}
+          {slideCount > 1 ? "Download slide" : "Download graphic"}
         </Button>
         {slideCount > 1 && (
           <WithTip tip="Saves every slide as its own numbered file, in order, ready to upload as a carousel. Your browser may ask to allow several downloads.">
-            <Button variant="outline" disabled={busy !== null} onClick={() => run("all", async () => { await onDownloadAll(format); toast.success(`Saved all ${slideCount} slides`); })}>
+            <Button loading={busy === "all"} loadingText="Saving slides…" variant="outline" disabled={busy !== null} onClick={() => run("all", async () => { await onDownloadAll(format); toast.success(`Saved all ${slideCount} slides`); })}>
               <Images className="h-4 w-4" />
-              {busy === "all" ? "Saving slides…" : `All ${slideCount} slides`}
+              {`All ${slideCount} slides`}
             </Button>
           </WithTip>
         )}
         <WithTip tip="Stores the graphic in the studio's image library and copies a web link you can paste into an email or a share-image field.">
-          <Button variant="outline" disabled={busy !== null} onClick={() => run("upload", async () => { const url = await onUpload(format); setUploadedUrl(url); await copy(url); toast.success("Stored. Link copied."); })}>
+          <Button loading={busy === "upload"} loadingText="Storing…" variant="outline" disabled={busy !== null} onClick={() => run("upload", async () => { const url = await onUpload(format); setUploadedUrl(url); await copy(url); toast.success("Stored. Link copied."); })}>
             <Upload className="h-4 w-4" />
-            {busy === "upload" ? "Storing…" : "Get a link"}
+            {"Get a link"}
           </Button>
         </WithTip>
       </div>

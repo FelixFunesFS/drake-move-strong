@@ -50,7 +50,7 @@ export default function RefundDialog({ invoice, onClose }: { invoice: Tables<'in
           <div className="space-y-1.5"><Label htmlFor="refund-reason">Reason (kept in the audit log)</Label><Textarea id="refund-reason" rows={3} maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></div>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>
-        <DialogFooter><Button variant="outline" disabled={saving} onClick={onClose}>Cancel</Button><Button variant="destructive" disabled={saving} onClick={submit}>{saving ? 'Refunding…' : 'Refund to card'}</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" disabled={saving} onClick={onClose}>Cancel</Button><Button loading={saving} loadingText="Refunding…" variant="destructive" disabled={saving} onClick={submit}>{'Refund to card'}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

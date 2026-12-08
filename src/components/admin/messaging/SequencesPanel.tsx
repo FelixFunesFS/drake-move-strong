@@ -111,7 +111,7 @@ export default function SequencesPanel() {
                       hours in
                     </label>
                     {isCustom(sequence.slug) && sequence.steps.length > 1 && index === sequence.steps.length - 1 && (
-                      <Button size="icon" variant="ghost" className="shrink-0 text-destructive" disabled={removeStep.isPending} onClick={() => removeStep.mutate(step.id)} aria-label={`Remove ${template?.name ?? 'the last email'}`}><Trash2 className="h-4 w-4" /></Button>
+                      <Button loading={removeStep.isPending} size="icon" variant="ghost" className="shrink-0 text-destructive" disabled={removeStep.isPending} onClick={() => removeStep.mutate(step.id)} aria-label={`Remove ${template?.name ?? 'the last email'}`}><Trash2 className="h-4 w-4" /></Button>
                     )}
                   </li>
                 );
@@ -144,7 +144,7 @@ export default function SequencesPanel() {
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleting(null)}>Keep it</Button>
-            <Button variant="destructive" disabled={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)}>{remove.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Delete sequence</Button>
+            <Button loading={remove.isPending} loadingText="Removing…" variant="destructive" disabled={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)}>Delete sequence</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

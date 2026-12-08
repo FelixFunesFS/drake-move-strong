@@ -31,7 +31,7 @@ export default function DisplayRemote() {
     return () => { root.classList.remove('app-shell', 'dark'); };
   }, []);
   const display = useDisplaySession(sessionId);
-  const { session, position, timeline, run, busy, offline } = display;
+  const { session, position, timeline, run, busy, pendingAction, offline } = display;
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -130,17 +130,17 @@ export default function DisplayRemote() {
         {!ended && (
           <>
             <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] gap-2 sm:gap-3">
-              <WithTip tip="Previous segment"><Button variant="secondary" type="button" className={pad} disabled={locked} onClick={() => void run('previous')} aria-label="Previous"><SkipBack aria-hidden /></Button></WithTip>
-              <Button variant="secondary" type="button" disabled={locked} onClick={() => void run('toggle')}
+              <WithTip tip="Previous segment"><Button variant="secondary" type="button" className={pad} disabled={locked} loading={pendingAction === 'previous'} onClick={() => void run('previous')} aria-label="Previous"><SkipBack aria-hidden /></Button></WithTip>
+              <Button variant="secondary" type="button" disabled={locked} loading={pendingAction === 'toggle'} onClick={() => void run('toggle')}
                 className={cn(pad, 'min-h-20 flex-col gap-1 bg-accent text-base font-semibold text-accent-foreground hover:bg-accent/90 active:bg-accent/90')}>
                 {running ? <Pause className="h-7 w-7" aria-hidden /> : <Play className="h-7 w-7" aria-hidden />}{running ? 'Pause' : status === 'ready' ? 'Start' : 'Resume'}
               </Button>
-              <WithTip tip="Next segment"><Button variant="secondary" type="button" className={pad} disabled={locked} onClick={() => void run('next')} aria-label="Next"><SkipForward aria-hidden /></Button></WithTip>
+              <WithTip tip="Next segment"><Button variant="secondary" type="button" className={pad} disabled={locked} loading={pendingAction === 'next'} onClick={() => void run('next')} aria-label="Next"><SkipForward aria-hidden /></Button></WithTip>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:gap-3">
-              <Button variant="secondary" type="button" className={pad} disabled={locked || !segment} onClick={() => void run('repeat')}><RotateCcw className="h-5 w-5" aria-hidden />Repeat movement</Button>
-              <Button variant="secondary" type="button" className={pad} disabled={locked || !segment} onClick={() => void run('skip')}><FastForward className="h-5 w-5" aria-hidden />Skip movement</Button>
-              <Button variant="secondary" type="button" className={pad} disabled={locked} aria-pressed={session.sound} onClick={() => void display.setSound(!session.sound)}>
+              <Button variant="secondary" type="button" className={pad} disabled={locked || !segment} loading={pendingAction === 'repeat'} onClick={() => void run('repeat')}><RotateCcw className="h-5 w-5" aria-hidden />Repeat movement</Button>
+              <Button variant="secondary" type="button" className={pad} disabled={locked || !segment} loading={pendingAction === 'skip'} onClick={() => void run('skip')}><FastForward className="h-5 w-5" aria-hidden />Skip movement</Button>
+              <Button variant="secondary" type="button" className={pad} disabled={locked} loading={pendingAction === 'sound'} aria-pressed={session.sound} onClick={() => void display.setSound(!session.sound)}>
                 {session.sound ? <Volume2 className="h-5 w-5" aria-hidden /> : <VolumeX className="h-5 w-5" aria-hidden />}{session.sound ? 'Sound on' : 'Sound off'}
               </Button>
               <Button variant="secondary" type="button" className={pad} disabled={locked || !step} onClick={() => setEditing(true)}><PencilLine className="h-5 w-5" aria-hidden />Change this step</Button>
@@ -170,7 +170,7 @@ export default function DisplayRemote() {
 
       <ConfirmDialog open={confirmEnd} onOpenChange={setConfirmEnd} destructive title="End this session?" confirmLabel="End session"
         description="The timer stops on the studio screen and the session is closed. This cannot be undone."
-        onConfirm={() => { setConfirmEnd(false); void run('end'); }} />
+        busy={pendingAction === 'end'} onConfirm={async () => { if (await run('end')) setConfirmEnd(false); }} />
 
       <Drawer open={editing} onOpenChange={setEditing}>
         <DrawerContent className="max-h-[92dvh] text-foreground">
@@ -195,9 +195,9 @@ export default function DisplayRemote() {
             </div>
           </div>
           <DrawerFooter>
-            <Button className="h-12" disabled={busy || !form.name.trim() || !step}
+            <Button loading={pendingAction === 'override'} loadingText="Updating…" className="h-12" disabled={busy || !form.name.trim() || !step}
               onClick={async () => { if (!step) return; if (await display.overrideStep(step.id, form.name, form.dose, form.cues.split('\n'))) setEditing(false); }}>
-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Show on the studio screen
+              Show on the studio screen
             </Button>
             <Button variant="outline" className="h-12" onClick={() => setEditing(false)}>Keep as is</Button>
           </DrawerFooter>

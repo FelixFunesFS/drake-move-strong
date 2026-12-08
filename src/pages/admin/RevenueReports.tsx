@@ -99,7 +99,7 @@ export default function Reports() {
               <Label htmlFor="weekly-digest">Monday summary email</Label>
               <Switch id="weekly-digest" checked={Boolean(digest.data?.weekly_digest_enabled)} disabled={digest.isLoading} onCheckedChange={toggleDigest} />
             </div>
-            <Button variant="outline" size="sm" className="w-full" disabled={sending} onClick={sendPreview}><Mail className="h-4 w-4" />{sending ? 'Sending…' : 'Email me a preview'}</Button>
+            <Button loading={sending} loadingText="Sending…" variant="outline" size="sm" className="w-full" disabled={sending} onClick={sendPreview}><Mail className="h-4 w-4" />{'Email me a preview'}</Button>
           </div>
         </div>
         {digest.data?.owner_digest_email && <p className="-mt-3 text-sm text-muted-foreground">The Monday summary goes to {digest.data.owner_digest_email} once live payments have started.</p>}

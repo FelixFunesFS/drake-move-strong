@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarClock, Loader2 } from "lucide-react";
+import { CalendarClock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -45,8 +45,8 @@ export function ScheduleRows({ rows, onChange }: { rows: ScheduleRow[]; onChange
           <InfoTip tip="One class per line, written as: Day Time | Class | Tag. Example: Mon 8:00 AM | KB Strong | Studio. Classes that do not fit the chosen size are counted in a “+ more” line instead of being squeezed." label="How to write the class list" />
         </Label>
         <WithTip tip="Replaces the list with the next 7 days from the schedule your website is showing.">
-          <Button type="button" size="sm" variant="outline" onClick={loadWeek} disabled={loading}>
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarClock className="h-4 w-4" />}
+          <Button loading={loading} loadingText="Loading…" type="button" size="sm" variant="outline" onClick={loadWeek} disabled={loading}>
+            <CalendarClock className="h-4 w-4" />
             Load this week
           </Button>
         </WithTip>

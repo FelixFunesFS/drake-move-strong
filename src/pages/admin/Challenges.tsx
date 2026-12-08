@@ -161,7 +161,7 @@ export default function AdminChallenges() {
             </DialogHeader>
             <DialogFooter className="gap-2 sm:gap-2">
               <Button variant="ghost" onClick={() => setPending(null)}>Cancel</Button>
-              <Button variant={STEPS[pending.step].destructive ? 'destructive' : 'default'} disabled={apply.isPending} onClick={() => apply.mutate(pending)}>{apply.isPending ? 'Working…' : STEPS[pending.step].action}</Button>
+              <Button loading={apply.isPending} loadingText="Working…" variant={STEPS[pending.step].destructive ? 'destructive' : 'default'} disabled={apply.isPending} onClick={() => apply.mutate(pending)}>{STEPS[pending.step].action}</Button>
             </DialogFooter>
           </DialogContent>
         )}

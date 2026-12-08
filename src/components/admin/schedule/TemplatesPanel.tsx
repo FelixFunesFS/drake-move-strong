@@ -115,8 +115,8 @@ export default function TemplatesPanel() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <p className="max-w-2xl text-sm text-muted-foreground">Recurring classes add sessions to the schedule automatically, several weeks ahead. Editing one session never changes the recurring class, and existing sessions are never duplicated.</p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={derive.isPending} onClick={() => derive.mutate()}><Wand2 className="h-4 w-4" />{derive.isPending ? 'Reading schedule…' : 'Build from current schedule'}</Button>
-          <Button variant="outline" disabled={generate.isPending} onClick={() => generate.mutate()}><CalendarPlus className="h-4 w-4" />{generate.isPending ? 'Generating…' : 'Generate sessions'}</Button>
+          <Button loading={derive.isPending} loadingText="Reading…" variant="outline" disabled={derive.isPending} onClick={() => derive.mutate()}><Wand2 className="h-4 w-4" />{'Build from current schedule'}</Button>
+          <Button loading={generate.isPending} loadingText="Generating…" variant="outline" disabled={generate.isPending} onClick={() => generate.mutate()}><CalendarPlus className="h-4 w-4" />{'Generate sessions'}</Button>
           <Button onClick={() => setDraft(blank())}><Plus className="h-4 w-4" />New recurring class</Button>
         </div>
       </div>
@@ -188,7 +188,7 @@ export default function TemplatesPanel() {
               <div className="space-y-1.5"><Label htmlFor="template-end">Ends on (optional)</Label><Input id="template-end" type="date" value={draft.endsOn} onChange={event => set({ endsOn: event.target.value })} /></div>
             </div>
           )}
-          <DialogFooter><Button variant="outline" onClick={() => setDraft(null)}>Close</Button><Button disabled={save.isPending} onClick={() => draft && save.mutate(draft)}>{save.isPending ? 'Saving…' : 'Save recurring class'}</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => setDraft(null)}>Close</Button><Button loading={save.isPending} loadingText="Saving…" disabled={save.isPending} onClick={() => draft && save.mutate(draft)}>{'Save recurring class'}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

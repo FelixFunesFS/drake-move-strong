@@ -162,9 +162,9 @@ export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps
         </div>
       </div>
 
-      <Button onClick={generatePackage} disabled={loading} variant="gold" size="lg" className="w-full">
-        {loading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Sparkles className="mr-2 h-5 w-5" />}
-        {loading ? 'Generating…' : `Generate ${packageSize}-Post Package`}
+      <Button loading={loading} loadingText="Generating…" onClick={generatePackage} disabled={loading} variant="gold" size="lg" className="w-full">
+        <Sparkles className="mr-2 h-5 w-5" />
+        {`Generate ${packageSize}-Post Package`}
       </Button>
 
       {/* Generated Posts */}

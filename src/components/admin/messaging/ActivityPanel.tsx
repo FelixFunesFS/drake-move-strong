@@ -53,8 +53,8 @@ export default function ActivityPanel() {
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={run.isPending} onClick={() => run.mutate('sweep')}><RefreshCw className="h-4 w-4" />Run sweep now</Button>
-          <Button disabled={run.isPending} onClick={() => run.mutate('send')}><Send className="h-4 w-4" />Send queued now</Button>
+          <Button loading={run.isPending && run.variables === 'sweep'} loadingText="Running…" variant="outline" disabled={run.isPending} onClick={() => run.mutate('sweep')}><RefreshCw className="h-4 w-4" />Run sweep now</Button>
+          <Button loading={run.isPending && run.variables === 'send'} loadingText="Sending…" disabled={run.isPending} onClick={() => run.mutate('send')}><Send className="h-4 w-4" />Send queued now</Button>
         </div>
       </div>
       <p className="text-sm text-muted-foreground">The sweep runs automatically every hour: it queues reminders and sequence steps, then sends. Booking confirmations go out the moment a member books.</p>

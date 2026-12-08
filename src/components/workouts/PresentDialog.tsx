@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { QRCodeCanvas } from 'qrcode.react';
-import { CheckCircle2, Loader2, Monitor, Smartphone } from 'lucide-react';
+import { CheckCircle2, Monitor, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -178,8 +178,8 @@ export function PresentDialog({ open, onOpenChange, templateId, scheduleId, plan
             </div>
             <DialogFooter className="gap-2 sm:gap-2">
               <Button variant="outline" className="h-11" onClick={() => onOpenChange(false)}>Not now</Button>
-              <Button className="h-11" disabled={!(chosen || handoff) || issues.length > 0 || start.isPending} onClick={() => start.mutate()}>
-                {start.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Monitor className="mr-2 h-4 w-4" />}Load on the studio screen
+              <Button loading={start.isPending} loadingText="Loading…" className="h-11" disabled={!(chosen || handoff) || issues.length > 0 || start.isPending} onClick={() => start.mutate()}>
+                <Monitor className="mr-2 h-4 w-4" />Load on the studio screen
               </Button>
             </DialogFooter>
           </>

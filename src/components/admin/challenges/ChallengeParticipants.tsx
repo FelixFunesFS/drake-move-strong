@@ -92,7 +92,7 @@ export function ChallengeParticipants({ challenge, onClose }: { challenge: Admin
                     <span className="min-w-0 flex-1 truncate text-muted-foreground">{entry.note || `Added ${formatStudio(entry.created_at, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`}</span>
                     {confirming === entry.id ? (
                       <span className="flex items-center gap-1">
-                        <Button size="sm" variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(entry.id)} className="normal-case tracking-normal">Remove entry</Button>
+                        <Button loading={remove.isPending} loadingText="Removing…" size="sm" variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(entry.id)} className="normal-case tracking-normal">Remove entry</Button>
                         <Button size="sm" variant="ghost" onClick={() => setConfirming(null)} className="normal-case tracking-normal">Keep</Button>
                       </span>
                     ) : (

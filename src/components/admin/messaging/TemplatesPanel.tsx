@@ -104,8 +104,8 @@ export default function TemplatesPanel() {
               </div>
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" disabled={render.isPending} onClick={() => render.mutate(draft)}><Eye className="h-4 w-4" />{render.isPending ? 'Rendering…' : 'Preview'}</Button>
-                  <Button variant="outline" disabled={sendTest.isPending} onClick={() => sendTest.mutate(draft)}><Send className="h-4 w-4" />{sendTest.isPending ? 'Sending…' : 'Send test to me'}</Button>
+                  <Button loading={render.isPending} loadingText="Loading…" variant="outline" disabled={render.isPending} onClick={() => render.mutate(draft)}><Eye className="h-4 w-4" />{'Preview'}</Button>
+                  <Button loading={sendTest.isPending} loadingText="Sending…" variant="outline" disabled={sendTest.isPending} onClick={() => sendTest.mutate(draft)}><Send className="h-4 w-4" />{'Send test to me'}</Button>
                 </div>
                 {preview ? (
                   <>
@@ -117,7 +117,7 @@ export default function TemplatesPanel() {
               </div>
             </div>
           )}
-          <DialogFooter><Button variant="outline" onClick={() => { setDraft(null); setPreview(null); }}>Close</Button><Button disabled={save.isPending} onClick={() => draft && save.mutate(draft)}>{save.isPending ? 'Saving…' : 'Save email'}</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => { setDraft(null); setPreview(null); }}>Close</Button><Button loading={save.isPending} loadingText="Saving…" disabled={save.isPending} onClick={() => draft && save.mutate(draft)}>{'Save email'}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

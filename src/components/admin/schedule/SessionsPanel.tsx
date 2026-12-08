@@ -206,7 +206,7 @@ export default function SessionsPanel() {
             <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="session-notes">Internal note</Label><Textarea id="session-notes" value={draft.notes} onChange={event => set({ notes: event.target.value })} maxLength={300} /></div>
           </div>
           {timeChanged && (editing?.booked_count ?? 0) > 0 && <p role="status" className="rounded-md bg-muted p-3 text-sm">Saving emails the new time to app-booked members and anyone on the waitlist.</p>}
-          <DialogFooter><Button variant="outline" onClick={() => { setEditing(null); setCreating(false); }}>Close</Button><Button disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Saving…' : creating ? 'Add class' : 'Save changes'}</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => { setEditing(null); setCreating(false); }}>Close</Button><Button loading={save.isPending} loadingText="Saving…" disabled={save.isPending} onClick={() => save.mutate()}>{creating ? 'Add class' : 'Save changes'}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

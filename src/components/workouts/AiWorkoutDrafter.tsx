@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Sparkles, Loader2, Plus, Replace, X, AlertTriangle, Check } from 'lucide-react';
+import { Sparkles, Plus, Replace, X, AlertTriangle, Check } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -222,9 +222,9 @@ export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: Ai
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <p className="text-xs text-muted-foreground">Drafts stay unpublished until you review and publish.</p>
-            <Button type="button" onClick={() => void handleDraft()} disabled={loading || prompt.trim().length < 3} className="h-10">
-              {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-              {loading ? 'Drafting...' : 'Draft with AI'}
+            <Button loading={loading} loadingText="Drafting…" type="button" onClick={() => void handleDraft()} disabled={loading || prompt.trim().length < 3} className="h-10">
+              <Sparkles className="mr-2 h-4 w-4" />
+              {'Draft with AI'}
             </Button>
           </div>
           {error && (

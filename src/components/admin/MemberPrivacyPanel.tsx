@@ -43,7 +43,7 @@ export default function MemberPrivacyPanel({ userId, memberName }: { userId: str
         <CardDescription>Give this member a copy of their data, or delete their account when they ask you to.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 sm:flex-row">
-        <Button variant="outline" disabled={Boolean(busy)} onClick={download}><Download className="h-4 w-4" />{busy === 'download' ? 'Preparing…' : 'Download member data'}</Button>
+        <Button loading={busy === 'download'} loadingText="Preparing…" variant="outline" disabled={Boolean(busy)} onClick={download}><Download className="h-4 w-4" />{'Download member data'}</Button>
         <Button variant="ghost" className="text-destructive hover:text-destructive" disabled={Boolean(busy)} onClick={() => setConfirming(true)}><Trash2 className="h-4 w-4" />Delete account</Button>
       </CardContent>
       <ConfirmDialog open={confirming} onOpenChange={next => { if (!busy) setConfirming(next); }} destructive busy={busy === 'delete'} confirmDisabled={reason.trim().length < 5} title={`Delete ${memberName}?`} confirmLabel="Delete account" onConfirm={remove}

@@ -161,7 +161,7 @@ export function ChallengeEditor({ open, onOpenChange, challenge, today }: Challe
 
         <DialogFooter className="gap-2 sm:gap-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Saving…' : challenge ? 'Save changes' : 'Save draft'}</Button>
+          <Button loading={save.isPending} loadingText="Saving…" disabled={save.isPending} onClick={() => save.mutate()}>{challenge ? 'Save changes' : 'Save draft'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

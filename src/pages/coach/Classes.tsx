@@ -75,7 +75,7 @@ function SessionRoster({ session, started, isAdmin }: { session: Session; starte
                   <Link to="/admin/reports"><DollarSign className="h-3.5 w-3.5 mr-1" />Class revenue</Link>
                 </Button>
               )}
-              {pending.length > 1 && <Button size="sm" variant="outline" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate(pending.map(entry => ({ bookingId: entry.booking_id, state: 'checked_in' as const })))}>Check in all {pending.length}</Button>}
+              {pending.length > 1 && <Button loading={mark.isPending && (mark.variables?.length ?? 0) > 1} loadingText="Updating…" size="sm" variant="outline" disabled={!online || mark.isPending} onClick={() => mark.mutate(pending.map(entry => ({ bookingId: entry.booking_id, state: 'checked_in' as const })))}>Check in all {pending.length}</Button>}
             </div>
           </div>
           <ul className="divide-y">
@@ -94,11 +94,11 @@ function SessionRoster({ session, started, isAdmin }: { session: Session; starte
                     </Button>
                   )}
                   {entry.checked_in || entry.status === 'no_show' ? (
-                    <Button size="sm" variant="ghost" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'reset' }])}><Undo2 className="h-4 w-4" />{entry.checked_in ? 'Checked in · Undo' : 'Undo'}</Button>
+                    <Button loading={mark.isPending && mark.variables?.some(item => item.bookingId === entry.booking_id)} loadingText="Updating…" size="sm" variant="ghost" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'reset' }])}><Undo2 className="h-4 w-4" />{entry.checked_in ? 'Checked in · Undo' : 'Undo'}</Button>
                   ) : (
                     <>
-                      <Button size="sm" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'checked_in' }])}><CheckCircle2 className="h-4 w-4" />{!online ? 'Offline' : 'Check in'}</Button>
-                      {started && <Button size="sm" variant="outline" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'no_show' }])}><UserX className="h-4 w-4" />No-show</Button>}
+                      <Button loading={mark.isPending && mark.variables?.some(item => item.bookingId === entry.booking_id)} loadingText="Updating…" size="sm" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'checked_in' }])}><CheckCircle2 className="h-4 w-4" />{!online ? 'Offline' : 'Check in'}</Button>
+                      {started && <Button loading={mark.isPending && mark.variables?.some(item => item.bookingId === entry.booking_id)} loadingText="Updating…" size="sm" variant="outline" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'no_show' }])}><UserX className="h-4 w-4" />No-show</Button>}
                     </>
                   )}
                 </div>

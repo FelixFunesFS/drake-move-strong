@@ -92,7 +92,7 @@ function Lobby() {
 function Stage({ sessionId }: { sessionId: string }) {
   const navigate = useNavigate();
   const display = useDisplaySession(sessionId);
-  const { session, position, timeline, run, setSound, offline, busy } = display;
+  const { session, position, timeline, run, setSound, offline, busy, pendingAction } = display;
   const fullscreen = useFullscreen();
   const status = session?.status;
   const canWake = useWakeLock(Boolean(session) && status !== 'ended');
@@ -299,21 +299,21 @@ function Stage({ sessionId }: { sessionId: string }) {
             {stateWord && <p role="status" className="rounded-full bg-white px-[calc(var(--u)*1.4)] py-[calc(var(--u)*0.4)] font-hero uppercase tracking-[0.12em] text-drake-dark" style={size(1.3, '0.8rem')}>{stateWord}</p>}
             {status !== 'ended' && (
               <div className={cn('flex min-w-0 max-w-full flex-wrap items-center justify-end gap-[calc(var(--u)*0.6)] transition-opacity duration-500 focus-within:opacity-100 motion-reduce:transition-none', visible ? 'opacity-100' : 'pointer-events-none opacity-0')}>
-                <button type="button" className={controlButton} disabled={busy} onClick={() => void run('previous')} aria-label="Previous"><SkipBack className={icon} aria-hidden /></button>
-                <button type="button" className={cn(controlButton, 'bg-drake-gold text-drake-dark hover:bg-drake-gold-hover')} disabled={busy}
-                  onClick={() => { unlockAudio(); void run('toggle'); }} aria-label={running ? 'Pause' : status === 'ready' ? 'Start' : 'Resume'}>
+                <Button variant="ghost" type="button" className={controlButton} disabled={busy} loading={pendingAction === 'previous'} onClick={() => void run('previous')} aria-label="Previous"><SkipBack className={icon} aria-hidden /></Button>
+                <Button variant="ghost" type="button" className={cn(controlButton, 'bg-drake-gold text-drake-dark hover:bg-drake-gold-hover')} disabled={busy}
+                  loading={pendingAction === 'toggle'} onClick={() => { unlockAudio(); void run('toggle'); }} aria-label={running ? 'Pause' : status === 'ready' ? 'Start' : 'Resume'}>
                   {running ? <Pause className={icon} aria-hidden /> : <Play className={icon} aria-hidden />}
-                </button>
-                <button type="button" className={controlButton} disabled={busy} onClick={() => void run('next')} aria-label="Next"><SkipForward className={icon} aria-hidden /></button>
-                <button type="button" className={controlButton} disabled={busy} onClick={toggleSound} aria-label={session.sound ? 'Turn sound off' : 'Turn sound on'} aria-pressed={session.sound}>
+                </Button>
+                <Button variant="ghost" type="button" className={controlButton} disabled={busy} loading={pendingAction === 'next'} onClick={() => void run('next')} aria-label="Next"><SkipForward className={icon} aria-hidden /></Button>
+                <Button variant="ghost" type="button" className={controlButton} disabled={busy} loading={pendingAction === 'sound'} onClick={toggleSound} aria-label={session.sound ? 'Turn sound off' : 'Turn sound on'} aria-pressed={session.sound}>
                   {session.sound ? <Volume2 className={icon} aria-hidden /> : <VolumeX className={icon} aria-hidden />}
-                </button>
+                </Button>
                 {fullscreen.supported && (
-                  <button type="button" className={controlButton} onClick={fullscreen.toggle} aria-label={fullscreen.active ? 'Leave full screen' : 'Full screen'}>
+                  <Button variant="ghost" type="button" className={controlButton} onClick={fullscreen.toggle} aria-label={fullscreen.active ? 'Leave full screen' : 'Full screen'}>
                     {fullscreen.active ? <Minimize className={icon} aria-hidden /> : <Maximize className={icon} aria-hidden />}
-                  </button>
+                  </Button>
                 )}
-                <button type="button" className={controlButton} disabled={busy} onClick={() => setConfirmEnd(true)} aria-label="End session"><Square className={icon} aria-hidden /></button>
+                <Button variant="ghost" type="button" className={controlButton} disabled={busy} onClick={() => setConfirmEnd(true)} aria-label="End session"><Square className={icon} aria-hidden /></Button>
                 <Link to="/coach/templates" className={controlButton} aria-label="Leave the studio screen"><X className={icon} aria-hidden /></Link>
               </div>
             )}
@@ -327,7 +327,7 @@ function Stage({ sessionId }: { sessionId: string }) {
 
       <ConfirmDialog open={confirmEnd} onOpenChange={setConfirmEnd} destructive title="End this session?" confirmLabel="End session"
         description="The timer stops on every device and the session is closed. This cannot be undone."
-        onConfirm={() => { setConfirmEnd(false); void run('end'); }} />
+        busy={pendingAction === 'end'} onConfirm={async () => { if (await run('end')) setConfirmEnd(false); }} />
     </div>
   );
 }

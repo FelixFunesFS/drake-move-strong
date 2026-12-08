@@ -30,14 +30,15 @@ export function SessionNoteForm({ sessionId, dark, onSaved }: { sessionId: strin
   if (saved.isLoading) return <div className="flex justify-center py-4"><Loader2 className={cn('h-5 w-5 animate-spin', dark ? 'text-drake-gold' : 'text-primary')} aria-label="Loading note" /></div>;
   if (saved.isError) return <p role="alert" className={cn('text-sm', dark ? 'text-white/75' : 'text-destructive')}>Your note could not be loaded. Check your connection and reopen this session.</p>;
 
-  const dirty = feel !== saved.data!.feel || note.trim() !== saved.data!.note;
+  const savedNote = saved.data ?? { feel: null, note: '' };
+  const dirty = feel !== savedNote.feel || note.trim() !== savedNote.note;
   const noteId = `session-note-${sessionId}`;
   return (
     <form
       className="space-y-4 text-left"
-      onSubmit={event => { event.preventDefault(); save.mutate({ sessionId, feel, note }, { onSuccess: onSaved }); }}
+      onSubmit={event => { event.preventDefault(); if (save.isPending) return; save.mutate({ sessionId, feel, note }, { onSuccess: onSaved }); }}
     >
-      <fieldset>
+      <fieldset disabled={save.isPending}>
         <legend className={cn('text-sm font-medium', dark && 'text-white')}>How did it land?</legend>
         <div className="mt-2 grid grid-cols-3 gap-2">
           {(Object.keys(FEEL_LABELS) as SessionFeel[]).map(value => (
@@ -59,7 +60,7 @@ export function SessionNoteForm({ sessionId, dark, onSaved }: { sessionId: strin
       <div className="space-y-1.5">
         <Label htmlFor={noteId} className={cn(dark && 'text-white')}>Note for next time</Label>
         <Textarea
-          id={noteId} rows={3} maxLength={NOTE_LIMIT} value={note} onChange={event => setNote(event.target.value)}
+          id={noteId} disabled={save.isPending} rows={3} maxLength={NOTE_LIMIT} value={note} onChange={event => setNote(event.target.value)}
           placeholder="What to keep, swap or shorten"
           className={cn(dark && 'border-white/20 bg-white/5 text-white placeholder:text-white/40')}
         />
@@ -67,9 +68,9 @@ export function SessionNoteForm({ sessionId, dark, onSaved }: { sessionId: strin
           About the session, not about individual members. Only you, the class coach and admins can read it; it never appears on the studio screen.
         </p>
       </div>
-      <Button type="submit" variant={dark ? 'gold' : 'default'} className="h-12 w-full" disabled={!dirty || save.isPending}>
-        {save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
-        {dirty || (!saved.data!.feel && !saved.data!.note) ? 'Save to class log' : 'Saved'}
+      <Button loading={save.isPending} loadingText="Saving…" type="submit" variant={dark ? 'gold' : 'default'} className="h-12 w-full" disabled={!dirty || save.isPending}>
+
+        {dirty || (!savedNote.feel && !savedNote.note) ? 'Save to class log' : 'Saved'}
       </Button>
     </form>
   );

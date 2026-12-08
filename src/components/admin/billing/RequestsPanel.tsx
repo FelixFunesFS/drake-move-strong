@@ -115,7 +115,7 @@ export default function RequestsPanel() {
                 </div>
                 <p className="text-sm">{item.goals}</p>
                 <p className="text-sm text-muted-foreground">Available: {item.availability || 'not given'} · <a className="underline underline-offset-4" href={`mailto:${item.profiles?.email ?? ''}`}>{item.profiles?.email}</a></p>
-                <div className="flex flex-wrap gap-2">{(NEXT_STATUS[item.status] ?? []).map(step => <Button key={step.to} size="sm" variant={step.to === 'closed' ? 'ghost' : 'outline'} disabled={moveConsultation.isPending} onClick={() => moveConsultation.mutate({ id: item.id, to: step.to })}>{step.label}</Button>)}</div>
+                <div className="flex flex-wrap gap-2">{(NEXT_STATUS[item.status] ?? []).map(step => <Button loading={moveConsultation.isPending && moveConsultation.variables?.id === item.id && moveConsultation.variables?.to === step.to} loadingText="Updating…" key={step.to} size="sm" variant={step.to === 'closed' ? 'ghost' : 'outline'} disabled={moveConsultation.isPending} onClick={() => moveConsultation.mutate({ id: item.id, to: step.to })}>{step.label}</Button>)}</div>
               </li>
             ))}
           </ul>
@@ -146,7 +146,7 @@ export default function RequestsPanel() {
           </div>
           <DialogFooter>
             <Button variant="outline" disabled={decide.isPending} onClick={() => setDecision(null)}>Cancel</Button>
-            <Button variant={decision?.mode === 'approve' ? 'default' : 'destructive'} disabled={decide.isPending} onClick={() => decision && decide.mutate(decision)}>{decide.isPending ? 'Saving…' : decision?.mode === 'approve' ? 'Approve hold' : decision?.mode === 'decline' ? 'Decline request' : 'End hold'}</Button>
+            <Button loading={decide.isPending} loadingText="Saving…" variant={decision?.mode === 'approve' ? 'default' : 'destructive'} disabled={decide.isPending} onClick={() => decision && decide.mutate(decision)}>{decision?.mode === 'approve' ? 'Approve hold' : decision?.mode === 'decline' ? 'Decline request' : 'End hold'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

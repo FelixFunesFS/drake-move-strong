@@ -1,5 +1,11 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: remaining interaction states and login image
+- [x] Rolled shared loading feedback through owner/coach forms, schedule, billing, messaging, workout publishing/planning, Studio controls, and social exports; Studio commands show action-specific progress and lock duplicate calls. Existing Studio remote depth preserved as requested.
+- [x] Generated and integrated a clearer studio-based login photograph, retaining the single shared fade; image loads at 320/390/768/1368px in Light/Dark.
+- [x] Verified real owner movement save/read-back/delete and real social graphic download; representative owner/coach screens have no horizontal overflow or runtime errors. All 202 regression tests pass.
+- [!] Physical iOS/Android installed-device checks need devices. Real payment, booking/waitlist, and Studio-session end-to-end checks were not repeated in this pass; their existing regression tests pass. Public marketing JavaScript animations are outside the PWA scope; no such hover animations remained in the portal screens.
+
 ## Current request: interaction states
 - [x] Standardize shared button loading, pointer-aware hover, reduced-motion press feedback, and portal dock states; keep checkbox visuals compact with larger invisible hit areas.
 - [x] Adopt pending feedback in login, member booking/checkout/profile, and owner video/exercise saves; preserve errors and recovery, keep booking sheets open after failure, and prevent concurrent member submissions.

@@ -132,6 +132,7 @@ export default function CoachTemplates() {
                     <WorkoutCard
                       item={item} userId={user?.id} isAdmin={isAdmin}
                       usage={usage.data?.get(item.id)} favorite={favorites.ids.has(item.id)} busy={duplicate.isPending || archive.isPending}
+                      pendingAction={duplicate.isPending && duplicate.variables === item.id ? 'copy' : archive.isPending && archive.variables?.id === item.id ? 'restore' : undefined}
                       onFavorite={on => favorites.toggle(item.id, on)}
                       onPresent={() => setPresentId(item.id)}
                       onCopy={() => duplicate.mutate(item.id, { onSuccess: id => navigate(`/coach/templates/builder/${id}`) })}

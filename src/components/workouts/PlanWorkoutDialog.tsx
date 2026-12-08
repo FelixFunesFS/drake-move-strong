@@ -48,11 +48,12 @@ export function PlanWorkoutDialog({ open, onOpenChange, scheduleId, classLabel, 
   const issues = chosen && !chosen.currentVersionId && canEditTemplate(chosen, user?.id, isAdmin) ? validateProgram(chosen.content) : [];
   const unchanged = Boolean(plan) && template === plan!.templateId && note.trim() === (plan!.note ?? '');
   const submit = (templateId: string | null) => {
+    if (save.isPending) return;
     if (scheduleId) save.mutate({ scheduleId, templateId, note }, { onSuccess: () => onOpenChange(false) });
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={next => { if (!save.isPending) onOpenChange(next); }}>
       <DialogContent className="max-h-[92dvh] max-w-md overflow-y-auto text-foreground">
         <DialogHeader>
           <DialogTitle>Plan the workout</DialogTitle>
@@ -90,12 +91,12 @@ export function PlanWorkoutDialog({ open, onOpenChange, scheduleId, classLabel, 
         </div>
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between sm:space-x-0">
           {plan
-            ? <Button variant="ghost" className="h-11 text-destructive hover:text-destructive" disabled={save.isPending} onClick={() => submit(null)}>Remove plan</Button>
+            ? <Button loading={save.isPending && save.variables?.templateId === null} loadingText="Removing…" variant="ghost" className="h-11 text-destructive hover:text-destructive" disabled={save.isPending} onClick={() => submit(null)}>Remove plan</Button>
             : <span />}
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button variant="outline" className="h-11" onClick={() => onOpenChange(false)}>Not now</Button>
-            <Button className="h-11" disabled={!template || issues.length > 0 || unchanged || save.isPending} onClick={() => submit(template)}>
-              {save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}Save plan
+            <Button variant="outline" className="h-11" disabled={save.isPending} onClick={() => onOpenChange(false)}>Not now</Button>
+            <Button loading={save.isPending && save.variables?.templateId !== null} loadingText="Saving…" className="h-11" disabled={!template || issues.length > 0 || unchanged || save.isPending} onClick={() => submit(template)}>
+              Save plan
             </Button>
           </div>
         </DialogFooter>

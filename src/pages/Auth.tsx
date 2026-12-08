@@ -12,7 +12,7 @@ import { SEO } from '@/components/SEO';
 import { Loader2, ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { WithTip } from '@/components/ui/info-tip';
 import { AppearanceControl } from '@/components/theme/AppearanceControl';
-import studioPhoto from '@/assets/studio-kettlebells.jpg?format=webp&w=1920';
+import studioPhoto from '@/assets/drake-studio-login.webp.asset.json';
 import { z } from 'zod';
 import { trackMetaEvent } from '@/hooks/useMetaPixel';
 import { clearAuthDestination, readAuthDestination, safeAuthDestination } from '@/lib/authDestination';
@@ -195,7 +195,7 @@ export default function Auth() {
       
       <main className="auth-arrival touch-comfort relative isolate min-h-dvh bg-background text-foreground">
         <div className="auth-photo pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-          <img src={studioPhoto} alt="" className="h-full w-full object-cover" fetchPriority="high" />
+          <img src={studioPhoto.url} alt="" className="h-full w-full object-cover" fetchPriority="high" />
         </div>
         <header className="auth-topbar absolute inset-x-0 top-0 z-10 flex items-center justify-end gap-3">
           {!installed && <Link to="/" className="auth-site-link mr-auto inline-flex min-h-12 items-center gap-2 rounded-md bg-background/95 px-3 text-sm font-medium text-foreground transition-colors hover:text-primary">
