@@ -64,9 +64,6 @@ export default function MemberDashboard() {
   const plan = membership?.membership_plans;
   const unlimited = Boolean(plan?.unlimited_classes) && ['active', 'past_due'].includes(membership?.status ?? '');
   const balanceDue = (billing?.invoices ?? []).filter(invoice => invoice.status === 'open').reduce((sum, invoice) => sum + Math.max(0, invoice.amount_due - invoice.amount_paid), 0);
-  const renewal = membership?.billing_period_end
-    ? `${membership.cancel_at_period_end || !membership.stripe_subscription_id ? 'Ends' : 'Renews'} ${formatStudio(membership.billing_period_end, { month: 'short', day: 'numeric' })}`
-    : 'No plan yet';
   const next = home.data?.upcoming[0]?.class_schedules;
   const nextBooking = home.data?.upcoming[0];
   const bookedIds = new Set((home.data?.upcoming ?? []).map(booking => booking.schedule_id));
@@ -84,10 +81,17 @@ export default function MemberDashboard() {
       <SEO title="Member Home" description="Your next class, class credits and membership at Drake Fitness." canonical="https://www.drake.fitness/member/dashboard" />
 
         <div className="space-y-6">
-          <header className="flex items-end justify-between gap-4">
-            <div>
+          <header className="flex items-end justify-between gap-2">
+            <div className="min-w-0 flex-1">
               <p className="text-sm text-muted-foreground">{formatStudio(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-              <h1 className="text-balance font-hero text-3xl uppercase md:text-4xl">Welcome{profile?.first_name ? `, ${profile.first_name}` : ''}</h1>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 className="min-w-0 break-words font-hero text-3xl uppercase md:text-4xl">Welcome{profile?.first_name ? `, ${profile.first_name}` : ''}</h1>
+                <Button asChild variant="ghost" className="h-11 shrink-0 rounded-full bg-highlight px-3 text-xs normal-case tracking-normal text-highlight-foreground tabular-nums">
+                  <Link to="/member/billing" aria-label="View credits and membership billing">
+                    {!billing ? 'Credits —' : unlimited ? 'Unlimited' : `${billing.balance} ${billing.balance === 1 ? 'credit' : 'credits'}`}
+                  </Link>
+                </Button>
+              </div>
             </div>
             <WithTip tip="Sign out of your member account" side="left"><Button variant="ghost" size="icon" aria-label="Sign out" onClick={signOut} className="h-12 w-12 shrink-0 text-muted-foreground"><LogOut /></Button></WithTip>
           </header>
@@ -102,23 +106,6 @@ export default function MemberDashboard() {
           {membership?.status === 'paused' && (
             <p role="status" className="rounded-xl border bg-muted p-4 text-sm">Your membership is on hold{membership.paused_until ? ` until ${formatStudio(membership.paused_until, { month: 'long', day: 'numeric' })}` : ''}. Billing and booking resume automatically.</p>
           )}
-
-          <section aria-label="Membership status" className="app-spotlight grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
-            {[
-              { label: 'Credits', value: !billing ? '—' : unlimited ? '∞' : String(billing.balance), hint: unlimited ? 'Unlimited classes' : 'Classes available', to: '/member/billing' },
-              { label: 'Plan', value: plan?.name?.split(' / ')[0] ?? 'None', hint: renewal, to: '/member/billing' },
-              { label: 'Balance due', value: usd(balanceDue), hint: balanceDue > 0 ? 'Tap to pay' : 'All paid up', to: '/member/billing' },
-            ].map((tile, index) => (
-              <Link key={tile.label} to={tile.to} title={`${tile.label}: open Membership & Billing`} className={cn('min-w-0 rounded-xl p-3 transition-[transform,box-shadow] hover:-translate-y-0.5 active:scale-[0.98] sm:p-4', index === 0 ? 'col-span-2 flex items-center justify-between gap-4 sm:col-span-1 bg-primary text-primary-foreground shadow-[0_10px_24px_-10px_hsl(var(--primary)/0.6)]' : 'border bg-card text-foreground')}>
-                <div className="min-w-0">
-                  <p className={cn('text-[11px] font-semibold uppercase tracking-wide sm:tracking-[0.12em]', index === 0 ? 'text-primary-foreground/80' : 'text-link')}>{tile.label}</p>
-                  {index !== 0 && <p className="mt-1 truncate font-hero text-2xl leading-tight tabular-nums sm:text-3xl">{tile.value}</p>}
-                  <p className={cn('mt-1 truncate text-xs', index === 0 ? 'text-primary-foreground/80' : 'text-muted-foreground')}>{tile.hint}</p>
-                </div>
-                {index === 0 && <p className="shrink-0 font-hero text-4xl leading-none tabular-nums">{tile.value}</p>}
-              </Link>
-            ))}
-          </section>
 
           <section aria-labelledby="next-class" className="rounded-xl border border-l-4 border-l-accent bg-card p-5 text-foreground">
             <h2 id="next-class" className="app-kicker">Your next class</h2>
@@ -136,15 +123,13 @@ export default function MemberDashboard() {
                   {next.classes?.is_online && <Button variant="gold" onClick={() => joinOnline(next.id)}><Monitor className="h-4 w-4" />Join on Zoom</Button>}
                   <Button variant="outline" onClick={() => downloadClassIcs({ uid: nextBooking.id, title: `${className(next)} — Drake Fitness`, start: next.start_time, end: next.end_time, location: next.classes?.is_online ? 'Zoom (online)' : STUDIO_ADDRESS })}><CalendarPlus className="h-4 w-4" />Add to calendar</Button>
                   <Button variant="ghost" disabled={busyId === nextBooking.id} onClick={() => cancel(nextBooking.id)}>{busyId === nextBooking.id ? 'Cancelling…' : 'Cancel'}</Button>
-                  {(home.data?.upcoming.length ?? 0) > 1 && <Button asChild variant="link"><Link to="/member/bookings">+{home.data!.upcoming.length - 1} more booked</Link></Button>}
+                  {(home.data?.upcoming.length ?? 0) > 1 && <Button asChild variant="link"><Link to="/member/bookings">+{(home.data?.upcoming.length ?? 0) - 1} more booked</Link></Button>}
                 </div>
               </>
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">Nothing booked yet — pick a class below and you're set in one tap.</p>
             )}
           </section>
-
-          <ChallengeHomeCard />
 
           <section aria-labelledby="book-next" className="space-y-3">
             <div className="flex items-center justify-between">
@@ -177,6 +162,8 @@ export default function MemberDashboard() {
               </ul>
             )}
           </section>
+
+          <ChallengeHomeCard />
 
           {onboarding && (
             <section aria-labelledby="get-started">
