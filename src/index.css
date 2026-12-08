@@ -283,6 +283,7 @@ All colors MUST be HSL.
   color-scheme: dark;
 }
 .app-shell body {
+  overflow-x: clip;
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
 }
@@ -592,3 +593,8 @@ All colors MUST be HSL.
   -webkit-mask-image: radial-gradient(ellipse 85% 72% at 50% 50%, #000 20%, transparent 72%);
   mask-image: radial-gradient(ellipse 85% 72% at 50% 50%, #000 20%, transparent 72%);
 }
+
+/* Keep portal text and disclosure controls inside their tracks; tables own their local scroll. */
+.app-shell .portal-content { overflow-wrap: anywhere; }
+.app-shell .portal-content [role="tablist"] { max-width: 100%; }
+.app-shell .portal-content [role="tab"] { min-width: 0; }

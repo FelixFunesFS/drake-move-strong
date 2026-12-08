@@ -58,7 +58,7 @@ export default function CoachMembers() {
         .select(`
           user_id, status, start_date,
           workout_templates(name),
-          profiles!inner(id, email, first_name, last_name)
+          profiles!member_workout_plans_user_id_fkey!inner(id, email, first_name, last_name)
         `)
         .eq('coach_id', user?.id)
         .eq('status', 'active');
@@ -83,7 +83,7 @@ export default function CoachMembers() {
         return acc;
       }, {} as Record<string, number>);
 
-      const membersData = plans.map((plan: any) => ({
+      const membersData = plans.map(plan => ({
         id: plan.profiles.id,
         email: plan.profiles.email,
         first_name: plan.profiles.first_name,
@@ -159,20 +159,20 @@ export default function CoachMembers() {
                 <CardContent className="py-4">
                   <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3 mb-2">
+                      <div className="min-w-0 mb-2">
                         <p className="font-semibold text-lg truncate">
                           {member.first_name || member.last_name
                             ? `${member.first_name || ''} ${member.last_name || ''}`.trim()
                             : 'No name'}
                         </p>
-                        <Badge variant="default" className="bg-primary">
+                        <Badge variant="default" className="mt-1 max-w-full whitespace-normal break-words bg-primary">
                           {member.plan_name}
                         </Badge>
                       </div>
                       <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <Mail className="h-4 w-4" />
-                          {member.email}
+                        <span className="flex min-w-0 max-w-full items-center gap-1">
+                          <Mail className="h-4 w-4 shrink-0" />
+                          <span className="min-w-0 break-all">{member.email}</span>
                         </span>
                         <span className="flex items-center gap-1">
                           <Calendar className="h-4 w-4" />

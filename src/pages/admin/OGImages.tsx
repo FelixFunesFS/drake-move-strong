@@ -45,6 +45,8 @@ export default function OGImages() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedPage, setSelectedPage] = useState<PageMapping | null>(null);
   const [sourceUrl, setSourceUrl] = useState('');
+  const [visiblePages, setVisiblePages] = useState(8);
+  const [visiblePosts, setVisiblePosts] = useState(8);
 
   const fetchRecords = async () => {
     const [{ data: ogData }, { data: blogData }] = await Promise.all([
@@ -167,6 +169,9 @@ export default function OGImages() {
           </p>
         </div>
 
+        <Tabs defaultValue="pages">
+          <TabsList aria-label="Share image views" className="grid h-auto w-full grid-cols-3"><TabsTrigger className="min-h-11 px-1" value="pages">Pages</TabsTrigger><TabsTrigger className="min-h-11 px-1" value="posts">Insights</TabsTrigger><TabsTrigger className="min-h-11 px-1" value="links">Share links</TabsTrigger></TabsList>
+          <TabsContent value="pages" className="mt-5">
         <Card>
           <CardHeader>
             <CardTitle>Page OG Images</CardTitle>
@@ -183,7 +188,7 @@ export default function OGImages() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {PAGE_MAPPINGS.map((page) => {
+                {PAGE_MAPPINGS.slice(0, visiblePages).map((page) => {
                   const record = getRecord(page.path);
                   const isGenerating = generating === page.path;
 
@@ -248,9 +253,11 @@ export default function OGImages() {
                 })}
               </TableBody>
             </Table>
+            {visiblePages < PAGE_MAPPINGS.length && <Button variant="outline" className="mt-4 w-full" onClick={() => setVisiblePages(count => count + 8)}>Show more pages</Button>}
           </CardContent>
         </Card>
-
+          </TabsContent>
+          <TabsContent value="posts" className="mt-5">
         {/* Blog Post OG Images */}
         {blogPosts.length > 0 && (
           <Card>
@@ -268,7 +275,7 @@ export default function OGImages() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {blogPosts.map((post) => {
+                  {blogPosts.slice(0, visiblePosts).map((post) => {
                     const blogPath = `/insights/${post.slug}`;
                     const record = getRecord(blogPath);
                     const isGenerating = generating === blogPath;
@@ -341,9 +348,13 @@ export default function OGImages() {
                   })}
                 </TableBody>
               </Table>
+              {visiblePosts < blogPosts.length && <Button variant="outline" className="mt-4 w-full" onClick={() => setVisiblePosts(count => count + 8)}>Show more posts</Button>}
             </CardContent>
           </Card>
         )}
+        {blogPosts.length === 0 && <p className="py-6 text-muted-foreground">No published Insights yet.</p>}
+          </TabsContent>
+          <TabsContent value="links" className="mt-5">
 
         {/* Preview section for og-redirect links */}
         <Card>
@@ -375,6 +386,8 @@ export default function OGImages() {
             </div>
           </CardContent>
         </Card>
+          </TabsContent>
+        </Tabs>
       </div>
 
       {/* Generate Dialog */}

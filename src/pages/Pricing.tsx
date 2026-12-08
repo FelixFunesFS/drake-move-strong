@@ -46,7 +46,7 @@ const Pricing = () => {
         { name: "Pricing", url: "https://www.drake.fitness/pricing" }
       ])} />
       
-      <main>
+      <main className="overflow-x-clip">
         {/* SECTION HEADER */}
         <section className="pt-32 pb-16 bg-background">
           <div className="container mx-auto px-4 text-center">
@@ -143,7 +143,7 @@ const Pricing = () => {
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 max-w-4xl mx-auto pt-6 overflow-visible">
               {/* LEFT CARD — FOUNDATION MEMBERSHIP */}
-              <AnimatedSection animation="slideInLeft" delay={0.1}>
+              <AnimatedSection animation="fadeInUp" delay={0.1}>
                 <Card className="shadow-card relative h-full">
                 <CardHeader className="pb-4">
                   <h3 className="font-hero text-2xl uppercase text-foreground">
@@ -191,15 +191,15 @@ const Pricing = () => {
               </AnimatedSection>
 
               {/* RIGHT CARD — LONGEVITY UNLIMITED (ANCHOR) */}
-              <AnimatedSection animation="slideInRight" delay={0.2} className="overflow-visible">
+              <AnimatedSection animation="fadeInUp" delay={0.2} >
                 <Card className="shadow-card relative bg-drake-dark text-white border-2 border-drake-gold h-full">
-                <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
+                <div className="flex justify-center pt-4">
                   <span className="bg-drake-gold text-drake-dark px-4 py-1.5 rounded-full text-sm font-semibold inline-flex items-center gap-1.5">
                     <Star className="w-4 h-4 fill-current" />
                     Best Value
                   </span>
                 </div>
-                <CardHeader className="pb-4 pt-8">
+                <CardHeader className="pb-4 pt-4">
                   <h3 className="font-hero text-2xl uppercase text-drake-gold">
                     Longevity Unlimited
                   </h3>
@@ -424,7 +424,7 @@ const Pricing = () => {
             
             {/* Tier-Mapped Testimonials */}
             <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto mt-10">
-              <AnimatedSection animation="slideInLeft" delay={0.4}>
+              <AnimatedSection animation="fadeInUp" delay={0.4}>
                 <div className="bg-muted p-6 rounded-xl border border-border h-full">
                   <div className="flex gap-1 mb-3">
                     {[...Array(5)].map((_, i) => <span key={i} className="text-drake-gold text-lg">★</span>)}
@@ -434,7 +434,7 @@ const Pricing = () => {
                   <p className="text-sm text-primary">Foundation member</p>
                 </div>
               </AnimatedSection>
-              <AnimatedSection animation="slideInRight" delay={0.5}>
+              <AnimatedSection animation="fadeInUp" delay={0.5}>
                 <div className="bg-drake-dark p-6 rounded-xl border-2 border-drake-gold h-full">
                   <div className="flex gap-1 mb-3">
                     {[...Array(5)].map((_, i) => <span key={i} className="text-drake-gold text-lg">★</span>)}

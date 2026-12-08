@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Calendar, ChevronRight, ClipboardList, MapPin, Monitor, Star, Users } from 'lucide-react';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { useClassPlans } from '@/hooks/useWorkouts';
@@ -33,6 +34,7 @@ export default function CoachDashboard() {
     enabled: Boolean(user?.id),
     refetchInterval: 60_000,
     queryFn: async () => {
+      if (!user) return [];
       const { data, error } = await supabase
         .from('class_schedules')
         .select('id,start_time,end_time,capacity,booked_count,coach_id,classes!inner(coach_id,is_online,class_types!inner(name))')
@@ -43,7 +45,7 @@ export default function CoachDashboard() {
         .limit(120);
       if (error) throw error;
       // Same rule as the class list: a coach's own sessions (substitutes included); admins see every session.
-      return ((data ?? []) as unknown as Session[]).filter(session => runsSession(session, user!.id, isAdmin));
+      return ((data ?? []) as unknown as Session[]).filter(session => runsSession(session, user.id, isAdmin));
     },
   });
 
@@ -63,12 +65,13 @@ export default function CoachDashboard() {
     enabled: Boolean(user?.id),
     staleTime: 60_000,
     queryFn: async () => {
+      if (!user) return { members: 0, workouts: 0, logs: [] };
       const [members, workouts, logs] = await Promise.all([
-        supabase.from('member_workout_plans').select('user_id', { count: 'exact', head: true }).eq('coach_id', user!.id).eq('status', 'active'),
-        supabase.from('workout_templates').select('id', { count: 'exact', head: true }).eq('coach_id', user!.id).neq('status', 'archived'),
+        supabase.from('member_workout_plans').select('user_id', { count: 'exact', head: true }).eq('coach_id', user.id).eq('status', 'active'),
+        supabase.from('workout_templates').select('id', { count: 'exact', head: true }).eq('coach_id', user.id).neq('status', 'archived'),
         supabase.from('workout_logs')
           .select('id,completed_at,rating,workout_templates(name),profiles!inner(first_name,last_name),member_workout_plans!inner(coach_id)')
-          .eq('member_workout_plans.coach_id', user!.id)
+          .eq('member_workout_plans.coach_id', user.id)
           .not('completed_at', 'is', null)
           .order('completed_at', { ascending: false })
           .limit(5),
@@ -107,6 +110,12 @@ export default function CoachDashboard() {
           </p>
         </div>
 
+        <Tabs defaultValue="schedule">
+          <TabsList aria-label="Coach home views" className="grid h-auto w-full grid-cols-2">
+            <TabsTrigger value="schedule" className="min-h-11">Schedule</TabsTrigger>
+            <TabsTrigger value="activity" className="min-h-11">Activity & logs</TabsTrigger>
+          </TabsList>
+          <TabsContent value="schedule" className="mt-5 space-y-5">
         <section aria-label="Next class" className="rounded-xl border-l-4 border-accent bg-card p-5 text-foreground md:p-7">
           {sessions.isLoading && <div className="space-y-3"><Skeleton className="h-4 w-28" /><Skeleton className="h-8 w-64 max-w-full" /><Skeleton className="h-4 w-56 max-w-full" /></div>}
           {sessions.isError && <p role="alert" className="text-muted-foreground">Your classes could not be loaded. Check your connection and reload the page.</p>}
@@ -141,7 +150,7 @@ export default function CoachDashboard() {
           )}
         </section>
 
-        <div className="grid gap-8 lg:grid-cols-2">
+
           <section className="space-y-3 border-t border-border/60 pt-5">
             <div className="flex flex-row items-start justify-between gap-2">
               <div>
@@ -173,7 +182,9 @@ export default function CoachDashboard() {
             </div>
           </section>
 
-          <section className="space-y-3 border-t border-border/60 pt-5">
+          </TabsContent>
+          <TabsContent value="activity" className="mt-5 grid gap-6 xl:grid-cols-2">
+          <section className="space-y-3">
             <div>
               <h2 className="font-hero text-xl uppercase">My classes</h2>
               <p className="text-sm text-muted-foreground">Classes assigned to your coach account. Cancelled classes are left out.</p>
@@ -182,10 +193,10 @@ export default function CoachDashboard() {
               {summary.isLoading && <div className="space-y-3"><Skeleton className="h-8 w-full" /><Skeleton className="h-8 w-full" /><Skeleton className="h-8 w-full" /></div>}
               {summary.isError && failed('Your class counts')}
               {summary.data && (
-                <table className="w-full text-sm">
+                <table className="w-full table-fixed text-sm">
                   <thead>
                     <tr className="text-left text-muted-foreground">
-                      <th scope="col" className="pb-2 font-normal"><span className="sr-only">Measure</span></th>
+                      <th scope="col" className="w-1/2 pb-2 font-normal"><span className="sr-only">Measure</span></th>
                       <th scope="col" className="pb-2 text-right font-normal">This month</th>
                       <th scope="col" className="pb-2 text-right font-normal">Last month</th>
                     </tr>
@@ -203,9 +214,7 @@ export default function CoachDashboard() {
               )}
             </div>
           </section>
-        </div>
-
-        <section className="space-y-3 border-t border-border/60 pt-5">
+        <section className="space-y-3">
           <div className="flex flex-row items-start justify-between gap-2">
             <div>
               <h2 className="font-hero text-xl uppercase">Member training</h2>
@@ -248,6 +257,8 @@ export default function CoachDashboard() {
             )}
           </div>
         </section>
+          </TabsContent>
+        </Tabs>
       </div>
     </>
   );

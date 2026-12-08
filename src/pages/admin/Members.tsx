@@ -73,7 +73,7 @@ export default function AdminMembers() {
           membership: membership
             ? {
                 status: membership.status,
-                plan_name: (membership.membership_plans as any)?.name || 'Unknown',
+                plan_name: membership.membership_plans?.name || 'Unknown',
                 remaining_credits: membership.remaining_credits,
               }
             : null,
@@ -153,7 +153,7 @@ export default function AdminMembers() {
                 <CardContent className="py-4">
                   <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3 mb-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2 mb-2">
                         <p className="font-semibold text-lg truncate">
                           {member.first_name || member.last_name
                             ? `${member.first_name || ''} ${member.last_name || ''}`.trim()
@@ -162,10 +162,7 @@ export default function AdminMembers() {
                         {getMembershipBadge(member.membership)}
                       </div>
                       <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <Mail className="h-4 w-4" />
-                          {member.email}
-                        </span>
+                        <span className="flex min-w-0 max-w-full items-center gap-1"><Mail className="h-4 w-4 shrink-0" /><span className="min-w-0 break-all">{member.email}</span></span>
                         <span className="flex items-center gap-1">
                           <Calendar className="h-4 w-4" />
                           Joined {format(new Date(member.created_at), 'MMM d, yyyy')}

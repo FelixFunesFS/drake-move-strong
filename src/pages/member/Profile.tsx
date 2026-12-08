@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { AppearanceControl } from '@/components/theme/AppearanceControl';
 import { toast } from 'sonner';
 import { Loader2, Save } from 'lucide-react';
@@ -133,7 +135,7 @@ export default function MemberProfile() {
             </p>
           </div>
 
-          <AppInstall />
+          <Tabs defaultValue="details"><TabsList aria-label="Profile views" className="grid h-auto w-full grid-cols-2"><TabsTrigger value="details" className="min-h-11">My details</TabsTrigger><TabsTrigger value="settings" className="min-h-11">App & privacy</TabsTrigger></TabsList><TabsContent value="details" className="mt-5">
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Personal Information */}
             <Card className="shadow-card">
@@ -189,15 +191,14 @@ export default function MemberProfile() {
               </CardContent>
             </Card>
 
-            {/* Emergency Contact */}
-            <Card className="shadow-card">
-              <CardHeader>
-                <CardTitle className="font-hero text-xl uppercase">Emergency Contact</CardTitle>
-                <CardDescription>
+            <Accordion type="multiple"><AccordionItem value="emergency"><AccordionTrigger>Emergency contact</AccordionTrigger><AccordionContent>
+              <div className="pb-3">
+                <h2 className="sr-only">Emergency Contact</h2>
+                <p className="text-sm text-muted-foreground">
                   Who should we contact in case of emergency?
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
+                </p>
+              </div>
+              <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="emergency_name">Contact Name</Label>
@@ -217,18 +218,15 @@ export default function MemberProfile() {
                     />
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-
-            {/* Health Information */}
-            <Card className="shadow-card">
-              <CardHeader>
-                <CardTitle className="font-hero text-xl uppercase">Health Information</CardTitle>
-                <CardDescription>
+              </div>
+            </AccordionContent></AccordionItem><AccordionItem value="health"><AccordionTrigger>Health information</AccordionTrigger><AccordionContent>
+              <div className="pb-3">
+                <h2 className="sr-only">Health Information</h2>
+                <p className="text-sm text-muted-foreground">
                   Any injuries, limitations, or health conditions our coaches should know about
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
+                </p>
+              </div>
+              <div>
                 <div className="space-y-2">
                   <Label htmlFor="health_notes">Health Notes</Label>
                   <Textarea
@@ -242,8 +240,8 @@ export default function MemberProfile() {
                     This information is confidential and only visible to coaches
                   </p>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </AccordionContent></AccordionItem></Accordion>
 
             {/* Save Button */}
             <div className="flex justify-end">
@@ -262,11 +260,12 @@ export default function MemberProfile() {
               </Button>
             </div>
           </form>
+          </TabsContent><TabsContent value="settings" className="mt-5 space-y-5"><AppInstall />
           <Card className="shadow-card">
             <CardHeader>
               <CardTitle className="font-hero text-xl uppercase">Appearance</CardTitle>
               <CardDescription>
-                Choose light, dark, or match your device setting across your member portal
+                Choose Light or Dark for your member account.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -274,6 +273,7 @@ export default function MemberProfile() {
             </CardContent>
           </Card>
           {user && <PrivacyCard userId={user.id} />}
+          </TabsContent></Tabs>
         </div>
       </>
     </>

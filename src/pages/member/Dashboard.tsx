@@ -9,6 +9,7 @@ import { SEO } from '@/components/SEO';
 import { ChallengeHomeCard } from '@/components/challenges/ChallengeHomeCard';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useBillingData } from '@/hooks/useBillingData';
 import { useClassBooking } from '@/hooks/useClassBooking';
 import { supabase } from '@/integrations/supabase/client';
@@ -41,11 +42,12 @@ export default function MemberDashboard() {
     queryKey: ['member-home', user?.id],
     enabled: Boolean(user?.id),
     queryFn: async () => {
+      if (!user) return { upcoming: [], sessions: [], waiverSigned: false };
       const now = new Date();
       const [bookings, sessions, waiver] = await Promise.all([
-        supabase.from('bookings').select(`id,schedule_id,class_schedules!inner(${SESSION_FIELDS})`).eq('user_id', user!.id).eq('status', 'confirmed').gte('class_schedules.start_time', now.toISOString()),
+        supabase.from('bookings').select(`id,schedule_id,class_schedules!inner(${SESSION_FIELDS})`).eq('user_id', user.id).eq('status', 'confirmed').gte('class_schedules.start_time', now.toISOString()),
         supabase.from('class_schedules').select(SESSION_FIELDS).eq('status', 'scheduled').gte('start_time', now.toISOString()).lte('start_time', new Date(now.getTime() + 14 * 86_400_000).toISOString()).order('start_time').limit(40),
-        supabase.rpc('has_signed_required_contracts', { _user_id: user!.id }),
+        supabase.rpc('has_signed_required_contracts', { _user_id: user.id }),
       ]);
       for (const result of [bookings, sessions, waiver]) if (result.error) throw result.error;
       const upcoming = ((bookings.data ?? []) as unknown as UpcomingBooking[]).sort((a, b) => a.class_schedules.start_time.localeCompare(b.class_schedules.start_time));
@@ -84,8 +86,8 @@ export default function MemberDashboard() {
           <header className="flex items-end justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="text-sm text-muted-foreground">{formatStudio(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h1 className="min-w-0 break-words font-hero text-3xl uppercase md:text-4xl">Welcome{profile?.first_name ? `, ${profile.first_name}` : ''}</h1>
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                <h1 className="min-w-0 break-words font-hero text-2xl uppercase sm:text-3xl md:text-4xl">Welcome{profile?.first_name ? `, ${profile.first_name}` : ''}</h1>
                 <Button asChild variant="ghost" className="h-11 shrink-0 rounded-full bg-highlight px-3 text-xs normal-case tracking-normal text-highlight-foreground tabular-nums">
                   <Link to="/member/billing" aria-label="View credits and membership billing">
                     {!billing ? 'Credits —' : unlimited ? 'Unlimited' : `${billing.balance} ${billing.balance === 1 ? 'credit' : 'credits'}`}
@@ -132,7 +134,7 @@ export default function MemberDashboard() {
           </section>
 
           <section aria-labelledby="book-next" className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
               <h2 id="book-next" className="font-hero text-xl uppercase">Book your next class</h2>
               <Button asChild variant="link" className="px-0 text-link"><Link to="/member/bookings">All classes<ChevronRight className="h-4 w-4" /></Link></Button>
             </div>
@@ -166,24 +168,20 @@ export default function MemberDashboard() {
           <ChallengeHomeCard />
 
           {onboarding && (
-            <section aria-labelledby="get-started">
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 id="get-started" className="font-hero text-xl uppercase">Sign up and show up</h2>
-                <span className="text-xs font-medium tabular-nums text-muted-foreground">{steps.filter(step => step.done).length} of {steps.length} done</span>
-              </div>
-              <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted" aria-hidden><div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${(steps.filter(step => step.done).length / steps.length) * 100}%` }} /></div>
-              <ol className="mt-3 space-y-1">
-                {steps.map(step => (
-                  <li key={step.label}>
-                    <Link to={step.to} className="flex min-h-12 items-center gap-3 rounded-lg px-2 text-sm hover:bg-muted">
+            <Accordion type="single" collapsible>
+              <AccordionItem value="getting-started">
+                <AccordionTrigger className="gap-3 text-left"><span className="font-hero text-xl uppercase">Sign up and show up</span><span className="ml-auto shrink-0 text-xs font-medium tabular-nums text-muted-foreground">{steps.filter(step => step.done).length}/{steps.length}</span></AccordionTrigger>
+                <AccordionContent>
+                  <ol className="space-y-1">
+                    {steps.map(step => <li key={step.label}><Link to={step.to} className="flex min-h-12 items-center gap-3 rounded-lg px-2 text-sm hover:bg-muted">
                       {step.done ? <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" /> : <Circle className="h-5 w-5 shrink-0 text-muted-foreground" />}
                       <span className={step.done ? 'text-muted-foreground line-through' : 'font-medium'}>{step.label}</span>
-                      {!step.done && <ChevronRight className="ml-auto h-4 w-4" />}
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </section>
+                      {!step.done && <ChevronRight className="ml-auto h-4 w-4 shrink-0" />}
+                    </Link></li>)}
+                  </ol>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           )}
 
           <nav aria-label="Shortcuts" className="grid grid-cols-4 gap-1 border-t border-border/60 pt-4">

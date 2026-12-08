@@ -65,7 +65,7 @@ export default function CoachProgress() {
         .from('member_workout_plans')
         .select(`
           user_id, frequency_per_week,
-          profiles!inner(id, first_name, last_name)
+          profiles!member_workout_plans_user_id_fkey!inner(id, first_name, last_name)
         `)
         .eq('coach_id', user?.id)
         .eq('status', 'active');

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight, Plus, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useChallengeActions, useChallengeOverview } from '@/hooks/useChallenges';
 import { amountWithUnit, canJoinChallenge, challengePace, challengePhase, formatAmount, formatChallengeDates, paceSentence, phaseLabel } from '@/lib/challenges';
 import { ProgressRing } from './ProgressRing';
@@ -18,7 +19,7 @@ export function ChallengeHomeCard() {
   const { today, eligible } = data;
   const open = (phase: string) => phase === 'running' || phase === 'grace';
   const mine = data.challenges.filter(challenge => challenge.me && challenge.status === 'published');
-  const current = mine.find(challenge => open(challengePhase(challenge, today)) && challenge.me!.total < challenge.target)
+  const current = mine.find(challenge => open(challengePhase(challenge, today)) && (challenge.me?.total ?? 0) < challenge.target)
     ?? mine.find(challenge => open(challengePhase(challenge, today)))
     ?? mine.find(challenge => challengePhase(challenge, today) === 'upcoming');
   const invite = current ? undefined : data.challenges.find(challenge => !challenge.me && canJoinChallenge(challenge, today));
@@ -27,12 +28,12 @@ export function ChallengeHomeCard() {
     const pace = challengePace(current, current.me, today);
     const href = `/member/challenges/${current.id}`;
     const canLog = pace.phase === 'running';
-    const left = current.max_per_day - current.me!.today_total;
+    const left = current.max_per_day - (current.me?.today_total ?? 0);
     return (
       <section aria-labelledby="home-challenge" className="rounded-xl border bg-card text-foreground">
-        <Link to={href} aria-label={`Open ${current.title}`} className="group flex items-center gap-4 rounded-xl p-4 transition-colors hover:bg-surface-2 sm:p-5">
-          <ProgressRing percent={pace.percent} size={76} stroke={8} finished={pace.status === 'finished'} label={`${Math.floor(pace.percent)}% of the goal done`} className="text-primary">
-            <span className="font-hero text-lg leading-none text-foreground">{Math.floor(pace.percent)}%</span>
+        <Link to={href} aria-label={`Open ${current.title}`} className="group flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-surface-2 sm:p-4">
+          <ProgressRing percent={pace.percent} size={48} stroke={5} finished={pace.status === 'finished'} label={`${Math.floor(pace.percent)}% of the goal done`} className="shrink-0 text-primary">
+            <span className="font-hero text-sm leading-none text-foreground">{Math.floor(pace.percent)}%</span>
           </ProgressRing>
           <div className="min-w-0 flex-1">
             <h2 id="home-challenge" className="app-kicker">Your challenge · {phaseLabel(current, pace)}</h2>
@@ -42,7 +43,7 @@ export function ChallengeHomeCard() {
           <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden />
         </Link>
         {canLog && current.quick_add.length > 0 && (
-          <div className="grid gap-2 border-t p-3 sm:px-5" style={{ gridTemplateColumns: `repeat(${current.quick_add.length}, minmax(0, 1fr))` }}>
+          <Accordion type="single" collapsible className="border-t px-3 sm:px-4"><AccordionItem value="log" className="border-0"><AccordionTrigger className="py-3 text-sm">Log today</AccordionTrigger><AccordionContent><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {current.quick_add.map(amount => (
               <Button
                 key={amount} variant="outline" disabled={log.isPending || amount > left}
@@ -52,7 +53,7 @@ export function ChallengeHomeCard() {
                 className="h-12 gap-1 border-tide/40 font-hero text-lg normal-case tracking-normal hover:border-tide hover:bg-highlight hover:text-highlight-foreground"
               ><Plus className="h-4 w-4" aria-hidden />{formatAmount(amount, current.decimals)}</Button>
             ))}
-          </div>
+          </div></AccordionContent></AccordionItem></Accordion>
         )}
       </section>
     );
@@ -65,7 +66,7 @@ export function ChallengeHomeCard() {
       <Link
         to={`/member/challenges/${invite.id}`}
         aria-label={`${invite.title}: see the challenge`}
-        className="group flex items-center gap-4 rounded-xl border border-tide/40 bg-highlight p-4 text-highlight-foreground transition-[transform,border-color] hover:-translate-y-0.5 hover:border-tide active:scale-[0.99] sm:p-5"
+        className="group flex items-center gap-4 rounded-xl border border-tide/40 bg-highlight p-4 text-highlight-foreground transition-[transform,border-color] hover:-translate-y-0.5 hover:border-tide active:scale-[0.99] sm:p-4"
       >
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-card"><Icon className="h-6 w-6" aria-hidden /></span>
         <span className="min-w-0 flex-1">

@@ -11,6 +11,8 @@ import PurchaseOptions from '@/components/member/billing/PurchaseOptions';
 import TransferCard from '@/components/member/billing/TransferCard';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { useBillingData } from '@/hooks/useBillingData';
 import { useMemberBilling, usd } from '@/hooks/useMemberBilling';
@@ -29,6 +31,7 @@ export default function Billing() {
   const [params, setParams] = useSearchParams();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
+  const [activeView, setActiveView] = useState('plan');
   const [failure, setFailure] = useState('');
   const [result, setResult] = useState('');
   const sessionId = params.get('session_id');
@@ -94,7 +97,7 @@ export default function Billing() {
     <>
       <SEO title="Membership & Billing | Drake Fitness" description="Manage your Drake Fitness membership, credits and payment history." />
 
-        <div className="space-y-8">
+        <div className="space-y-5">
           <header>
             <h1 className="font-hero text-3xl uppercase">Membership & Billing</h1>
             <p className="mt-2 text-muted-foreground">Your plan, class credits, payments and message settings.</p>
@@ -129,17 +132,39 @@ export default function Billing() {
             </section>
           ) : extras.data && environment && (
             <>
-              <MembershipCard membership={membership} extras={extras.data} environment={environment} busy={busy} onPortal={portal}
-                changesLockedNote={awaitingFirstPayment ? 'Carried over from PunchPass. Your first payment here is on your renewal date; plan changes and holds open up after that.' : null} />
-              {extras.data.policy && (!unlimited || needsPolicy) && <PolicyConsent policy={extras.data.policy} acceptedAt={extras.data.policyAcceptedAt} />}
-              {needsCard && transfer.data && transferPlan && <TransferCard transfer={transfer.data} planName={transferPlan.name} price={Number(transferPlan.price)} blockedReason={blockedReason} busy={busy} onCheckout={checkout} />}
-              <PurchaseOptions products={extras.data.products} showMemberships={!subscribed && !needsCard} existingMember={Boolean(transfer.data)} showPacks={!unlimited} busy={busy} onCheckout={checkout} blockedReason={blockedReason} />
-              <ConsultationCard latest={extras.data.consultation} />
+              <Tabs value={activeView} onValueChange={setActiveView} className="min-w-0">
+                <TabsList aria-label="Billing views" className="grid h-auto w-full grid-cols-4 overflow-visible">
+                  <TabsTrigger value="plan" className="min-h-11 px-1">My plan</TabsTrigger>
+                  <TabsTrigger value="purchase" className="min-h-11 px-1">Buy</TabsTrigger>
+                  <TabsTrigger value="history" className="min-h-11 px-1">History</TabsTrigger>
+                  <TabsTrigger value="settings" className="min-h-11 px-1">Settings</TabsTrigger>
+                </TabsList>
+                <TabsContent value="plan" className="mt-5 space-y-5">
+                  <MembershipCard membership={membership} extras={extras.data} environment={environment} busy={busy} onPortal={portal}
+                    changesLockedNote={awaitingFirstPayment ? 'Carried over from PunchPass. Your first payment here is on your renewal date; plan changes and holds open up after that.' : null} />
+                  {needsCard && transfer.data && transferPlan && <>
+                    {needsPolicy && extras.data.policy && <PolicyConsent policy={extras.data.policy} acceptedAt={extras.data.policyAcceptedAt} />}
+                    <TransferCard transfer={transfer.data} planName={transferPlan.name} price={Number(transferPlan.price)} blockedReason={blockedReason} busy={busy} onCheckout={checkout} />
+                  </>}
+                  {!subscribed && !needsCard && <Button variant="outline" onClick={() => setActiveView('purchase')}>Choose a membership or add credits</Button>}
+                  <Accordion type="single" collapsible>
+                    <AccordionItem value="consultation"><AccordionTrigger>Personal coaching</AccordionTrigger><AccordionContent><ConsultationCard latest={extras.data.consultation} /></AccordionContent></AccordionItem>
+                  </Accordion>
+                </TabsContent>
+                <TabsContent value="purchase" className="mt-5 space-y-5">
+                  {extras.data.policy && (!unlimited || needsPolicy) && <PolicyConsent policy={extras.data.policy} acceptedAt={extras.data.policyAcceptedAt} />}
+                  {needsCard && transfer.data && transferPlan && <TransferCard transfer={transfer.data} planName={transferPlan.name} price={Number(transferPlan.price)} blockedReason={blockedReason} busy={busy} onCheckout={checkout} />}
+                  <PurchaseOptions products={extras.data.products} showMemberships={!subscribed && !needsCard} existingMember={Boolean(transfer.data)} showPacks={!unlimited} busy={busy} onCheckout={checkout} blockedReason={blockedReason} />
+                  {unlimited && <p className="py-4 text-sm text-muted-foreground">Your plan includes unlimited classes. No extra class credits needed.</p>}
+                </TabsContent>
+                <TabsContent value="history" className="mt-5">{user && <BillingHistory userId={user.id} />}</TabsContent>
+                <TabsContent value="settings" className="mt-5 space-y-5">
+                  <CommunicationPreferences />
+                  {extras.data.policy && <PolicyConsent policy={extras.data.policy} acceptedAt={extras.data.policyAcceptedAt} />}
+                </TabsContent>
+              </Tabs>
             </>
           )}
-
-          {user && <BillingHistory userId={user.id} />}
-          <CommunicationPreferences />
         </div>
 
     </>

@@ -314,3 +314,11 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [x] Verify signed-in date navigation, search, phone/desktop layouts and focused regression tests.
 
 - Verified real signed-in day selection and details, workout content search/clear/no-match, owner week paging, and all four screens at 320/394/768/1280px; 193 tests pass, targeted lint clean, build OK. Booking/payment rules and public PunchPass cutover are unchanged.
+
+## Current request: PWA scroll fatigue and layout polish
+- [x] Group billing, videos and coach activity into focused views; condense workout statistics and secondary home details.
+- [x] Fix narrow-screen text, badges and page overflow without changing booking, payment or access rules.
+- [x] Review all portal screens across phone, tablet and desktop; verify real signed-in navigation and disclosure controls.
+- [x] Keep the email playbook's existing shadows, as confirmed by the owner.
+
+Reviewed 31 portal index screens at 320/394/768/1440px; checked updated screens again in Dark and Light, including real billing tabs, video navigation/search, profile disclosures, coach activity, studio remote disclosure, owner overview, library pagination and sequence details. Repaired the ambiguous member-profile join in both coach member selectors. Existing 193 tests pass; latest preview build OK; no runtime errors or uncontained text/page overflow in the final layout checks. No new dependencies, payment or booking policy changes, member-record edits, or published-version changes. Public pricing animations and badge placement no longer create sideways page scrolling. Existing report/library tables retain their contained horizontal scroll.

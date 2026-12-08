@@ -4,14 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/LazyAuthContext";
 import { SEO } from "@/components/SEO";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Dumbbell, Calendar, Clock, Play, CheckCircle, 
-  TrendingUp, Target, Flame, Lock
+  TrendingUp, Target, Lock
 } from "lucide-react";
 import { format, differenceInDays, startOfWeek, endOfWeek, isWithinInterval } from "date-fns";
 import { useContentAccess } from "@/hooks/useContentAccess";
@@ -48,15 +48,17 @@ interface WorkoutLog {
 export default function MemberWorkouts() {
   const { user, profile } = useAuth();
   const [activeTab, setActiveTab] = useState("plans");
+  const [historyVisible, setHistoryVisible] = useState(10);
 
   // Fetch member's workout plans
   const { data: workoutPlans, isLoading: plansLoading } = useQuery({
     queryKey: ["my-workout-plans", user?.id],
     queryFn: async () => {
+      if (!user) return [];
       const { data, error } = await supabase
         .from("member_workout_plans")
         .select("*, workout_template_versions(name, description, focus_area, difficulty_level, estimated_duration_minutes)")
-        .eq("user_id", user!.id)
+        .eq("user_id", user.id)
         .order("assigned_at", { ascending: false });
 
       if (error) throw error;
@@ -79,10 +81,11 @@ export default function MemberWorkouts() {
   const { data: workoutLogs } = useQuery({
     queryKey: ["my-workout-logs", user?.id],
     queryFn: async () => {
+      if (!user) return [];
       const { data, error } = await supabase
         .from("workout_logs")
         .select("*")
-        .eq("user_id", user!.id)
+        .eq("user_id", user.id)
         .order("workout_date", { ascending: false })
         .limit(50);
 
@@ -94,7 +97,6 @@ export default function MemberWorkouts() {
 
   const { isVIP } = useContentAccess();
   const activePlans = workoutPlans?.filter((p) => p.status === "active") || [];
-  const completedPlans = workoutPlans?.filter((p) => p.status === "completed") || [];
 
   // Calculate weekly stats
   const thisWeekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
@@ -148,56 +150,21 @@ export default function MemberWorkouts() {
           </p>
         </div>
 
-        {/* Weekly Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <div className="p-3 rounded-lg bg-primary/10">
-                  <Target className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Weekly Goal</p>
-                  <p className="text-2xl font-bold">
-                    {totalWorkoutsThisWeek}/{weeklyGoal}
-                  </p>
-                </div>
-              </div>
-              <Progress value={weeklyProgress} className="mt-4" />
-            </CardContent>
-          </Card>
+        <dl className="app-spotlight grid grid-cols-3 gap-2 border-y py-4 text-center">
+          <div className="min-w-0"><dt className="text-xs text-muted-foreground">Weekly goal</dt><dd className="mt-1 font-hero text-2xl tabular-nums">{totalWorkoutsThisWeek}/{weeklyGoal}</dd><Progress value={weeklyProgress} aria-label="Weekly workout goal" className="mx-auto mt-2 h-1 max-w-20" /></div>
+          <div className="min-w-0 border-x"><dt className="text-xs text-muted-foreground">Minutes this week</dt><dd className="mt-1 font-hero text-2xl tabular-nums">{totalMinutesThisWeek}</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-muted-foreground">Workouts logged</dt><dd className="mt-1 font-hero text-2xl tabular-nums">{workoutLogs?.length || 0}</dd></div>
+        </dl>
 
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <div className="p-3 rounded-lg bg-accent/10">
-                  <Clock className="h-6 w-6 text-focal-strong" />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Minutes This Week</p>
-                  <p className="text-2xl font-bold">{totalMinutesThisWeek}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList aria-label="Workout views" className="grid h-auto w-full grid-cols-2">
+            <TabsTrigger className="min-h-11" value="plans">My Plans</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="history">Workout History</TabsTrigger>
+          </TabsList>
 
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <div className="p-3 rounded-lg bg-success/10">
-                  <Flame className="h-6 w-6 text-success" />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Workouts</p>
-                  <p className="text-2xl font-bold">{workoutLogs?.length || 0}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
+          <TabsContent value="plans" className="mt-6 space-y-4">
         {/* Active Plan Quick Start */}
-        {activePlans.length > 0 && (
+        {activeTab === "plans" && activePlans.length > 0 && (
           <Card className="border-primary bg-primary/5 text-foreground">
             <CardContent className="py-6">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -236,14 +203,6 @@ export default function MemberWorkouts() {
           </Card>
         )}
 
-        {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList>
-            <TabsTrigger value="plans">My Plans</TabsTrigger>
-            <TabsTrigger value="history">Workout History</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="plans" className="mt-6 space-y-4">
             {plansLoading ? (
               <div className="grid gap-4">
                 {[1, 2].map((i) => (
@@ -267,7 +226,7 @@ export default function MemberWorkouts() {
               </Card>
             ) : (
               <div className="grid gap-4">
-                {workoutPlans?.map((plan) => (
+                {workoutPlans?.filter(plan => plan.id !== activePlans[0]?.id).map((plan) => (
                   <WorkoutPlanCard key={plan.id} plan={plan} logs={workoutLogs || []} />
                 ))}
               </div>
@@ -287,7 +246,7 @@ export default function MemberWorkouts() {
               </Card>
             ) : (
               <div className="space-y-3">
-                {workoutLogs.map((log) => (
+                {workoutLogs.slice(0, historyVisible).map((log) => (
                   <Card key={log.id}>
                     <CardContent className="py-4">
                       <div className="flex items-center justify-between">
@@ -309,6 +268,7 @@ export default function MemberWorkouts() {
                     </CardContent>
                   </Card>
                 ))}
+                {workoutLogs.length > historyVisible && <Button variant="outline" className="w-full" onClick={() => setHistoryVisible(count => count + 10)}>Show more</Button>}
               </div>
             )}
           </TabsContent>
@@ -328,8 +288,8 @@ function WorkoutPlanCard({ plan, logs }: { plan: MemberWorkoutPlan; logs: Workou
     <Card className={plan.status === "active" ? "border-primary" : ""}>
       <CardContent className="py-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-1">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 mb-1">
               <h3 className="font-semibold text-lg">{plan.template.name}</h3>
               <Badge
                 variant={

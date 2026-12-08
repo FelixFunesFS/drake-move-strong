@@ -3,6 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   Copy, Check, Mail, Clock, Heart, UserCheck,
@@ -173,7 +174,7 @@ function EmailCard({ step, index, total, sequenceKey, onPreview }: { step: Email
         </div>
         {index < total - 1 && <div className="w-0.5 flex-1 bg-border mt-2" />}
       </div>
-      <Card className="flex-1 p-4 md:p-6 mb-4 md:mb-6 border shadow-sm hover:shadow-md transition-shadow">
+      <Card className="min-w-0 flex-1 p-4 md:p-6 mb-4 md:mb-6 border shadow-sm hover:shadow-md transition-shadow">
         <div className="flex flex-wrap items-center gap-2 mb-1">
           <span className="text-sm font-bold text-foreground">{step.stepName}</span>
           <span className="text-xs text-muted-foreground">· {step.dayLabel}</span>
@@ -217,11 +218,9 @@ function EmailCard({ step, index, total, sequenceKey, onPreview }: { step: Email
 
 function SequenceTimeline({ steps, sequenceKey, onPreview }: { steps: EmailStep[]; sequenceKey: 'new-lead' | 'win-back'; onPreview: (seq: 'new-lead' | 'win-back', dayLabel: string, subject: string) => void }) {
   return (
-    <div className="max-w-3xl mx-auto">
-      {steps.map((step, i) => (
-        <EmailCard key={i} step={step} index={i} total={steps.length} sequenceKey={sequenceKey} onPreview={onPreview} />
-      ))}
-    </div>
+    <Accordion type="single" collapsible className="mx-auto max-w-3xl">
+      {steps.map((step, i) => <AccordionItem key={step.day} value={`step-${i}`}><AccordionTrigger className="gap-3 text-left"><span className="shrink-0 text-xs text-muted-foreground">{step.dayLabel}</span><span className="min-w-0 flex-1 font-medium">{step.stepName}</span></AccordionTrigger><AccordionContent><EmailCard step={step} index={i} total={steps.length} sequenceKey={sequenceKey} onPreview={onPreview} /></AccordionContent></AccordionItem>)}
+    </Accordion>
   );
 }
 
@@ -420,12 +419,12 @@ export default function EmailSequences() {
   return (
     <>
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
           <div>
             <h1 className="text-2xl md:text-3xl font-hero font-bold text-foreground uppercase tracking-tight">Email Nurture Playbook</h1>
             <p className="text-muted-foreground mt-1 text-sm md:text-base">Proven sequences for converting leads and re-engaging lapsed members.</p>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+          <div className="flex flex-col flex-wrap gap-2 sm:flex-row">
             <Button
               variant="outline"
               onClick={handlePushToResend}
@@ -494,7 +493,7 @@ export default function EmailSequences() {
           </TabsContent>
         </Tabs>
 
-        <ProviderTips />
+        <Accordion type="single" collapsible><AccordionItem value="providers"><AccordionTrigger>Email compatibility</AccordionTrigger><AccordionContent><ProviderTips /></AccordionContent></AccordionItem></Accordion>
       </div>
 
       <EmailPreviewDialog

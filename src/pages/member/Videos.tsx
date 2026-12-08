@@ -6,7 +6,9 @@ import { useContentAccess } from "@/hooks/useContentAccess";
 import VideoCard from "@/components/video/VideoCard";
 import VideoFilters from "@/components/video/VideoFilters";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PlayCircle, Star, Clock } from "lucide-react";
+import { PlayCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function MemberVideos() {
   const { user } = useAuth();
@@ -14,6 +16,9 @@ export default function MemberVideos() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
+  const [view, setView] = useState('all');
+  const [visibleCount, setVisibleCount] = useState(9);
+  const resetPage = () => setVisibleCount(9);
 
   // Fetch categories
   const { data: categories = [] } = useQuery({
@@ -94,124 +99,53 @@ export default function MemberVideos() {
     return progress && !progress.completed && progress.watched_seconds > 0;
   });
 
+  const visibleVideos = view === 'featured' ? featuredVideos : view === 'continue' ? continueWatching : videos;
+
   return (
-    <>
-      <div className="space-y-8">
-        {/* Header */}
-        <div>
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-            <PlayCircle className="h-8 w-8 text-primary" />
-            Video Library
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Watch tutorials, workouts, and exclusive content
-          </p>
-        </div>
-
-        {/* Filters */}
-        <VideoFilters
-          categories={categories}
-          selectedCategory={selectedCategory}
-          onCategoryChange={setSelectedCategory}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          selectedDifficulty={selectedDifficulty}
-          onDifficultyChange={setSelectedDifficulty}
-        />
-
-        {/* Featured Videos */}
-        {!selectedCategory && !searchQuery && featuredVideos.length > 0 && (
-          <section>
-            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-              <Star className="h-5 w-5 text-focal-strong" />
-              Featured Videos
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {featuredVideos.slice(0, 3).map(video => (
-                <VideoCard
-                  key={video.id}
-                  video={{
-                    ...video,
-                    access_level: video.access_level as 'public' | 'member' | 'vip',
-                    category: video.category
-                  }}
-                  progress={progressMap[video.id]}
-                  canAccess={canAccessVideo(video.access_level as 'public' | 'member' | 'vip')}
-                />
-              ))}
+    <div className="space-y-5">
+      <header>
+        <h1 className="font-hero text-3xl uppercase">Video Library</h1>
+        <p className="mt-1 text-muted-foreground">Tutorials, workouts and your saved progress.</p>
+      </header>
+      <Tabs value={view} onValueChange={value => { setView(value); resetPage(); }}>
+        <TabsList aria-label="Video collections" className="grid h-auto w-full grid-cols-3">
+          <TabsTrigger value="all" className="min-h-11 px-1">All videos</TabsTrigger>
+          <TabsTrigger value="continue" className="min-h-11 px-1">Continue</TabsTrigger>
+          <TabsTrigger value="featured" className="min-h-11 px-1">Featured</TabsTrigger>
+        </TabsList>
+      <VideoFilters
+        categories={categories}
+        selectedCategory={selectedCategory}
+        onCategoryChange={value => { setSelectedCategory(value); resetPage(); }}
+        searchQuery={searchQuery}
+        onSearchChange={value => { setSearchQuery(value); resetPage(); }}
+        selectedDifficulty={selectedDifficulty}
+        onDifficultyChange={value => { setSelectedDifficulty(value); resetPage(); }}
+        className="mt-4"
+      />
+      <TabsContent value={view} className="mt-5">
+      <section aria-label={view === 'continue' ? 'Continue watching' : view === 'featured' ? 'Featured videos' : 'All videos'} aria-live="polite" aria-busy={videosLoading}>
+        {videosLoading ? (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {[1, 2, 3].map(i => <div key={i} className="space-y-3"><Skeleton className="aspect-video w-full rounded-xl" /><Skeleton className="h-5 w-3/4" /></div>)}
+          </div>
+        ) : visibleVideos.length === 0 ? (
+          <div className="py-10 text-center">
+            <PlayCircle className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
+            <p className="text-muted-foreground">{searchQuery || selectedCategory || selectedDifficulty ? 'No videos match these filters.' : view === 'continue' ? 'No unfinished videos yet.' : view === 'featured' ? 'No featured videos yet.' : 'No videos available yet.'}</p>
+          </div>
+        ) : (
+          <>
+            <p className="mb-3 text-xs text-muted-foreground">{visibleVideos.length} video{visibleVideos.length === 1 ? '' : 's'}{selectedCategory ? ` · ${categories.find(category => category.slug === selectedCategory)?.name ?? ''}` : ''}</p>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {visibleVideos.slice(0, visibleCount).map(video => <VideoCard key={video.id} video={{ ...video, access_level: video.access_level as 'public' | 'member' | 'vip', category: video.category }} progress={progressMap[video.id]} canAccess={canAccessVideo(video.access_level as 'public' | 'member' | 'vip')} />)}
             </div>
-          </section>
+            {visibleVideos.length > visibleCount && <Button variant="outline" className="mt-5 w-full" onClick={() => setVisibleCount(count => count + 9)}>Show more</Button>}
+          </>
         )}
-
-        {/* Continue Watching */}
-        {!selectedCategory && !searchQuery && continueWatching.length > 0 && (
-          <section>
-            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-              <Clock className="h-5 w-5 text-primary" />
-              Continue Watching
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {continueWatching.slice(0, 3).map(video => (
-                <VideoCard
-                  key={video.id}
-                  video={{
-                    ...video,
-                    access_level: video.access_level as 'public' | 'member' | 'vip',
-                    category: video.category
-                  }}
-                  progress={progressMap[video.id]}
-                  canAccess={canAccessVideo(video.access_level as 'public' | 'member' | 'vip')}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* All Videos */}
-        <section>
-          <h2 className="text-xl font-semibold mb-4">
-            {selectedCategory 
-              ? categories.find(c => c.slug === selectedCategory)?.name || 'Videos'
-              : 'All Videos'
-            }
-            {searchQuery && ` - "${searchQuery}"`}
-          </h2>
-
-          {videosLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3, 4, 5, 6].map(i => (
-                <div key={i} className="space-y-3">
-                  <Skeleton className="aspect-video w-full rounded-xl" />
-                  <Skeleton className="h-5 w-3/4" />
-                  <Skeleton className="h-4 w-1/2" />
-                </div>
-              ))}
-            </div>
-          ) : videos.length === 0 ? (
-            <div className="text-center py-12 bg-muted/50 rounded-xl">
-              <PlayCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">
-                {searchQuery ? 'No videos match your search' : 'No videos available yet'}
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {videos.map(video => (
-                <VideoCard
-                  key={video.id}
-                  video={{
-                    ...video,
-                    access_level: video.access_level as 'public' | 'member' | 'vip',
-                    category: video.category
-                  }}
-                  progress={progressMap[video.id]}
-                  canAccess={canAccessVideo(video.access_level as 'public' | 'member' | 'vip')}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
-    </>
+      </section>
+      </TabsContent>
+      </Tabs>
+    </div>
   );
 }

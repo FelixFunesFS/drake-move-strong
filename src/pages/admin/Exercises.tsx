@@ -30,8 +30,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Switch } from "@/components/ui/switch";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { WithTip } from "@/components/ui/info-tip";
 import { toast } from "sonner";
-import { Plus, Search, Edit, Trash2, Video, Dumbbell, X } from "lucide-react";
+import { Plus, Search, Edit, Trash2, Video, Dumbbell, X, SlidersHorizontal } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 import { FAMILY_LABELS, FAMILY_ORDER, type MovementFamily } from "@/lib/workoutProgram";
 
@@ -84,6 +86,7 @@ const defaultFormData: ExerciseFormData = {
 export default function Exercises() {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(12);
   const [familyFilter, setFamilyFilter] = useState<string>("all");
   const [equipmentFilter, setEquipmentFilter] = useState<string>("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -484,21 +487,10 @@ export default function Exercises() {
         </Dialog>
       </div>
 
-      {/* Filters */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search movements..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <Select value={familyFilter} onValueChange={setFamilyFilter}>
-              <SelectTrigger className="w-full sm:w-[220px]" aria-label="Filter by movement family">
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search movements" placeholder="Search movements" value={searchQuery} onChange={event => { setSearchQuery(event.target.value); setVisibleCount(12); }} className="h-12 pl-10" /></div>
+        <Popover><WithTip tip="Filter movements by family or equipment"><PopoverTrigger asChild><Button variant={familyFilter !== 'all' || equipmentFilter !== 'all' ? 'secondary' : 'outline'} size="icon" aria-label="Movement filters" className="h-12 w-12 shrink-0"><SlidersHorizontal className="h-5 w-5" /></Button></PopoverTrigger></WithTip><PopoverContent align="end" className="max-w-[calc(100vw-2rem)] space-y-3"><p className="font-heading font-semibold">Movement filters</p>            <Select value={familyFilter} onValueChange={value => { setFamilyFilter(value); setVisibleCount(12); }}>
+              <SelectTrigger className="w-full" aria-label="Filter by movement family">
                 <SelectValue placeholder="Movement family" />
               </SelectTrigger>
               <SelectContent>
@@ -510,8 +502,8 @@ export default function Exercises() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={equipmentFilter} onValueChange={setEquipmentFilter}>
-              <SelectTrigger className="w-full sm:w-[180px]">
+            <Select value={equipmentFilter} onValueChange={value => { setEquipmentFilter(value); setVisibleCount(12); }}>
+              <SelectTrigger className="w-full" aria-label="Filter by equipment">
                 <SelectValue placeholder="Equipment" />
               </SelectTrigger>
               <SelectContent>
@@ -522,10 +514,8 @@ export default function Exercises() {
                   </SelectItem>
                 ))}
               </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
+            </Select>{(familyFilter !== 'all' || equipmentFilter !== 'all') && <Button variant="ghost" className="w-full" onClick={() => { setFamilyFilter('all'); setEquipmentFilter('all'); setVisibleCount(12); }}><X className="h-4 w-4" />Clear filters</Button>}</PopoverContent></Popover>
+      </div>
 
       {/* Exercise List */}
       <Card>
@@ -558,7 +548,7 @@ export default function Exercises() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredExercises?.map((exercise) => (
+                {filteredExercises?.slice(0, visibleCount).map((exercise) => (
                   <TableRow key={exercise.id}>
                     <TableCell>
                       <div>
@@ -587,7 +577,7 @@ export default function Exercises() {
                         ))}
                         {(exercise.equipment?.length || 0) > 2 && (
                           <Badge variant="secondary" className="text-xs">
-                            +{exercise.equipment!.length - 2}
+                            +{(exercise.equipment?.length ?? 0) - 2}
                           </Badge>
                         )}
                       </div>
@@ -638,6 +628,7 @@ export default function Exercises() {
               </TableBody>
             </Table>
           )}
+          {(filteredExercises?.length ?? 0) > visibleCount && <Button variant="outline" className="mt-4 w-full" onClick={() => setVisibleCount(count => count + 12)}>Show more movements</Button>}
         </CardContent>
       </Card>
     </div>

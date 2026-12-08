@@ -166,8 +166,8 @@ const Promotions = () => {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
           <div>
             <h1 className="flex items-center gap-2 font-hero text-3xl uppercase md:text-4xl">
               <Megaphone className="h-7 w-7" aria-hidden />
@@ -461,7 +461,7 @@ const Promotions = () => {
                   <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
                     <span>Start: {format(new Date(promo.start_date), 'MMM d, yyyy')}</span>
                     {promo.end_date && <span>End: {format(new Date(promo.end_date), 'MMM d, yyyy')}</span>}
-                    {promo.cta_link && <span>Link: {promo.cta_link}</span>}
+                    {promo.cta_link && <span className="min-w-0 max-w-full break-all">Link: {promo.cta_link}</span>}
                   </div>
                   <div
                     className="mt-3 p-2 rounded flex items-center justify-center gap-2 text-sm"

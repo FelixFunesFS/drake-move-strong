@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { supabase } from '@/integrations/supabase/client';
 import { MAX_SEQUENCE_EMAILS, describeDelay } from '@/lib/sequenceDraft';
 import { AddStepDialog, EnrollMemberDialog, NewSequenceDialog } from './SequenceDialogs';
@@ -83,7 +84,7 @@ export default function SequencesPanel() {
       {(sequences.data ?? []).map(sequence => (
         <Card key={sequence.id} className={sequence.is_active ? undefined : 'opacity-70'}>
           <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
-            <div>
+            <div className="min-w-0">
               <CardTitle className="text-lg">{sequence.name}</CardTitle>
               <CardDescription className="mt-1">{sequence.description}</CardDescription>
             </div>
@@ -95,7 +96,7 @@ export default function SequencesPanel() {
               <Badge variant="outline">{STOP_LABEL[sequence.stop_condition] ?? sequence.stop_condition}</Badge>
               <Badge variant={sequence.active ? 'default' : 'secondary'}>{sequence.active} enrolled now</Badge>
             </div>
-            <ol className="divide-y rounded-lg border">
+            <Accordion type="single" collapsible><AccordionItem value="steps" className="border-0"><AccordionTrigger className="py-2">{sequence.steps.length} emails · Timing & details</AccordionTrigger><AccordionContent><ol className="divide-y border-y">
               {sequence.steps.map((step, index) => {
                 const template = step.message_templates as unknown as { name: string; is_active: boolean } | null;
                 return (
@@ -115,7 +116,7 @@ export default function SequencesPanel() {
                   </li>
                 );
               })}
-            </ol>
+            </ol></AccordionContent></AccordionItem></Accordion>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => setEnrollInto(sequence.id)}><UserPlus className="h-4 w-4" />Add a member</Button>
               {isCustom(sequence.slug) && sequence.steps.length < MAX_SEQUENCE_EMAILS && (
