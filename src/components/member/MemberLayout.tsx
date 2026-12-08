@@ -20,7 +20,6 @@ import { PortalDock } from '@/components/portal/PortalDock';
 import { PortalOutlet } from '@/components/portal/PortalOutlet';
 import { AppearanceControl } from '@/components/theme/AppearanceControl';
 import logo from '@/assets/drake-fitness-logo2.png';
-import { ActiveSessionLinks } from '@/components/workouts/ActiveSessionLinks';
 
 const navItems = [
   { href: '/member/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -133,7 +132,6 @@ export default function MemberLayout() {
           </aside>
           <main id="member-content" className="portal-content min-w-0 flex-1 p-4 sm:p-6 md:p-8 lg:p-10">
             <OfflineNotice action="Booking and payments" className="mx-auto mb-5 max-w-5xl" />
-            {(isAdmin || isCoach) && <div className="mx-auto max-w-5xl"><ActiveSessionLinks /></div>}
             {showTransferBanner && (
               <Link to="/member/billing" className="mx-auto mb-5 flex max-w-5xl items-center gap-3 rounded-2xl border border-focal-strong/40 bg-accent/15 p-4 text-sm text-foreground transition-colors hover:bg-accent/25">
                 <CreditCard className="h-5 w-5 shrink-0 text-focal-strong" />
