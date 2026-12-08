@@ -17,6 +17,7 @@ export const SITE_PAGES = registerRoutes({
   '/faq': () => import('@/pages/FAQ'),
   '/privacy': () => import('@/pages/Privacy'),
   '/terms': () => import('@/pages/Terms'),
+  '/accessibility': () => import('@/pages/Accessibility'),
   '/insights': () => import('@/pages/Insights'),
   '/insights/:slug': () => import('@/pages/InsightPost'),
   '/auth': () => import('@/pages/Auth'),

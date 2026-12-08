@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MapPin, Mail, Phone, Instagram, Facebook, Youtube, Clock, Car, Navigation, Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -24,6 +25,8 @@ const Contact = () => {
     phone: "",
     interest: "",
     message: "",
+    smsInquiryConsent: false,
+    smsMarketingConsent: false,
   });
   const [honeypot, setHoneypot] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -74,6 +77,8 @@ const Contact = () => {
         phone: "",
         interest: "",
         message: "",
+        smsInquiryConsent: false,
+        smsMarketingConsent: false,
       });
     } catch (error) {
       console.error("Error submitting form:", error);
@@ -191,12 +196,25 @@ const Contact = () => {
                           id="phone"
                           type="tel"
                           value={formData.phone}
-                          onChange={(e) => { setFormData({ ...formData, phone: e.target.value }); setFieldErrors(prev => ({ ...prev, phone: "" })); }}
+                          onChange={(e) => { const phone = e.target.value; setFormData({ ...formData, phone, smsInquiryConsent: phone.trim() ? formData.smsInquiryConsent : false, smsMarketingConsent: phone.trim() ? formData.smsMarketingConsent : false }); setFieldErrors(prev => ({ ...prev, phone: "" })); }}
                           className={fieldErrors.phone ? "border-destructive" : ""}
                         />
                         {fieldErrors.phone && <p className="text-destructive text-xs mt-1">{fieldErrors.phone}</p>}
                       </div>
                     </div>
+
+                    <fieldset className="space-y-3 rounded-lg border p-4">
+                      <legend className="px-1 text-sm font-medium">Optional text messages</legend>
+                      <div className="flex items-start gap-3">
+                        <Checkbox id="smsInquiryConsent" checked={formData.smsInquiryConsent} disabled={!formData.phone.trim()} onCheckedChange={checked => setFormData({ ...formData, smsInquiryConsent: checked === true })} />
+                        <Label htmlFor="smsInquiryConsent" className="text-sm font-normal leading-relaxed">Text me about this inquiry. Consent is not a condition of purchase. Message frequency varies; message and data rates may apply. Reply STOP to cancel or HELP for help.</Label>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <Checkbox id="smsMarketingConsent" checked={formData.smsMarketingConsent} disabled={!formData.phone.trim()} onCheckedChange={checked => setFormData({ ...formData, smsMarketingConsent: checked === true })} />
+                        <Label htmlFor="smsMarketingConsent" className="text-sm font-normal leading-relaxed">Separately, I agree to receive marketing texts from Drake Fitness. Consent is not a condition of purchase. Message frequency varies; message and data rates may apply. Reply STOP to cancel or HELP for help.</Label>
+                      </div>
+                      {!formData.phone.trim() && <p className="text-xs text-muted-foreground">Enter a mobile number above to choose text messages.</p>}
+                    </fieldset>
 
                     <div>
                       <Label htmlFor="interest">I'm Interested in...</Label>
@@ -339,7 +357,7 @@ const Contact = () => {
             },
             {
               q: "Will this help my joint pain?",
-              a: "Yes. We are a mobility-first studio. We focus on safe, joint-friendly training that builds strength without aggravating existing issues.",
+              a: "Our mobility-first coaching can be adapted to your needs, but results vary and fitness training is not medical treatment. Tell us about your symptoms and consult a qualified medical professional when appropriate.",
             },
             {
               q: "How do I get started at Drake Fitness?",
@@ -365,7 +383,7 @@ const Contact = () => {
                 },
                 {
                   q: "Will this help my joint pain?",
-                  a: "Yes. We are a mobility-first studio. We focus on safe, joint-friendly training that builds strength without aggravating existing issues.",
+                  a: "Our mobility-first coaching can be adapted to your needs, but results vary and fitness training is not medical treatment. Tell us about your symptoms and consult a qualified medical professional when appropriate.",
                 },
                 {
                   q: "How do I get started at Drake Fitness?",

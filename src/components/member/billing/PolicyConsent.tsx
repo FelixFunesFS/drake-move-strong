@@ -40,7 +40,7 @@ export default function PolicyConsent({ policy, acceptedAt }: { policy: Policy; 
     <div className="flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
       <Checkbox id="accept-policies" className="mt-0.5 h-5 w-5" disabled={saving} onCheckedChange={checked => { if (checked === true) void accept(); }} />
       <div className="text-sm">
-        <label htmlFor="accept-policies" className="font-medium">I have read and agree to the Drake Fitness membership and studio policies.</label>
+        <label htmlFor="accept-policies" className="font-medium">I have read and agree to the Drake Fitness membership and studio policies, including recurring billing and cancellation rights.</label>
         <p className="mt-1 text-muted-foreground">Needed once before your first purchase. {reader}</p>
       </div>
     </div>

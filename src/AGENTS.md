@@ -9,3 +9,4 @@ Rules for application code. Project-wide rules are in the root AGENTS.md.
 - Class occupancy reads `class_schedules.booked_count`, maintained in the database as the greater of active app reservations and taken PunchPass spots; booking, waitlist and capacity rules use the same value, while rosters and attendance still use booking rows.
 - Workout library discovery uses `matchesWorkoutSearch` over structured content with compact list navigation; do not restore redundant numeric/category filter rows.
 - Intake questions are shared by the wizard, PDF and server validation; immutable records and private PDFs precede editable outbox receipts, so delivery failures never lose a submission.
+- Signed contracts render `member_contracts.signed_content` at `template_version`, never the current template body; the server trigger owns that snapshot, signing time and adult/guardian attestation so later edits cannot rewrite legal history.

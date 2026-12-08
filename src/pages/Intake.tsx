@@ -15,6 +15,8 @@ import {
 } from '@/components/intake/schema';
 import { buildIntakePdf, intakeFileName } from '@/lib/intakePdf';
 import { cn } from '@/lib/utils';
+import { Link } from 'react-router-dom';
+import { isAtLeast18, normalizeUsMobile } from '@/components/intake/schema';
 
 const STUDIO_EMAIL = 'david@drake.fitness';
 const DRAFT_KEY = 'drake-intake-draft-v1';
@@ -148,6 +150,13 @@ export default function Intake() {
         if (!detail) next[dk] = 'Please add a little more detail.';
       }
     });
+
+    if (answers.signerCapacity === 'I am at least 18 and signing for myself' && answers.dob && !isAtLeast18(String(answers.dob))) {
+      next.signerCapacity = 'Your date of birth shows you are under 18. A parent or legal guardian must sign for you.';
+    }
+    if ((answers.smsClassConsent === 'Yes' || answers.smsMarketingConsent === 'Yes') && !normalizeUsMobile(answers.cell)) {
+      next.smsClassConsent = 'Enter a valid US mobile number or clear the optional text-message choices.';
+    }
 
     setErrors(next);
 
@@ -384,9 +393,10 @@ export default function Intake() {
             </CardContent>
           </Card>
 
-          <p className="mt-8 border-t border-border/40 pt-6 text-center text-xs text-muted-foreground">
-            Your answers and signed PDF are saved privately for training. Only you, the owner and your assigned coach can access a linked intake. A PDF copy is also emailed to you and the studio.
-          </p>
+          <div className="mt-8 border-t border-border/40 pt-6 text-center text-xs text-muted-foreground">
+            <p>Your answers and signed PDF are saved privately for training. Only you, the owner and your assigned coach can access a linked intake. A PDF copy is also emailed to you and the studio.</p>
+            <p className="mt-2"><Link to="/terms" className="text-primary underline underline-offset-4">Terms</Link> · <Link to="/privacy" className="text-primary underline underline-offset-4">Privacy</Link> · <Link to="/accessibility" className="text-primary underline underline-offset-4">Accessibility</Link></p>
+          </div>
 
         </main>
 

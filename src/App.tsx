@@ -47,6 +47,7 @@ const SuccessStories = page('/success-stories');
 const FAQ = page('/faq');
 const Privacy = page('/privacy');
 const Terms = page('/terms');
+const Accessibility = page('/accessibility');
 const NotFound = lazyRoute(() => import("./pages/NotFound"));
 const Insights = page('/insights');
 const InsightPost = page('/insights/:slug');
@@ -202,6 +203,7 @@ const AppLayout = () => {
               <Route path="/insights/:slug" element={<InsightPost />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
+              <Route path="/accessibility" element={<Accessibility />} />
               
               <Route path="/unsubscribe" element={<Unsubscribe />} />
               

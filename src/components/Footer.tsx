@@ -94,6 +94,7 @@ const Footer = () => {
           <div className="mt-2 space-x-4">
             <Link to="/privacy" className="hover:text-drake-gold transition-colors">Privacy Policy</Link>
             <Link to="/terms" className="hover:text-drake-gold transition-colors">Terms of Service</Link>
+            <Link to="/accessibility" className="hover:text-drake-gold transition-colors">Accessibility</Link>
           </div>
         </div>
       </div>

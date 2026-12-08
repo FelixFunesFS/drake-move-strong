@@ -13,7 +13,7 @@ export default function ResponsiveSignaturePad({ onSignatureChange }: Props) {
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const measure = () => setWidth(Math.max(240, Math.floor(el.clientWidth)));
+    const measure = () => setWidth(Math.max(180, Math.floor(el.clientWidth)));
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);

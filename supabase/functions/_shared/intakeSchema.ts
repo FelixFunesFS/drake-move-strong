@@ -68,6 +68,8 @@ export const INTAKE_SCHEMA: IntakeStep[] = [
       { k: 'state', t: 'text', q: 'State', req: true, ac: 'address-level1', half: true },
       { k: 'zip', t: 'text', q: 'ZIP', req: true, ac: 'postal-code', half: true },
       { k: 'cell', t: 'tel', q: 'Cell phone', req: true, ac: 'tel', half: true },
+      { k: 'smsClassConsent', t: 'ack', q: 'Optional: Yes, I agree to receive automated class, appointment and account text messages from Drake Fitness at this number. Consent is not a condition of purchase. Message frequency varies; message and data rates may apply. Reply STOP to cancel or HELP for help.' },
+      { k: 'smsMarketingConsent', t: 'ack', q: 'Optional: Yes, I separately agree to receive marketing text messages from Drake Fitness at this number. Consent is not a condition of purchase. Message frequency varies; message and data rates may apply. Reply STOP to cancel or HELP for help.' },
       { k: 'home', t: 'tel', q: 'Home phone', hint: 'Optional', half: true },
       { k: 'work', t: 'tel', q: 'Work phone', hint: 'Optional', half: true },
       { k: 'email', t: 'email', q: 'Email address', req: true, ac: 'email' },
@@ -381,6 +383,18 @@ export const INTAKE_SCHEMA: IntakeStep[] = [
     title: 'Agreement & waiver',
     sub: 'Please read both documents in full before signing.',
     fields: [
+      { k: 'signerCapacity', t: 'choice', q: 'Who is signing this intake and agreement?', req: true, o: ['I am at least 18 and signing for myself', 'I am the parent or legal guardian signing for a minor'] },
+      { k: 'minorName', t: 'text', q: 'Minor participant’s full name', req: true, showIf: { k: 'signerCapacity', v: 'I am the parent or legal guardian signing for a minor' } },
+      {
+        k: 'medicalNotice',
+        t: 'legal',
+        q: 'Medical Clearance & Fitness Scope',
+        legal: [
+          { type: 'p', text: 'Drake Fitness coaches are certified fitness professionals, not licensed physicians, physical therapists or other medical providers. Intake information is for fitness and conditioning guidance only. It is not medical clearance, diagnosis, treatment or rehabilitation.' },
+          { type: 'p', text: 'You are responsible for consulting a qualified medical professional about exercise and for disclosing relevant injuries, symptoms, medications and health changes. Stop exercising and seek appropriate help if you experience pain, dizziness, chest discomfort, shortness of breath or other concerning symptoms.' },
+        ],
+      },
+      { k: 'ack3', t: 'ack', q: 'I understand that Drake Fitness provides fitness guidance, not medical care or medical clearance, and I accept responsibility for consulting a qualified medical professional about exercise.', req: true },
       {
         k: 'legal1',
         t: 'legal',
@@ -405,6 +419,11 @@ export const INTAKE_SCHEMA: IntakeStep[] = [
             type: 'p',
             text: 'Your satisfaction is guaranteed. Should you choose to discontinue, or be unable to continue your sessions and activities with Drake Fitness for whatever reason and there is a remainder of pre-paid sessions, simply request in writing a refund for those sessions. A refund will be provided within thirty (30) days. South Carolina state law allows one year to complete pre-paid sessions. After this time you will forfeit any right to get a refund and Drake Fitness reserves the right to refuse fulfillment of remaining sessions.',
           },
+          { type: 'h', text: 'South Carolina Third-Business-Day Cancellation Notice' },
+          {
+            type: 'p',
+            text: 'For a prepaid or credit contract covered by the South Carolina Physical Fitness Services Act, you may cancel by sending notice of your wish to cancel to Drake Fitness before midnight of the third business day after you sign. Business day means Monday through Friday excluding state and federal holidays. The notice must be sent by certified mail to Drake Fitness, 95 Tall Oak Ave, Suite 102, Charleston, SC 29407. Within thirty days of receipt, Drake Fitness will return payments made and any note or other evidence of indebtedness, less any reasonable pro-rata fee for facilities or services used that the Act permits. You or your estate may also cancel under the Act for death, qualifying permanent physical disability certified by a physician, or qualifying permanent relocation more than fifty miles away, subject to substantiation and the Act’s refund calculation. These rights affect financial obligations and the right to use physical fitness services.',
+          },
           { type: 'h', text: 'Liability' },
           {
             type: 'p',
@@ -423,11 +442,11 @@ export const INTAKE_SCHEMA: IntakeStep[] = [
           { type: 'p', text: 'Please read carefully.' },
           {
             type: 'p',
-            text: 'By signing this document I acknowledge that I have consulted with my doctor and he/she has approved my entry into a program of progressive physical fitness. I further acknowledge that I have voluntarily chosen to participate in Drake Fitness\u2019s program of physical exercise, which is designed to enhance the musculo-skeletal and cardio-respiratory systems. I understand the possible strenuous nature of the program and the possibility of adverse physiological reactions which, in limited circumstances, can cause, among other conditions, high blood pressure, fainting, heart attack, and death. This is why Drake Fitness expects you to check with your doctor and inform us of any health concerns and medications. I also understand that all exercise has an inherent risk but is still highly recommended by health professionals for most people.',
+            text: 'I acknowledge that I am responsible for consulting a qualified medical professional about entering a program of progressive physical fitness. I voluntarily choose to participate in Drake Fitness exercise, including in-person, outdoor, off-site, home, Zoom, livestreamed, recorded, on-demand and other virtual activities. I understand the strenuous nature of exercise and the possibility of adverse reactions, including high blood pressure, fainting, heart attack, serious injury and death. I will inform Drake Fitness of relevant health concerns and medications. For virtual or off-site activity, I am responsible for a safe training area, suitable equipment and obtaining emergency assistance.',
           },
           {
             type: 'p',
-            text: 'By signing this document, I assume all risk regarding my health and well being and hold harmless of any responsibility Drake Fitness, its instructors and employees. I also waive any right or claim against Drake Fitness, its owners, instructors and employees to sue them or hold them liable for any adverse impact to my health.',
+            text: 'To the fullest extent permitted by South Carolina law, I assume the risks of participation and release Drake Fitness, its owners, instructors, employees, contractors and agents from covered claims, including claims based on ordinary negligence. This release does not purport to waive liability for gross negligence, reckless conduct, intentional misconduct or any liability that cannot legally be waived. If any provision is held unenforceable, it will be enforced to the maximum extent permitted and the remaining provisions will continue in effect.',
           },
           {
             type: 'p',
@@ -463,4 +482,21 @@ export function isFieldVisible(field: IntakeField, answers: IntakeAnswers): bool
 /** The detail key used when a yes/no answer is "Yes". */
 export function detailKey(k: string): string {
   return `${k}_detail`;
+}
+
+/** Text-message consent currently supports US mobile numbers, matching the member messaging service. */
+export function normalizeUsMobile(value: unknown): string | null {
+  const digits = String(value || '').replace(/\D/g, '');
+  if (digits.length === 10) return `+1${digits}`;
+  if (digits.length === 11 && digits.startsWith('1')) return `+${digits}`;
+  return null;
+}
+
+/** Calendar-safe adult check shared by the browser and submission endpoint. */
+export function isAtLeast18(value: string, now = new Date()): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const birth = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(birth.getTime()) || birth > now) return false;
+  const cutoff = new Date(Date.UTC(now.getUTCFullYear() - 18, now.getUTCMonth(), now.getUTCDate()));
+  return birth <= cutoff;
 }

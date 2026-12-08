@@ -306,7 +306,7 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [ ] Workout activity report inside Reports, only if workout logging is used (1 workout logged to date).
 
 - [ ] One database rule for "who runs a class": today the browser uses one helper and the database repeats the rule in four functions. Owner's decision; offered, not built.
-- [ ] Terms page: it promises a 12-hour cancellation rule, lost credits for late cancels and 30 days' notice, none of which the app applies (late-cancel rules are postponed), and its "last updated" line always shows today's date. Needs the owner's wording.
+- [x] Terms page now uses a fixed revision date and matches the live rules: online cancellation without 30 days' notice, class-credit return before class, and no late-cancel/no-show penalty. The conflicting FAQ and assistant answer were updated too.
 - [x] Test data cleared before launch: archived "Test Template" workout and removed the demo member's assigned plan (immutable sandbox credit ledger entry left intact).
 
 ## Waiting on the owner
@@ -362,3 +362,15 @@ Verified a real signed-in booking from 0/12 to 1/12 and cancellation back to 0/1
 - [x] Verify real owner data, desktop/tablet/phone layouts, report rules and regression tests.
 
 Verified signed-in owner reports with real current data in Dark and Light at 320, 390, 768 and 1368px; all six tabs, payment and past-due drawers, zero-fill class bars and class-to-roster links work with no browser errors or sideways page overflow. All 201 regression tests pass, including owner-only executive access and matching-period comparisons; type checking and targeted lint complete with only the pre-existing shared-report Fast Refresh warning.
+
+## Current request: legal and consent safeguards
+- [x] Replace changing legal dates with fixed versions; align Terms with actual billing and class-cancellation rules, add dispute, virtual-training and South Carolina notices, and expand Privacy for real service providers and analytics.
+- [x] Version the waiver for virtual/off-site training, medical scope, severability and adult/guardian attestation; preserve the exact signed wording and add the same safeguards to the training intake.
+- [x] Add recurring-price, renewal and cancellation disclosures before purchase; record contact-form SMS choices and link the accessibility contact page.
+- [x] Test signature history, guardian validation, intake acknowledgments and responsive legal/checkout screens; list attorney, licensing and operational items that remain.
+
+Verified Terms, Privacy, Accessibility, Contact and member purchase/waiver screens at 390 and 1368px with no page overflow; repaired the waiver dialog's internal phone overflow and exposed signed-record actions in the owner mobile cards. Policy v2 shows the statutory cancellation notice before purchase. A database transaction proved that the server replaces browser-supplied wording with the actual signed template and rolls back cleanly; all four existing v1 signatures retain their original text, confirmed through the owner UI. Contact and intake Edge Functions are deployed. Full regression suite, targeted lint and diff checks pass. No purchase, signature, contact submission, intake submission, email or SMS was submitted live in this pass.
+- [!] South Carolina attorney must review the waiver, arbitration/class-action language, statutory notices and enforceability; these changes are not a guarantee against claims.
+- [!] Owner must confirm Physical Fitness Services Act registration/certificate, any required bond, insurance, commercial music licensing and business compliance outside the app.
+- [!] Formal screen-reader/accessibility audit and jurisdiction-specific cookie/pixel consent review remain; no cookie banner or consent manager was added.
+- [!] Adult/guardian signing is an attestation, not identity or guardian-authority verification. Medical intake remains fitness information, not a HIPAA or medical-compliance certification.

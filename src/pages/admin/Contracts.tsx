@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import ContractViewer from "@/components/contracts/ContractViewer";
 import { FileText, Plus, Pencil, Eye, Users, FileCheck } from "lucide-react";
 import { formatStudioDateTime } from "@/lib/studioTime";
 
@@ -37,14 +38,15 @@ interface SignedContract {
   template_version: number;
   signature_data: string | null;
   signed_at: string;
+  signed_content: string | null;
+  signer_capacity: 'adult' | 'guardian' | null;
+  minor_name: string | null;
   profiles: {
     first_name: string | null;
     last_name: string | null;
     email: string;
   } | null;
-  contract_templates: {
-    name: string;
-  } | null;
+  contract_templates: ContractTemplate | null;
 }
 
 const contractTypes = [
@@ -91,7 +93,7 @@ export default function AdminContracts() {
         .from("member_contracts")
         .select(`
           *,
-          contract_templates (name)
+          contract_templates (*)
         `)
         .order("signed_at", { ascending: false })
         .limit(100);
@@ -313,7 +315,7 @@ export default function AdminContracts() {
                     <TableHead>Contract</TableHead>
                     <TableHead>Version</TableHead>
                     <TableHead>Signed</TableHead>
-                    <TableHead>Signature</TableHead>
+                    <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -484,23 +486,25 @@ export default function AdminContracts() {
 
       {/* View Signature Dialog */}
       <Dialog open={!!viewingSignature} onOpenChange={() => setViewingSignature(null)}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] w-[calc(100%-1rem)] max-w-4xl overflow-y-auto overflow-x-hidden p-3 sm:p-6">
           <DialogHeader>
-            <DialogTitle>
-              Signature - {viewingSignature?.profiles?.first_name} {viewingSignature?.profiles?.last_name}
-            </DialogTitle>
+            <DialogTitle>Signed record — {viewingSignature?.profiles?.first_name} {viewingSignature?.profiles?.last_name}</DialogTitle>
           </DialogHeader>
-          {viewingSignature?.signature_data && (
-            <div className="border rounded-lg p-4 bg-white">
-              <img
-                src={viewingSignature.signature_data}
-                alt="Signature"
-                className="max-h-[200px] mx-auto"
+          {viewingSignature?.contract_templates && (
+            <>
+              <p className="text-sm text-muted-foreground">Signed on {formatStudioDateTime(viewingSignature.signed_at)}</p>
+              <ContractViewer
+                template={{
+                  ...viewingSignature.contract_templates,
+                  version: viewingSignature.template_version,
+                  content: viewingSignature.signed_content ?? viewingSignature.contract_templates.content,
+                }}
+                readOnly
+                existingSignature={viewingSignature.signature_data}
+                existingSignerCapacity={viewingSignature.signer_capacity}
+                existingMinorName={viewingSignature.minor_name}
               />
-              <p className="text-center text-sm text-muted-foreground mt-4">
-                Signed on {formatStudioDateTime(viewingSignature.signed_at)}
-              </p>
-            </div>
+            </>
           )}
         </DialogContent>
       </Dialog>

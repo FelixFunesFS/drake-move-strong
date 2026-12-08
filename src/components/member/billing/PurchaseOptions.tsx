@@ -2,6 +2,7 @@ import { CreditCard, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usd } from '@/hooks/useMemberBilling';
 import { BILLING_OFFERS } from '@/lib/billingRules';
+import PurchaseNotice from './PurchaseNotice';
 
 interface Product { product_key: string; name: string; description: string | null; credits: number; price_cents: number; valid_days: number }
 interface Props { products: Product[]; showMemberships: boolean; showPacks: boolean; blockedReason: string | null; busy: string; onCheckout: (key: string) => void; /** Carried over from PunchPass: new-member offers do not apply. */ existingMember?: boolean }
@@ -21,6 +22,7 @@ export default function PurchaseOptions({ products, showMemberships, showPacks, 
                 <h3 className="font-heading text-lg font-semibold">{offer.name}</h3>
                 <p className="font-hero text-4xl">${offer.price}{offer.renewal ? <span className="ml-2 font-sans text-sm text-muted-foreground">{offer.price === offer.renewal ? '/ 4 weeks' : 'first 4 weeks'}</span> : null}</p>
                 <p className="flex-1 text-sm text-muted-foreground">{offer.description}</p>
+                <p className="text-sm font-medium">{offer.renewal ? `Renews at $${offer.renewal} every 4 weeks until cancelled. Cancel online; access continues through the paid cycle.` : 'One-time offer. No automatic renewal.'}</p>
                 <Button disabled={locked} loading={busy === offer.key} loadingText="Preparing…" onClick={() => onCheckout(offer.key)}><CreditCard className="h-4 w-4" />{offer.price === 0 ? 'Claim free intro' : 'Choose membership'}</Button>
               </article>
             ))}
@@ -44,7 +46,10 @@ export default function PurchaseOptions({ products, showMemberships, showPacks, 
         </section>
       )}
       {(showMemberships || (showPacks && products.length > 0)) && (
-        <p className="text-sm text-muted-foreground">{blockedReason ?? 'Prices are in US dollars and exclude any applicable tax. Memberships renew every four weeks until cancelled.'}</p>
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">{blockedReason ?? 'Prices are in US dollars. Applicable tax is shown before payment. One-time packs never renew; memberships renew every 4 weeks until cancelled.'}</p>
+          <PurchaseNotice />
+        </div>
       )}
     </div>
   );

@@ -30,7 +30,7 @@ const FAQ = () => {
       questions: [
         {
           q: "Will this help my joint pain?",
-          a: "Yes. We are a mobility-first studio that focuses on safe, joint-friendly training. We improve how your joints move before adding load, which often eliminates pain and prevents injury. Many members come to us specifically because traditional gyms aggravated their pain.",
+          a: "Our mobility-first coaching can be adapted to your needs, but results vary and fitness training is not medical treatment. Tell us about your symptoms and consult a qualified medical professional when appropriate.",
         },
         {
           q: "How big are the classes?",
@@ -55,7 +55,7 @@ const FAQ = () => {
       questions: [
         {
           q: "Do you require long-term contracts?",
-          a: "No. Our memberships are month-to-month with no long-term contracts. You can cancel anytime with 30 days notice. We believe you should stay because you love it, not because you're locked in.",
+          a: "No. Memberships renew every 4 weeks with no long-term commitment. You can cancel online anytime under Membership & Billing; access continues through the paid cycle.",
         },
         {
           q: "What membership should I choose?",
@@ -63,7 +63,7 @@ const FAQ = () => {
         },
         {
           q: "Can I pause my membership?",
-          a: "Yes. We understand life happens. You can freeze your membership for up to 2 months per year for a small administrative fee.",
+          a: "You can request a hold of 1 to 12 weeks in Membership & Billing. Once approved, billing and booking pause at the end of your paid cycle and resume when the hold ends.",
         },
         {
           q: "Do you offer drop-ins?",

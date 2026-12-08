@@ -223,6 +223,7 @@ export default function IntakeField({ field, answers, errors, onChange }: Props)
           onValueChange={(v) => onChange(field.k, v)}
           className="flex flex-wrap gap-3 pt-1"
           aria-describedby={describedBy}
+          aria-invalid={!!error}
         >
           {field.o?.map((opt) => (
             <Label

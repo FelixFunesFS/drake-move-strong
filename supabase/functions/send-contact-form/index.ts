@@ -13,6 +13,8 @@ interface ContactFormData {
   phone?: string;
   interest?: string;
   message: string;
+  smsInquiryConsent?: boolean;
+  smsMarketingConsent?: boolean;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -63,6 +65,13 @@ const handler = async (req: Request): Promise<Response> => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+    const inquiryConsent = Boolean(formData.phone?.trim()) && formData.smsInquiryConsent === true;
+    const marketingConsent = Boolean(formData.phone?.trim()) && formData.smsMarketingConsent === true;
+    const consentText = [
+      inquiryConsent ? 'Inquiry texts: I agree to receive text messages from Drake Fitness about this inquiry. Consent is not a condition of purchase. Message frequency varies; message and data rates may apply. Reply STOP to cancel or HELP for help.' : null,
+      marketingConsent ? 'Marketing texts: I separately agree to receive marketing text messages from Drake Fitness. Consent is not a condition of purchase. Message frequency varies; message and data rates may apply. Reply STOP to cancel or HELP for help.' : null,
+    ].filter(Boolean).join('\n') || null;
+
     // Save submission to database
     const { data, error: dbError } = await supabase
       .from("contact_submissions")
@@ -73,7 +82,11 @@ const handler = async (req: Request): Promise<Response> => {
         phone: formData.phone || null,
         interest: formData.interest || null,
         message: formData.message,
-        status: "new"
+        status: "new",
+        sms_inquiry_consent: inquiryConsent,
+        sms_marketing_consent: marketingConsent,
+        sms_consent_text: consentText,
+        sms_consented_at: consentText ? new Date().toISOString() : null
       })
       .select()
       .single();

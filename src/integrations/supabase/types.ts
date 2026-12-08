@@ -1045,6 +1045,10 @@ export type Database = {
           last_name: string
           message: string
           phone: string | null
+          sms_consent_text: string | null
+          sms_consented_at: string | null
+          sms_inquiry_consent: boolean
+          sms_marketing_consent: boolean
           status: string | null
         }
         ComputedFields: never
@@ -1057,6 +1061,10 @@ export type Database = {
           last_name: string
           message: string
           phone?: string | null
+          sms_consent_text?: string | null
+          sms_consented_at?: string | null
+          sms_inquiry_consent?: boolean
+          sms_marketing_consent?: boolean
           status?: string | null
         }
         Update: {
@@ -1068,6 +1076,10 @@ export type Database = {
           last_name?: string
           message?: string
           phone?: string | null
+          sms_consent_text?: string | null
+          sms_consented_at?: string | null
+          sms_inquiry_consent?: boolean
+          sms_marketing_consent?: boolean
           status?: string | null
         }
         Relationships: []
@@ -1798,8 +1810,11 @@ export type Database = {
           id: string
           ip_address: string | null
           metadata: Json | null
+          minor_name: string | null
           signature_data: string | null
           signed_at: string
+          signed_content: string | null
+          signer_capacity: string | null
           template_id: string
           template_version: number
           user_agent: string | null
@@ -1811,8 +1826,11 @@ export type Database = {
           id?: string
           ip_address?: string | null
           metadata?: Json | null
+          minor_name?: string | null
           signature_data?: string | null
           signed_at?: string
+          signed_content?: string | null
+          signer_capacity?: string | null
           template_id: string
           template_version: number
           user_agent?: string | null
@@ -1823,8 +1841,11 @@ export type Database = {
           id?: string
           ip_address?: string | null
           metadata?: Json | null
+          minor_name?: string | null
           signature_data?: string | null
           signed_at?: string
+          signed_content?: string | null
+          signer_capacity?: string | null
           template_id?: string
           template_version?: number
           user_agent?: string | null

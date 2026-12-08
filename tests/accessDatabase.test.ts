@@ -70,6 +70,11 @@ test.skipIf(!url)('visitors cannot read studio settings or the assistant notes, 
       select tablename, cmd, roles::text[] as roles, coalesce(qual, with_check) as rule from pg_policies
        where schemaname = 'public' and tablename in ('app_settings', 'chatbot_knowledge', 'contact_submissions')`;
     expect(policies.length).toBe(4);
+    const consent = await sql`select column_name, column_default from information_schema.columns
+      where table_schema='public' and table_name='contact_submissions' and column_name like 'sms_%' order by column_name`;
+    expect(consent.map(row => row.column_name)).toEqual(['sms_consent_text', 'sms_consented_at', 'sms_inquiry_consent', 'sms_marketing_consent']);
+    expect(consent.find(row => row.column_name === 'sms_inquiry_consent')!.column_default).toBe('false');
+    expect(consent.find(row => row.column_name === 'sms_marketing_consent')!.column_default).toBe('false');
     for (const policy of policies) {
       expect(policy.roles).toEqual(['authenticated']);
       expect(policy.rule).toContain("has_role(auth.uid(), 'admin'");

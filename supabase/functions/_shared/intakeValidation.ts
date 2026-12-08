@@ -1,4 +1,4 @@
-import { INTAKE_SCHEMA, isFieldVisible, detailKey, type IntakeAnswers } from './intakeSchema.ts';
+import { INTAKE_SCHEMA, isFieldVisible, detailKey, isAtLeast18, normalizeUsMobile, type IntakeAnswers } from './intakeSchema.ts';
 
 export function validateIntakeAnswers(input: unknown): IntakeAnswers {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Intake answers are required.');
@@ -24,7 +24,7 @@ export function validateIntakeAnswers(input: unknown): IntakeAnswers {
       continue;
     }
     if (typeof value !== 'string') throw new Error('Invalid answer format.');
-    if (field.t === 'ack' && value !== 'Yes') throw new Error('Accept both agreements.');
+    if (field.t === 'ack' && field.req && value !== 'Yes') throw new Error('Accept all required agreements.');
     if (field.t === 'sig' && !/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(value)) throw new Error('Draw both signatures.');
     if (field.t === 'yn' && !['Yes', 'No'].includes(value)) throw new Error('Choose Yes or No.');
     if (field.o && !field.o.includes(value)) throw new Error('Invalid answer selection.');
@@ -33,6 +33,12 @@ export function validateIntakeAnswers(input: unknown): IntakeAnswers {
     if (field.t === 'tel' && !/^[0-9+()\-.\s]{7,25}$/.test(value.trim())) throw new Error('Enter a valid phone.');
     if (field.t === 'date' && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)) || Date.parse(value) > Date.now())) throw new Error('Enter a valid birth date.');
     if (field.ynDetail && value === 'Yes' && !String(answers[detailKey(field.k)] || '').trim()) throw new Error(`Add details: ${field.q}`);
+  }
+  if (answers.signerCapacity === 'I am at least 18 and signing for myself' && !isAtLeast18(String(answers.dob || ''))) {
+    throw new Error('A parent or legal guardian must sign for a participant under 18.');
+  }
+  if ((answers.smsClassConsent === 'Yes' || answers.smsMarketingConsent === 'Yes') && !normalizeUsMobile(answers.cell)) {
+    throw new Error('Enter a valid US mobile number or clear the optional text-message choices.');
   }
   return answers;
 }

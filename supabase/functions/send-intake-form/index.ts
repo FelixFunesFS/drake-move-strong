@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { validateIntakeAnswers } from '../_shared/intakeValidation.ts';
+import { normalizeUsMobile } from '../_shared/intakeSchema.ts';
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const schema = z.object({
@@ -52,6 +53,14 @@ Deno.serve(async req => {
       if (uploaded.error) throw uploaded.error;
       const ready = await db.from('client_intakes').update({ pdf_ready: true }).eq('id', id);
       if (ready.error) throw ready.error;
+    }
+    // A signed-in client's explicit class-text choice also enables the existing member preference.
+    if (identity && answers.smsClassConsent === 'Yes') {
+      const smsPhone = normalizeUsMobile(answers.cell);
+      const consent = await db.from('communication_preferences').upsert({
+        user_id: identity.id, sms_opt_in: true, sms_phone: smsPhone, consent_version: 'drake-sms-v1',
+      }, { onConflict: 'user_id' });
+      if (consent.error) throw consent.error;
     }
     // The existing outbox owns all sends and retries. No health answers enter its payload.
     await fetch(`${url}/functions/v1/process-messaging-outbox`, {

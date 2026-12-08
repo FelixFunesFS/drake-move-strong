@@ -2,6 +2,7 @@ import { ArrowRightLeft, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { MemberTransfer } from '@/hooks/useMemberTransfer';
 import { formatStudio, studioDateKey } from '@/lib/studioTime';
+import PurchaseNotice from './PurchaseNotice';
 
 interface Props { transfer: MemberTransfer; planName: string; price: number; blockedReason: string | null; busy: string; onCheckout: (key: string) => void }
 
@@ -21,6 +22,7 @@ export default function TransferCard({ transfer, planName, price, blockedReason,
           : <>Your PunchPass renewal date has passed, so your first payment is taken when you add your card.</>}
       </p>
       {transfer.credits > 0 && <p className="mt-2 text-sm text-muted-foreground">Your {transfer.credits} remaining class{transfer.credits === 1 ? '' : 'es'} from PunchPass {transfer.credits === 1 ? 'is' : 'are'} already in your account.</p>}
+      <div className="mt-4"><PurchaseNotice /></div>
       <Button className="mt-4 w-full sm:w-auto" disabled={Boolean(busy) || Boolean(blockedReason) || !planKey} loading={busy === planKey} loadingText="Preparing…" onClick={() => { if (planKey) onCheckout(planKey); }}>
         <CreditCard className="h-4 w-4" />Add my card
       </Button>

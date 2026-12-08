@@ -28,6 +28,9 @@ interface SignedContract {
   template_version: number;
   signature_data: string | null;
   signed_at: string;
+  signed_content: string | null;
+  signer_capacity: 'adult' | 'guardian' | null;
+  minor_name: string | null;
   contract_templates: ContractTemplate;
 }
 
@@ -231,7 +234,7 @@ export default function MemberContracts() {
 
         {/* Sign Contract Dialog */}
         <Dialog open={!!selectedTemplate} onOpenChange={() => setSelectedTemplate(null)}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-h-[90vh] w-[calc(100%-1rem)] max-w-4xl overflow-y-auto overflow-x-hidden p-3 sm:p-6">
             {selectedTemplate && (
               <ContractViewer
                 template={selectedTemplate}
@@ -243,7 +246,7 @@ export default function MemberContracts() {
 
         {/* View Signed Contract Dialog */}
         <Dialog open={!!viewingContract} onOpenChange={() => setViewingContract(null)}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-h-[90vh] w-[calc(100%-1rem)] max-w-4xl overflow-y-auto overflow-x-hidden p-3 sm:p-6">
             <DialogHeader>
               <DialogTitle>
                 {viewingContract?.contract_templates.name} - Signed Copy
@@ -251,9 +254,15 @@ export default function MemberContracts() {
             </DialogHeader>
             {viewingContract && (
               <ContractViewer
-                template={viewingContract.contract_templates}
+                template={{
+                  ...viewingContract.contract_templates,
+                  version: viewingContract.template_version,
+                  content: viewingContract.signed_content ?? viewingContract.contract_templates.content,
+                }}
                 readOnly
                 existingSignature={viewingContract.signature_data}
+                existingSignerCapacity={viewingContract.signer_capacity}
+                existingMinorName={viewingContract.minor_name}
               />
             )}
           </DialogContent>
