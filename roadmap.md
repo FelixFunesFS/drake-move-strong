@@ -330,3 +330,10 @@ Reviewed 31 portal index screens at 320/394/768/1440px; checked updated screens 
 - [x] Additional request: convert owner/admin sideways-scrolling tables into readable phone cards or expandable rows, preserving actions and exports.
 
 Verified a real signed test intake through the seven-step form, owner intake read-back, private PDF download, retry and missing-agreement rejection; 199 regression tests pass, including intake validation, access grants and privacy export rules. Temporary intake rows and PDFs were removed through the real account privacy flow. Owner tables were checked at 320/394/768/1368px across 12 views with no sideways scrolling; expanded rows and intake drawers were checked in Dark and Light. Existing emailed intakes are not imported, and no regular class booking gate or plan-based intake reminders were added.
+
+## Current request: one reliable class occupancy count
+- [x] Make the class session's booked count include native reservations and the latest PunchPass availability during cutover, updated by booking and schedule triggers.
+- [x] Use that same count for booking, waitlist promotion, capacity editing, public/member/coach/owner schedules and owner reports; keep attendance and environment-specific metrics based on real booking rows.
+- [x] Replace the remaining coach activity table with a compact comparison layout and verify signed-in phone/desktop schedules, booking/cancellation and waitlist rules.
+
+Verified a real signed-in booking from 0/12 to 1/12 and cancellation back to 0/12; the test reservation was cancelled and no active booking remains. A synced class with nine PunchPass spots left now reads 3/12 on member and coach screens at 394, 768 and 1368px. Booking, cancellation, schedule sync and capacity triggers share the same database calculation; waitlist promotion and owner reporting were regression-checked rather than exercised with a second live member. Coach activity uses a compact comparison list with no table or page overflow. All 200 tests pass, targeted lint and diff checks are clean, the latest preview build is OK, and no new database linter findings reference the occupancy functions.

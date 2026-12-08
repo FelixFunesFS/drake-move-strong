@@ -28,7 +28,6 @@ interface ScheduleRow {
   booked_count: number | null;
   status: string | null;
   instructor_name: string | null;
-  source_spots_remaining: number | null;
   classes: { is_online: boolean | null; location: string | null; class_types: { name: string } | null } | null;
 }
 
@@ -77,18 +76,18 @@ export default function MyBookings() {
     const [{ data: bData, error: bError }, { data: wData, error: wError }, { data: sData, error: sError }] = await Promise.all([
       supabase
         .from('bookings')
-        .select('id,schedule_id,status,checked_in,credits_used,class_schedules(id,start_time,end_time,capacity,booked_count,status,instructor_name,source_spots_remaining,classes(is_online,location,class_types(name)))')
+        .select('id,schedule_id,status,checked_in,credits_used,class_schedules(id,start_time,end_time,capacity,booked_count,status,instructor_name,classes(is_online,location,class_types(name)))')
         .eq('user_id', user.id)
         .order('booked_at', { ascending: false })
         .limit(40),
       supabase
         .from('waitlist')
-        .select('id,schedule_id,position,class_schedules(id,start_time,end_time,capacity,booked_count,status,instructor_name,source_spots_remaining,classes(is_online,location,class_types(name)))')
+        .select('id,schedule_id,position,class_schedules(id,start_time,end_time,capacity,booked_count,status,instructor_name,classes(is_online,location,class_types(name)))')
         .eq('user_id', user.id)
         .order('created_at', { ascending: true }),
       supabase
         .from('class_schedules')
-        .select('id,start_time,end_time,capacity,booked_count,status,instructor_name,source_spots_remaining,classes(is_online,location,class_types(name))')
+        .select('id,start_time,end_time,capacity,booked_count,status,instructor_name,classes(is_online,location,class_types(name))')
         .in('status', ['scheduled', 'pending_capacity'])
         .gte('start_time', nowIso)
         .lte('start_time', horizonIso)
@@ -119,7 +118,7 @@ export default function MyBookings() {
     setLoadingHistory(true);
     try {
       const { data, error } = await supabase.from('bookings')
-        .select('id,schedule_id,status,checked_in,credits_used,class_schedules(id,start_time,end_time,capacity,booked_count,status,instructor_name,source_spots_remaining,classes(is_online,location,class_types(name)))')
+        .select('id,schedule_id,status,checked_in,credits_used,class_schedules(id,start_time,end_time,capacity,booked_count,status,instructor_name,classes(is_online,location,class_types(name)))')
         .eq('user_id', user.id).order('booked_at', { ascending: false }).range(bookings.length, bookings.length + 19);
       if (error) throw error;
       const older = (data ?? []) as unknown as BookingRow[];
@@ -289,7 +288,7 @@ export default function MyBookings() {
                   <div className="grid gap-3">
                     {dayClasses.map(cls => {
                       const booked = cls.booked_count ?? 0;
-                      const full = booked >= cls.capacity || cls.source_spots_remaining === 0;
+                      const full = booked >= cls.capacity;
                       const open = cls.status === 'scheduled' && bookingWithinWindow(new Date(cls.start_time), new Date());
                       const alreadyBooked = bookedScheduleIds.has(cls.id);
                       const onWaitlist = waitlistedIds.has(cls.id);
@@ -329,7 +328,7 @@ export default function MyBookings() {
                 <DrawerContent>
                   {selectedClass && (() => {
                     const booked = selectedClass.booked_count ?? 0;
-                    const full = booked >= selectedClass.capacity || selectedClass.source_spots_remaining === 0;
+                    const full = booked >= selectedClass.capacity;
                     const open = selectedClass.status === 'scheduled' && bookingWithinWindow(new Date(selectedClass.start_time), new Date());
                     const alreadyBooked = bookedScheduleIds.has(selectedClass.id);
                     const onWaitlist = waitlistedIds.has(selectedClass.id);

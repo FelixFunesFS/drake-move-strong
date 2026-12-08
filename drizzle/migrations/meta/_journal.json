@@ -295,6 +295,27 @@
       "when": 1796703991719,
       "tag": "0041_qualify_private_intake_pdf_access",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796705473783,
+      "tag": "0042_unify_class_occupancy",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796705513165,
+      "tag": "0043_clean_daily_occupancy_summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796705550425,
+      "tag": "0044_fix_occupancy_trigger_execution",
+      "breakpoints": true
     }
   ]
 }

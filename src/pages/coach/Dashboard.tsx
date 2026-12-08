@@ -193,24 +193,20 @@ export default function CoachDashboard() {
               {summary.isLoading && <div className="space-y-3"><Skeleton className="h-8 w-full" /><Skeleton className="h-8 w-full" /><Skeleton className="h-8 w-full" /></div>}
               {summary.isError && failed('Your class counts')}
               {summary.data && (
-                <table className="w-full table-fixed text-sm">
-                  <thead>
-                    <tr className="text-left text-muted-foreground">
-                      <th scope="col" className="w-1/2 pb-2 font-normal"><span className="sr-only">Measure</span></th>
-                      <th scope="col" className="pb-2 text-right font-normal">This month</th>
-                      <th scope="col" className="pb-2 text-right font-normal">Last month</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
+                <div className="text-sm">
+                  <div aria-hidden="true" className="grid grid-cols-[minmax(0,1fr)_4rem_4rem] gap-2 pb-2 text-right text-xs text-muted-foreground sm:grid-cols-[minmax(0,1fr)_6rem_6rem] sm:text-sm">
+                    <span className="text-left">Measure</span><span>This month</span><span>Last month</span>
+                  </div>
+                  <dl className="divide-y">
                     {SUMMARY_ROWS.map(row => (
-                      <tr key={row.key}>
-                        <th scope="row" className="py-3 text-left font-medium">{row.label}</th>
-                        <td className="py-3 text-right font-hero text-2xl tabular-nums">{summary.data.this_month[row.key]}</td>
-                        <td className="py-3 text-right font-hero text-2xl tabular-nums text-muted-foreground">{summary.data.last_month[row.key]}</td>
-                      </tr>
+                      <div key={row.key} className="grid grid-cols-[minmax(0,1fr)_4rem_4rem] items-center gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_6rem_6rem]">
+                        <dt className="min-w-0 font-medium">{row.label}</dt>
+                        <dd className="text-right font-hero text-2xl tabular-nums"><span className="sr-only">This month: </span>{summary.data.this_month[row.key]}</dd>
+                        <dd className="text-right font-hero text-2xl tabular-nums text-muted-foreground"><span className="sr-only">Last month: </span>{summary.data.last_month[row.key]}</dd>
+                      </div>
                     ))}
-                  </tbody>
-                </table>
+                  </dl>
+                </div>
               )}
             </div>
           </section>

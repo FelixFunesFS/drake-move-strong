@@ -205,7 +205,7 @@ export default function SessionsPanel() {
             </div>
             <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="session-notes">Internal note</Label><Textarea id="session-notes" value={draft.notes} onChange={event => set({ notes: event.target.value })} maxLength={300} /></div>
           </div>
-          {timeChanged && (editing?.booked_count ?? 0) > 0 && <p role="status" className="rounded-md bg-muted p-3 text-sm">Saving emails the new time to the {editing?.booked_count} booked member(s) and anyone on the waitlist.</p>}
+          {timeChanged && (editing?.booked_count ?? 0) > 0 && <p role="status" className="rounded-md bg-muted p-3 text-sm">Saving emails the new time to app-booked members and anyone on the waitlist.</p>}
           <DialogFooter><Button variant="outline" onClick={() => { setEditing(null); setCreating(false); }}>Close</Button><Button disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Saving…' : creating ? 'Add class' : 'Save changes'}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
@@ -213,7 +213,7 @@ export default function SessionsPanel() {
       <ConfirmDialog
         open={Boolean(cancelling)} onOpenChange={open => { if (!open) { setCancelling(null); setReason(''); } }}
         title="Cancel this class?"
-        description={cancelling ? `${cancelling.classes.class_types.name}, ${formatClassDayLong(cancelling.start_time)} at ${formatClassTime(cancelling.start_time)}. ${cancelling.booked_count ?? 0} booked member(s) and the waitlist are emailed and every credit is returned. This cannot be undone.` : ''}
+        description={cancelling ? `${cancelling.classes.class_types.name}, ${formatClassDayLong(cancelling.start_time)} at ${formatClassTime(cancelling.start_time)}. App-booked members and the waitlist are emailed and every app credit is returned. This cannot be undone.` : ''}
         confirmLabel="Cancel class and notify members" destructive busy={cancel.isPending} confirmDisabled={reason.trim().length < 3} onConfirm={() => cancel.mutate()}
       >
         <Textarea value={reason} onChange={event => setReason(event.target.value)} maxLength={300} placeholder="Reason members will see, e.g. Studio closed for the holiday" aria-label="Reason members will see" />

@@ -3811,6 +3811,14 @@ export type Database = {
         }
       }
       claim_member_import: { Args: { _environment: string }; Returns: Json }
+      class_effective_bookings: {
+        Args: {
+          _capacity: number
+          _native_bookings: number
+          _source_spots_remaining: number
+        }
+        Returns: number
+      }
       class_join_link: { Args: { _schedule_id: string }; Returns: string }
       coach_class_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       decline_account_deletion_internal: {
@@ -3958,6 +3966,10 @@ export type Database = {
           _remove_credits: number
         }
         Returns: number
+      }
+      refresh_class_occupancy_internal: {
+        Args: { _schedule_id: string }
+        Returns: undefined
       }
       refresh_native_punchpass_schedule: {
         Args: { _prune?: boolean }

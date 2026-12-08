@@ -63,3 +63,21 @@ test.skipIf(!url)('internal wallet and waitlist helpers are not callable by memb
     expect(policies.length).toBe(0);
   } finally { await sql.end(); }
 }, 30_000);
+
+test.skipIf(!url)('booking, waitlist, capacity editing and reports use the shared effective class count', async () => {
+  if (!url) return;
+  const sql = postgres(url, { max: 1, prepare: false });
+  try {
+    const functions = await sql`select proname, prosrc from pg_proc where pronamespace='public'::regnamespace and proname in ('class_effective_bookings','book_class_atomic','promote_waitlist_internal','update_class_session','report_attendance_internal')`;
+    const source = Object.fromEntries(functions.map(fn => [fn.proname, fn.prosrc]));
+    expect(source.class_effective_bookings).toContain('COALESCE(_native_bookings, 0)');
+    expect(source.class_effective_bookings).toContain('COALESCE(_capacity, 0) - _source_spots_remaining');
+    expect(source.book_class_atomic).toContain('v_count := COALESCE(v_s.booked_count, 0)');
+    expect(source.book_class_atomic).not.toContain('SET booked_count = v_count + 1');
+    expect(source.promote_waitlist_internal).toContain('SELECT booked_count INTO v_count FROM public.class_schedules');
+    expect(source.update_class_session).toContain('v_taken := COALESCE(v_s.booked_count, 0)');
+    expect(source.report_attendance_internal).toContain('public.class_effective_bookings(cs.capacity');
+    const triggers = await sql`select tgname from pg_trigger where not tgisinternal and tgname in ('trg_sync_booking_occupancy','trg_sync_schedule_occupancy')`;
+    expect(triggers.map(trigger => trigger.tgname).sort()).toEqual(['trg_sync_booking_occupancy', 'trg_sync_schedule_occupancy']);
+  } finally { await sql.end(); }
+}, 30_000);
