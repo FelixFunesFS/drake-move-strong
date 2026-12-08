@@ -384,3 +384,9 @@ Email refresh verification: 47 current editable templates, 12 nurture emails, on
 - [!] Auth designs are proposals only: activation requires separate email infrastructure setup; existing sign-in sending was not changed.
 - [!] Contact-form email delivery is currently unimplemented and requires a separate delivery change; no real contact, intake or member event was sent during this refresh.
 - [!] Existing external campaign broadcasts and PunchPass copies were not overwritten or scheduled. Native Gmail/Outlook/iOS and image-blocking checks remain; browser dark-mode and mobile previews were checked.
+
+## Current request: five distinguishable email samples
+- [x] Replace bulky email framing with system, personal, editorial, promotion and digest compositions; preserve copy and delivery policy.
+- [x] Verified five sample-only designs at 390/600px in Light/Dark without overflow or missing images; all 208 tests pass. Sent exactly five through Resend to envision@mkqconsulting.com with an idempotency key.
+- [!] Shared design updates are committed but not deployed to live email senders pending approval of this sample set; no campaigns or enrollments were started.
+- [!] Real Gmail/Outlook/iOS rendering and full campaign activation remain separate from sample approval.

@@ -1,4 +1,4 @@
-import { brandedEmail, emailButton, EMAIL_STYLE } from './emailDesign.ts';
+import { brandedEmail, emailButton, emailKindFor, emailSignature, EMAIL_STYLE } from './emailDesign.ts';
 import { EMAIL_ASSETS } from './emailAssets.ts';
 /** Turns an admin-editable template plus member context into a branded email, a text message and a calendar invite. Pure functions: no I/O. */
 export const APP_URL = "https://www.drake.fitness";
@@ -55,13 +55,14 @@ export function renderEmail(template: MessageTemplate, vars: TemplateVars, optio
   const htmlBody = paragraphs
     .map(block => `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1A1A1A">${linkify(escapeHtml(block)).replace(/\n/g, "<br>")}</p>`)
     .join("");
-  const button = ctaUrl && ctaLabel ? emailButton(ctaLabel, ctaUrl) : "";
+  const kind = emailKindFor(template.key, template.category);
+  const button = ctaUrl && ctaLabel ? emailButton(ctaLabel, ctaUrl, kind) : "";
   const preferences = options.unsubscribeUrl
     ? template.category === "essential"
       ? `This is a service message about your account. <a href="${APP_URL}/member/billing" class="email-footer-link" style="color:#4A5555">Manage email preferences</a>.`
       : `<a href="${escapeHtml(options.unsubscribeUrl)}" class="email-footer-link" style="color:#4A5555">Unsubscribe</a> or <a href="${APP_URL}/member/billing" class="email-footer-link" style="color:#4A5555">manage email preferences</a>.`
     : "";
-  const html = emailShell({ title: subject, preheader: (paragraphs[1] ?? paragraphs[0] ?? heading).slice(0, 160), heading, contentHtml: htmlBody + button, footerHtml: preferences, eyebrow: template.category === "essential" ? "Your account & classes" : template.category === "reminder" ? "Your next visit" : "From the studio", image: template.category === "marketing" && /^(promo\.|intro\.|milestone\.)/.test(template.key) ? { url: EMAIL_ASSETS[/^milestone\./.test(template.key) ? "community" : "training"], alt: "Training and community at Drake Fitness" } : undefined });
+  const html = emailShell({ title: subject, preheader: (paragraphs[1] ?? paragraphs[0] ?? heading).slice(0, 160), heading, kind, contentHtml: htmlBody + button + (kind === "personal" ? emailSignature() : ""), footerHtml: preferences, eyebrow: template.category === "essential" ? "Your account & classes" : template.category === "reminder" ? "Your next visit" : "From the studio", image: (kind === "editorial" || kind === "promotion") ? { url: EMAIL_ASSETS[/^milestone\./.test(template.key) ? "community" : "training"], alt: "Training and community at Drake Fitness" } : undefined });
   const text = [heading.toUpperCase(), "", body, ...(ctaUrl && ctaLabel ? ["", `${ctaLabel}: ${ctaUrl}`] : []), "", `Drake Fitness · ${STUDIO_ADDRESS} · ${STUDIO_PHONE}`,
     ...(options.unsubscribeUrl && template.category !== "essential" ? [`Unsubscribe: ${options.unsubscribeUrl}`] : [])].join("\n");
   return { subject, html, text };

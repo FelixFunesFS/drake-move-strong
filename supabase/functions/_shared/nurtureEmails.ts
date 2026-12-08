@@ -27,10 +27,11 @@ export const NURTURE_EMAILS: NurtureEmail[] = [
 ];
 const alts = { welcome: 'David Drake with his dog in the Drake Fitness studio', studio: 'Inside the Drake Fitness studio', coach: 'David Drake at Drake Fitness', community: 'The Drake Fitness community at the studio', training: 'A group training session at Drake Fitness' };
 export function renderNurtureEmail(email: NurtureEmail): string {
-  return brandedEmail({ title: email.subject, heading: email.heading, preheader: email.preheader,
+  const kind = email.sequence === 'win-back' && email.photo ? 'promotion' : !email.photo ? 'personal' : 'editorial';
+  return brandedEmail({ kind, title: email.subject, heading: email.heading, preheader: email.preheader,
     eyebrow: email.sequence === 'new-lead' ? 'Your Drake Fitness intro' : 'Back to the studio',
     image: email.photo ? { url: EMAIL_ASSETS[email.photo], alt: alts[email.photo] } : undefined,
-    contentHtml: email.paragraphs.map(emailParagraph).join('') + (email.cta ? emailButton(email.cta.label, email.cta.url) : '') + emailSignature(),
+    contentHtml: email.paragraphs.map(emailParagraph).join('') + (email.cta ? emailButton(email.cta.label, email.cta.url, kind) : '') + emailSignature(),
     footerHtml: '<a class="email-footer-link" href="https://www.drake.fitness/member/billing" style="color:#4A5555">Manage email preferences</a>',
   });
 }

@@ -1,0 +1,25 @@
+/** Exactly five design-review samples; never enrolls members or sends email. */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { brandedEmail, emailParagraph, emailButton, emailSignature, htmlEscape, EMAIL_STYLE } from '../supabase/functions/_shared/emailDesign.ts';
+import { EMAIL_ASSETS } from '../supabase/functions/_shared/emailAssets.ts';
+import { NURTURE_EMAILS, renderNurtureEmail } from '../supabase/functions/_shared/nurtureEmails.ts';
+const out = '/tmp/drake-email-samples';
+mkdirSync(out, { recursive: true });
+const s = EMAIL_STYLE;
+const note = 'Design sample only. Names, class times and dates below are illustrative; no booking, offer or campaign has been created.';
+const footer = 'Design preview only · <a href="https://www.drake.fitness/member/billing">Manage email preferences</a>';
+const rows = [['Class', 'KB Strong'], ['When', 'Wednesday, December 9 · 9:00 AM ET'], ['Coach', 'Drake Fitness instructor'], ['Where', '95 Tall Oak Ave, Suite 102']];
+const details = `<table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;border-top:1px solid ${s.line}">${rows.map(([label, value]) => `<tr><td style="padding:14px 0;border-bottom:1px solid ${s.line};font-size:14px;color:${s.muted};width:28%">${label}</td><td style="padding:14px 0 14px 12px;border-bottom:1px solid ${s.line};font-size:15px;color:${s.ink}">${htmlEscape(value)}</td></tr>`).join('')}</table>`;
+const winback = NURTURE_EMAILS.find(e => e.sequence === 'win-back' && e.dayLabel === 'Day 4');
+if (!winback) throw new Error('Missing win-back sample');
+const samples = [
+  { key: '01-system', subject: 'System · Your class booking', html: brandedEmail({ kind: 'system', title: 'Your class booking', heading: 'Your spot is saved.', preheader: 'Your class details, all in one place.', eyebrow: 'Booking confirmation', contentHtml: emailParagraph('Hi Alex, here are the details for your upcoming class.') + details + emailButton('View my bookings', 'https://www.drake.fitness/member/bookings', 'system'), footerHtml: footer }) },
+  { key: '02-personal', subject: 'Personal · A quick note from David', html: brandedEmail({ kind: 'personal', title: 'A quick note from David', heading: 'How’s it going?', preheader: 'A personal check-in from David.', contentHtml: emailParagraph('Hi Alex,') + emailParagraph('How did your first class feel? Is there a movement you’d like to talk through before your next visit?') + emailParagraph('Just reply and let me know. We can work from where you are today.') + emailSignature(), footerHtml: footer }) },
+  { key: '03-holiday-editorial', subject: 'Holiday / editorial · A note of thanks', html: brandedEmail({ kind: 'editorial', title: 'A note of thanks', heading: 'Good people. Strong community.', preheader: 'Season’s greetings from Drake Fitness.', eyebrow: 'A note from the studio', image: { url: EMAIL_ASSETS.community, alt: 'The Drake Fitness community in the studio' }, contentHtml: emailParagraph('As the year winds down, thank you for making Drake Fitness part of your life.') + emailParagraph('Wishing you time to rest, reconnect and enjoy the people who matter to you. We look forward to seeing you in the studio.') + emailSignature(), footerHtml: footer }) },
+  { key: '04-winback', subject: 'Win-back · Start from where you are', html: renderNurtureEmail(winback) },
+  { key: '05-schedule', subject: 'Schedule · Your week at Drake', html: brandedEmail({ kind: 'digest', title: 'Your week at Drake', heading: 'Make room for your week.', preheader: 'Your sample weekly class agenda.', eyebrow: 'Weekly schedule · sample week', contentHtml: emailParagraph('A few class times to help you plan. Check the live schedule for current availability.') + `<table width="100%" cellpadding="0" cellspacing="0">${[['MON', 'Mobility', '9:00 AM'], ['WED', 'KB Strong', '9:00 AM'], ['FRI', 'Strength & mobility', '9:00 AM']].map(([day, title, time]) => `<tr><td width="54" style="padding:20px 0;border-top:1px solid ${s.line};font-size:13px;font-weight:700;color:${s.teal}">${day}</td><td style="padding:20px 8px;border-top:1px solid ${s.line};font-size:16px;line-height:24px"><strong>${title}</strong><br><span style="font-size:14px;color:${s.muted}">${time} ET · illustrative</span></td></tr>`).join('')}</table>` + emailButton('See the live schedule', 'https://www.drake.fitness/schedule', 'digest'), footerHtml: footer }) },
+];
+const batch = samples.map(e => ({ from: 'Drake Fitness <members@drake.fitness>', reply_to: 'ddrake311@gmail.com', to: ['envision@mkqconsulting.com'], subject: `[Drake design sample ${e.key.slice(0, 2)}/05] ${e.subject}`, html: e.html.replace('</td></tr></table>\n<!--[if mso]>', `<p style="font-size:12px;line-height:18px;color:${s.muted};padding:0 24px">${note}</p></td></tr></table>\n<!--[if mso]>`), text: `${note}\n\n${e.subject}\nView the current schedule: https://www.drake.fitness/schedule` }));
+for (const [i, e] of samples.entries()) writeFileSync(`${out}/${e.key}.html`, batch[i].html);
+writeFileSync(`${out}/batch.json`, JSON.stringify(batch));
+console.log(`Rendered ${batch.length} samples, only for envision@mkqconsulting.com`);
