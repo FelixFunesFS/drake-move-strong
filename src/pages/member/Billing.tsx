@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe-js';
 import { AlertTriangle, ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
@@ -31,6 +31,7 @@ export default function Billing() {
   const [params, setParams] = useSearchParams();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
+  const actionPending = useRef(false);
   const [activeView, setActiveView] = useState('plan');
   const [failure, setFailure] = useState('');
   const [result, setResult] = useState('');
@@ -51,24 +52,27 @@ export default function Billing() {
   }, [sessionId, environment]);
 
   async function checkout(priceId: string) {
-    if (!environment) return;
+    if (!environment || actionPending.current) return;
+    actionPending.current = true;
     setBusy(priceId); setFailure(''); setResult(''); setParams({});
     try {
       const response = await billingRequest<{ clientSecret: string }>('create-checkout', { priceId, environment });
       setClientSecret(response.clientSecret);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (cause) { setFailure(cause instanceof Error ? cause.message : 'Checkout unavailable'); }
-    finally { setBusy(''); }
+    finally { actionPending.current = false; setBusy(''); }
   }
   async function close() {
-    if (!environment) return;
+    if (!environment || actionPending.current) return;
+    actionPending.current = true;
     setBusy('close');
     try { await billingRequest('billing-session', { environment, action: 'close' }); setClientSecret(null); setFailure(''); setResult('Unfinished checkout closed. You can choose again.'); }
     catch (cause) { setFailure(cause instanceof Error ? cause.message : 'Could not close checkout'); }
-    finally { setBusy(''); }
+    finally { actionPending.current = false; setBusy(''); }
   }
   async function portal() {
-    if (!environment) return;
+    if (!environment || actionPending.current) return;
+    actionPending.current = true;
     const tab = window.open('about:blank', '_blank');
     setBusy('portal'); setFailure('');
     try {
@@ -76,7 +80,7 @@ export default function Billing() {
       if (tab) { tab.opener = null; tab.location.href = response.url; }
       else setFailure('Allow pop-ups to open your billing account.');
     } catch (cause) { tab?.close(); setFailure(cause instanceof Error ? cause.message : 'Billing account unavailable'); }
-    finally { setBusy(''); }
+    finally { actionPending.current = false; setBusy(''); }
   }
 
   const membership = data?.membership;
@@ -108,7 +112,7 @@ export default function Billing() {
             <div role="alert" className="rounded-lg border border-destructive p-4 text-destructive">
               <p>{message}</p>
               {message === CHECKOUT_CONFLICT
-                ? <Button variant="outline" disabled={Boolean(busy)} onClick={close} className="mt-3"><ArrowLeft className="h-4 w-4" />{busy === 'close' ? 'Closing…' : 'Close unfinished checkout'}</Button>
+                ? <Button variant="outline" disabled={Boolean(busy)} onClick={close} loading={busy === 'close'} loadingText="Closing…" className="mt-3"><ArrowLeft className="h-4 w-4" />Close unfinished checkout</Button>
                 : message.includes('waiver') ? <Button asChild variant="link" className="px-0"><Link to="/member/contracts">Open Contracts</Link></Button> : null}
             </div>
           )}
@@ -121,13 +125,13 @@ export default function Billing() {
               <p className="flex-1 text-sm"><strong>{usd(extras.data.balanceDueCents)} is due.</strong> Pay it now to keep booking without interruption.</p>
               {extras.data.payUrl
                 ? <Button asChild size="sm"><a href={extras.data.payUrl} target="_blank" rel="noopener noreferrer">Pay now</a></Button>
-                : <Button size="sm" disabled={Boolean(busy)} onClick={portal}>Update payment method</Button>}
+                : <Button size="sm" disabled={Boolean(busy)} onClick={portal} loading={busy === 'portal'} loadingText="Opening…">Update payment method</Button>}
             </div>
           )}
 
           {clientSecret && environment ? (
             <section className="space-y-4">
-              <Button variant="ghost" disabled={Boolean(busy)} onClick={close}><ArrowLeft className="h-4 w-4" />Back</Button>
+              <Button variant="ghost" disabled={Boolean(busy)} onClick={close} loading={busy === 'close'} loadingText="Closing…"><ArrowLeft className="h-4 w-4" />Back</Button>
               <EmbeddedCheckoutProvider stripe={getStripe()} options={{ clientSecret }}><EmbeddedCheckout /></EmbeddedCheckoutProvider>
             </section>
           ) : extras.data && environment && (

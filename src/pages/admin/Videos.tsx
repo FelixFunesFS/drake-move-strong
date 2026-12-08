@@ -287,7 +287,7 @@ export default function AdminVideos() {
                 </DialogHeader>
                 <form onSubmit={(e) => {
                   e.preventDefault();
-                  saveVideoMutation.mutate(videoForm);
+                  if (!saveVideoMutation.isPending) saveVideoMutation.mutate(videoForm);
                 }} className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="col-span-2">
@@ -427,8 +427,8 @@ export default function AdminVideos() {
                     <Button type="button" variant="outline" onClick={() => setVideoDialogOpen(false)}>
                       Cancel
                     </Button>
-                    <Button type="submit" disabled={saveVideoMutation.isPending}>
-                      {saveVideoMutation.isPending ? 'Saving...' : 'Save Video'}
+                    <Button type="submit" loading={saveVideoMutation.isPending} loadingText="Saving…">
+                      Save Video
                     </Button>
                   </div>
                 </form>
@@ -537,7 +537,7 @@ export default function AdminVideos() {
                 </DialogHeader>
                 <form onSubmit={(e) => {
                   e.preventDefault();
-                  saveCategoryMutation.mutate(categoryForm);
+                  if (!saveCategoryMutation.isPending) saveCategoryMutation.mutate(categoryForm);
                 }} className="space-y-4">
                   <div>
                     <Label>Name *</Label>
@@ -594,8 +594,8 @@ export default function AdminVideos() {
                     <Button type="button" variant="outline" onClick={() => setCategoryDialogOpen(false)}>
                       Cancel
                     </Button>
-                    <Button type="submit" disabled={saveCategoryMutation.isPending}>
-                      {saveCategoryMutation.isPending ? 'Saving...' : 'Save Category'}
+                    <Button type="submit" loading={saveCategoryMutation.isPending} loadingText="Saving…">
+                      Save Category
                     </Button>
                   </div>
                 </form>

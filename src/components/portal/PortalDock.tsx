@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { motion, MotionConfig } from 'framer-motion';
 import { MoreHorizontal, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 export interface PortalDockItem {
   href: string;
@@ -17,7 +18,7 @@ interface PortalDockProps {
 }
 
 const slot = 'relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-medium transition-colors';
-const idle = 'text-muted-foreground hover:bg-muted hover:text-foreground';
+const idle = 'text-muted-foreground hover:bg-highlight hover:text-highlight-foreground focus-visible:bg-highlight focus-visible:text-highlight-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** Fixed phone navigation shared by the Member, Coach and Owner portals. */
 export function PortalDock({ label, items, onOpenMore }: PortalDockProps) {
@@ -51,10 +52,10 @@ export function PortalDock({ label, items, onOpenMore }: PortalDockProps) {
           );
         })}
         {onOpenMore && (
-          <button type="button" onClick={onOpenMore} className={cn(slot, idle)}>
+          <Button type="button" variant="ghost" onClick={onOpenMore} className={cn(slot, idle, 'h-14 px-0 normal-case tracking-normal [&_svg]:size-5')}>
             <MoreHorizontal className="h-5 w-5" aria-hidden />
             <span>More</span>
-          </button>
+          </Button>
         )}
       </nav>
     </MotionConfig>

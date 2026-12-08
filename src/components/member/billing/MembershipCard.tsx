@@ -82,7 +82,7 @@ export default function MembershipCard({ membership, extras, environment, busy, 
       {hold?.status === 'requested' && (
         <div className="flex flex-col gap-3 border-t bg-accent/15 px-5 py-4 text-sm sm:flex-row sm:items-center sm:px-6">
           <p className="flex-1"><strong>Hold requested</strong> for {hold.weeks} week{hold.weeks === 1 ? '' : 's'}. We will email you once it is reviewed.</p>
-          <Button size="sm" variant="outline" disabled={Boolean(working)} onClick={() => run('withdraw', async () => { const { error } = await supabase.rpc('cancel_hold_request', { _hold_id: hold.id }); if (error) throw error; }, 'Hold request withdrawn')}>{working === 'withdraw' ? 'Withdrawing…' : 'Withdraw request'}</Button>
+          <Button size="sm" variant="outline" disabled={Boolean(working)} loading={working === 'withdraw'} loadingText="Withdrawing…" onClick={() => run('withdraw', async () => { const { error } = await supabase.rpc('cancel_hold_request', { _hold_id: hold.id }); if (error) throw error; }, 'Hold request withdrawn')}>Withdraw request</Button>
         </div>
       )}
       {hold?.status === 'approved' && hold.starts_at && hold.ends_at && (
@@ -94,14 +94,14 @@ export default function MembershipCard({ membership, extras, environment, busy, 
       {pendingPlan && membership?.pending_change_at && (
         <div className="flex flex-col gap-3 border-t bg-accent/15 px-5 py-4 text-sm sm:flex-row sm:items-center sm:px-6">
           <p className="flex-1"><strong>Changing to {pendingPlan.name}</strong> on {day(membership.pending_change_at)}. You keep {plan?.name} until then.</p>
-          <Button size="sm" variant="outline" disabled={Boolean(working)} onClick={() => run('keep', () => billingRequest('billing-actions', { action: 'cancel_plan_change', environment }), `You are staying on ${plan?.name}`)}>{working === 'keep' ? 'Saving…' : `Keep ${plan?.name}`}</Button>
+          <Button size="sm" variant="outline" disabled={Boolean(working)} loading={working === 'keep'} loadingText="Saving…" onClick={() => run('keep', () => billingRequest('billing-actions', { action: 'cancel_plan_change', environment }), `You are staying on ${plan?.name}`)}>{`Keep ${plan?.name}`}</Button>
         </div>
       )}
 
       {recurring && changesLockedNote && <p className="border-t px-5 py-3 text-sm text-muted-foreground sm:px-6">{changesLockedNote}</p>}
       {recurring && (
         <div className="flex flex-col gap-2 border-t p-5 sm:flex-row sm:flex-wrap sm:px-6">
-          {membership!.stripe_customer_id && <Button variant="outline" disabled={Boolean(busy)} onClick={onPortal}><ExternalLink className="h-4 w-4" />{busy === 'portal' ? 'Opening…' : 'Manage payments & cancellation'}</Button>}
+          {membership?.stripe_customer_id && <Button variant="outline" disabled={Boolean(busy)} loading={busy === 'portal'} loadingText="Opening…" onClick={onPortal}><ExternalLink className="h-4 w-4" />Manage payments & cancellation</Button>}
           {canChange && otherPlan && <Button variant="outline" onClick={() => setDialog('plan')}><ArrowLeftRight className="h-4 w-4" />Switch to {otherPlan.name}</Button>}
           {canChange && <Button variant="ghost" onClick={() => setDialog('hold')}><PauseCircle className="h-4 w-4" />Request a hold</Button>}
         </div>

@@ -21,7 +21,7 @@ export default function PurchaseOptions({ products, showMemberships, showPacks, 
                 <h3 className="font-heading text-lg font-semibold">{offer.name}</h3>
                 <p className="font-hero text-4xl">${offer.price}{offer.renewal ? <span className="ml-2 font-sans text-sm text-muted-foreground">{offer.price === offer.renewal ? '/ 4 weeks' : 'first 4 weeks'}</span> : null}</p>
                 <p className="flex-1 text-sm text-muted-foreground">{offer.description}</p>
-                <Button disabled={locked} onClick={() => onCheckout(offer.key)}><CreditCard className="h-4 w-4" />{busy === offer.key ? 'Preparing…' : offer.price === 0 ? 'Claim free intro' : 'Choose membership'}</Button>
+                <Button disabled={locked} loading={busy === offer.key} loadingText="Preparing…" onClick={() => onCheckout(offer.key)}><CreditCard className="h-4 w-4" />{offer.price === 0 ? 'Claim free intro' : 'Choose membership'}</Button>
               </article>
             ))}
           </div>
@@ -37,7 +37,7 @@ export default function PurchaseOptions({ products, showMemberships, showPacks, 
                 <h3 className="flex items-center gap-2 font-heading text-lg font-semibold"><Ticket className="h-5 w-5 text-primary" />{product.name}</h3>
                 <p className="font-hero text-4xl">{usd(product.price_cents)}{product.credits > 1 && <span className="ml-2 font-sans text-sm text-muted-foreground">{usd(Math.round(product.price_cents / product.credits))} a class</span>}</p>
                 <p className="flex-1 text-sm text-muted-foreground">{product.description}</p>
-                <Button variant="outline" disabled={locked} onClick={() => onCheckout(product.product_key)}><CreditCard className="h-4 w-4" />{busy === product.product_key ? 'Preparing…' : `Buy ${product.name.toLowerCase().startsWith('drop') ? 'a drop-in' : 'pack'}`}</Button>
+                <Button variant="outline" disabled={locked} loading={busy === product.product_key} loadingText="Preparing…" onClick={() => onCheckout(product.product_key)}><CreditCard className="h-4 w-4" />{`Buy ${product.name.toLowerCase().startsWith('drop') ? 'a drop-in' : 'pack'}`}</Button>
               </article>
             ))}
           </div>

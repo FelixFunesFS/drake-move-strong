@@ -124,7 +124,7 @@ export default function MemberDashboard() {
                 <div className="mt-4 flex flex-wrap gap-2">
                   {next.classes?.is_online && <Button variant="gold" onClick={() => joinOnline(next.id)}><Monitor className="h-4 w-4" />Join on Zoom</Button>}
                   <Button variant="outline" onClick={() => downloadClassIcs({ uid: nextBooking.id, title: `${className(next)} — Drake Fitness`, start: next.start_time, end: next.end_time, location: next.classes?.is_online ? 'Zoom (online)' : STUDIO_ADDRESS })}><CalendarPlus className="h-4 w-4" />Add to calendar</Button>
-                  <Button variant="ghost" disabled={busyId === nextBooking.id} onClick={() => cancel(nextBooking.id)}>{busyId === nextBooking.id ? 'Cancelling…' : 'Cancel'}</Button>
+                  <Button variant="ghost" disabled={Boolean(busyId)} loading={busyId === nextBooking.id} loadingText="Cancelling…" onClick={() => cancel(nextBooking.id)}>Cancel</Button>
                   {(home.data?.upcoming.length ?? 0) > 1 && <Button asChild variant="link"><Link to="/member/bookings">+{(home.data?.upcoming.length ?? 0) - 1} more booked</Link></Button>}
                 </div>
               </>
@@ -156,7 +156,7 @@ export default function MemberDashboard() {
                         <p className={cn('text-xs font-medium', left === 0 ? 'text-muted-foreground' : 'text-link')}>{left === 0 ? 'Full · waitlist open' : `${left} spots left`}</p>
                       </div>
                       {hasCredits
-                        ? <Button variant={left === 0 ? 'secondary' : 'default'} disabled={busyId === session.id} onClick={() => book(session.id)} aria-label={`${left === 0 ? 'Join waitlist for' : 'Book'} ${className(session)} ${formatClassDay(session.start_time)} ${formatClassTime(session.start_time)}`}>{busyId === session.id ? '…' : left === 0 ? 'Waitlist' : 'Book'}</Button>
+                        ? <Button variant={left === 0 ? 'secondary' : 'default'} disabled={Boolean(busyId)} loading={busyId === session.id} loadingText={left === 0 ? "Joining…" : "Booking…"} onClick={() => book(session.id)} aria-label={`${left === 0 ? 'Join waitlist for' : 'Book'} ${className(session)} ${formatClassDay(session.start_time)} ${formatClassTime(session.start_time)}`}>{left === 0 ? 'Waitlist' : 'Book'}</Button>
                         : <Button asChild variant="outline"><Link to="/member/billing">Get credits</Link></Button>}
                     </li>
                   );
@@ -191,7 +191,7 @@ export default function MemberDashboard() {
               { to: '/member/videos', label: 'Videos', icon: PlayCircle },
               { to: '/member/challenges', label: 'Challenges', icon: Trophy },
             ].map(item => (
-              <Link key={item.to} to={item.to} className="group flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-xl px-1 py-2 text-center text-xs font-medium transition-[background-color,transform] duration-100 active:scale-[0.98] hover:bg-muted active:scale-[0.98] sm:text-sm">
+              <Link key={item.to} to={item.to} className="group flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-xl px-1 py-2 text-center text-xs font-medium transition-[background-color,transform] duration-100 hover:bg-highlight sm:text-sm">
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-highlight text-highlight-foreground transition-transform group-hover:-translate-y-0.5"><item.icon className="h-5 w-5" /></span>{item.label}
               </Link>
             ))}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { Calendar, CheckCircle2, Clock, Loader2, MapPin, Monitor, Users, Wallet } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -55,6 +55,7 @@ export default function MyBookings() {
   const [upcomingClasses, setUpcomingClasses] = useState<ScheduleRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const actionPending = useRef(false);
   const [selectedClass, setSelectedClass] = useState<ScheduleRow | null>(null);
 
   const env = billingEnvironment();
@@ -131,24 +132,31 @@ export default function MyBookings() {
 
   const handleBook = async (scheduleId: string) => {
     if (!online) { toast.error("You're offline. Reconnect to book a class."); return; }
+    if (actionPending.current) return false;
+    actionPending.current = true;
     setBusyId(scheduleId);
     try {
       const { data, error } = await withTimeout(supabase.rpc('book_class_atomic', { _schedule_id: scheduleId, _environment: env }));
-      if (error) { toast.error(error.message); return; }
+      if (error) { toast.error(error.message); return false; }
       const res = data as { outcome?: string; waitlist_position?: number } | null;
       toast.success(res?.outcome === 'waitlisted' ? `Added to waitlist (#${res.waitlist_position})` : 'Class booked');
       flushQueuedMessages();
       void load();
+      return true;
     } catch (cause) {
       if (isTimeoutError(cause)) toast.error(cause.message, { action: { label: 'Retry', onClick: () => void handleBook(scheduleId) } });
       else toast.error(cause instanceof Error ? cause.message : 'Could not book class');
+      return false;
     } finally {
+      actionPending.current = false;
       setBusyId(null);
     }
   };
 
   const handleCancel = async (bookingId: string) => {
     if (!online) { toast.error("You're offline. Reconnect to cancel a booking."); return; }
+    if (actionPending.current) return;
+    actionPending.current = true;
     setBusyId(bookingId);
     try {
       const { data, error } = await withTimeout(supabase.rpc('cancel_booking_atomic', { _booking_id: bookingId, _environment: env }));
@@ -161,12 +169,15 @@ export default function MyBookings() {
       if (isTimeoutError(cause)) toast.error(cause.message, { action: { label: 'Retry', onClick: () => void handleCancel(bookingId) } });
       else toast.error(cause instanceof Error ? cause.message : 'Could not cancel booking');
     } finally {
+      actionPending.current = false;
       setBusyId(null);
     }
   };
 
   const handleLeaveWaitlist = async (waitlistId: string) => {
     if (!online) { toast.error("You're offline. Reconnect to update the waitlist."); return; }
+    if (actionPending.current) return;
+    actionPending.current = true;
     setBusyId(waitlistId);
     try {
       const { error } = await withTimeout(supabase.from('waitlist').delete().eq('id', waitlistId));
@@ -177,6 +188,7 @@ export default function MyBookings() {
       if (isTimeoutError(cause)) toast.error(cause.message, { action: { label: 'Retry', onClick: () => void handleLeaveWaitlist(waitlistId) } });
       else toast.error(cause instanceof Error ? cause.message : 'Could not leave waitlist');
     } finally {
+      actionPending.current = false;
       setBusyId(null);
     }
   };
@@ -238,8 +250,8 @@ export default function MyBookings() {
                                 Add to calendar
                               </Button>
                             )}
-                            <Button variant="outline" size="sm" disabled={!online || busyId === b.id} title={!online ? "You're offline" : undefined} onClick={() => handleCancel(b.id)}>
-                              {!online ? 'Offline' : busyId === b.id ? 'Cancelling…' : 'Cancel Booking'}
+                            <Button variant="outline" size="sm" disabled={!online || Boolean(busyId)} loading={busyId === b.id} loadingText="Cancelling…" onClick={() => handleCancel(b.id)}>
+                              {!online ? 'Offline' : 'Cancel Booking'}
                             </Button>
                           </div>
                         </CardContent>
@@ -265,7 +277,7 @@ export default function MyBookings() {
                               {w.class_schedules ? formatClassStart(w.class_schedules.start_time) : ''}
                             </p>
                           </div>
-                          <Button variant="ghost" size="sm" disabled={!online || busyId === w.id} title={!online ? "You're offline" : undefined} onClick={() => handleLeaveWaitlist(w.id)}>
+                          <Button variant="ghost" size="sm" disabled={!online || Boolean(busyId)} loading={busyId === w.id} loadingText="Leaving…" onClick={() => handleLeaveWaitlist(w.id)}>
                             {!online ? 'Offline' : 'Leave Waitlist'}
                           </Button>
                         </CardContent>
@@ -310,11 +322,11 @@ export default function MyBookings() {
                             <Button
                               size="sm"
                               variant={full ? 'secondary' : 'default'}
-                              disabled={!online || !open || alreadyBooked || onWaitlist || busyId === cls.id}
-                              title={!online ? "You're offline" : undefined}
+                              disabled={!online || !open || alreadyBooked || onWaitlist || Boolean(busyId)}
+                              loading={busyId === cls.id} loadingText={full ? "Joining…" : "Booking…"}
                               onClick={(e) => { e.stopPropagation(); void handleBook(cls.id); }}
                             >
-                              {!online ? 'Offline' : alreadyBooked ? 'Booked' : onWaitlist ? 'Waitlisted' : !open ? cls.status === 'pending_capacity' ? 'Opening Soon' : 'Closed' : busyId === cls.id ? 'Working…' : full ? 'Join Waitlist' : 'Book Spot'}
+                              {!online ? 'Offline' : alreadyBooked ? 'Booked' : onWaitlist ? 'Waitlisted' : !open ? cls.status === 'pending_capacity' ? 'Opening Soon' : 'Closed' : full ? 'Join Waitlist' : 'Book Spot'}
                             </Button>
                           </CardContent>
                         </Card>
@@ -361,14 +373,14 @@ export default function MyBookings() {
                         <DrawerFooter>
                           <Button
                             variant={full ? 'secondary' : 'default'}
-                            disabled={!online || !open || alreadyBooked || onWaitlist || busyId === selectedClass.id}
-                            title={!online ? "You're offline" : undefined}
+                            disabled={!online || !open || alreadyBooked || onWaitlist || Boolean(busyId)}
+                            loading={busyId === selectedClass.id} loadingText={full ? "Joining…" : "Booking…"}
                             onClick={async () => {
-                              await handleBook(selectedClass.id);
-                              setSelectedClass(null);
+                              const booked = await handleBook(selectedClass.id);
+                              if (booked) setSelectedClass(null);
                             }}
                           >
-                            {alreadyBooked ? 'Already Booked' : onWaitlist ? 'On Waitlist' : !open ? selectedClass.status === 'pending_capacity' ? 'Opening Soon' : 'Booking Closed' : busyId === selectedClass.id ? 'Working…' : full ? 'Join Waitlist' : 'Confirm Booking'}
+                            {alreadyBooked ? 'Already Booked' : onWaitlist ? 'On Waitlist' : !open ? selectedClass.status === 'pending_capacity' ? 'Opening Soon' : 'Booking Closed' : full ? 'Join Waitlist' : 'Confirm Booking'}
                           </Button>
                           <DrawerClose asChild>
                             <Button variant="outline">Close</Button>
@@ -402,7 +414,7 @@ export default function MyBookings() {
                     ))}
                   </div>
                 )}
-                {(past.length > historyLimit || hasOlderBookings) && <Button variant="outline" disabled={loadingHistory} onClick={() => void showMoreHistory()}>{loadingHistory ? 'Loading…' : 'Show more'}</Button>}
+                {(past.length > historyLimit || hasOlderBookings) && <Button variant="outline" loading={loadingHistory} loadingText="Loading…" onClick={() => void showMoreHistory()}>Show more</Button>}
               </section>}
             </>
           )}

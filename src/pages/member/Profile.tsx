@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { SEO } from '@/components/SEO';
@@ -28,6 +28,7 @@ export default function MemberProfile() {
   const { user, profile } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const saving = useRef(false);
   
   const [formData, setFormData] = useState<ProfileData>({
     first_name: '',
@@ -77,8 +78,8 @@ export default function MemberProfile() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
-
+    if (!user || saving.current) return;
+    saving.current = true;
     setIsSaving(true);
     try {
       const { error } = await supabase
@@ -100,6 +101,7 @@ export default function MemberProfile() {
       console.error('Error updating profile:', error);
       toast.error('Failed to update profile');
     } finally {
+      saving.current = false;
       setIsSaving(false);
     }
   };
@@ -136,7 +138,8 @@ export default function MemberProfile() {
           </div>
 
           <Tabs defaultValue="details"><TabsList aria-label="Profile views" className="grid h-auto w-full grid-cols-2"><TabsTrigger value="details" className="min-h-11">My details</TabsTrigger><TabsTrigger value="settings" className="min-h-11">App & privacy</TabsTrigger></TabsList><TabsContent value="details" className="mt-5">
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-6" aria-busy={isSaving}>
+            <fieldset disabled={isSaving} className="min-w-0 space-y-6">
             {/* Personal Information */}
             <Card className="shadow-card">
               <CardHeader>
@@ -245,20 +248,11 @@ export default function MemberProfile() {
 
             {/* Save Button */}
             <div className="flex justify-end">
-              <Button type="submit" disabled={isSaving} size="lg">
-                {isSaving ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="mr-2 h-4 w-4" />
-                    Save Changes
-                  </>
-                )}
+              <Button type="submit" loading={isSaving} loadingText="Saving…" size="lg">
+                <Save className="h-4 w-4" />Save Changes
               </Button>
             </div>
+            </fieldset>
           </form>
           </TabsContent><TabsContent value="settings" className="mt-5 space-y-5"><AppInstall />
           <Card className="shadow-card">

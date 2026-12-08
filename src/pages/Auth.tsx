@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { useStaffMode } from '@/hooks/useStaffMode';
@@ -28,6 +28,7 @@ export default function Auth() {
   const { installed } = useAppInstall();
   
   const [isLoading, setIsLoading] = useState(false);
+  const submitting = useRef(false);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [showSignupPassword, setShowSignupPassword] = useState(false);
   // An activation invite opens the sign-up form with the invited email filled in.
@@ -70,6 +71,7 @@ export default function Auth() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting.current) return;
     setLoginError(null);
     
     // Validate inputs
@@ -89,8 +91,9 @@ export default function Auth() {
       return;
     }
 
+    submitting.current = true;
     setIsLoading(true);
-    
+    try {
     const { error } = await signIn(loginEmail.trim(), loginPassword);
     
     if (error) {
@@ -105,10 +108,15 @@ export default function Auth() {
     
     toast.success('Welcome back!');
     // Navigation handled by useEffect
+    } catch {
+      const message = 'Unable to sign in. Please try again.';
+      setLoginError({ message }); toast.error(message);
+    } finally { submitting.current = false; setIsLoading(false); }
   };
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting.current) return;
     setSignupError(null);
     
     // Validate inputs
@@ -135,8 +143,9 @@ export default function Auth() {
       return;
     }
 
+    submitting.current = true;
     setIsLoading(true);
-    
+    try {
     const { error } = await signUp(
       signupEmail.trim(), 
       signupPassword, 
@@ -162,6 +171,10 @@ export default function Auth() {
     trackMetaEvent('CompleteRegistration', { content_name: 'Member Signup' });
     toast.success('Account created successfully! Welcome to Drake Fitness.');
     // Navigation handled by useEffect
+    } catch {
+      const message = 'Unable to create your account. Please try again.';
+      setSignupError({ message }); toast.error(message);
+    } finally { submitting.current = false; setIsLoading(false); }
   };
 
   if (authLoading) {
@@ -208,8 +221,8 @@ export default function Auth() {
             </div>
               <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v as 'login' | 'signup'); setLoginError(null); setSignupError(null); }}>
                 <TabsList className="mb-5 grid w-full grid-cols-2 rounded-md border border-border bg-muted p-1">
-                  <TabsTrigger className="rounded-sm border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-highlight data-[state=active]:font-semibold data-[state=active]:text-highlight-foreground data-[state=active]:shadow-none" value="login">Sign In</TabsTrigger>
-                  <TabsTrigger className="rounded-sm border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-highlight data-[state=active]:font-semibold data-[state=active]:text-highlight-foreground data-[state=active]:shadow-none" value="signup">Create Account</TabsTrigger>
+                  <TabsTrigger className="rounded-sm border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-highlight data-[state=active]:font-semibold data-[state=active]:text-highlight-foreground data-[state=active]:shadow-none" value="login" disabled={isLoading}>Sign In</TabsTrigger>
+                  <TabsTrigger className="rounded-sm border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-highlight data-[state=active]:font-semibold data-[state=active]:text-highlight-foreground data-[state=active]:shadow-none" value="signup" disabled={isLoading}>Create Account</TabsTrigger>
                 </TabsList>
                 
                 <TabsContent value="login">
@@ -253,15 +266,8 @@ export default function Auth() {
                       </div>
                     </div>
                     
-                    <Button type="submit" className="auth-submit h-12 w-full rounded-md bg-focal text-focal-foreground hover:bg-focal/90" disabled={isLoading}>
-                      {isLoading ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Signing in...
-                        </>
-                      ) : (
-                        <>Sign In <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /></>
-                      )}
+                    <Button type="submit" className="auth-submit h-12 w-full rounded-md bg-focal text-focal-foreground hover:bg-focal/90" loading={isLoading} loadingText="Signing in…">
+                      Sign In <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <div id="login-form-error" role="alert" aria-live="assertive" className="min-h-5 text-sm font-medium text-destructive">
                       {loginError?.message ?? ''}
@@ -346,15 +352,8 @@ export default function Auth() {
                       </p>
                     </div>
                     
-                    <Button type="submit" className="auth-submit h-12 w-full rounded-md bg-focal text-focal-foreground hover:bg-focal/90" disabled={isLoading}>
-                      {isLoading ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Creating account...
-                        </>
-                      ) : (
-                        <>Create Account <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /></>
-                      )}
+                    <Button type="submit" className="auth-submit h-12 w-full rounded-md bg-focal text-focal-foreground hover:bg-focal/90" loading={isLoading} loadingText="Creating account…">
+                      Create Account <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <div id="signup-form-error" role="alert" aria-live="assertive" className="min-h-5 text-sm font-medium text-destructive">
                       {signupError?.message ?? ''}

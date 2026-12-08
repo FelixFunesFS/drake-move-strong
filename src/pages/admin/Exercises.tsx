@@ -203,6 +203,7 @@ export default function Exercises() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (saveMutation.isPending) return;
     if (!formData.name.trim()) {
       toast.error("Movement name is required");
       return;
@@ -478,8 +479,8 @@ export default function Exercises() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={saveMutation.isPending}>
-                  {saveMutation.isPending ? "Saving..." : "Save movement"}
+                <Button type="submit" loading={saveMutation.isPending} loadingText="Saving…">
+                  Save movement
                 </Button>
               </div>
             </form>

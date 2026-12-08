@@ -1,5 +1,11 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: interaction states
+- [x] Standardize shared button loading, pointer-aware hover, reduced-motion press feedback, and portal dock states; keep checkbox visuals compact with larger invisible hit areas.
+- [x] Adopt pending feedback in login, member booking/checkout/profile, and owner video/exercise saves; preserve errors and recovery, keep booking sheets open after failure, and prevent concurrent member submissions.
+- [x] Verified sign-in failure/double-submit guards, real profile save/read-back/restore, save-error recovery, and loaded class/purchase layouts at 320/390/768/1368px; 202 existing tests pass.
+- [!] Outside this pass: remaining admin/coach forms, custom workout/Studio/social-editor async controls and JavaScript hover animations; real payment and successful booking/waitlist UI cycles; physical installed iOS/Android checks. No backend or notification changes.
+
 ## Current request: installed-app login balance
 - [x] Removed compounded top spacing and the fixed photo cutoff; the existing shared alpha mask keeps the photo clear above a readable, card-free form.
 - [x] Hide the public-site back link when installed. Both forms checked at 320/390/768/1368px and keyboard-sized heights, with installed-mode simulation in Light/Dark: no sideways overflow, submission remains reachable, password visibility works. All 21 focused auth/contrast tests pass, targeted lint and preview build are clean.
