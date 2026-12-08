@@ -57,6 +57,12 @@ async function completeDeletion(db: Db, actorId: string, requestId: string) {
     console.error('Sign-in could not be closed during deletion:', locked.error.message);
     throw new Error('The sign-in could not be closed, so nothing was deleted. Try again in a few minutes.');
   }
+  const { data: intakeFiles, error: intakeError } = await db.from('client_intakes').select('pdf_path').eq('user_id', request.user_id);
+  if (intakeError) throw intakeError;
+  if (intakeFiles?.length) {
+    const cleared = await db.storage.from('client-intakes').remove(intakeFiles.map(intake => intake.pdf_path));
+    if (cleared.error) throw new Error('Private intake files could not be removed. Retry completing the request.');
+  }
   const removed = await db.rpc('anonymize_member_internal', { _user_id: request.user_id, _actor: actorId, _request_id: requestId });
   if (removed.error) throw removed.error;
   return { completed: true, bookingsCancelled: Number((removed.data as { bookings_cancelled?: number } | null)?.bookings_cancelled) || 0 };

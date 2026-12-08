@@ -41,14 +41,14 @@ async function authorize(req: Request, db: Db, serviceKey: string) {
   return { all: held.has("admin") || held.has("coach"), admin: held.has("admin"), email: data.user.email ?? null, userId: data.user.id };
 }
 
-async function sendEmail(message: { to: string; subject: string; html: string; text: string; headers?: Record<string, string>; attachments?: { filename: string; content: string }[] }) {
+async function sendEmail(message: { to: string; subject: string; html: string; text: string; headers?: Record<string, string>; attachments?: { filename: string; content: string }[]; cc?: string[]; idempotencyKey?: string }) {
   const lovableKey = Deno.env.get("LOVABLE_API_KEY");
   const resendKey = Deno.env.get("RESEND_API_KEY");
   if (!lovableKey || !resendKey) throw new Error("Email connection is not configured");
   const response = await fetch(EMAIL_GATEWAY, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": resendKey },
-    body: JSON.stringify({ from: FROM, reply_to: REPLY_TO, to: [message.to], subject: message.subject, html: message.html, text: message.text, headers: message.headers, attachments: message.attachments }),
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": resendKey, ...(message.idempotencyKey ? { "Idempotency-Key": message.idempotencyKey } : {}) },
+    body: JSON.stringify({ from: FROM, reply_to: REPLY_TO, to: [message.to], cc: message.cc, subject: message.subject, html: message.html, text: message.text, headers: message.headers, attachments: message.attachments }),
   });
   const raw = await response.text();
   if (!response.ok) throw new Error(`Email provider [${response.status}]: ${raw.slice(0, 300)}`);
@@ -222,17 +222,30 @@ Deno.serve(async (req) => {
     let recipient = "";
     let activeKey = event.event_type;
     try {
-      // An activation invite goes to a PunchPass member who has no account yet; every other message needs a member.
+      const isIntake = event.entity_type === "client_intake" && ["intake.studio", "intake.received"].includes(event.event_type);
+      const intake = isIntake && typeof event.payload?.intake_id === "string"
+        ? (await db.from("client_intakes").select("id,user_id,name,email,phone,pdf_path,pdf_ready,created_at").eq("id", event.payload.intake_id).maybeSingle()).data : null;
+      if (isIntake && (!intake || !intake.pdf_ready)) { await finish(event.id, "skipped", "intake_unavailable"); counts.skipped++; continue; }
+      // Confirmed, registered test accounts exercise storage and access without emailing the real studio.
+      if (intake?.user_id) {
+        const account = (await db.auth.admin.getUserById(intake.user_id)).data.user;
+        if (account?.email_confirmed_at && account.email) {
+          const { data: testAccount } = await db.from("test_accounts").select("email").eq("email", account.email.toLowerCase()).maybeSingle();
+          if (testAccount) { await finish(event.id, "skipped", "test_intake_no_email"); counts.skipped++; continue; }
+        }
+      }
+      // Public intake receipts and activation invites may not have a member account.
       const invitee = !event.user_id && event.entity_type === "member_import" && typeof event.payload?.import_id === "string"
         ? (await db.from("member_imports").select("email,first_name").eq("id", event.payload.import_id).maybeSingle()).data : null;
-      if ((!event.user_id && !invitee) || !templates.has(event.event_type)) { await finish(event.id, "skipped", "no_template"); counts.skipped++; continue; }
+      if ((!event.user_id && !invitee && !intake) || !templates.has(event.event_type)) { await finish(event.id, "skipped", "no_template"); counts.skipped++; continue; }
       const [{ data: profile }, { data: prefs }] = event.user_id ? await Promise.all([
         db.from("profiles").select("email,first_name").eq("id", event.user_id).maybeSingle(),
         db.from("communication_preferences").select("email_opt_in,email_marketing,sms_opt_in,sms_phone,unsubscribe_token").eq("user_id", event.user_id).maybeSingle(),
       ]) : [{ data: invitee }, { data: null }];
-      recipient = profile?.email ?? "";
+      recipient = intake ? (event.event_type === "intake.studio" ? "david@drake.fitness" : intake.email) : profile?.email ?? "";
       const context = await buildContext(db, event, profile?.first_name ?? null);
       if ("skip" in context) { await finish(event.id, "skipped", context.skip); counts.skipped++; continue; }
+      if (intake) Object.assign(context.vars, { client_name: intake.name, first_name: intake.name.split(" ")[0], recipient_email: intake.email, client_phone: intake.phone, submitted_at: formatStudio(intake.created_at, { dateStyle: "medium", timeStyle: "short" }) });
       activeKey = context.templateKey;
       const template = templates.get(activeKey);
       if (!template || !template.is_active) { await finish(event.id, "skipped", "template_off"); counts.skipped++; continue; }
@@ -261,11 +274,25 @@ Deno.serve(async (req) => {
       const headers = template.category !== "essential" && prefs?.unsubscribe_token
         ? { "List-Unsubscribe": `<${supabaseUrl}/functions/v1/email-unsubscribe?token=${prefs.unsubscribe_token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
         : undefined;
+      let attachments = context.ics ? [{ filename: "drake-fitness-class.ics", content: toBase64(context.ics) }] : undefined;
+      if (intake) {
+        const pdf = await db.storage.from("client-intakes").download(intake.pdf_path);
+        if (pdf.error || !pdf.data) throw new Error("Private intake attachment unavailable");
+        const bytes = new Uint8Array(await pdf.data.arrayBuffer());
+        let binary = "";
+        for (let offset = 0; offset < bytes.length; offset += 8192) binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+        attachments = [{ filename: "drake-fitness-intake.pdf", content: btoa(binary) }];
+      }
       const providerId = await sendEmail({
         to: recipient, subject: rendered.subject, html: rendered.html, text: rendered.text, headers,
-        attachments: context.ics ? [{ filename: "drake-fitness-class.ics", content: toBase64(context.ics) }] : undefined,
+        attachments, cc: intake && event.event_type === "intake.studio" ? ["ddrake311@gmail.com"] : undefined,
+        idempotencyKey: event.id,
       });
       await db.from("message_deliveries").insert({ domain_event_id: event.id, user_id: event.user_id, channel: "email", template_key: activeKey, recipient, provider: "resend", provider_message_id: providerId, status: "sent", category: template.category, subject: rendered.subject });
+      if (intake) {
+        const updated = await db.from("client_intakes").update(event.event_type === "intake.studio" ? { studio_email_sent: true } : { client_email_sent: true }).eq("id", intake.id);
+        if (updated.error) throw new Error("Intake delivery status unavailable");
+      }
       await finish(event.id, "processed");
       counts.sent++;
 

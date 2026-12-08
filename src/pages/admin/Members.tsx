@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Link } from 'react-router-dom';
 import { Search, Loader2, User, Mail, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
+import { IntakeButton, IntakeList, useIntakeIndex } from '@/components/intake/IntakeRecords';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 interface Member {
   id: string;
@@ -24,6 +26,7 @@ interface Member {
 }
 
 export default function AdminMembers() {
+  const intakes = useIntakeIndex();
   const [members, setMembers] = useState<Member[]>([]);
   const [filteredMembers, setFilteredMembers] = useState<Member[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -136,7 +139,10 @@ export default function AdminMembers() {
           />
         </div>
 
-        {/* Members List */}
+        <Tabs defaultValue="members">
+          <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="members">Members</TabsTrigger><TabsTrigger value="intakes">Intakes</TabsTrigger></TabsList>
+          <TabsContent value="intakes"><IntakeList records={intakes.data || []} query={searchQuery} unavailable={intakes.isError} /></TabsContent>
+          <TabsContent value="members">
         <div className="grid gap-4">
           {filteredMembers.length === 0 ? (
             <Card className="shadow-card">
@@ -174,15 +180,18 @@ export default function AdminMembers() {
                         )}
                       </div>
                     </div>
-                    <Button asChild>
-                      <Link to={`/admin/members/${member.id}`}>View Details</Link>
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <IntakeButton memberId={member.id} name={`${member.first_name || ''} ${member.last_name || ''}`.trim() || member.email} records={intakes.data || []} unavailable={intakes.isError} />
+                      <Button asChild><Link to={`/admin/members/${member.id}`}>View Details</Link></Button>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
             ))
           )}
         </div>
+          </TabsContent>
+        </Tabs>
       </div>
     </>
   );

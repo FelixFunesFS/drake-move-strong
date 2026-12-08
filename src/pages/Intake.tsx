@@ -35,6 +35,11 @@ export default function Intake() {
   const [isDone, setIsDone] = useState(false);
   // Who received the form: the studio and the client, the studio only, or nobody.
   const [delivery, setDelivery] = useState<'both' | 'studio' | 'none'>('none');
+  const [submissionId] = useState(() => {
+    const key = 'drake-intake-submission-id';
+    try { const saved = sessionStorage.getItem(key); if (saved) return saved; const id = crypto.randomUUID(); sessionStorage.setItem(key, id); return id; } catch { return crypto.randomUUID(); }
+  });
+  const [saved, setSaved] = useState(false);
   const [honeypot, setHoneypot] = useState('');
   const topRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -194,6 +199,7 @@ export default function Intake() {
 
       const { data, error } = await supabase.functions.invoke('send-intake-form', {
         body: {
+          submissionId, answers, website: honeypot,
           name: String(answers.name || '').trim(),
           email: String(answers.email || '').trim(),
           phone: String(answers.cell || '').trim(),
@@ -203,18 +209,20 @@ export default function Intake() {
       });
 
       if (error) throw error;
+      setSaved(Boolean(data?.saved));
       clientCopySent = Boolean((data as { clientCopySent?: boolean } | null)?.clientCopySent);
-      setDelivery(clientCopySent ? 'both' : 'studio');
+      setDelivery(clientCopySent && data?.studioCopySent ? 'both' : data?.studioCopySent ? 'studio' : 'none');
       try {
         sessionStorage.removeItem(DRAFT_KEY);
+        sessionStorage.removeItem('drake-intake-submission-id');
       } catch {
         /* ignore */
       }
       if (!clientCopySent) {
-        toast.info('Sent to David. Download your own copy below for your records.');
+        toast.info('Your intake is saved. Your email copy is pending; you can download it now.');
       }
     } catch (err) {
-      console.error('Intake submission failed:', err);
+      console.error('Intake submission failed');
       setDelivery('none');
       toast.error("We couldn't email your form — please download your copy and send it to David.");
     } finally {
@@ -243,12 +251,15 @@ export default function Intake() {
               </div>
               <h1 className="font-hero text-3xl uppercase">Thank you</h1>
               <p className="text-muted-foreground">
-                {delivery === 'studio'
+                {saved && delivery === 'none'
+                  ? 'Your signed intake is saved securely for David to review. Email delivery is pending; download your copy below for your records.'
+                  : delivery === 'studio'
                   ? 'Your intake form is on its way to David, with a copy to ddrake311@gmail.com. We could not email your own copy, so download it below for your records. He reviews every form before your first session — expect a note back shortly.'
                   : delivery === 'both'
                   ? 'Your intake form is on its way to David, with a copy to ddrake311@gmail.com, and a copy has been emailed to you. He reviews every form before your first session — expect a note back shortly.'
                   : `Your form is complete, but the email didn\u2019t go through. Download your copy below and send it to ${STUDIO_EMAIL} and David will take it from there.`}
               </p>
+              {!saved && delivery === 'none' && <Button variant="outline" onClick={() => setIsDone(false)}>Retry submission</Button>}
               <Button onClick={downloadPdf} size="lg" className="min-h-11 w-full sm:w-auto">
                 <Download className="mr-2 h-4 w-4" aria-hidden="true" />
                 Download my copy (PDF)
@@ -316,7 +327,7 @@ export default function Intake() {
             </h1>
             {stepIndex === 0 && (
               <p className="mt-3 text-muted-foreground">
-                Takes about 8–10 minutes. Your answers go directly to David Drake.
+                Takes about 8–10 minutes. For personal and small-group training. Your answers are private to you, the owner and your assigned coach.
               </p>
             )}
           </div>
@@ -374,7 +385,7 @@ export default function Intake() {
           </Card>
 
           <p className="mt-8 border-t border-border/40 pt-6 text-center text-xs text-muted-foreground">
-            Your answers are sent directly to David over an encrypted connection and are only kept in this browser until you submit.
+            Your answers and signed PDF are saved privately for training. Only you, the owner and your assigned coach can access a linked intake. A PDF copy is also emailed to you and the studio.
           </p>
 
         </main>

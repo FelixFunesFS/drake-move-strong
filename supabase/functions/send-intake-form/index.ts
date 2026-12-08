@@ -1,143 +1,68 @@
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { z } from 'npm:zod@3';
+import { validateIntakeAnswers } from '../_shared/intakeValidation.ts';
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-const GATEWAY_URL = "https://connector-gateway.lovable.dev/resend";
-const STUDIO_EMAIL = "david@drake.fitness";
-const COPY_EMAIL = "ddrake311@gmail.com";
-// drake.fitness is a verified sending domain in Resend, so both the studio
-// and the client copies deliver (the shared test sender only reached the owner).
-const FROM = "Drake Fitness <intake@drake.fitness>";
-
-interface Payload {
-  name?: string;
-  email?: string;
-  phone?: string;
-  fileName?: string;
-  pdfBase64?: string;
-}
-
-const escapeHtml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-serve(async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+const schema = z.object({
+  submissionId: z.string().uuid(), answers: z.unknown(),
+  pdfBase64: z.string().min(20).max(12000000).regex(/^[A-Za-z0-9+/]+=*$/),
+  website: z.string().max(500).optional(),
+});
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  const size = Number(req.headers.get('content-length'));
+  if (size > 14000000) return json({ error: 'Form attachment is too large.' }, 400);
+  const body = await req.json().catch(() => null);
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) return json({ error: 'Please complete the intake and include its signed PDF.' }, 400);
+  if (parsed.data.website) return json({ success: true, saved: true });
+  let answers;
+  try { answers = validateIntakeAnswers(parsed.data.answers); }
+  catch (error) { return json({ error: error instanceof Error ? error.message : 'Invalid intake.' }, 400); }
+  let bytes: Uint8Array;
   try {
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-    if (!LOVABLE_API_KEY || !RESEND_API_KEY) {
-      console.error("Missing email credentials");
-      return new Response(JSON.stringify({ error: "Email is not configured" }), {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-
-    const body: Payload = await req.json();
-    const name = (body.name || "").trim();
-    const email = (body.email || "").trim();
-    const phone = (body.phone || "").trim();
-    const pdfBase64 = body.pdfBase64 || "";
-    const fileName = (body.fileName || "drake-fitness-intake.pdf").replace(/[^a-z0-9.\-_]/gi, "-");
-
-    if (!name || name.length > 120) {
-      return new Response(JSON.stringify({ error: "A valid name is required" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) {
-      return new Response(JSON.stringify({ error: "A valid email is required" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-    if (!pdfBase64 || pdfBase64.length > 12_000_000) {
-      return new Response(JSON.stringify({ error: "Invalid form attachment" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-
-    const submittedAt = new Date().toLocaleString("en-US", { timeZone: "America/New_York" });
-
-    const studioHtml = `
-      <div style="font-family:Arial,Helvetica,sans-serif;color:#1A1A1A;line-height:1.6">
-        <h2 style="color:#0B4A52;margin:0 0 12px">New client intake</h2>
-        <p style="margin:0 0 4px"><strong>Name:</strong> ${escapeHtml(name)}</p>
-        <p style="margin:0 0 4px"><strong>Email:</strong> ${escapeHtml(email)}</p>
-        <p style="margin:0 0 4px"><strong>Phone:</strong> ${escapeHtml(phone || "—")}</p>
-        <p style="margin:0 0 16px"><strong>Submitted:</strong> ${escapeHtml(submittedAt)} ET</p>
-        <p style="margin:0">The signed intake, agreement and waiver are attached as a PDF.</p>
-      </div>`;
-
-    const clientHtml = `
-      <div style="font-family:Arial,Helvetica,sans-serif;color:#1A1A1A;line-height:1.6">
-        <h2 style="color:#0B4A52;margin:0 0 12px">Thanks, ${escapeHtml(name.split(" ")[0])}</h2>
-        <p>Your Drake Fitness intake form has been received. A copy of everything you signed is attached for your records.</p>
-        <p>David reviews every form before your first session — he'll be in touch shortly.</p>
-        <p style="margin-top:20px;color:#6e6e6e;font-size:13px">
-          Drake Fitness · 95 Tall Oak Ave, Suite 102, Charleston, SC 29407 · (843) 817-5420
-        </p>
-      </div>`;
-
-    const send = async (to: string, subject: string, html: string, cc?: string[]) => {
-      const res = await fetch(`${GATEWAY_URL}/emails`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
-          "X-Connection-Api-Key": RESEND_API_KEY,
-        },
-        body: JSON.stringify({
-          from: FROM,
-          to: [to],
-          cc,
-          subject,
-          html,
-          reply_to: to === STUDIO_EMAIL ? email : STUDIO_EMAIL,
-          attachments: [{ filename: fileName, content: pdfBase64 }],
-        }),
-      });
-      if (!res.ok) {
-        const details = await res.text();
-        console.error(`Resend send failed for ${to} [${res.status}]: ${details}`);
-        return { ok: false, status: res.status, details };
-      }
-      return { ok: true };
-    };
-
-    const studioResult = await send(STUDIO_EMAIL, `New client intake — ${name}`, studioHtml, [COPY_EMAIL]);
-
-    if (!studioResult.ok) {
-      return new Response(
-        JSON.stringify({
-          error: "Could not deliver the intake form",
-          status: studioResult.status,
-          details: studioResult.details,
-        }),
-        { status: studioResult.status ?? 500, headers: { "Content-Type": "application/json", ...corsHeaders } },
-      );
-    }
-
-    // Client copy is best-effort — the studio copy is what matters.
-    const clientResult = await send(email, "Your Drake Fitness intake form", clientHtml);
-
-    return new Response(JSON.stringify({ success: true, clientCopySent: clientResult.ok }), {
-      status: 200,
-      headers: { "Content-Type": "application/json", ...corsHeaders },
+    const decoded = atob(parsed.data.pdfBase64);
+    if (!decoded.startsWith('%PDF-')) return json({ error: 'Invalid PDF attachment.' }, 400);
+    bytes = Uint8Array.from(decoded, char => char.charCodeAt(0));
+  } catch { return json({ error: 'Invalid PDF attachment.' }, 400); }
+  const url = Deno.env.get('SUPABASE_URL');
+  const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !service) return json({ error: 'Intake service is unavailable.' }, 503);
+  const db = createClient(url, service);
+  const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
+  const identity = token ? (await db.auth.getUser(token)).data.user : null;
+  const hashBytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(answers)));
+  const hash = Array.from(new Uint8Array(hashBytes), byte => byte.toString(16).padStart(2, '0')).join('');
+  try {
+    const { data: id, error } = await db.rpc('save_client_intake_internal', {
+      _id: parsed.data.submissionId, _name: String(answers.name).trim(), _email: String(answers.email).trim(),
+      _phone: String(answers.cell).trim(), _answers: answers, _hash: hash, _verified_user: identity?.id ?? null,
     });
-  } catch (error) {
-    console.error("Error processing intake form:", error);
-    return new Response(JSON.stringify({ error: "Internal server error" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json", ...corsHeaders },
-    });
+    if (error) {
+      if (error.message.includes('Too many')) return json({ error: 'Several forms have already been sent. Please call the studio before submitting again.' }, 429);
+      if (error.message.includes('conflict')) return json({ error: 'This form was already saved. Refresh before submitting a different form.' }, 409);
+      throw error;
+    }
+    const { data: intake, error: readError } = await db.from('client_intakes').select('pdf_path,pdf_ready,studio_email_sent,client_email_sent').eq('id', id).single();
+    if (readError) throw readError;
+    if (!intake.pdf_ready) {
+      const uploaded = await db.storage.from('client-intakes').upload(intake.pdf_path, bytes, { contentType: 'application/pdf', upsert: true });
+      if (uploaded.error) throw uploaded.error;
+      const ready = await db.from('client_intakes').update({ pdf_ready: true }).eq('id', id);
+      if (ready.error) throw ready.error;
+    }
+    // The existing outbox owns all sends and retries. No health answers enter its payload.
+    await fetch(`${url}/functions/v1/process-messaging-outbox`, {
+      method: 'POST', headers: { Authorization: `Bearer ${service}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'process' }),
+      signal: AbortSignal.timeout(15000),
+    }).catch(() => undefined);
+    const { data: delivery } = await db.from('client_intakes').select('studio_email_sent,client_email_sent').eq('id', id).single();
+    return json({ success: true, saved: true, studioCopySent: Boolean(delivery?.studio_email_sent), clientCopySent: Boolean(delivery?.client_email_sent) });
+  } catch {
+    // Do not expose provider responses, health data or database details.
+    console.error('Intake persistence failed');
+    return json({ error: 'We could not save the full form. Please retry or download your copy.' }, 500);
   }
 });

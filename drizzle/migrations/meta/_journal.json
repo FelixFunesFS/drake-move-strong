@@ -281,6 +281,20 @@
       "when": 1796702921437,
       "tag": "0039_private_training_intakes",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796703301339,
+      "tag": "0040_queue_private_intake_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796703991719,
+      "tag": "0041_qualify_private_intake_pdf_access",
+      "breakpoints": true
     }
   ]
 }

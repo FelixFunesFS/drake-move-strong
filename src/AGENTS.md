@@ -7,3 +7,4 @@ Rules for application code. Project-wide rules are in the root AGENTS.md.
 
 - Portal class lists share `ClassWeekStrip` and `useClassDate` for studio-date URL navigation; keep role scopes and booking horizons in their owning screens so browsing never grants access.
 - Workout library discovery uses `matchesWorkoutSearch` over structured content with compact list navigation; do not restore redundant numeric/category filter rows.
+- Intake questions are shared by the wizard, PDF and server validation; immutable records and private PDFs precede editable outbox receipts, so delivery failures never lose a submission.

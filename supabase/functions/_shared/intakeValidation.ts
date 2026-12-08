@@ -14,7 +14,7 @@ export function validateIntakeAnswers(input: unknown): IntakeAnswers {
   for (const field of fields.filter(field => isFieldVisible(field, answers))) {
     const value = answers[field.k];
     if (field.t === 'group') {
-      for (const item of field.items || []) if (!['Yes', 'No'].includes(String(answers[item.k]))) throw new Error('Complete the medical history.');
+      for (const item of field.items || []) if (answers[item.k] !== undefined && !['Yes', 'No'].includes(String(answers[item.k]))) throw new Error('Complete the medical history.');
       continue;
     }
     if (field.req && (!value || (typeof value === 'string' && !value.trim()))) throw new Error(`Complete: ${field.q}`);

@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Link } from 'react-router-dom';
 import { Search, Loader2, User, Mail, Dumbbell, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
+import { IntakeButton, useIntakeIndex } from '@/components/intake/IntakeRecords';
 
 interface AssignedMember {
   id: string;
@@ -22,6 +23,7 @@ interface AssignedMember {
 }
 
 export default function CoachMembers() {
+  const intakes = useIntakeIndex();
   const { user, isAdmin } = useAuth();
   const [members, setMembers] = useState<AssignedMember[]>([]);
   const [filteredMembers, setFilteredMembers] = useState<AssignedMember[]>([]);
@@ -184,7 +186,8 @@ export default function CoachMembers() {
                         </span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <IntakeButton memberId={member.id} name={`${member.first_name || ''} ${member.last_name || ''}`.trim() || member.email} records={intakes.data || []} unavailable={intakes.isError} />
                       {isAdmin && (
                         <Button variant="outline" asChild>
                           <Link to="/admin/members">Open Billing</Link>

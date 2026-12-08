@@ -887,6 +887,7 @@ export type Database = {
           identity_verified: boolean
           name: string
           pdf_path: string
+          pdf_ready: boolean
           phone: string
           schema_version: number
           studio_email_sent: boolean
@@ -903,6 +904,7 @@ export type Database = {
           identity_verified?: boolean
           name: string
           pdf_path: string
+          pdf_ready?: boolean
           phone?: string
           schema_version?: number
           studio_email_sent?: boolean
@@ -918,6 +920,7 @@ export type Database = {
           identity_verified?: boolean
           name?: string
           pdf_path?: string
+          pdf_ready?: boolean
           phone?: string
           schema_version?: number
           studio_email_sent?: boolean
