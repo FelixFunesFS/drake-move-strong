@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Calendar, CheckCircle2, Clock, Loader2, MapPin, Monitor, Users } from 'lucide-react';
+import { Calendar, CheckCircle2, Clock, Loader2, MapPin, Monitor, Users, Wallet } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
+import { ClassWeekStrip } from '@/components/schedule/ClassWeekStrip';
+import { useClassDate } from '@/hooks/useClassDate';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,7 +16,7 @@ import { bookingWithinWindow } from '@/lib/billingRules';
 import { billingEnvironment } from '@/hooks/useClassBooking';
 import { downloadClassIcs } from '@/lib/classCalendar';
 import { flushQueuedMessages } from '@/lib/messagingClient';
-import { STUDIO_ADDRESS, formatClassStart, formatStudio } from '@/lib/studioTime';
+import { STUDIO_ADDRESS, addDaysToKey, formatClassRange, formatClassStart, formatStudio, studioDateKey } from '@/lib/studioTime';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isTimeoutError, withTimeout } from '@/lib/withTimeout';
 
@@ -58,6 +61,13 @@ export default function MyBookings() {
   const env = billingEnvironment();
   const [params, setParams] = useSearchParams();
   const linkedClassId = params.get('class');
+  const today = studioDateKey(new Date());
+  const maxDate = addDaysToKey(today, 30);
+  const classDate = useClassDate(today, maxDate);
+  const [view, setView] = useState('schedule');
+  const [historyLimit, setHistoryLimit] = useState(10);
+  const [hasOlderBookings, setHasOlderBookings] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -87,6 +97,7 @@ export default function MyBookings() {
     ]);
     if (bError || wError || sError) toast.error('Unable to load classes. Please try again.');
     setBookings((bData as unknown as BookingRow[]) ?? []);
+    setHasOlderBookings((bData?.length ?? 0) === 40);
     setWaitlist((wData as unknown as WaitlistRow[]) ?? []);
     setUpcomingClasses((sData as unknown as ScheduleRow[]) ?? []);
     setLoading(false);
@@ -98,9 +109,26 @@ export default function MyBookings() {
   useEffect(() => {
     if (!linkedClassId || upcomingClasses.length === 0) return;
     const linked = upcomingClasses.find(cls => cls.id === linkedClassId);
-    if (linked) setSelectedClass(linked);
+    if (linked) { setSelectedClass(linked); setView('schedule'); }
     setParams(previous => { const next = new URLSearchParams(previous); next.delete('class'); return next; }, { replace: true });
   }, [linkedClassId, upcomingClasses, setParams]);
+
+  const showMoreHistory = async () => {
+    if (historyLimit < past.length) { setHistoryLimit(current => current + 10); return; }
+    if (!user || loadingHistory) return;
+    setLoadingHistory(true);
+    try {
+      const { data, error } = await supabase.from('bookings')
+        .select('id,schedule_id,status,checked_in,credits_used,class_schedules(id,start_time,end_time,capacity,booked_count,status,instructor_name,source_spots_remaining,classes(is_online,location,class_types(name)))')
+        .eq('user_id', user.id).order('booked_at', { ascending: false }).range(bookings.length, bookings.length + 19);
+      if (error) throw error;
+      const older = (data ?? []) as unknown as BookingRow[];
+      setBookings(current => { const ids = new Set(current.map(item => item.id)); return [...current, ...older.filter(item => !ids.has(item.id))]; });
+      setHasOlderBookings(older.length === 20);
+      setHistoryLimit(current => current + 10);
+    } catch { toast.error('Unable to load older classes. Please try again.'); }
+    finally { setLoadingHistory(false); }
+  };
 
   const handleBook = async (scheduleId: string) => {
     if (!online) { toast.error("You're offline. Reconnect to book a class."); return; }
@@ -160,38 +188,43 @@ export default function MyBookings() {
   const bookedScheduleIds = new Set(upcoming.map(b => b.schedule_id));
   const waitlistedIds = new Set(waitlist.map(w => w.schedule_id));
 
+  const dayClasses = upcomingClasses.filter(cls => studioDateKey(cls.start_time) === classDate.date);
+  const counts = upcomingClasses.reduce<Record<string, number>>((totals, cls) => { const key = studioDateKey(cls.start_time); totals[key] = (totals[key] ?? 0) + 1; return totals; }, {});
+
   return (
     <>
       <SEO title="My Bookings" description="View and manage your upcoming class reservations at Drake Fitness." canonical="https://www.drake.fitness/member/bookings" />
 
-        <div className="space-y-8">
+        <div className="space-y-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h1 className="font-hero text-3xl md:text-4xl uppercase">My Bookings</h1>
-              <p className="text-muted-foreground mt-1">Book up to 30 days ahead, closing 15 minutes before class.</p>
+              <div className="flex items-center justify-between gap-3"><h1 className="font-hero text-3xl md:text-4xl uppercase">Classes</h1><Button asChild variant="ghost" className="h-11 text-sm normal-case tracking-normal"><Link to="/member/billing"><Wallet />Credits</Link></Button></div>
+              <p className="text-sm text-muted-foreground mt-1">Book up to 30 days ahead, closing 15 minutes before class.</p>
             </div>
-            <Button asChild variant="outline">
-              <Link to="/member/billing">Credits &amp; Membership</Link>
-            </Button>
           </div>
+
+          <Tabs value={view} onValueChange={setView}>
+            <TabsList className="grid h-auto w-full grid-cols-3"><TabsTrigger className="min-h-11" value="schedule">Schedule</TabsTrigger><TabsTrigger className="min-h-11" value="bookings">My bookings{upcoming.length + waitlist.length > 0 ? ` (${upcoming.length + waitlist.length})` : ''}</TabsTrigger><TabsTrigger className="min-h-11" value="history">History</TabsTrigger></TabsList>
+          </Tabs>
+          {view === 'schedule' && <ClassWeekStrip {...classDate} minDate={today} maxDate={maxDate} counts={counts} loading={loading} />}
 
           {loading ? (
             <div className="flex justify-center py-12"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div>
           ) : (
             <>
-              <section className="space-y-3">
+              {view === 'bookings' && <section className="space-y-3">
                 <h2 className="font-hero text-xl uppercase">Upcoming Reservations</h2>
                 {upcoming.length === 0 ? (
-                  <Card className="shadow-card">
+                  <Card className="shadow-card text-foreground">
                     <CardContent className="py-8 text-center">
                       <CardTitle className="text-lg mb-1">No Upcoming Bookings</CardTitle>
-                      <CardDescription>Pick a class below to reserve your spot.</CardDescription>
+                      <CardDescription>No reservations yet.</CardDescription>
                     </CardContent>
                   </Card>
                 ) : (
                   <div className="grid gap-3">
                     {upcoming.map(b => (
-                      <Card key={b.id} className="shadow-card">
+                      <Card key={b.id} className="shadow-card text-foreground">
                         <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div>
                             <p className="font-semibold">{b.class_schedules?.classes?.class_types?.name ?? 'Studio Class'}</p>
@@ -202,7 +235,7 @@ export default function MyBookings() {
                           </div>
                           <div className="flex flex-wrap gap-2">
                             {b.class_schedules && (
-                              <Button variant="ghost" size="sm" onClick={() => downloadClassIcs({ uid: b.id, title: `${b.class_schedules!.classes?.class_types?.name ?? 'Class'} — Drake Fitness`, start: b.class_schedules!.start_time, end: b.class_schedules!.end_time, location: b.class_schedules!.classes?.is_online ? 'Zoom (online)' : STUDIO_ADDRESS })}>
+                              <Button variant="ghost" size="sm" onClick={() => { const cls = b.class_schedules; if (!cls) return; downloadClassIcs({ uid: b.id, title: `${cls.classes?.class_types?.name ?? 'Class'} — Drake Fitness`, start: cls.start_time, end: cls.end_time, location: cls.classes?.is_online ? 'Zoom (online)' : STUDIO_ADDRESS }); }}>
                                 Add to calendar
                               </Button>
                             )}
@@ -215,14 +248,14 @@ export default function MyBookings() {
                     ))}
                   </div>
                 )}
-              </section>
+              </section>}
 
-              {waitlist.length > 0 && (
+              {view === 'bookings' && waitlist.length > 0 && (
                 <section className="space-y-3">
                   <h2 className="font-hero text-xl uppercase">Waitlist</h2>
                   <div className="grid gap-3">
                     {waitlist.map(w => (
-                      <Card key={w.id} className="shadow-card">
+                      <Card key={w.id} className="shadow-card text-foreground">
                         <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div>
                             <div className="flex items-center gap-2">
@@ -243,20 +276,18 @@ export default function MyBookings() {
                 </section>
               )}
 
-              <section className="space-y-3">
-                <h2 className="font-hero text-xl uppercase">Book a Class</h2>
-                {upcomingClasses.length === 0 ? (
-                  <Card className="shadow-card">
+              {view === 'schedule' && <section className="space-y-3">
+                <h2 className="font-hero text-xl uppercase">{formatStudio(new Date(`${classDate.date}T17:00:00Z`), { weekday: 'long', month: 'long', day: 'numeric' })}</h2>
+                {dayClasses.length === 0 ? (
+                  <Card className="shadow-card text-foreground">
                     <CardContent className="py-8 text-center text-muted-foreground">
-                      No classes are scheduled in the next 30 days yet.
-                      <div className="mt-3">
-                        <Link to="/schedule" className="text-sm underline">See the full public schedule</Link>
-                      </div>
+                      No upcoming classes on this day.
+                      {upcomingClasses.length === 0 && <div className="mt-3"><Link to="/schedule" className="text-sm underline">See the full public schedule</Link></div>}
                     </CardContent>
                   </Card>
                 ) : (
                   <div className="grid gap-3">
-                    {upcomingClasses.map(cls => {
+                    {dayClasses.map(cls => {
                       const booked = cls.booked_count ?? 0;
                       const full = booked >= cls.capacity || cls.source_spots_remaining === 0;
                       const open = cls.status === 'scheduled' && bookingWithinWindow(new Date(cls.start_time), new Date());
@@ -265,15 +296,14 @@ export default function MyBookings() {
                       return (
                         <Card
                           key={cls.id}
-                          className="shadow-card cursor-pointer transition-colors hover:border-primary/40"
-                          onClick={() => setSelectedClass(cls)}
+                          className="shadow-card text-foreground"
                         >
                           <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="space-y-1">
-                              <p className="font-semibold">{cls.classes?.class_types?.name ?? 'Studio Class'}</p>
+                              <Button variant="link" className="h-auto justify-start whitespace-normal p-0 text-left normal-case tracking-normal" onClick={() => setSelectedClass(cls)} aria-label={`Class details: ${cls.classes?.class_types?.name ?? 'Studio Class'}`} >{cls.classes?.class_types?.name ?? 'Studio Class'}</Button>
                               {cls.instructor_name && <Badge variant="outline">{cls.instructor_name}</Badge>}
                               <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
-                                <span className="flex items-center gap-1"><Clock className="h-4 w-4" />{new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(cls.start_time))} – {new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(cls.end_time))}</span>
+                                <span className="flex items-center gap-1"><Clock className="h-4 w-4" />{formatClassRange(cls.start_time, cls.end_time)}</span>
                                 <span className="flex items-center gap-1"><Users className="h-4 w-4" />{cls.capacity > 0 ? `${booked}/${cls.capacity} booked` : 'Capacity pending'}</span>
                                 <span className="flex items-center gap-1">{cls.classes?.is_online ? <Monitor className="h-4 w-4" /> : <MapPin className="h-4 w-4" />}{cls.classes?.is_online ? 'Zoom · Online' : cls.classes?.location || 'Drake Fitness Studio'}</span>
                               </div>
@@ -293,7 +323,7 @@ export default function MyBookings() {
                     })}
                   </div>
                 )}
-              </section>
+              </section>}
 
               <Drawer open={!!selectedClass} onOpenChange={(isOpen) => { if (!isOpen) setSelectedClass(null); }}>
                 <DrawerContent>
@@ -317,9 +347,7 @@ export default function MyBookings() {
                           <div className="flex items-center gap-2 text-foreground">
                             <Clock className="h-4 w-4 text-primary shrink-0" />
                             <span>
-                              {new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(selectedClass.start_time))}
-                              {' – '}
-                              {new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(selectedClass.end_time))}
+                              {formatClassRange(selectedClass.start_time, selectedClass.end_time)}
                             </span>
                           </div>
                           <div className="flex items-center gap-2 text-foreground">
@@ -353,14 +381,14 @@ export default function MyBookings() {
                 </DrawerContent>
               </Drawer>
 
-              <section className="space-y-3">
+              {view === 'history' && <section className="space-y-3">
                 <h2 className="font-hero text-xl uppercase">Past &amp; Cancelled Classes</h2>
                 {past.length === 0 ? (
-                  <Card className="shadow-card"><CardContent className="py-6 text-center text-muted-foreground">No class history yet.</CardContent></Card>
+                  <Card className="shadow-card text-foreground"><CardContent className="py-6 text-center text-muted-foreground">No class history yet.</CardContent></Card>
                 ) : (
                   <div className="grid gap-2">
-                    {past.slice(0, 10).map(b => (
-                      <Card key={b.id}>
+                    {past.slice(0, historyLimit).map(b => (
+                      <Card key={b.id} className="shadow-card text-foreground">
                         <CardContent className="py-3 flex items-center justify-between text-sm">
                           <div>
                             <p className="font-medium">{b.class_schedules?.classes?.class_types?.name ?? 'Studio Class'}</p>
@@ -375,7 +403,8 @@ export default function MyBookings() {
                     ))}
                   </div>
                 )}
-              </section>
+                {(past.length > historyLimit || hasOlderBookings) && <Button variant="outline" disabled={loadingHistory} onClick={() => void showMoreHistory()}>{loadingHistory ? 'Loading…' : 'Show more'}</Button>}
+              </section>}
             </>
           )}
         </div>

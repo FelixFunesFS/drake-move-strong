@@ -8,7 +8,8 @@ import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ClassWeekStrip } from '@/components/schedule/ClassWeekStrip';
+import { useClassDate } from '@/hooks/useClassDate';
 import { Textarea } from '@/components/ui/textarea';
 import { PlanWorkoutDialog } from '@/components/workouts/PlanWorkoutDialog';
 import { PresentDialog } from '@/components/workouts/PresentDialog';
@@ -17,7 +18,7 @@ import { useClassPlans } from '@/hooks/useWorkouts';
 import { supabase } from '@/integrations/supabase/client';
 import { flushQueuedMessages } from '@/lib/messagingClient';
 import { runsSession } from '@/lib/sessionStaff';
-import { formatClassDay, formatClassDayLong, formatClassTime, studioDateKey } from '@/lib/studioTime';
+import { addDaysToKey, formatClassDay, formatClassDayLong, formatClassTime, studioDateKey } from '@/lib/studioTime';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isTimeoutError, withTimeout } from '@/lib/withTimeout';
 
@@ -109,7 +110,7 @@ function SessionRoster({ session, started, isAdmin }: { session: Session; starte
       {(roster.data?.waitlist.length ?? 0) > 0 && (
         <div className="rounded-lg bg-muted p-3 text-sm">
           <p className="font-medium">Waitlist</p>
-          <ol className="mt-1 list-inside list-decimal text-muted-foreground">{roster.data!.waitlist.map(entry => <li key={entry.waitlist_id}>{entry.name}</li>)}</ol>
+          <ol className="mt-1 list-inside list-decimal text-muted-foreground">{(roster.data?.waitlist ?? []).map(entry => <li key={entry.waitlist_id}>{entry.name}</li>)}</ol>
         </div>
       )}
     </div>
@@ -119,8 +120,11 @@ function SessionRoster({ session, started, isAdmin }: { session: Session; starte
 export default function CoachClasses() {
   const { user, isAdmin } = useAuth();
   const queryClient = useQueryClient();
-  const [params, setParams] = useSearchParams();
-  const view = params.get('view') === 'recent' ? 'recent' : 'upcoming';
+  const [params] = useSearchParams();
+  const today = studioDateKey(new Date());
+  const minDate = addDaysToKey(today, -7);
+  const maxDate = addDaysToKey(today, 21);
+  const classDate = useClassDate(minDate, maxDate);
   const [openId, setOpenId] = useState<string | null>(() => params.get('active'));
   const [cancelTarget, setCancelTarget] = useState<Session | null>(null);
   const [reason, setReason] = useState('');
@@ -152,13 +156,14 @@ export default function CoachClasses() {
         .order('start_time');
       if (error) throw error;
       // Coaches see the sessions assigned to them; admins see every session.
-      return ((data ?? []) as unknown as Session[]).filter(session => runsSession(session, user!.id, isAdmin));
+      return ((data ?? []) as unknown as Session[]).filter(session => runsSession(session, user?.id, isAdmin));
     },
   });
 
   const cancelClass = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.rpc('cancel_class_session', { _schedule_id: cancelTarget!.id, _reason: reason });
+      if (!cancelTarget) throw new Error('Choose a class to cancel.');
+      const { data, error } = await supabase.rpc('cancel_class_session', { _schedule_id: cancelTarget.id, _reason: reason });
       if (error) throw error;
       return data as { cancelled_bookings: number; refunded_credits: number };
     },
@@ -172,35 +177,28 @@ export default function CoachClasses() {
   });
 
   const now = Date.now();
-  const shown = (sessions.data ?? []).filter(session => view === 'upcoming' ? new Date(session.end_time).getTime() >= now : new Date(session.end_time).getTime() < now);
-  const ordered = view === 'recent' ? [...shown].reverse() : shown;
-  const days = ordered.reduce<Record<string, Session[]>>((groups, session) => { (groups[studioDateKey(session.start_time)] ??= []).push(session); return groups; }, {});
+  const shown = (sessions.data ?? []).filter(session => studioDateKey(session.start_time) === classDate.date);
+  const counts = (sessions.data ?? []).reduce<Record<string, number>>((totals, session) => { const key = studioDateKey(session.start_time); totals[key] = (totals[key] ?? 0) + 1; return totals; }, {});
+  const days = { [classDate.date]: shown };
 
   return (
     <>
       <SEO title="My Classes" description="Class rosters and check-in for Drake Fitness coaches." />
       <>
-        <Tabs className="space-y-6" value={view} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('view', value); return next; })}>
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <h1 className="font-hero text-3xl uppercase md:text-4xl">{isAdmin ? 'All Classes' : 'My Classes'}</h1>
-              <p className="mt-1 text-muted-foreground">Check members in, put the workout on the studio screen, mark no-shows, or cancel a class.</p>
-            </div>
-            <TabsList><TabsTrigger value="upcoming">Upcoming</TabsTrigger><TabsTrigger value="recent">Past 7 days</TabsTrigger></TabsList>
-          </div>
-          <TabsContent value={view} className="mt-0 space-y-6">
-
+        <div className="space-y-6">
+          <h1 className="font-hero text-3xl uppercase md:text-4xl">{isAdmin ? 'All Classes' : 'My Classes'}</h1>
+          <ClassWeekStrip {...classDate} minDate={minDate} maxDate={maxDate} counts={counts} loading={sessions.isLoading} />
           {sessions.isLoading && <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading classes" /></div>}
           {sessions.isError && <p role="alert" className="text-destructive">{(sessions.error as Error).message}</p>}
           {sessions.data && shown.length === 0 && (
             <Card className="shadow-card"><CardContent className="py-12 text-center">
               <Calendar className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
-              <p className="font-medium">{view === 'upcoming' ? 'No upcoming classes are assigned to you' : 'No classes in the past 7 days'}</p>
-              <p className="mt-2 text-sm text-muted-foreground">An admin links your coach account to your name on the schedule under Schedule → Instructors.</p>
+              <p className="font-medium">{isAdmin ? 'No classes on this day' : 'No assigned classes on this day'}</p>
+
             </CardContent></Card>
           )}
 
-          {Object.entries(days).map(([day, daySessions]) => (
+          {Object.entries(days).filter(([, list]) => list.length > 0).map(([day, daySessions]) => (
             <section key={day} className="space-y-3">
               <h2 className="font-hero text-lg uppercase">{formatClassDayLong(daySessions[0].start_time)}</h2>
               {daySessions.map(session => {
@@ -252,8 +250,7 @@ export default function CoachClasses() {
               })}
             </section>
           ))}
-          </TabsContent>
-        </Tabs>
+        </div>
 
         <ConfirmDialog
           open={Boolean(cancelTarget)}

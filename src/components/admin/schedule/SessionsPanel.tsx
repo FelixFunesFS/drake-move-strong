@@ -10,11 +10,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ClassWeekStrip } from '@/components/schedule/ClassWeekStrip';
+import { useClassDate } from '@/hooks/useClassDate';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { flushQueuedMessages } from '@/lib/messagingClient';
-import { formatClassDayLong, formatClassTime, studioDateKey, studioTimeKey, studioToUtc } from '@/lib/studioTime';
+import { addDaysToKey, formatClassDayLong, formatClassTime, studioDateKey, studioTimeKey, studioToUtc } from '@/lib/studioTime';
 import { coachEligible, ensureClassId, useClassTypes, useStaffAccounts } from './shared';
 
 interface Session {
@@ -30,6 +32,7 @@ const blankDraft = (): Draft => ({ classTypeId: '', online: false, date: studioD
 
 export default function SessionsPanel() {
   const queryClient = useQueryClient();
+  const classDate = useClassDate();
   const staff = useStaffAccounts();
   const classTypes = useClassTypes();
   const [showCancelled, setShowCancelled] = useState(false);
@@ -42,12 +45,13 @@ export default function SessionsPanel() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin-sessions'] });
 
   const sessions = useQuery({
-    queryKey: ['admin-sessions'],
+    queryKey: ['admin-sessions', classDate.weekStart],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('class_schedules')
         .select('id,start_time,end_time,capacity,booked_count,status,instructor_name,original_instructor_name,coach_id,notes,cancellation_reason,punchpass_source_key,template_id,classes!inner(is_online,class_types!inner(name))')
-        .gte('start_time', new Date().toISOString())
+        .gte('start_time', studioToUtc(classDate.weekStart, '00:00').toISOString())
+        .lt('start_time', studioToUtc(addDaysToKey(classDate.weekStart, 7), '00:00').toISOString())
         .order('start_time')
         .limit(250);
       if (error) throw error;
@@ -70,7 +74,8 @@ export default function SessionsPanel() {
         if (error) throw error;
         return 'Class added to the schedule';
       }
-      const current = editing!;
+      const current = editing;
+      if (!current) throw new Error('Choose a class to edit.');
       const { data, error } = await supabase.rpc('update_class_session', {
         _schedule_id: current.id,
         _capacity: draft.capacity !== current.capacity ? draft.capacity : undefined,
@@ -91,7 +96,8 @@ export default function SessionsPanel() {
 
   const cancel = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.rpc('cancel_class_session', { _schedule_id: cancelling!.id, _reason: reason });
+      if (!cancelling) throw new Error('Choose a class to cancel.');
+      const { data, error } = await supabase.rpc('cancel_class_session', { _schedule_id: cancelling.id, _reason: reason });
       if (error) throw error;
       return data as { cancelled_bookings: number; refunded_credits: number; waitlist_notified: number };
     },
@@ -104,7 +110,9 @@ export default function SessionsPanel() {
     setEditing(session);
   };
   const shown = (sessions.data ?? []).filter(session => showCancelled || !['cancelled', 'source_removed'].includes(session.status ?? ''));
-  const days = shown.reduce<Record<string, Session[]>>((groups, session) => { (groups[studioDateKey(session.start_time)] ??= []).push(session); return groups; }, {});
+  const counts = shown.reduce<Record<string, number>>((totals, session) => { const key = studioDateKey(session.start_time); totals[key] = (totals[key] ?? 0) + 1; return totals; }, {});
+  const selected = shown.filter(session => studioDateKey(session.start_time) === classDate.date);
+  const days = selected.reduce<Record<string, Session[]>>((groups, session) => { (groups[studioDateKey(session.start_time)] ??= []).push(session); return groups; }, {});
   const formOpen = creating || Boolean(editing);
   const timeChanged = editing && studioToUtc(draft.date, draft.time).getTime() !== new Date(editing.start_time).getTime();
 
@@ -112,12 +120,14 @@ export default function SessionsPanel() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <label className="flex items-center gap-2 text-sm"><Switch checked={showCancelled} onCheckedChange={setShowCancelled} />Show cancelled classes</label>
-        <Button onClick={() => { setDraft(blankDraft()); setCreating(true); }}><Plus className="h-4 w-4" />Add a one-off class</Button>
+        <Button onClick={() => { setDraft({ ...blankDraft(), date: classDate.date }); setCreating(true); }}><Plus className="h-4 w-4" />Add a one-off class</Button>
       </div>
+
+      <ClassWeekStrip {...classDate} counts={counts} loading={sessions.isLoading} />
 
       {sessions.isLoading && <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading classes" /></div>}
       {sessions.isError && <p role="alert" className="text-destructive">{(sessions.error as Error).message}</p>}
-      {sessions.data && shown.length === 0 && <Card><CardContent className="py-10 text-center text-muted-foreground">No upcoming classes. Add a one-off class or generate sessions from your recurring templates.</CardContent></Card>}
+      {sessions.data && selected.length === 0 && <Card><CardContent className="py-10 text-center text-muted-foreground">No classes on this day.</CardContent></Card>}
 
       {Object.entries(days).map(([day, list]) => (
         <section key={day} className="space-y-2">
@@ -195,7 +205,7 @@ export default function SessionsPanel() {
             </div>
             <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="session-notes">Internal note</Label><Textarea id="session-notes" value={draft.notes} onChange={event => set({ notes: event.target.value })} maxLength={300} /></div>
           </div>
-          {timeChanged && (editing?.booked_count ?? 0) > 0 && <p role="status" className="rounded-md bg-muted p-3 text-sm">Saving emails the new time to the {editing!.booked_count} booked member(s) and anyone on the waitlist.</p>}
+          {timeChanged && (editing?.booked_count ?? 0) > 0 && <p role="status" className="rounded-md bg-muted p-3 text-sm">Saving emails the new time to the {editing?.booked_count} booked member(s) and anyone on the waitlist.</p>}
           <DialogFooter><Button variant="outline" onClick={() => { setEditing(null); setCreating(false); }}>Close</Button><Button disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Saving…' : creating ? 'Add class' : 'Save changes'}</Button></DialogFooter>
         </DialogContent>
       </Dialog>

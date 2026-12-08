@@ -307,3 +307,10 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - Least privilege for member / coach / front desk / admin; staff actions audited.
 - Four-week intervals, USD only, half-price first cycle eligibility, signed waiver.
 - Mobile and tablet layout, loading / empty / error states, signed-in browser checks.
+
+## Current request: streamlined class dates and workouts
+- [x] Replace workout filter rows with content-aware search and compact library navigation; remove unused filter code.
+- [x] Share a seven-day picker across member, coach and owner class lists, preserving existing access and booking rules.
+- [x] Verify signed-in date navigation, search, phone/desktop layouts and focused regression tests.
+
+- Verified real signed-in day selection and details, workout content search/clear/no-match, owner week paging, and all four screens at 320/394/768/1280px; 193 tests pass, targeted lint clean, build OK. Booking/payment rules and public PunchPass cutover are unchanged.
