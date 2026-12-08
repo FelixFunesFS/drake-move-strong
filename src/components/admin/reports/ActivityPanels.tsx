@@ -1,5 +1,12 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { introConversion, pct } from '@/lib/reportingMetrics';
-import { formatStudio } from '@/lib/studioTime';
+import { formatClassTime, formatStudio, studioDateKey } from '@/lib/studioTime';
+import { ChartPanel, EmptyChart, ReportDrilldown } from './Visuals';
+import { CHART_TOOLTIP_STYLE } from './chartTheme';
 import { ReportState, ReportTable, Stat, StatGrid, useAdminReport, type ReportScope } from './shared';
 
 const when = (value: string) => formatStudio(value, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -22,19 +29,19 @@ export function FunnelPanel({ scope }: { scope: ReportScope }) {
           <Stat label="Showed up" value={`${pct(data.class1, data.intro)}%`} hint="Of intro members came to class 1" />
           <Stat label="Came back" value={`${pct(data.class2, data.class1)}%`} hint="Of class 1 attendees came to class 2" />
         </StatGrid>
-        <section className="space-y-3">
-          <h3 className="font-hero text-lg uppercase">Funnel</h3>
-          <ol className="space-y-2 rounded-xl border bg-card p-4">
-            {steps.map((step, index) => (
-              <li key={step.label} className="grid grid-cols-[1fr_auto] items-center gap-3 text-sm sm:grid-cols-[14rem_1fr_auto]">
-                <span>{index + 1}. {step.label}</span>
-                <span className="hidden h-3 overflow-hidden rounded-full bg-muted sm:block" aria-hidden><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(2, pct(step.value, Math.max(steps[0].value, 1)))}%` }} /></span>
-                <span className="font-medium tabular-nums">{step.value}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="text-sm text-muted-foreground">People who signed up in the selected period, followed to today. Staff accounts are left out.</p>
-        </section>
+        <ChartPanel title="2-Class Intro Experience" description="Follow new accounts from sign-up to paid membership. Percentages show progression from the previous step.">
+          {steps[0].value === 0 ? <EmptyChart>No new accounts in this period.</EmptyChart> : <ol className="space-y-3" aria-label="Intro conversion steps">
+            {steps.map((step, index) => {
+              const previous = index === 0 ? step.value : steps[index - 1].value;
+              const progression = index === 0 ? 100 : pct(step.value, previous);
+              return <li key={step.label}>
+                <div className="mb-1.5 flex items-start justify-between gap-3 text-sm"><span><span className="mr-2 text-muted-foreground">{index + 1}.</span>{step.label}</span><span className="shrink-0 text-right font-semibold tabular-nums">{step.value}<span className="ml-2 text-xs font-normal text-muted-foreground">{progression}%</span></span></div>
+                <div className="h-9 overflow-hidden rounded-md bg-muted" aria-hidden><div className="h-full rounded-md bg-primary transition-[width] motion-reduce:transition-none" style={{ width: `${Math.max(4, pct(step.value, steps[0].value))}%` }} /></div>
+              </li>;
+            })}
+          </ol>}
+          <p className="mt-4 text-sm text-muted-foreground">People who signed up in the selected period, followed to today. Staff accounts are left out.</p>
+        </ChartPanel>
         <ReportTable title="By sign-up source" description="Where each new account came from (the campaign source on the link they used)." filename="drake-fitness-intro-funnel.csv" empty="No sign-ups in this period." rows={data.by_source}
           columns={[
             { label: 'Source', value: row => row.source }, { label: 'Accounts', align: 'right', value: row => row.signups }, { label: 'Intro', align: 'right', value: row => row.intro },
@@ -47,14 +54,22 @@ export function FunnelPanel({ scope }: { scope: ReportScope }) {
 }
 
 interface Group { dim: 'class_type' | 'instructor' | 'weekday' | 'time'; label: string; sessions: number; capacity: number; booked: number; attended: number; no_show: number }
-interface Attendance { sessions: number; capacity: number; booked: number; attended: number; no_show: number; late_cancel: number; cancelled_sessions: number; waitlist_now: number; waitlist_promoted: number; groups: Group[] }
-const DIMENSIONS: { dim: Group['dim']; title: string; column: string }[] = [
-  { dim: 'class_type', title: 'By class', column: 'Class' }, { dim: 'instructor', title: 'By instructor', column: 'Instructor' },
-  { dim: 'weekday', title: 'By day of week', column: 'Day' }, { dim: 'time', title: 'By start time', column: 'Start time' },
+interface SessionDetail { id: string; start_time: string; class_type: string; instructor: string; weekday: string; time: string; capacity: number; booked: number; attended: number; no_show: number }
+interface Attendance { sessions: number; capacity: number; booked: number; attended: number; no_show: number; late_cancel: number; cancelled_sessions: number; waitlist_now: number; waitlist_promoted: number; groups: Group[]; session_details: SessionDetail[] }
+const DIMENSIONS: { dim: Group['dim']; title: string; column: string; description: string }[] = [
+  { dim: 'class_type', title: 'Class fill by format', column: 'Class', description: 'Compare which class formats fill their available spots.' },
+  { dim: 'instructor', title: 'Class fill by instructor', column: 'Instructor', description: 'Compare booking demand across instructors.' },
+  { dim: 'weekday', title: 'Class fill by day', column: 'Day', description: 'Find the strongest and quietest days of the week.' },
+  { dim: 'time', title: 'Class fill by start time', column: 'Start time', description: 'Find the time slots members choose most often.' },
 ];
 export function AttendancePanel({ scope }: { scope: ReportScope }) {
   const query = useAdminReport<Attendance>('attendance', scope);
+  const [dimension, setDimension] = useState<Group['dim']>('time');
+  const [selected, setSelected] = useState<(Group & { fill: number }) | null>(null);
   const data = query.data;
+  const activeDimension = DIMENSIONS.find(item => item.dim === dimension)!;
+  const groups = data?.groups.filter(group => group.dim === dimension).map(group => ({ ...group, fill: pct(group.booked, group.capacity) })) ?? [];
+  const selectedSessions = selected && data ? data.session_details.filter(session => session[selected.dim] === selected.label) : [];
   return (
     <ReportState query={query}>
       {data && <>
@@ -65,14 +80,33 @@ export function AttendancePanel({ scope }: { scope: ReportScope }) {
           <Stat label="Waitlist" value={data.waitlist_promoted} hint={`Booked from the waitlist · ${data.waitlist_now} waiting now`} />
         </StatGrid>
         <p className="text-sm text-muted-foreground">Classes that have already started in the selected period. No-show and late-cancel numbers are shown for information; no penalties are applied.</p>
-        {DIMENSIONS.map(dimension => (
-          <ReportTable key={dimension.dim} title={dimension.title} filename={`drake-fitness-attendance-${dimension.dim}.csv`} empty="No classes have run in this period." rows={data.groups.filter(group => group.dim === dimension.dim)}
-            columns={[
-              { label: dimension.column, value: row => row.label }, { label: 'Classes', align: 'right', value: row => row.sessions }, { label: 'Booked', align: 'right', value: row => row.booked },
-              { label: 'Checked in', align: 'right', value: row => row.attended }, { label: 'No-shows', align: 'right', value: row => row.no_show },
-              { label: 'Fill', align: 'right', value: row => `${pct(row.booked, row.capacity)}%`, csv: row => pct(row.booked, row.capacity) },
-            ]} />
-        ))}
+        <ChartPanel title={activeDimension.title} description={`${activeDimension.description} Select a bar to see the exact classes.`} action={<div className="w-full sm:w-48"><Label htmlFor="attendance-dimension" className="sr-only">Compare attendance by</Label><Select value={dimension} onValueChange={value => setDimension(value as Group['dim'])}><SelectTrigger id="attendance-dimension"><SelectValue /></SelectTrigger><SelectContent>{DIMENSIONS.map(item => <SelectItem key={item.dim} value={item.dim}>{item.column}</SelectItem>)}</SelectContent></Select></div>}>
+          {groups.length === 0 ? <EmptyChart>No classes have run in this period.</EmptyChart> : <div className="w-full" style={{ height: Math.max(260, groups.length * 52) }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={groups} layout="vertical" margin={{ top: 4, right: 20, left: 0, bottom: 4 }} accessibilityLayer>
+                <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" horizontal={false} />
+                <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} tickLine={false} axisLine={false} />
+                <YAxis type="category" dataKey="label" width={92} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(value, _name, item) => [`${value}% · ${item.payload.booked} of ${item.payload.capacity} spots`, 'Fill']} cursor={{ fill: 'hsl(var(--highlight) / 0.45)' }} />
+                <Bar dataKey="fill" name="Fill" fill="hsl(var(--primary))" radius={[0, 5, 5, 0]} minPointSize={12} cursor="pointer" onClick={entry => setSelected(entry)} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>}
+        </ChartPanel>
+        <ReportTable title={`${activeDimension.title} data`} filename={`drake-fitness-attendance-${dimension}.csv`} empty="No classes have run in this period." rows={groups}
+          columns={[
+            { label: activeDimension.column, value: row => row.label }, { label: 'Classes', align: 'right', value: row => row.sessions }, { label: 'Booked', align: 'right', value: row => row.booked },
+            { label: 'Checked in', align: 'right', value: row => row.attended }, { label: 'No-shows', align: 'right', value: row => row.no_show },
+            { label: 'Fill', align: 'right', value: row => `${row.fill}%`, csv: row => row.fill },
+          ]} />
+        <ReportDrilldown open={Boolean(selected)} onOpenChange={open => { if (!open) setSelected(null); }} title={selected?.label ?? 'Class details'} description={selected ? `${selected.fill}% average fill across ${selected.sessions} class${selected.sessions === 1 ? '' : 's'}. Open a class to view its roster and schedule.` : ''}>
+          {selectedSessions.length === 0 ? <EmptyChart>No class details in this period.</EmptyChart> : <ul className="divide-y border-y">
+            {selectedSessions.map(session => <li key={session.id}><Link to={`/coach/classes?date=${studioDateKey(session.start_time)}`} className="block py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-medium text-link">{session.class_type}</p><p className="mt-1 text-sm text-muted-foreground">{when(session.start_time)} · {session.instructor}</p></div><span className="shrink-0 font-hero text-xl">{pct(session.booked, session.capacity)}%</span></div>
+              <p className="mt-2 text-sm">{session.booked} of {session.capacity} booked · {session.attended} checked in{session.no_show ? ` · ${session.no_show} no-show${session.no_show === 1 ? '' : 's'}` : ''}</p>
+            </Link></li>)}
+          </ul>}
+        </ReportDrilldown>
       </>}
     </ReportState>
   );

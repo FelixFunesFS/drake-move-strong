@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { AttendancePanel, FunnelPanel, PayrollPanel } from '@/components/admin/reports/ActivityPanels';
 import { MembershipsPanel, RetentionPanel, RevenuePanel } from '@/components/admin/reports/FinancePanels';
 import type { ReportScope } from '@/components/admin/reports/shared';
+import { ExecutiveSummary } from '@/components/admin/reports/Visuals';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -65,7 +66,7 @@ export default function Reports() {
       <div className="space-y-6">
         <div>
           <h1 className="font-hero text-3xl uppercase md:text-4xl">Reports</h1>
-          <p className="mt-1 text-muted-foreground">Every table can be exported as a spreadsheet file. Dates use studio time (Eastern).</p>
+          <p className="mt-1 text-muted-foreground">A clear view of growth, attendance and retention. Every detail table can be exported; dates use studio time (Eastern).</p>
         </div>
 
         <div className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -103,8 +104,17 @@ export default function Reports() {
         </div>
         {digest.data?.owner_digest_email && <p className="-mt-3 text-sm text-muted-foreground">The Monday summary goes to {digest.data.owner_digest_email} once live payments have started.</p>}
 
+        <ExecutiveSummary scope={scope} />
+
         <Tabs value={tab} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', value); return next; })}>
-          <TabsList className="h-auto flex-wrap justify-start">{TABS.map(item => <TabsTrigger key={item.value} value={item.value}>{item.label}</TabsTrigger>)}</TabsList>
+          <div className="sm:hidden">
+            <Label htmlFor="report-section" className="mb-1.5">Report</Label>
+            <Select value={tab} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', value); return next; })}>
+              <SelectTrigger id="report-section" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>{TABS.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <TabsList className="hidden h-auto sm:inline-flex">{TABS.map(item => <TabsTrigger key={item.value} value={item.value} className="min-h-11">{item.label}</TabsTrigger>)}</TabsList>
           <TabsContent value="revenue" className="mt-6"><RevenuePanel scope={scope} /></TabsContent>
           <TabsContent value="memberships" className="mt-6"><MembershipsPanel scope={scope} /></TabsContent>
           <TabsContent value="funnel" className="mt-6"><FunnelPanel scope={scope} /></TabsContent>

@@ -3981,6 +3981,10 @@ export type Database = {
         Args: { _env: string; _from: string; _to: string }
         Returns: Json
       }
+      report_executive_internal: {
+        Args: { _env: string; _from: string; _to: string }
+        Returns: Json
+      }
       report_intro_funnel_internal: {
         Args: { _env: string; _from: string; _to: string }
         Returns: Json

@@ -337,3 +337,11 @@ Verified a real signed test intake through the seven-step form, owner intake rea
 - [x] Replace the remaining coach activity table with a compact comparison layout and verify signed-in phone/desktop schedules, booking/cancellation and waitlist rules.
 
 Verified a real signed-in booking from 0/12 to 1/12 and cancellation back to 0/12; the test reservation was cancelled and no active booking remains. A synced class with nine PunchPass spots left now reads 3/12 on member and coach screens at 394, 768 and 1368px. Booking, cancellation, schedule sync and capacity triggers share the same database calculation; waitlist promotion and owner reporting were regression-checked rather than exercised with a second live member. Coach activity uses a compact comparison list with no table or page overflow. All 200 tests pass, targeted lint and diff checks are clean, the latest preview build is OK, and no new database linter findings reference the occupancy functions.
+
+## Current request: executive owner reporting
+- [x] Add a database-computed executive summary with period comparisons and shared, accessible report visuals.
+- [x] Add revenue composition and recurring-revenue movement charts, a stepped intro funnel, attendance utilization views, membership growth and retention heatmap.
+- [x] Add touch-friendly drill-downs for payments, past-due members and class utilization without losing report context or spreadsheet exports.
+- [x] Verify real owner data, desktop/tablet/phone layouts, report rules and regression tests.
+
+Verified signed-in owner reports with real current data in Dark and Light at 320, 390, 768 and 1368px; all six tabs, payment and past-due drawers, zero-fill class bars and class-to-roster links work with no browser errors or sideways page overflow. All 201 regression tests pass, including owner-only executive access and matching-period comparisons; type checking and targeted lint complete with only the pre-existing shared-report Fast Refresh warning.

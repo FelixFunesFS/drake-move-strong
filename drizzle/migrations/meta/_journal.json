@@ -316,6 +316,13 @@
       "when": 1796705550425,
       "tag": "0044_fix_occupancy_trigger_execution",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796706056383,
+      "tag": "0045_executive_reporting_visuals",
+      "breakpoints": true
     }
   ]
 }
