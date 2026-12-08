@@ -322,3 +322,8 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 - [x] Keep the email playbook's existing shadows, as confirmed by the owner.
 
 Reviewed 31 portal index screens at 320/394/768/1440px; checked updated screens again in Dark and Light, including real billing tabs, video navigation/search, profile disclosures, coach activity, studio remote disclosure, owner overview, library pagination and sequence details. Repaired the ambiguous member-profile join in both coach member selectors. Existing 193 tests pass; latest preview build OK; no runtime errors or uncontained text/page overflow in the final layout checks. No new dependencies, payment or booking policy changes, member-record edits, or published-version changes. Public pricing animations and badge placement no longer create sideways page scrolling. Existing report/library tables retain their contained horizontal scroll.
+
+## Current request: training intake integration
+- [~] Save structured signed intakes and PDFs privately, preserve email delivery and distinguish saved versus emailed outcomes.
+- [ ] Add compact intake status and history to owner and assigned-coach member lists, including unmatched public submissions for owners.
+- [ ] Verify submission, private file access, role restrictions and phone layouts; preserve regular class onboarding.

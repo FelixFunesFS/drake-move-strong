@@ -876,6 +876,63 @@ export type Database = {
           },
         ]
       }
+      client_intakes: {
+        Row: {
+          answers: NonNullable<Json>
+          client_email_sent: boolean
+          content_hash: string
+          created_at: string
+          email: string
+          id: string
+          identity_verified: boolean
+          name: string
+          pdf_path: string
+          phone: string
+          schema_version: number
+          studio_email_sent: boolean
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          answers: NonNullable<Json>
+          client_email_sent?: boolean
+          content_hash: string
+          created_at?: string
+          email: string
+          id: string
+          identity_verified?: boolean
+          name: string
+          pdf_path: string
+          phone?: string
+          schema_version?: number
+          studio_email_sent?: boolean
+          user_id?: string | null
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          client_email_sent?: boolean
+          content_hash?: string
+          created_at?: string
+          email?: string
+          id?: string
+          identity_verified?: boolean
+          name?: string
+          pdf_path?: string
+          phone?: string
+          schema_version?: number
+          studio_email_sent?: boolean
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_intakes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       communication_preferences: {
         Row: {
           consent_version: string | null
@@ -3955,6 +4012,18 @@ export type Database = {
         }
       }
       run_messaging_sweep: { Args: Record<PropertyKey, never>; Returns: Json }
+      save_client_intake_internal: {
+        Args: {
+          _answers: Json
+          _email: string
+          _hash: string
+          _id: string
+          _name: string
+          _phone: string
+          _verified_user?: string
+        }
+        Returns: string
+      }
       save_display_session_log: {
         Args: { _feel: string; _note: string; _session_id: string }
         Returns: undefined
