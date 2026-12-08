@@ -1,3 +1,4 @@
+import { brandedEmail, emailButton } from "./emailDesign.ts";
 /** Operator alerts for failing background work, sent through the email connector and rate-limited per topic. */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
@@ -22,7 +23,7 @@ export async function sendOpsAlert(db: SupabaseClient, topic: string, subject: s
     const response = await fetch(GATEWAY_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": resendKey },
-      body: JSON.stringify({ from: FROM, to: recipients, subject, html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1A1A1A">${bodyHtml}</div>` }),
+      body: JSON.stringify({ from: FROM, to: recipients, subject, html: brandedEmail({ title: subject, preheader: "The studio has an update that needs your attention.", heading: subject, eyebrow: "Studio operations", contentHtml: bodyHtml + emailButton("Open the owner dashboard", "https://www.drake.fitness/admin/dashboard") }) }),
     });
     if (!response.ok) { console.error(`Alert email failed [${response.status}]: ${await response.text()}`); return false; }
     if (!throttle) return true;

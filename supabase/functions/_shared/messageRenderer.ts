@@ -1,3 +1,5 @@
+import { brandedEmail, emailButton, EMAIL_STYLE } from './emailDesign.ts';
+import { EMAIL_ASSETS } from './emailAssets.ts';
 /** Turns an admin-editable template plus member context into a branded email, a text message and a calendar invite. Pure functions: no I/O. */
 export const APP_URL = "https://www.drake.fitness";
 export const STUDIO_ADDRESS = "95 Tall Oak Ave, Suite 102, Charleston, SC 29407";
@@ -38,20 +40,8 @@ export function resolveCtaUrl(ctaPath: string | null, vars: TemplateVars): strin
 export interface RenderedEmail { subject: string; html: string; text: string }
 
 /** The branded frame every email uses (member messages and the owner digest). `contentHtml` and `footerHtml` must already be safe HTML. */
-export function emailShell(parts: { title: string; preheader: string; heading: string; contentHtml: string; footerHtml?: string }): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(parts.title)}</title></head>
-<body style="margin:0;padding:0;background:#f2f2f0">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(parts.preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f2f0"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden">
-<tr><td style="background:#1A1A1A;padding:22px 28px;border-bottom:4px solid #F2B544"><span style="font-family:'Arial Narrow',Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;letter-spacing:.14em;color:#ffffff;text-transform:uppercase">Drake Fitness</span></td></tr>
-<tr><td style="padding:32px 28px 28px;font-family:Arial,Helvetica,sans-serif">
-<h1 style="margin:0 0 18px;font-family:'Arial Narrow',Arial,Helvetica,sans-serif;font-size:26px;line-height:1.2;text-transform:uppercase;letter-spacing:.02em;color:#0B4A52">${escapeHtml(parts.heading)}</h1>
-${parts.contentHtml}
-</td></tr>
-<tr><td style="padding:20px 28px 26px;border-top:1px solid #e6e6e6;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#8a8a8a">
-Drake Fitness · ${STUDIO_ADDRESS} · ${STUDIO_PHONE}<br>${parts.footerHtml ?? ""}
-</td></tr></table></td></tr></table></body></html>`;
+export function emailShell(parts: Parameters<typeof brandedEmail>[0]): string {
+  return brandedEmail(parts);
 }
 
 export function renderEmail(template: MessageTemplate, vars: TemplateVars, options: { unsubscribeUrl?: string | null } = {}): RenderedEmail {
@@ -61,19 +51,17 @@ export function renderEmail(template: MessageTemplate, vars: TemplateVars, optio
   const ctaUrl = resolveCtaUrl(template.cta_path, vars);
   const ctaLabel = template.cta_label ? fillTemplate(template.cta_label, vars) : null;
   const paragraphs = body.split(/\n{2,}/).map(block => block.trim()).filter(Boolean);
-  const linkify = (escaped: string) => escaped.replace(/https:\/\/[^\s<]+/g, url => `<a href="${url}" style="color:#0B4A52;font-weight:600">${url}</a>`);
+  const linkify = (escaped: string) => escaped.replace(/https:\/\/[^\s<]+/g, url => `<a href="${url}" style="color:${EMAIL_STYLE.teal};font-weight:600;overflow-wrap:anywhere">${url}</a>`);
   const htmlBody = paragraphs
     .map(block => `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1A1A1A">${linkify(escapeHtml(block)).replace(/\n/g, "<br>")}</p>`)
     .join("");
-  const button = ctaUrl && ctaLabel
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 8px"><tr><td style="background:#F2B544;border-radius:10px"><a href="${escapeHtml(ctaUrl)}" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#1A1A1A;text-decoration:none">${escapeHtml(ctaLabel)}</a></td></tr></table>`
-    : "";
+  const button = ctaUrl && ctaLabel ? emailButton(ctaLabel, ctaUrl) : "";
   const preferences = options.unsubscribeUrl
     ? template.category === "essential"
-      ? `This is a service message about your account. <a href="${APP_URL}/member/billing" style="color:#8a8a8a">Manage email preferences</a>.`
-      : `<a href="${escapeHtml(options.unsubscribeUrl)}" style="color:#8a8a8a">Unsubscribe</a> or <a href="${APP_URL}/member/billing" style="color:#8a8a8a">manage email preferences</a>.`
+      ? `This is a service message about your account. <a href="${APP_URL}/member/billing" class="email-footer-link" style="color:#4A5555">Manage email preferences</a>.`
+      : `<a href="${escapeHtml(options.unsubscribeUrl)}" class="email-footer-link" style="color:#4A5555">Unsubscribe</a> or <a href="${APP_URL}/member/billing" class="email-footer-link" style="color:#4A5555">manage email preferences</a>.`
     : "";
-  const html = emailShell({ title: subject, preheader: paragraphs[1] ?? paragraphs[0] ?? heading, heading, contentHtml: htmlBody + button, footerHtml: preferences });
+  const html = emailShell({ title: subject, preheader: (paragraphs[1] ?? paragraphs[0] ?? heading).slice(0, 160), heading, contentHtml: htmlBody + button, footerHtml: preferences, eyebrow: template.category === "essential" ? "Your account & classes" : template.category === "reminder" ? "Your next visit" : "From the studio", image: template.category === "marketing" && /^(promo\.|intro\.|milestone\.)/.test(template.key) ? { url: EMAIL_ASSETS[/^milestone\./.test(template.key) ? "community" : "training"], alt: "Training and community at Drake Fitness" } : undefined });
   const text = [heading.toUpperCase(), "", body, ...(ctaUrl && ctaLabel ? ["", `${ctaLabel}: ${ctaUrl}`] : []), "", `Drake Fitness · ${STUDIO_ADDRESS} · ${STUDIO_PHONE}`,
     ...(options.unsubscribeUrl && template.category !== "essential" ? [`Unsubscribe: ${options.unsubscribeUrl}`] : [])].join("\n");
   return { subject, html, text };

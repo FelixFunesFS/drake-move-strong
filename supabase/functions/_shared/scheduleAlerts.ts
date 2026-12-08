@@ -1,3 +1,4 @@
+import { brandedEmail, emailButton } from "./emailDesign.ts";
 /** Alert emails for schedule sync health, sent via the Resend connector gateway. */
 
 const ALERT_RECIPIENTS = ['envision@mkqconsulting.com'];
@@ -24,7 +25,7 @@ export async function sendScheduleAlert(subject: string, bodyHtml: string) {
         from: ALERT_FROM,
         to: ALERT_RECIPIENTS,
         subject,
-        html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1A1A1A">${bodyHtml}</div>`,
+        html: brandedEmail({ title: subject, preheader: "The studio has an update that needs your attention.", heading: subject, eyebrow: "Studio operations", contentHtml: bodyHtml + emailButton("Open the owner dashboard", "https://www.drake.fitness/admin/dashboard") }),
       }),
     });
     if (!res.ok) {

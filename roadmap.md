@@ -374,3 +374,13 @@ Verified Terms, Privacy, Accessibility, Contact and member purchase/waiver scree
 - [!] Owner must confirm Physical Fitness Services Act registration/certificate, any required bond, insurance, commercial music licensing and business compliance outside the app.
 - [!] Formal screen-reader/accessibility audit and jurisdiction-specific cookie/pixel consent review remain; no cookie banner or consent manager was added.
 - [!] Adult/guardian signing is an attestation, not identity or guardian-authority verification. Medical intake remains fitness information, not a HIPAA or medical-compliance certification.
+
+## Current request: modernize every email and deliver previews
+- [x] Unify shared email layout, nurture previews, owner digests and operational notices; retain category-based messaging and editable copy.
+- [x] Optimize authentic studio imagery, remove unsupported legacy claims, and verify phone/desktop previews.
+- [x] Send a complete sample-data preview set only to envision@mkqconsulting.com and report delivery and external-client gaps.
+
+Email refresh verification: 47 current editable templates, 12 nurture emails, one owner digest, eight representative operational notices and six proposed auth designs (74 total) rendered at 390/600px without overflow or missing images. 203 regression tests pass. All 74 sent only to envision@mkqconsulting.com; first and last confirmed delivered. Owner campaign preview opens on first tap and deployed outbox preview renders the updated design.
+- [!] Auth designs are proposals only: activation requires separate email infrastructure setup; existing sign-in sending was not changed.
+- [!] Contact-form email delivery is currently unimplemented and requires a separate delivery change; no real contact, intake or member event was sent during this refresh.
+- [!] Existing external campaign broadcasts and PunchPass copies were not overwritten or scheduled. Native Gmail/Outlook/iOS and image-blocking checks remain; browser dark-mode and mobile previews were checked.

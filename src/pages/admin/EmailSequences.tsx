@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getEmailPreviewHtml } from '@/lib/emailTemplates';
+import { NURTURE_EMAILS } from '../../../supabase/functions/_shared/nurtureEmails';
 
 interface EmailStep {
   day: number;
@@ -28,119 +29,18 @@ interface EmailStep {
   previewText: string;
 }
 
-const newLeadSequence: EmailStep[] = [
-  {
-    day: 0, dayLabel: 'Instant', stepName: '1. Welcome & What to Expect',
-    subject: "You're in — here's what happens next",
-    goal: 'Confirm & validate their decision',
-    psychology: 'Confirmation bias. Validate immediately to reduce buyer\'s remorse in the highest drop-off window.',
-    keyElements: ['Warm welcome from David Drake', 'Studio address + parking info (95 Tall Oak Ave, Suite 102)', 'Link to class schedule', '"No experience needed — we meet you where you are"'],
-    type: 'relationship', fromLine: 'David Drake — Drake Fitness',
-    previewText: "Welcome to Drake Fitness. Here's everything you need to know for your first class.",
-  },
-  {
-    day: 1, dayLabel: 'Day 1', stepName: '2. Just Show Up',
-    subject: "You're all set — just show up",
-    goal: 'Remove all friction and anxiety',
-    psychology: 'Friction removal. No prep, no gear list. Reinforce the brand promise: "Sign up and show up."',
-    keyElements: ['"There\'s nothing to prepare"', '"Wear whatever you\'d wear for a walk"', '"Every class is modified to your level"', 'Photo of a real class in action'],
-    type: 'relationship', fromLine: 'David @ Drake Fitness',
-    previewText: "No gear required. No experience needed. Just you.",
-  },
-  {
-    day: 3, dayLabel: 'Day 3', stepName: '3. Recovery & Reassurance',
-    subject: "Feeling sore? Good — here's what to do next",
-    goal: 'Normalize soreness & bridge to class 2',
-    psychology: 'Recovery reassurance. The 48-72hr window after a first class is the highest dropout moment. Normalizing soreness and providing actionable tips positions David as their coach, not a salesperson.',
-    keyElements: ['Normalize soreness: "Your body is responding — that\'s the point"', '4 recovery tips: Hydrate, Eat whole foods, Walk 15 min, Sleep', 'Coach\'s Tip callout: diaphragmatic breathing teaser (Original Strength)', '"Class 2 is always easier than class 1" — bridge to next visit'],
-    type: 'relationship', fromLine: 'David Drake',
-    previewText: "Here's exactly what to do before your next class.",
-  },
-  {
-    day: 5, dayLabel: 'Day 5', stepName: '4. Meet Your Coach',
-    subject: "Meet David — 25 years of keeping people moving",
-    goal: 'Build coach authority + warmth',
-    psychology: 'Authority + warmth. One coach, one story. People train with people, not brands.',
-    keyElements: ['David\'s 25+ year coaching background', 'His philosophy: strength for life, not competition', 'A personal anecdote or member interaction', 'Studio photo — inviting, not intimidating'],
-    type: 'relationship', fromLine: 'David Drake',
-    previewText: "I've spent 25 years helping real people build real strength. Here's why.",
-  },
-  {
-    day: 10, dayLabel: 'Day 10', stepName: '5. Member Success Stories',
-    subject: "How Sarah went from back pain to deadlifts",
-    goal: 'Social proof from someone like them',
-    psychology: 'Social proof at the "should I actually go?" moment. Use a relatable member story that mirrors the reader.',
-    keyElements: ['Real member transformation story', 'Before/after in terms of capability, not aesthetics', 'Quote from the member in their own words', 'Subtle CTA: "Ready to write your own story?"'],
-    type: 'relationship', fromLine: 'Drake Fitness',
-    previewText: "She almost didn't come back after day one. Here's what changed.",
-  },
-  {
-    day: 18, dayLabel: 'Day 18', stepName: '6. Personal Check-In',
-    subject: "How's it going? (reply to this email)",
-    goal: 'Open personal dialogue',
-    psychology: 'Personal touch. Plain-text feel. This is the email that separates you from every automated funnel.',
-    keyElements: ['Plain text — no images, no fancy design', 'Short (3-4 sentences max)', 'Genuine question, not rhetorical', 'Reply-to goes to David\'s real inbox'],
-    type: 'personal', fromLine: 'David Drake',
-    previewText: "Just checking in — I'd love to hear how things are going.",
-  },
-  {
-    day: 24, dayLabel: 'Day 24', stepName: '7. Membership Offer',
-    subject: "Ready to keep going? Members-only offer inside",
-    goal: 'First conversion ask',
-    psychology: 'Conversion only after value is proven. By day 24, they\'ve experienced classes and built trust.',
-    keyElements: ['Membership options with clear pricing', 'Limited-time incentive (first month discount or bonus)', 'Recap of what they\'ve experienced', 'Single clear CTA button'],
-    type: 'conversion', fromLine: 'David Drake — Drake Fitness',
-    previewText: "You've put in the work. Let's keep the momentum going.",
-  },
-  {
-    day: 30, dayLabel: 'Day 30', stepName: '8. Final Reminder',
-    subject: "Your free pass wraps up this week",
-    goal: 'Urgency without pressure',
-    psychology: 'Scarcity + recap. Not aggressive — just a clear deadline paired with a summary of benefits.',
-    keyElements: ['Pass expiration reminder', 'Recap: classes attended, what they\'ve learned', 'Final membership offer', '"No pressure — but the door\'s open"'],
-    type: 'conversion', fromLine: 'Drake Fitness',
-    previewText: "Your 2-class pass expires soon. Here's what members get next.",
-  },
-];
-
-const winBackSequence: EmailStep[] = [
-  {
-    day: 0, dayLabel: 'Day 0', stepName: '1. We Saved You a Spot',
-    subject: "We miss you at Drake Fitness",
-    goal: 'Re-engage + present the offer up front',
-    psychology: 'Warm, personal opener that immediately makes the value clear: 2 free classes + 50% off.',
-    keyElements: ['Warm acknowledgment of past membership', '2 free classes + 50% off first month/package', 'No pressure, no contracts framing', 'Reactivation CTA to /welcome-back'],
-    type: 'conversion', fromLine: 'David Drake — Drake Fitness',
-    previewText: "We saved you a spot — 2 free classes + 50% off your first month back.",
-  },
-  {
-    day: 4, dayLabel: 'Day 4', stepName: '2. Make It Easy',
-    subject: "Let's make your comeback simple",
-    goal: 'Remove friction — address fear of starting over',
-    psychology: 'Acknowledges life got in the way. Reframes return as low-stress, high-support.',
-    keyElements: ['Empathy for 30–65 demographic juggling life', 'Coaching modifies around aches/injuries', 'Reinforces 2 free + 50% off', 'Offer to recommend class times via reply'],
-    type: 'relationship', fromLine: 'David Drake',
-    previewText: "You don't have to start over from zero. Here's your low-stress on-ramp back.",
-  },
-  {
-    day: 7, dayLabel: 'Day 7', stepName: '3. Social Proof + Urgency',
-    subject: "From 'I fell off' to 'I'm back'",
-    goal: 'Social proof + nudge urgency',
-    psychology: 'Returning members\' words normalize the comeback. Reminds them the offer won\'t last forever.',
-    keyElements: ['Quote from returning West Ashley/Avondale members', 'Specific outcomes: strength, mobility, realistic plan', 'Former-member exclusivity', 'Reactivation CTA'],
-    type: 'relationship', fromLine: 'Drake Fitness',
-    previewText: "What other returning members are saying — and how to use your offer.",
-  },
-  {
-    day: 12, dayLabel: 'Day 12', stepName: '4. Last-Chance Push',
-    subject: "Last call for your 2 free classes",
-    goal: 'Final urgency push before offer expires',
-    psychology: 'Removes the "I need to get in shape first" objection. Simple 3-step path to use the offer.',
-    keyElements: ['Expiration urgency on offer', '"You don\'t need to be in shape first"', '3-step instructions to claim', 'Graceful "no worries" if not the season'],
-    type: 'conversion', fromLine: 'David Drake — Drake Fitness',
-    previewText: "Last call — your 2 free classes + 50% off comeback offer expires soon.",
-  },
-];
+function sequenceSteps(sequence: 'new-lead' | 'win-back'): EmailStep[] {
+  return NURTURE_EMAILS.filter(email => email.sequence === sequence).map((email, index) => ({
+    day: Number(email.dayLabel.replace('Day ', '')) || 0, dayLabel: email.dayLabel,
+    stepName: `${index + 1}. ${email.heading}`, subject: email.subject,
+    goal: email.cta ? email.cta.label : 'Invite a reply',
+    psychology: 'One clear purpose, a short message and a direct next step.',
+    keyElements: [email.preheader, email.photo ? 'Authentic studio photograph' : 'Text-led personal message', email.cta ? 'One primary action' : 'Reply directly to the studio'],
+    type: email.cta ? 'relationship' : 'personal', fromLine: 'David Drake — Drake Fitness', previewText: email.preheader,
+  }));
+}
+const newLeadSequence = sequenceSteps('new-lead');
+const winBackSequence = sequenceSteps('win-back');
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -261,10 +161,7 @@ function EmailPreviewDialog({ open, onOpenChange, sequenceKey, dayLabel, subject
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [htmlCopied, setHtmlCopied] = useState(false);
   const html = getEmailPreviewHtml(sequenceKey, dayLabel);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-
-  useEffect(() => {
-    const iframe = iframeRef.current;
+  const attachPreview = useCallback((iframe: HTMLIFrameElement | null) => {
     if (!iframe || !html) return;
     const doc = iframe.contentDocument;
     if (doc) {
@@ -272,7 +169,7 @@ function EmailPreviewDialog({ open, onOpenChange, sequenceKey, dayLabel, subject
       doc.write(html);
       doc.close();
     }
-  }, [html, device, open]);
+  }, [html]);
 
   const handleCopyHtml = () => {
     if (!html) return;
@@ -286,8 +183,8 @@ function EmailPreviewDialog({ open, onOpenChange, sequenceKey, dayLabel, subject
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl w-[95vw] h-[85vh] flex flex-col p-0 gap-0">
         <DialogHeader className="px-4 py-3 border-b flex-shrink-0">
-          <div className="flex items-center justify-between gap-4">
-            <DialogTitle className="text-sm font-semibold truncate">{subject}</DialogTitle>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <DialogTitle className="min-w-0 flex-1 text-sm font-semibold">{subject}</DialogTitle>
             <div className="flex items-center gap-1 shrink-0">
               <Button
                 variant="outline"
@@ -321,7 +218,7 @@ function EmailPreviewDialog({ open, onOpenChange, sequenceKey, dayLabel, subject
         <div className="flex-1 overflow-auto bg-muted/30 flex justify-center p-4">
           {html ? (
             <iframe
-              ref={iframeRef}
+              ref={attachPreview}
               title="Email Preview"
               className="border rounded-lg bg-background shadow-sm transition-all duration-300"
               style={{
@@ -394,7 +291,7 @@ export default function EmailSequences() {
   };
 
   const handleSendWinbackPreview = async () => {
-    const to = window.prompt('Send 4 win-back previews to:', 'felixfunes2001.ff@gmail.com');
+    const to = window.prompt('Send 4 win-back previews to:', 'envision@mkqconsulting.com');
     if (!to || !to.includes('@')) return;
     setSending(true);
     try {
