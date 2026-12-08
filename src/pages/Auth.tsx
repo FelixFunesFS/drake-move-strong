@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { useStaffMode } from '@/hooks/useStaffMode';
+import { useAppInstall } from '@/hooks/useAppInstall';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +25,7 @@ export default function Auth() {
   const location = useLocation();
   const { user, signIn, signUp, isLoading: authLoading } = useAuth();
   const { isStaff, defaultHomePath, isLoading: staffModeLoading } = useStaffMode();
+  const { installed } = useAppInstall();
   
   const [isLoading, setIsLoading] = useState(false);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -182,12 +184,12 @@ export default function Auth() {
         <div className="auth-photo pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
           <img src={studioPhoto} alt="" className="h-full w-full object-cover" fetchPriority="high" />
         </div>
-        <header className="auth-topbar relative z-10 flex items-center justify-between gap-3">
-          <Link to="/" className="inline-flex min-h-12 items-center gap-2 rounded-md bg-background/95 px-3 text-sm font-medium text-foreground transition-colors hover:text-primary">
+        <header className="auth-topbar absolute inset-x-0 top-0 z-10 flex items-center justify-end gap-3">
+          {!installed && <Link to="/" className="auth-site-link mr-auto inline-flex min-h-12 items-center gap-2 rounded-md bg-background/95 px-3 text-sm font-medium text-foreground transition-colors hover:text-primary">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Back to Drake Fitness</span>
             <span className="sr-only sm:hidden">Back to Drake Fitness</span>
-          </Link>
+          </Link>}
           <AppearanceControl compact className="shrink-0" />
         </header>
         <div className="auth-composition">

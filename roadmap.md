@@ -1,5 +1,10 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: installed-app login balance
+- [x] Removed compounded top spacing and the fixed photo cutoff; the existing shared alpha mask keeps the photo clear above a readable, card-free form.
+- [x] Hide the public-site back link when installed. Both forms checked at 320/390/768/1368px and keyboard-sized heights, with installed-mode simulation in Light/Dark: no sideways overflow, submission remains reachable, password visibility works. All 21 focused auth/contrast tests pass, targeted lint and preview build are clean.
+- [!] Physical iOS/Android installed-app and keyboard checks require a device; push notifications remain a separate rollout, not added here.
+
 Source of truth for scope: the PRD in the user's Files (drake-fitness-member-platform-prd.md). Target cutover: on or before Jan 1, 2027.
 Status legend: [x] done and checked · [~] in progress · [ ] ready to build · [!] waits on the owner.
 

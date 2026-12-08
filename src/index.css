@@ -128,17 +128,17 @@ All colors MUST be HSL.
 .auth-arrival {
   --auth-mask-ink: 0 0% 0%;
   /* Eased alpha curve (no overlay): the photo itself turns transparent, so no white film sits on it. */
-  --auth-fade: hsl(var(--auth-mask-ink)) 0%, hsl(var(--auth-mask-ink)) 70%, hsl(var(--auth-mask-ink) / .9) 77%, hsl(var(--auth-mask-ink) / .65) 84%, hsl(var(--auth-mask-ink) / .35) 90%, hsl(var(--auth-mask-ink) / .12) 95.5%, transparent 100%;
+  --auth-fade: hsl(var(--auth-mask-ink)) 0%, hsl(var(--auth-mask-ink) / .9) 20%, hsl(var(--auth-mask-ink) / .65) 35%, hsl(var(--auth-mask-ink) / .35) 48%, hsl(var(--auth-mask-ink) / .12) 60%, transparent 72%, transparent 100%;
   --auth-photo-mask: linear-gradient(to bottom, var(--auth-fade));
   --auth-type-shadow: 0 2px 4px hsl(var(--drake-dark) / .9), 0 0 16px hsl(var(--drake-dark) / .8);
   letter-spacing: 0;
 }
 .auth-arrival .auth-topbar {
-  padding: max(1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) 0 max(1.5rem, env(safe-area-inset-left));
+  padding: max(.75rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) 0 max(1.25rem, env(safe-area-inset-left));
 }
-.auth-photo { height: 12rem; mask-image: var(--auth-photo-mask); -webkit-mask-image: var(--auth-photo-mask); }
+.auth-photo { height: clamp(14rem, 36svh, 20rem); mask-image: var(--auth-photo-mask); -webkit-mask-image: var(--auth-photo-mask); }
 .auth-photo img { object-position: center 38%; }
-.auth-composition { display: grid; align-items: center; min-height: calc(100dvh - 5rem); padding: 8rem 1.5rem max(1.5rem, env(safe-area-inset-bottom)); }
+.auth-composition { display: grid; align-items: start; min-height: 100dvh; padding: calc(clamp(7.5rem, 16svh, 9rem) + env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left)); }
 .auth-form-area { width: 100%; max-width: 25rem; margin-inline: auto; }
 .auth-arrival .auth-input { height: 3rem; font-size: 1rem; background: hsl(var(--surface-1)); }
 .auth-arrival .auth-input::placeholder { color: hsl(var(--placeholder)); opacity: 1; font-weight: 400; }
@@ -156,19 +156,23 @@ All colors MUST be HSL.
   .auth-photo { width: 88%; height: 100%; }
   .auth-photo img { object-position: 32% center; }
   .auth-arrival .auth-topbar { padding-inline: 3rem; }
-  .auth-composition { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; padding: 2rem 3rem 3rem; }
+  .auth-composition { align-items: center; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; padding: max(6rem, calc(env(safe-area-inset-top) + 5rem)) 3rem max(3rem, env(safe-area-inset-bottom)); }
   .auth-statement {
     align-self: end; position: relative; max-width: 24rem; padding: 0 1.5rem 1rem 0;
     color: hsl(var(--drake-light)); text-shadow: var(--auth-type-shadow);
   }
 }
 @media (max-width: 639px) and (max-height: 740px) {
-  .auth-composition { padding-top: 8rem; }
+  .auth-composition { padding-top: calc(6rem + env(safe-area-inset-top)); }
+  .auth-photo { height: 12rem; }
   .auth-form-area > div:first-child { margin-bottom: 1rem; }
 }
 @media (max-height: 480px) and (max-width: 1023px) {
   .auth-photo { height: 7rem; }
-  .auth-composition { padding-top: 3rem; }
+  .auth-composition { padding-top: calc(5rem + env(safe-area-inset-top)); }
+}
+@media (display-mode: standalone) {
+  .auth-site-link { display: none; }
 }
 @media (forced-colors: active) {
   .auth-photo { display: none; }
