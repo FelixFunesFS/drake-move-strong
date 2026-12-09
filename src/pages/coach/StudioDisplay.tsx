@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Maximize, Minimize, Monitor, Pause, Play, Smartphone, SkipBack, SkipForward, Square, Volume2, VolumeX, X } from 'lucide-react';
+import { Loader2, Maximize, Minimize, Monitor, Pause, Play, Smartphone, SkipBack, SkipForward, Square, Timer, Volume2, VolumeX, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ActiveSessionLinks } from '@/components/workouts/ActiveSessionLinks';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -150,6 +150,7 @@ function Stage({ sessionId }: { sessionId: string }) {
 
   const toggleSound = useCallback(() => { if (!session) return; if (!session.sound) unlockAudio(); void setSound(!session.sound); }, [session, setSound]);
 
+  const pacingRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
@@ -162,6 +163,7 @@ function Stage({ sessionId }: { sessionId: string }) {
         case 'ArrowRight': event.preventDefault(); void run(event.shiftKey ? 'skip' : 'next'); break;
         case 'ArrowLeft': event.preventDefault(); void run('previous'); break;
         case 'r': case 'R': void run('repeat'); break;
+        case 'p': case 'P': pacingRef.current(); break;
         case 'm': case 'M': toggleSound(); break;
         case 'f': case 'F': fullscreen.toggle(); break;
       }
@@ -179,6 +181,15 @@ function Stage({ sessionId }: { sessionId: string }) {
 
   const content = useMemo(() => (session ? parseProgram(session.content) : null), [session?.content]); // eslint-disable-line react-hooks/exhaustive-deps
   const outline = useMemo(() => stepOutline(timeline), [timeline]);
+  const pacingStep = useMemo(() => {
+    const step = content?.blocks.flatMap(block => block.steps).find(item => item.id === position?.segment?.stepId);
+    return step?.mode === 'ladder' ? step : null;
+  }, [content, position?.segment?.stepId]);
+  const togglePacing = useCallback(() => {
+    if (!pacingStep || busy || status === 'ended') return;
+    void display.setPacing(pacingStep.id, pacingStep.capSeconds ? null : 600);
+  }, [pacingStep, busy, status, display]);
+  pacingRef.current = togglePacing;
 
   if (display.error) {
     return (
@@ -305,6 +316,12 @@ function Stage({ sessionId }: { sessionId: string }) {
                   {running ? <Pause className={icon} aria-hidden /> : <Play className={icon} aria-hidden />}
                 </Button>
                 <Button variant="ghost" type="button" className={controlButton} disabled={busy} loading={pendingAction === 'next'} onClick={() => void run('next')} aria-label="Next"><SkipForward className={icon} aria-hidden /></Button>
+                {pacingStep && (
+                  <Button variant="ghost" type="button" className={cn(controlButton, 'w-auto gap-2 px-[max(1rem,calc(var(--u)*1.4))] font-medium')} disabled={busy} loading={pendingAction === 'pacing'}
+                    onClick={togglePacing} aria-keyshortcuts="P" title="Switch pacing (P)" aria-label={pacingStep.capSeconds ? "Switch to coach-led, round by round" : "Switch to self-paced with a 10 minute cap"}>
+                    <Timer className={icon} aria-hidden />{pacingStep.capSeconds ? 'To coach-led' : 'To self-paced'}
+                  </Button>
+                )}
                 <Button variant="ghost" type="button" className={controlButton} disabled={busy} loading={pendingAction === 'sound'} onClick={toggleSound} aria-label={session.sound ? 'Turn sound off' : 'Turn sound on'} aria-pressed={session.sound}>
                   {session.sound ? <Volume2 className={icon} aria-hidden /> : <VolumeX className={icon} aria-hidden />}
                 </Button>
