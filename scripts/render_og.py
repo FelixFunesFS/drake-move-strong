@@ -53,7 +53,8 @@ def fonts():
         response = requests.get(url, timeout=30)
         response.raise_for_status()
         text = text.replace(url, data_uri(response.content, 'font/woff2'))
-    return text
+    kamikaze = data_uri((ROOT / 'scripts/fonts/kamikaze.ttf').read_bytes(), 'font/ttf')
+    return text + "@font-face{font-family:Kamikaze;src:url(" + kamikaze + ") format('truetype');font-display:block}"
 
 
 async def inspect_page(page, path):
@@ -112,8 +113,6 @@ async def main():
     css = (ROOT / 'src/index.css').read_text()
     tokens = '\n'.join(re.findall(r'--(?:drake-[\w-]+|primary-foreground):[^;]+;', css.split('.dark')[0]))
     font_css = '' if args.register_only else fonts()
-    # Card-only kinetic signature; the site and app identity are deliberately unchanged.
-    logo = data_uri((ROOT / 'scripts/share-card-logo.svg').read_bytes(), 'image/svg+xml')
     entries = []
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
@@ -163,10 +162,10 @@ async def main():
             category = 'Insights / ' + post['category'] if post else ('Charleston, SC' if path == '/' else path.strip('/').replace('-',' '))
             if len(category) > 30:
                 category = 'Charleston · Training'
-            replacements = {'TOKENS':tokens,'FONTS':font_css,'PHOTO':image,'LOGO':logo,
+            replacements = {'TOKENS':tokens,'FONTS':font_css,'PHOTO':image,
                 'POSITION': 'center 35%', 'CATEGORY':html.escape(category),
                 'KICKER':portal['category'] if portal else ('Drake Fitness Insights' if post else 'Strength & mobility · West Ashley'),
-                'TITLE':html.escape(title),
+                'TITLE':re.sub(r'(\S+)$', r'<em>\1</em>', html.escape(title)),
                 'VARIANT':style_for(path, post, portal),
                 'WATERMARK':html.escape(('Insights' if post else 'Members' if portal else (path.strip('/').split('/')[0].replace('-',' ') or 'Strong'))[:12]),'SUBTITLE':html.escape(subtitle)}
             markup = template
