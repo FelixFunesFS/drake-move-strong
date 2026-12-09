@@ -176,8 +176,18 @@ export function useDisplaySession(sessionId: string | undefined) {
   const overrideStep = useCallback((stepId: string, name: string, dose: string, cues: string[]) =>
     sessionId ? call(seq => supabase.rpc('display_override_step', { _session_id: sessionId, _seq: seq, _step_id: stepId, _name: name, _dose: dose, _cues: cues }), 'override') : Promise.resolve(false), [call, sessionId]);
 
+  /** Live switch for one ladder: self-paced (one countdown) or coach-led (round by round). Restarts that movement; the published version is untouched. */
+  const setPacing = useCallback((stepId: string, capSeconds: number | null) => {
+    const current = queryClient.getQueryData<Snapshot>(keyOf(sessionId));
+    if (!current || !sessionId) return Promise.resolve(false);
+    const program = parseProgram(current.session.content);
+    const next = { ...program, blocks: program.blocks.map(block => ({ ...block, steps: block.steps.map(step => (step.id === stepId ? { ...step, capSeconds } : step)) })) };
+    const index = Math.max(0, buildTimeline(next).findIndex(segment => segment.stepId === stepId && segment.kind === 'work'));
+    return call(seq => supabase.rpc('display_set_pacing', { _session_id: sessionId, _seq: seq, _step_id: stepId, _cap_seconds: capSeconds, _index: index }), 'pacing');
+  }, [call, queryClient, sessionId]);
+
   return {
-    session, timeline, position, live, busy, pendingAction, serverNow, run, setSound, overrideStep,
+    session, timeline, position, live, busy, pendingAction, serverNow, run, setSound, overrideStep, setPacing,
     isLoading: query.isLoading,
     /** Set only when the session cannot be shown at all (no access, or it does not exist). */
     error: query.data ? null : (query.error as Error | null),

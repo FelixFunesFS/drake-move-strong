@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, FastForward, Loader2, Monitor, Pause, PencilLine, Play, RotateCcw, SkipBack, SkipForward, Square, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react';
+import { ArrowLeft, FastForward, Loader2, Monitor, Pause, PencilLine, Play, RotateCcw, SkipBack, SkipForward, Square, Timer, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
@@ -144,6 +144,12 @@ export default function DisplayRemote() {
                 {session.sound ? <Volume2 className="h-5 w-5" aria-hidden /> : <VolumeX className="h-5 w-5" aria-hidden />}{session.sound ? 'Sound on' : 'Sound off'}
               </Button>
               <Button variant="secondary" type="button" className={pad} disabled={locked || !step} onClick={() => setEditing(true)}><PencilLine className="h-5 w-5" aria-hidden />Change this step</Button>
+              {step?.mode === 'ladder' && (
+                <Button variant="secondary" type="button" className={cn(pad, 'col-span-2')} disabled={locked} loading={pendingAction === 'pacing'} loadingText="Switching…"
+                  onClick={() => void display.setPacing(step.id, step.capSeconds ? null : 600)}>
+                  <Timer className="h-5 w-5" aria-hidden />{step.capSeconds ? 'Switch to coach-led · round by round' : 'Switch to self-paced · 10 min cap'}
+                </Button>
+              )}
             </div>
 
             <p className={cn('flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm', screenOn ? 'bg-surface-2 text-muted-foreground' : 'border border-input text-muted-foreground')}>

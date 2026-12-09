@@ -3884,6 +3884,16 @@ export type Database = {
         Returns: Json
       }
       display_session_payload: { Args: { _session_id: string }; Returns: Json }
+      display_set_pacing: {
+        Args: {
+          _cap_seconds: number
+          _index: number
+          _seq: number
+          _session_id: string
+          _step_id: string
+        }
+        Returns: Json
+      }
       duplicate_workout_template: {
         Args: { _template_id: string }
         Returns: string

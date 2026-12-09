@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { Sparkles, Plus, Replace, X, AlertTriangle, Check } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -95,6 +96,8 @@ function DraftStepPreview({ step }: { step: ProgramStep }) {
   );
 }
 
+const AI_REVISE_EXAMPLE = 'Turn the EMOM into a self-paced 10-8-6-4-2 pyramid with a 12 min cap.';
+
 export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: AiWorkoutDrafterProps) {
   const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
@@ -104,13 +107,17 @@ export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: Ai
     description: string;
     content: ProgramContent;
     questions: string[];
+    revision?: boolean;
   } | null>(null);
   const [keptSkippedIds, setKeptSkippedIds] = useState<Set<string>>(new Set());
+  const [intent, setIntent] = useState<'change' | 'new'>('change');
 
   const hasExistingSteps = useMemo(
     () => existing.blocks.some(block => block.steps.length > 0),
     [existing],
   );
+  // Revising sends the current workout so the AI can change formats without the coach re-typing every movement.
+  const revising = hasExistingSteps && intent === 'change';
 
   const previewAdd = useMemo(() => {
     if (!rawDraft) return null;
@@ -133,7 +140,7 @@ export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: Ai
     setKeptSkippedIds(new Set());
     try {
       const { data, error: fnError } = await supabase.functions.invoke('draft-workout', {
-        body: { prompt: trimmed, studioMovements: studioMovements.slice(0, 120) },
+        body: { prompt: trimmed, studioMovements: studioMovements.slice(0, 120), ...(revising ? { current: existing } : {}) },
       });
       if (fnError) {
         const msg = (data as { error?: string } | null)?.error || fnError.message || 'Could not draft the workout right now.';
@@ -147,6 +154,7 @@ export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: Ai
       }
       const parsed = parseProgram({ blocks: payload.draft.blocks ?? [] });
       setRawDraft({
+        revision: revising,
         name: typeof payload.draft.name === 'string' ? payload.draft.name.trim() : '',
         description: typeof payload.draft.description === 'string' ? payload.draft.description.trim() : '',
         content: parsed,
@@ -172,10 +180,12 @@ export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: Ai
     if (!rawDraft || !previewAdd || !previewReplace) return;
     if (mode === 'replace') {
       onApply(
-        { content: previewReplace.program, name: rawDraft.name || undefined, description: rawDraft.description || undefined },
+        rawDraft.revision
+          ? { content: previewReplace.program }
+          : { content: previewReplace.program, name: rawDraft.name || undefined, description: rawDraft.description || undefined },
         'replace',
       );
-      toast.success('Draft replaced. Review and publish when ready.');
+      toast.success(rawDraft.revision ? 'Changes applied. Review and publish when ready.' : 'Draft replaced. Review and publish when ready.');
     } else {
       const mergedBlocks: ProgramBlock[] = existing.blocks.map(b => ({ ...b, steps: [...b.steps] }));
       const addBlock = (block: ProgramBlock) => {
@@ -204,8 +214,19 @@ export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: Ai
         <div className="space-y-1.5">
           <Label htmlFor="ai-workout-prompt" className="flex items-center gap-2 text-sm font-semibold">
             <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
-            Describe the workout
+            {revising ? 'Tell AI what to change' : 'Describe the workout'}
           </Label>
+          {hasExistingSteps && (
+            <div role="radiogroup" aria-label="What should AI do?" className="inline-flex rounded-full bg-muted p-1 text-xs font-semibold">
+              {([['change', 'Change this workout'], ['new', 'Add something new']] as const).map(([value, label]) => (
+                <button key={value} type="button" role="radio" aria-checked={intent === value} disabled={loading}
+                  onClick={() => { setIntent(value); setRawDraft(null); }}
+                  className={cn('min-h-9 rounded-full px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', intent === value ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           <Textarea
             id="ai-workout-prompt"
             value={prompt}
@@ -217,8 +238,8 @@ export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: Ai
             disabled={loading}
           />
           <p id="ai-workout-example" className="text-xs text-muted-foreground">
-            For example: {AI_PROMPT_EXAMPLE}{' '}
-            {!prompt.trim() && <button type="button" disabled={loading} onClick={() => setPrompt(AI_PROMPT_EXAMPLE)} className="rounded font-medium text-link underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Use this example</button>}
+            {revising ? <>For example: {AI_REVISE_EXAMPLE}{' '}</> : <>For example: {AI_PROMPT_EXAMPLE}{' '}</>}
+            {!prompt.trim() && !revising && <button type="button" disabled={loading} onClick={() => setPrompt(AI_PROMPT_EXAMPLE)} className="rounded font-medium text-link underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Use this example</button>}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <p className="text-xs text-muted-foreground">Drafts stay unpublished until you review and publish.</p>
@@ -293,14 +314,20 @@ export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: Ai
             )}
 
             <div className="flex flex-wrap gap-2 pt-1">
-              {hasExistingSteps && (
+              {rawDraft.revision ? (
+                <Button type="button" onClick={() => accept('replace')} className="h-10">
+                  <Check className="mr-1.5 h-4 w-4" />Apply changes
+                </Button>
+              ) : hasExistingSteps && (
                 <Button type="button" onClick={() => accept('add')} className="h-10">
                   <Plus className="mr-1.5 h-4 w-4" />Add to workout
                 </Button>
               )}
-              <Button type="button" variant={hasExistingSteps ? 'outline' : 'default'} onClick={() => accept('replace')} className="h-10">
-                <Replace className="mr-1.5 h-4 w-4" />{hasExistingSteps ? 'Replace workout' : 'Use this workout'}
-              </Button>
+              {!rawDraft.revision && (
+                <Button type="button" variant={hasExistingSteps ? 'outline' : 'default'} onClick={() => accept('replace')} className="h-10">
+                  <Replace className="mr-1.5 h-4 w-4" />{hasExistingSteps ? 'Replace workout' : 'Use this workout'}
+                </Button>
+              )}
             </div>
           </div>
         )}

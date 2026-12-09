@@ -13,6 +13,8 @@ import { DRAFT_SCHEMA, buildSystemPrompt, validateAiDraft, type AiDraft } from "
 const RequestSchema = z.object({
   prompt: z.string().trim().min(3, "Describe the workout in at least a few words.").max(1500, "Keep the description under 1,500 characters."),
   studioMovements: z.array(z.string().max(80)).max(200).optional(),
+  // The coach's current draft, sent when they ask to change it rather than add to it.
+  current: z.object({ blocks: z.array(z.unknown()).max(30) }).passthrough().optional(),
 });
 
 // Simple per-user rate limit: 10 drafts per 5 minutes.
@@ -31,6 +33,15 @@ function checkRateLimit(userId: string): boolean {
   userBuckets.set(userId, recent);
   return true;
 }
+
+const REVISION_RULES = [
+  "",
+  "REVISION MODE: the coach is changing the current workout supplied with the request.",
+  "Return the COMPLETE revised workout: every block and step, in order.",
+  "Change only what the request names; keep all other blocks, steps, movements, loads, cues and notes exactly as they are.",
+  "When converting formats (for example EMOM to ladder, pyramid, rounds or self-paced), keep the same movements and apply the structure rules above.",
+  "Leave name and description empty unless the request asks to rename the workout.",
+].join("\n");
 
 const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -88,12 +99,16 @@ Deno.serve(async (req) => {
   }
 
   const studioList = (parsed.data.studioMovements ?? []).slice(0, 120);
+  const current = parsed.data.current ? JSON.stringify(parsed.data.current) : null;
+  if (current && current.length > 20000) {
+    return jsonResponse({ error: "This workout is too long to revise in one go. Try Add something new instead." }, 400);
+  }
 
   try {
     const stream = await streamResponse({
       model: "openai/gpt-6.1-sol",
-      instructions: buildSystemPrompt(studioList),
-      input: parsed.data.prompt,
+      instructions: buildSystemPrompt(studioList) + (current ? REVISION_RULES : ""),
+      input: current ? `Current workout (JSON):\n${current}\n\nRequested change: ${parsed.data.prompt}` : parsed.data.prompt,
       text: {
         format: {
           type: "json_schema",
