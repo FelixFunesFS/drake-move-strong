@@ -1356,6 +1356,7 @@ export type Database = {
           feel: string | null
           note: string | null
           session_id: string
+          set_log: NonNullable<Json>
           updated_at: string
         }
         ComputedFields: never
@@ -1365,6 +1366,7 @@ export type Database = {
           feel?: string | null
           note?: string | null
           session_id: string
+          set_log?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -1373,6 +1375,7 @@ export type Database = {
           feel?: string | null
           note?: string | null
           session_id?: string
+          set_log?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: [
@@ -4115,6 +4118,10 @@ export type Database = {
       }
       save_display_session_log: {
         Args: { _feel: string; _note: string; _session_id: string }
+        Returns: undefined
+      }
+      save_display_set_log: {
+        Args: { _entries: Json; _session_id: string }
         Returns: undefined
       }
       self_checkin: { Args: { _code: string }; Returns: Json }
