@@ -22,7 +22,7 @@ export const localBusinessSchema = {
   "@type": "HealthClub",
   "@id": "https://www.drake.fitness#localbusiness",
   "name": "Drake Fitness",
-  "image": "https://www.drake.fitness/og-image.png",
+  "image": "https://www.drake.fitness/og/home.jpg",
   "url": "https://www.drake.fitness",
   "telephone": "(843) 817-5420",
   "email": "ddrake311@gmail.com",
@@ -119,7 +119,7 @@ export const organizationSchema = {
   "name": "Drake Fitness",
   "url": "https://www.drake.fitness",
   "logo": "https://www.drake.fitness/images/drake-fitness-logo2.png",
-  "image": "https://www.drake.fitness/og-image.png",
+  "image": "https://www.drake.fitness/og/home.jpg",
   "telephone": "(843) 817-5420",
   "email": "ddrake311@gmail.com",
   "founder": {

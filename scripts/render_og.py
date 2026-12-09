@@ -24,6 +24,16 @@ OUTPUT = ROOT / 'public/og'
 SITE = 'https://www.drake.fitness'
 BASE = 'http://localhost:8080'
 CAMPAIGNS = ['/new-year', '/ruckathon', '/community-class']
+# Seven harmonised styles; each page family gets its own composition.
+STYLES = {'kinetic':['/','/intro','/try-free-charleston','/new-year'], 'split':['/about','/coaching','/success-stories','/insights'],
+  'frame':['/pricing','/contact','/faq','/privacy','/terms','/accessibility'], 'spec-style':['/schedule','/strength-training-charleston','/west-ashley-fitness'],
+  'grit':['/ruckathon','/community-class'], 'blueprint':['/low-impact-fitness-charleston']}
+
+
+def style_for(path, post, portal):
+    if portal: return 'identity'
+    if post: return 'blueprint'
+    return next((name for name, paths in STYLES.items() if path in paths), 'kinetic')
 PORTALS = json.loads((ROOT / 'src/data/portal-og.json').read_text())
 
 
@@ -154,7 +164,7 @@ async def main():
                 'POSITION': 'center 35%', 'CATEGORY':html.escape(category),
                 'KICKER':portal['category'] if portal else ('Drake Fitness Insights' if post else 'Strength & mobility · West Ashley'),
                 'TITLE':html.escape(title),
-                'VARIANT':'portal' if portal else ('editorial' if post else 'hero'),
+                'VARIANT':style_for(path, post, portal),
                 'WATERMARK':html.escape(('Insights' if post else 'Members' if portal else (path.strip('/').split('/')[0].replace('-',' ') or 'Strong'))[:12]),'SUBTITLE':html.escape(subtitle)}
             markup = template
             for key,value in replacements.items():
@@ -163,9 +173,10 @@ async def main():
             await card.evaluate('document.fonts.ready')
             # Fit every complete headline rather than truncating or hiding overflow.
             size = await card.evaluate('''() => {
-              const h=document.querySelector('h1'); let size=66;
-              while((h.offsetHeight>240 || h.scrollWidth>h.clientWidth) && size>36) { size-=2; h.style.fontSize=size+'px'; }
-              if(h.offsetHeight>240 || h.scrollWidth>h.clientWidth) throw new Error('Headline does not fit');
+              const h=document.querySelector('h1'); let size=parseFloat(getComputedStyle(h).fontSize);
+              const max=parseFloat(getComputedStyle(document.querySelector('.cover')).getPropertyValue('--hmax'));
+              while((h.offsetHeight>max || h.scrollWidth>h.clientWidth) && size>36) { size-=2; h.style.fontSize=size+'px'; }
+              if(h.offsetHeight>max || h.scrollWidth>h.clientWidth) throw new Error('Headline does not fit');
               return size;
             }''')
             screenshot = await card.locator('.cover').screenshot()

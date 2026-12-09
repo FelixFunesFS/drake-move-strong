@@ -30,7 +30,7 @@ export function SEO({
   seoTitle,
   description,
   canonical,
-  ogImage = 'https://www.drake.fitness/og-image.png',
+  ogImage = 'https://www.drake.fitness/og/home.jpg',
   ogType = 'website',
   noindex = false,
   article,

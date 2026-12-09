@@ -8,7 +8,7 @@ const corsHeaders = {
 
 const BLOG_IMAGE_BASE = 'https://ktktwcbvambkcrpfflxi.supabase.co/storage/v1/object/public/blog-images';
 const SITE_URL = 'https://www.drake.fitness';
-const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
+const DEFAULT_OG_IMAGE = `${SITE_URL}/og/home.jpg`;
 
 // Static OG metadata for non-blog pages
 const STATIC_PAGES: Record<string, { title: string; description: string; image?: string }> = {

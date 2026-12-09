@@ -9,5 +9,5 @@ export function resolvePortalOg(path: string) {
 /** Prefer reviewed cards; an explicit page image remains the fallback for new content. */
 export function resolveEditorialOg(path: string, fallback?: string): string {
   const portal = resolvePortalOg(path);
-  return manifest.find(entry => entry.path === (portal?.path || path))?.imageUrl || fallback || 'https://www.drake.fitness/og-image.png';
+  return manifest.find(entry => entry.path === (portal?.path || path))?.imageUrl || fallback || 'https://www.drake.fitness/og/home.jpg';
 }
