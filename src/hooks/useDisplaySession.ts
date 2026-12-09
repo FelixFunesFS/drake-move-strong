@@ -5,6 +5,7 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { supabase } from '@/integrations/supabase/client';
 import { parseProgram } from '@/lib/workoutProgram';
 import { createLiveTuneQueue, type TuneChange } from '@/lib/liveTuneQueue';
+import { applyTuneChange, type TuneField } from '@/lib/liveTune';
 import { buildTimeline, planCommand, resolvePosition, type ClockState, type DisplayStatus, type Intent } from '@/lib/workoutTimeline';
 
 export interface DisplaySession {
@@ -119,7 +120,7 @@ export function useDisplaySession(sessionId: string | undefined) {
     const program = parseProgram(saved.content);
     return { ...saved, content: { ...program, blocks: program.blocks.map(block => ({ ...block,
       steps: block.steps.map(step => tuneChanges.filter(change => change.stepId === step.id)
-        .reduce((next, change) => ({ ...next, [change.field]: change.value }), step)),
+        .reduce((next, change) => applyTuneChange(next, change.field, change.value), step)),
     })) } };
   }, [query.data?.session, tuneChanges]);
   const offsetMs = query.data?.offsetMs ?? 0;
@@ -201,7 +202,7 @@ export function useDisplaySession(sessionId: string | undefined) {
     sessionId ? call(seq => supabase.rpc('display_tune_step', { _session_id: sessionId, _seq: seq, _step_id: change.stepId, _field: change.field, _value: change.value }), `tune-${change.field}`) : Promise.resolve(false),
   setTuneChanges), [call, sessionId]);
   useEffect(() => () => tuneQueue.dispose(), [tuneQueue]);
-  const tuneStep = useCallback((stepId: string, field: 'capSeconds' | 'rounds' | 'sets', value: number) => {
+  const tuneStep = useCallback((stepId: string, field: TuneField, value: number) => {
     if (!navigator.onLine || (pending.current && !pendingAction?.startsWith('tune-'))) return;
     tuneQueue.enqueue({ stepId, field, value });
   }, [tuneQueue, pendingAction]);

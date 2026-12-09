@@ -19,8 +19,8 @@ const show = (option: TuneCount) => (option.field === 'capSeconds' ? `${Math.rou
 
 /** +/- steppers for the movement on screen: a minute on the cap, a round or set either way. */
 export function LiveTune({ step, segment, disabled, pendingAction, onTune, variant = 'phone', className }: Props) {
-  const { cap, count } = tuneOptions(step, segment);
-  const options = [cap, count].filter(Boolean) as TuneCount[];
+  const { cap, count, reps } = tuneOptions(step, segment);
+  const options = [cap, count, reps].filter(Boolean) as TuneCount[];
   if (!step || options.length === 0) return null;
   const tv = variant === 'tv';
   return (
@@ -29,7 +29,7 @@ export function LiveTune({ step, segment, disabled, pendingAction, onTune, varia
         const less = tuneStep(option, -1);
         const more = tuneStep(option, 1);
         const busy = pendingAction === `tune-${option.field}`;
-        const unit = option.field === 'capSeconds' ? '1 minute' : `1 ${option.label.toLowerCase().replace(/s$/, '')}`;
+        const unit = option.field === 'capSeconds' ? '1 minute' : option.field === 'reps' ? '1 target rep' : `1 ${option.label.toLowerCase().replace(/s$/, '')}`;
         return (
           <div key={option.field} aria-busy={busy} className={cn('flex min-w-0 items-center gap-1 rounded-lg bg-surface-2', tv ? 'p-1' : 'p-1.5')}>
             <Button type="button" variant="ghost" size="icon" className={cn('shrink-0 rounded-lg', tv ? 'h-11 w-11' : 'h-12 w-12')}

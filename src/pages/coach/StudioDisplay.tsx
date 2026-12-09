@@ -13,7 +13,6 @@ import { audioReady, countdownTick, segmentTone, unlockAudio } from '@/lib/displ
 import { formatStudio } from '@/lib/studioTime';
 import { LiveTune } from '@/components/workouts/LiveTune';
 import { QuickSwaps } from '@/components/workouts/QuickSwaps';
-import { SetTally } from '@/components/workouts/SetTally';
 import { cn } from '@/lib/utils';
 import { countSteps, parseProgram, shortDuration } from '@/lib/workoutProgram';
 import { estimateSeconds, formatClock, nextLabel, SEGMENT_HEADLINE, stepOutline } from '@/lib/workoutTimeline';
@@ -304,12 +303,9 @@ function Stage({ sessionId }: { sessionId: string }) {
               <div className="min-w-0"><h2 className="font-heading text-lg font-semibold">Coaching shelf</h2><p className="truncate text-sm text-muted-foreground">{currentStep?.name ?? session.title}</p></div>
               <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label="Close coaching shelf" onClick={() => setShelfOpen(false)}><X aria-hidden /></Button>
             </div>
-            <div className="grid min-w-0 gap-4 md:grid-cols-2">
-              <div className="min-w-0 space-y-3">
-                <LiveTune step={currentStep} segment={position.segment} disabled={offline || (busy && !pendingAction?.startsWith('tune-'))} pendingAction={pendingAction} onTune={display.tuneStep} />
-                <QuickSwaps step={currentStep} disabled={busy || offline} onSwap={display.overrideStep} />
-              </div>
-              <SetTally sessionId={session.id} step={currentStep} segment={position.segment} ended={false} />
+            <div className="min-w-0 space-y-3">
+              <LiveTune variant="tv" step={currentStep} segment={position.segment} disabled={offline || (busy && !pendingAction?.startsWith('tune-'))} pendingAction={pendingAction} onTune={display.tuneStep} />
+              <QuickSwaps step={currentStep} disabled={busy || offline} onSwap={display.overrideStep} />
             </div>
           </section>
         )}

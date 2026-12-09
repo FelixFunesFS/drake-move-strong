@@ -12,7 +12,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { LiveTune } from '@/components/workouts/LiveTune';
 import { QuickSwaps } from '@/components/workouts/QuickSwaps';
 import { MovementPicker } from '@/components/workouts/MovementPicker';
-import { SetTally } from '@/components/workouts/SetTally';
 import { SessionNoteForm } from '@/components/workouts/SessionNoteForm';
 import { SessionOutline } from '@/components/workouts/SessionOutline';
 import { ComplexFlow, RoundRail } from '@/components/workouts/StudioBoard';
@@ -165,8 +164,6 @@ export default function DisplayRemote() {
             </p>
           </>
         )}
-
-        <SetTally sessionId={session.id} step={ended ? null : step} segment={ended ? null : segment} ended={ended} />
 
         <section aria-label="Session outline" className="rounded-3xl bg-surface-1 p-4">
           <SessionOutline dark content={content} activeStepId={ended ? null : segment?.stepId} onJump={locked ? undefined : index => void run({ goto: index })} />

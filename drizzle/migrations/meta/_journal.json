@@ -358,6 +358,13 @@
       "when": 1796782799046,
       "tag": "0050_display_set_pacing",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796785367280,
+      "tag": "0051_live_class_rep_targets",
+      "breakpoints": true
     }
   ]
 }

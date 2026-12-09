@@ -369,6 +369,11 @@ Status legend: [x] done and checked · [~] in progress · [ ] ready to build · 
 
 Reviewed 31 portal index screens at 320/394/768/1440px; checked updated screens again in Dark and Light, including real billing tabs, video navigation/search, profile disclosures, coach activity, studio remote disclosure, owner overview, library pagination and sequence details. Repaired the ambiguous member-profile join in both coach member selectors. Existing 193 tests pass; latest preview build OK; no runtime errors or uncontained text/page overflow in the final layout checks. No new dependencies, payment or booking policy changes, member-record edits, or published-version changes. Public pricing animations and badge placement no longer create sideways page scrolling. Existing report/library tables retain their contained horizontal scroll.
 
+## Current request: class-only coaching controls
+- [x] Remove individual set tracking from phone and laptop/TV, preserving existing saved records.
+- [x] Add queued live fixed-rep target tuning; verified signed-in phone and laptop controls, no sideways overflow, and 12 focused tests including deployed authorization safeguards.
+- Live rep saves across two devices remain unverified: the database test connection cannot execute staff-only functions or assume the staff role; the owner's running class was left untouched.
+
 ## Current request: training intake integration
 - [x] Save structured signed intakes and PDFs privately, preserve email delivery and distinguish saved versus emailed outcomes.
 - [x] Add compact intake status and history to owner and assigned-coach member lists, including unmatched public submissions for owners.
