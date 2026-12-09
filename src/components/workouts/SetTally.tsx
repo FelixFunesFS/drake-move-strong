@@ -25,7 +25,14 @@ export function SetTally({ sessionId, step, segment, ended }: { sessionId: strin
     queryFn: async () => {
       const { data, error } = await supabase.from('display_session_logs').select('set_log').eq('session_id', sessionId).maybeSingle();
       if (error) throw error;
-      return ((data as { set_log?: LoggedSet[] } | null)?.set_log ?? []) as LoggedSet[];
+      const entries = data?.set_log;
+      if (!Array.isArray(entries)) return [];
+      return entries.flatMap((entry): LoggedSet[] => {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return [];
+        const { stepId, name, reps, load, at } = entry;
+        if (typeof stepId !== 'string' || typeof name !== 'string' || typeof reps !== 'string' || typeof load !== 'string' || typeof at !== 'string') return [];
+        return [{ stepId, name, reps, load, at }];
+      });
     },
   });
   const save = useMutation({
@@ -48,15 +55,15 @@ export function SetTally({ sessionId, step, segment, ended }: { sessionId: strin
   const forStep = step ? list.filter(item => item.stepId === step.id).length : 0;
 
   return (
-    <section aria-label="Set log" className="rounded-3xl bg-surface-1 p-4">
-      <button type="button" aria-expanded={open || ended} onClick={() => setOpen(value => !value)} disabled={ended}
-        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <section aria-label="Set log" className="min-w-0 rounded-lg bg-surface-1 p-4">
+      <Button variant="ghost" type="button" aria-expanded={open || ended} onClick={() => setOpen(value => !value)} disabled={ended}
+        className="flex h-auto min-h-11 w-full items-center justify-between gap-3 whitespace-normal text-left normal-case tracking-normal">
         <span>
           <span className="block font-semibold">{ended ? 'Sets logged' : 'Track sets'}</span>
           <span className="block text-xs text-muted-foreground">{list.length ? `${list.length} logged${forStep && !ended ? ` · ${forStep} for this movement` : ''}` : 'For 1-on-1s: reps and load per set'}</span>
         </span>
         {!ended && <ChevronDown className={cn('h-5 w-5 shrink-0 transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />}
-      </button>
+      </Button>
       {(open || ended) && (
         <div className="mt-3 space-y-3">
           {!ended && step && (

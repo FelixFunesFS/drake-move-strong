@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Maximize, Minimize, Monitor, Pause, Play, Smartphone, SkipBack, SkipForward, Square, Timer, Volume2, VolumeX, X } from 'lucide-react';
+import { Loader2, Maximize, Minimize, Monitor, Pause, Play, SlidersHorizontal, Smartphone, SkipBack, SkipForward, Square, Timer, Volume2, VolumeX, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ActiveSessionLinks } from '@/components/workouts/ActiveSessionLinks';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -12,6 +12,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { audioReady, countdownTick, segmentTone, unlockAudio } from '@/lib/displayAudio';
 import { formatStudio } from '@/lib/studioTime';
 import { LiveTune } from '@/components/workouts/LiveTune';
+import { QuickSwaps } from '@/components/workouts/QuickSwaps';
+import { SetTally } from '@/components/workouts/SetTally';
 import { cn } from '@/lib/utils';
 import { countSteps, parseProgram, shortDuration } from '@/lib/workoutProgram';
 import { estimateSeconds, formatClock, nextLabel, SEGMENT_HEADLINE, stepOutline } from '@/lib/workoutTimeline';
@@ -101,6 +103,7 @@ function Stage({ sessionId }: { sessionId: string }) {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [soundBlocked, setSoundBlocked] = useState(false);
+  const [shelfOpen, setShelfOpen] = useState(false);
 
   // Controls fade while a session runs and return on any input.
   useEffect(() => {
@@ -165,6 +168,8 @@ function Stage({ sessionId }: { sessionId: string }) {
         case 'ArrowLeft': event.preventDefault(); void run('previous'); break;
         case 'r': case 'R': void run('repeat'); break;
         case 'p': case 'P': pacingRef.current(); break;
+        case 'c': case 'C': setShelfOpen(value => !value); break;
+        case 'Escape': setShelfOpen(false); break;
         case 'm': case 'M': toggleSound(); break;
         case 'f': case 'F': fullscreen.toggle(); break;
       }
@@ -182,6 +187,7 @@ function Stage({ sessionId }: { sessionId: string }) {
 
   const content = useMemo(() => (session ? parseProgram(session.content) : null), [session?.content]); // eslint-disable-line react-hooks/exhaustive-deps
   const outline = useMemo(() => stepOutline(timeline), [timeline]);
+  const currentStep = content?.blocks.flatMap(block => block.steps).find(item => item.id === position?.segment?.stepId) ?? null;
   const pacingStep = useMemo(() => {
     const step = content?.blocks.flatMap(block => block.steps).find(item => item.id === position?.segment?.stepId);
     return step?.mode === 'ladder' ? step : null;
@@ -226,7 +232,7 @@ function Stage({ sessionId }: { sessionId: string }) {
   const showClock = live;
   const clockText = !segment ? '' : position.remainingMs != null ? formatClock(position.remainingMs, true) : formatClock(position.elapsedMs);
   const stateWord = status === 'ready' ? 'Ready · press Start' : status === 'paused' ? 'Paused' : notice;
-  const visible = controls || !running;
+  const visible = controls || !running || shelfOpen;
   const controlButton = cn('inline-flex h-[max(3rem,calc(var(--u)*3.2))] w-[max(3rem,calc(var(--u)*3.2))] items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-40 motion-reduce:transition-none', focusRing);
   const icon = 'h-[45%] w-[45%]';
 
@@ -292,6 +298,21 @@ function Stage({ sessionId }: { sessionId: string }) {
       </main>
 
       <footer className="min-w-0 max-w-full">
+        {shelfOpen && status !== 'ended' && (
+          <section id="coaching-shelf" aria-label="Coaching shelf" className="max-h-[45dvh] overflow-y-auto border-t border-border bg-background px-4 py-3 text-foreground sm:px-6">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div className="min-w-0"><h2 className="font-heading text-lg font-semibold">Coaching shelf</h2><p className="truncate text-sm text-muted-foreground">{currentStep?.name ?? session.title}</p></div>
+              <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label="Close coaching shelf" onClick={() => setShelfOpen(false)}><X aria-hidden /></Button>
+            </div>
+            <div className="grid min-w-0 gap-4 md:grid-cols-2">
+              <div className="min-w-0 space-y-3">
+                <LiveTune step={currentStep} segment={position.segment} disabled={offline || (busy && !pendingAction?.startsWith('tune-'))} pendingAction={pendingAction} onTune={display.tuneStep} />
+                <QuickSwaps step={currentStep} disabled={busy || offline} onSwap={display.overrideStep} />
+              </div>
+              <SetTally sessionId={session.id} step={currentStep} segment={position.segment} ended={false} />
+            </div>
+          </section>
+        )}
         <div className="flex min-w-0 max-w-full flex-col items-stretch justify-between gap-2 px-[calc(var(--u)*2.5)] pb-[calc(var(--u)*1.3)] lg:flex-row lg:items-end lg:gap-6">
           <div className="min-w-0 max-w-full lg:flex-1">
             {status !== 'ended' && !position.complete && (
@@ -317,8 +338,7 @@ function Stage({ sessionId }: { sessionId: string }) {
                   {running ? <Pause className={icon} aria-hidden /> : <Play className={icon} aria-hidden />}
                 </Button>
                 <Button variant="ghost" type="button" className={controlButton} disabled={busy} loading={pendingAction === 'next'} onClick={() => void run('next')} aria-label="Next"><SkipForward className={icon} aria-hidden /></Button>
-                {content && <LiveTune variant="tv" step={content.blocks.flatMap(block => block.steps).find(item => item.id === position.segment?.stepId) ?? null}
-                  segment={position.segment} disabled={busy} pendingAction={pendingAction} onTune={(id, field, value) => void display.tuneStep(id, field, value)} />}
+                <Button variant="ghost" type="button" className={controlButton} aria-label="Coaching shelf" aria-expanded={shelfOpen} aria-controls="coaching-shelf" aria-keyshortcuts="C" title="Coaching shelf (C)" onClick={() => setShelfOpen(value => !value)}><SlidersHorizontal className={icon} aria-hidden /></Button>
                 {pacingStep && (
                   <Button variant="ghost" type="button" className={cn(controlButton, 'w-auto gap-2 px-[max(1rem,calc(var(--u)*1.4))] font-medium')} disabled={busy} loading={pendingAction === 'pacing'}
                     onClick={togglePacing} aria-keyshortcuts="P" title="Switch pacing (P)" aria-label={pacingStep.capSeconds ? "Switch to coach-led, round by round" : "Switch to self-paced with a 10 minute cap"}>

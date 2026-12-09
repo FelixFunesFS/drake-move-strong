@@ -1,5 +1,11 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: responsive interval taps and laptop/TV coaching shelf
+- [x] Serialize rapid live-tuning targets with immediate visible feedback and rollback on failed or stale writes; preserve the session clock and published workout.
+- [x] Add a collapsible laptop/TV coaching shelf with shared quick tuning, movement alternatives and private set tracking; C opens/closes, Escape closes.
+- [x] Checked the real signed-in session shelf without modifying it; isolated slow/failing responses verify 3 → 6 rapid taps, ordered saves, rollback and retry. Checked 320/390/768/1368px without horizontal overflow; 227 tests pass, targeted lint and preview build clean. Fixed the existing set-log decoding error.
+- [!] Real persisted live-tuning/quick-swap/set-log writes and physical TV viewing remain unverified in this pass; no existing class or workout was changed during checks.
+
 ## Current request: Soft-Delete & Toast Undo system
 - [x] Videos, video categories, movements, promotions and member workout plans now use recoverable archived records instead of permanent deletion; Undo restores the exact prior active/inactive state and removed items stay hidden across admin, coach, member and public reads.
 - [x] Workout drafts move to Archived rather than being permanently erased; archiving any workout now offers Undo, while published versions, completed history and assignments remain immutable. Removed the obsolete draft hard-delete mutation.

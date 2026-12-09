@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { supabase } from '@/integrations/supabase/client';
 import { parseProgram } from '@/lib/workoutProgram';
+import { createLiveTuneQueue, type TuneChange } from '@/lib/liveTuneQueue';
 import { buildTimeline, planCommand, resolvePosition, type ClockState, type DisplayStatus, type Intent } from '@/lib/workoutTimeline';
 
 export interface DisplaySession {
@@ -56,6 +57,7 @@ export function useDisplaySession(sessionId: string | undefined) {
   const pending = useRef(false);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [tuneChanges, setTuneChanges] = useState<TuneChange[]>([]);
 
   const adopt = useCallback((payload: Payload, sentAt: number): Snapshot | undefined => {
     const current = queryClient.getQueryData<Snapshot>(keyOf(sessionId));
@@ -111,7 +113,15 @@ export function useDisplaySession(sessionId: string | undefined) {
     return () => { cancelled = true; setLive(false); void supabase.removeChannel(channel); };
   }, [sessionId, queryClient]);
 
-  const session = query.data?.session ?? null;
+  const session = useMemo(() => {
+    const saved = query.data?.session;
+    if (!saved || !tuneChanges.length) return saved ?? null;
+    const program = parseProgram(saved.content);
+    return { ...saved, content: { ...program, blocks: program.blocks.map(block => ({ ...block,
+      steps: block.steps.map(step => tuneChanges.filter(change => change.stepId === step.id)
+        .reduce((next, change) => ({ ...next, [change.field]: change.value }), step)),
+    })) } };
+  }, [query.data?.session, tuneChanges]);
   const offsetMs = query.data?.offsetMs ?? 0;
   const timeline = useMemo(() => (session ? buildTimeline(parseProgram(session.content)) : []), [session?.content]); // eslint-disable-line react-hooks/exhaustive-deps
   const clock = useMemo(() => (session ? clockOf(session) : null), [session]);
@@ -187,11 +197,17 @@ export function useDisplaySession(sessionId: string | undefined) {
   }, [call, queryClient, sessionId]);
 
   /** Live +/- for one step (time cap, rounds or sets) on the session copy only. The clock keeps running where it is. */
-  const tuneStep = useCallback((stepId: string, field: 'capSeconds' | 'rounds' | 'sets', value: number) =>
-    sessionId ? call(seq => supabase.rpc('display_tune_step', { _session_id: sessionId, _seq: seq, _step_id: stepId, _field: field, _value: value }), `tune-${field}`) : Promise.resolve(false), [call, sessionId]);
+  const tuneQueue = useMemo(() => createLiveTuneQueue(change =>
+    sessionId ? call(seq => supabase.rpc('display_tune_step', { _session_id: sessionId, _seq: seq, _step_id: change.stepId, _field: change.field, _value: change.value }), `tune-${change.field}`) : Promise.resolve(false),
+  setTuneChanges), [call, sessionId]);
+  useEffect(() => () => tuneQueue.dispose(), [tuneQueue]);
+  const tuneStep = useCallback((stepId: string, field: 'capSeconds' | 'rounds' | 'sets', value: number) => {
+    if (!navigator.onLine || (pending.current && !pendingAction?.startsWith('tune-'))) return;
+    tuneQueue.enqueue({ stepId, field, value });
+  }, [tuneQueue, pendingAction]);
 
   return {
-    session, timeline, position, live, busy, pendingAction, serverNow, run, setSound, overrideStep, setPacing, tuneStep,
+    session, timeline, position, live, busy: busy || tuneChanges.length > 0, pendingAction, serverNow, run, setSound, overrideStep, setPacing, tuneStep,
     isLoading: query.isLoading,
     /** Set only when the session cannot be shown at all (no access, or it does not exist). */
     error: query.data ? null : (query.error as Error | null),
