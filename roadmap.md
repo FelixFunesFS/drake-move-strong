@@ -1,5 +1,10 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: bespoke identity and share cards
+- [~] Replace the repeated left-column share-card compositions with seven distinct layouts using authentic studio photography, soft masks, layered photographic plates and restrained physical depth; remove the hard vertical editorial split and old raster logo.
+- [ ] Create the selected kinetic DRAKE lettering as a crisp scalable identity with one restrained gold detail, then use it consistently across public and portal navigation, footers, authentication and share cards.
+- [ ] Regenerate and visually review the complete public and curated portal card set; verify metadata, image budgets and the preview build.
+
 ## Current request: responsive interval taps and laptop/TV coaching shelf
 - [x] Serialize rapid live-tuning targets with immediate visible feedback and rollback on failed or stale writes; preserve the session clock and published workout.
 - [x] Add a collapsible laptop/TV coaching shelf with shared quick tuning, movement alternatives and private set tracking; C opens/closes, Escape closes.
