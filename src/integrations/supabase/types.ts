@@ -3938,6 +3938,10 @@ export type Database = {
         }
         Returns: Json
       }
+      member_attendance_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       membership_pool_balance_internal: {
         Args: { _environment: string; _user_id: string }
         Returns: number
@@ -4051,6 +4055,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      roster_intel_internal: {
+        Args: { _schedule_ids: string[] }
+        Returns: {
+          attended_before: number
+          booking_id: string
+          health_note: string
+          schedule_id: string
+          user_id: string
+        }[]
+      }
       run_messaging_sweep: { Args: Record<PropertyKey, never>; Returns: Json }
       save_client_intake_internal: {
         Args: {
@@ -4098,6 +4112,15 @@ export type Database = {
         Returns: undefined
       }
       staff_class_roster: { Args: { _schedule_id: string }; Returns: Json }
+      staff_roster_flags: {
+        Args: { _schedule_ids: string[] }
+        Returns: {
+          class_numbers: number[]
+          first_timers: number
+          health_notes: number
+          schedule_id: string
+        }[]
+      }
       start_display_session: {
         Args: { _schedule_id?: string; _template_id: string }
         Returns: string

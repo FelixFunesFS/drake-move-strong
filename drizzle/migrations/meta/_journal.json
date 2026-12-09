@@ -337,6 +337,13 @@
       "when": 1796710208944,
       "tag": "0047_legal_consent_and_signed_waiver_history",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796778084671,
+      "tag": "0048_engagement_roster_intel_and_owner_inbox",
+      "breakpoints": true
     }
   ]
 }
