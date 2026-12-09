@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.page_og_images IS 'DEPRECATED: share cards come from public/og and editorial-og.json; drop after the next publish.';
