@@ -69,7 +69,13 @@ test.skipIf(!url)('visitors cannot read studio settings or the assistant notes, 
     const policies = await sql`
       select tablename, cmd, roles::text[] as roles, coalesce(qual, with_check) as rule from pg_policies
        where schemaname = 'public' and tablename in ('app_settings', 'chatbot_knowledge', 'contact_submissions')`;
-    expect(policies.length).toBe(4);
+    // Four admin-only read/manage policies, plus the owner's "mark handled" update on enquiries.
+    expect(policies.length).toBe(5);
+    const [enquiry] = await sql`
+      select has_column_privilege('authenticated', 'public.contact_submissions', 'status', 'UPDATE') as status,
+             has_column_privilege('authenticated', 'public.contact_submissions', 'message', 'UPDATE') as message,
+             has_column_privilege('authenticated', 'public.contact_submissions', 'email', 'UPDATE') as email`;
+    expect(enquiry).toEqual({ status: true, message: false, email: false });
     const consent = await sql`select column_name, column_default from information_schema.columns
       where table_schema='public' and table_name='contact_submissions' and column_name like 'sms_%' order by column_name`;
     expect(consent.map(row => row.column_name)).toEqual(['sms_consent_text', 'sms_consented_at', 'sms_inquiry_consent', 'sms_marketing_consent']);

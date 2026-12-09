@@ -10,7 +10,7 @@ import { useAuth } from '@/contexts/LazyAuthContext';
 import { useRosterFlags } from '@/hooks/useRosterFlags';
 import { useActiveDisplays, useClassPlans } from '@/hooks/useWorkouts';
 import { supabase } from '@/integrations/supabase/client';
-import { runsSession } from '@/lib/sessionStaff';
+import { rosterPath, runsSession } from '@/lib/sessionStaff';
 import { formatClassDay, formatClassDayLong, formatClassStart, formatClassTime, studioDateKey } from '@/lib/studioTime';
 
 interface Session {
@@ -149,11 +149,11 @@ export default function CoachDashboard() {
                 {nextPlan ? <span>Planned workout: <span className="font-semibold text-foreground">{nextPlan.title}</span></span> : 'No workout planned yet'}
               </p>
               <div className="mt-5 grid gap-2 sm:flex sm:flex-wrap">
-                <Button variant="gold" className="h-12 w-full px-5 sm:w-auto" asChild><Link to={`/coach/classes?active=${next.id}`}>Roster and check-in</Link></Button>
+                <Button variant="gold" className="h-12 w-full px-5 sm:w-auto" asChild><Link to={rosterPath(next.id, next.start_time)}>Roster and check-in</Link></Button>
                 <Button variant="outline" className="h-12 w-full px-5 sm:w-auto" asChild>
                   {live
                     ? <Link to={`/coach/remote/${live.id}`}><MonitorPlay className="h-4 w-4" aria-hidden />Workout remote</Link>
-                    : <Link to={`/coach/classes?active=${next.id}&present=${next.id}`}><MonitorPlay className="h-4 w-4" aria-hidden />Present workout</Link>}
+                    : <Link to={`${rosterPath(next.id, next.start_time)}&present=${next.id}`}><MonitorPlay className="h-4 w-4" aria-hidden />Present workout</Link>}
                 </Button>
               </div>
             </>
@@ -176,7 +176,7 @@ export default function CoachDashboard() {
               <ul className="divide-y">
                 {later.slice(0, 6).map(session => (
                   <li key={session.id}>
-                    <Link to={`/coach/classes?active=${session.id}`} className="flex min-h-14 items-center justify-between gap-3 rounded-md py-2 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <Link to={rosterPath(session.id, session.start_time)} className="flex min-h-14 items-center justify-between gap-3 rounded-md py-2 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{session.classes.class_types.name}</span>
                         <span className="block text-sm text-muted-foreground">

@@ -1,208 +1,97 @@
-import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/LazyAuthContext';
-import { SEO } from '@/components/SEO';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Link } from 'react-router-dom';
-import { Search, Loader2, User, Mail, Dumbbell, Calendar } from 'lucide-react';
-import { format } from 'date-fns';
+import { useQuery } from '@tanstack/react-query';
+import { Calendar, Dumbbell, Loader2, Mail, User } from 'lucide-react';
 import { IntakeButton, useIntakeIndex } from '@/components/intake/IntakeRecords';
+import { SearchField } from '@/components/SearchField';
+import { SEO } from '@/components/SEO';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { useAuth } from '@/contexts/LazyAuthContext';
+import { useSearchQuery } from '@/hooks/useSearchQuery';
+import { supabase } from '@/integrations/supabase/client';
+import { matchesPerson, personName } from '@/lib/people';
+import { formatStudioDate } from '@/lib/studioTime';
 
-interface AssignedMember {
-  id: string;
-  email: string;
-  first_name: string | null;
-  last_name: string | null;
-  plan_name: string;
-  plan_status: string;
-  start_date: string;
-  workouts_completed: number;
-}
-
+/** Members with an active workout plan from this coach. */
 export default function CoachMembers() {
-  const intakes = useIntakeIndex();
   const { user, isAdmin } = useAuth();
-  const [members, setMembers] = useState<AssignedMember[]>([]);
-  const [filteredMembers, setFilteredMembers] = useState<AssignedMember[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    if (user) {
-      fetchMembers();
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (searchQuery.trim() === '') {
-      setFilteredMembers(members);
-    } else {
-      const query = searchQuery.toLowerCase();
-      setFilteredMembers(
-        members.filter(
-          (m) =>
-            m.email.toLowerCase().includes(query) ||
-            (m.first_name && m.first_name.toLowerCase().includes(query)) ||
-            (m.last_name && m.last_name.toLowerCase().includes(query))
-        )
-      );
-    }
-  }, [searchQuery, members]);
-
-  const fetchMembers = async () => {
-    try {
-      // Fetch members with plans assigned by this coach
-      const { data: plans } = await supabase
+  const intakes = useIntakeIndex();
+  const [search, setSearch] = useSearchQuery();
+  const members = useQuery({
+    queryKey: ['coach-members', user?.id],
+    enabled: Boolean(user?.id),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data: plans, error } = await supabase
         .from('member_workout_plans')
-        .select(`
-          user_id, status, start_date,
-          workout_templates(name),
-          profiles!member_workout_plans_user_id_fkey!inner(id, email, first_name, last_name)
-        `)
+        .select('user_id,start_date,workout_templates(name),profiles!member_workout_plans_user_id_fkey!inner(id,email,first_name,last_name)')
         .eq('coach_id', user?.id)
         .eq('status', 'active');
-
-      if (!plans) {
-        setMembers([]);
-        setFilteredMembers([]);
-        setIsLoading(false);
-        return;
+      if (error) throw error;
+      const ids = [...new Set((plans ?? []).map(plan => plan.user_id))];
+      const completed: Record<string, number> = {};
+      if (ids.length > 0) {
+        const { data: logs, error: logError } = await supabase.from('workout_logs').select('user_id').in('user_id', ids).not('completed_at', 'is', null);
+        if (logError) throw logError;
+        for (const log of logs ?? []) completed[log.user_id] = (completed[log.user_id] ?? 0) + 1;
       }
-
-      // Get workout counts for each member
-      const memberIds = plans.map(p => p.user_id);
-      const { data: workoutCounts } = await supabase
-        .from('workout_logs')
-        .select('user_id')
-        .in('user_id', memberIds)
-        .not('completed_at', 'is', null);
-
-      const countsMap = (workoutCounts || []).reduce((acc, w) => {
-        acc[w.user_id] = (acc[w.user_id] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>);
-
-      const membersData = plans.map(plan => ({
-        id: plan.profiles.id,
-        email: plan.profiles.email,
-        first_name: plan.profiles.first_name,
-        last_name: plan.profiles.last_name,
-        plan_name: plan.workout_templates?.name || 'Custom Plan',
-        plan_status: plan.status,
-        start_date: plan.start_date,
-        workouts_completed: countsMap[plan.user_id] || 0,
+      return (plans ?? []).map(plan => ({
+        id: plan.profiles.id, email: plan.profiles.email, first_name: plan.profiles.first_name, last_name: plan.profiles.last_name,
+        planName: plan.workout_templates?.name || 'Custom plan', startDate: plan.start_date, workouts: completed[plan.user_id] ?? 0,
       }));
-
-      setMembers(membersData);
-      setFilteredMembers(membersData);
-    } catch (error) {
-      console.error('Error fetching members:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+    },
+  });
+  const shown = (members.data ?? []).filter(member => matchesPerson(member, search));
 
   return (
     <>
-      <SEO
-        title="My Members"
-        description="View and manage your assigned members."
-      />
-
+      <SEO title="My Members" description="View and manage your assigned members." />
       <div className="space-y-6">
         <div>
-          <h1 className="font-hero text-3xl md:text-4xl uppercase">My Members</h1>
-          <p className="text-muted-foreground mt-1">
-            {members.length} member{members.length !== 1 ? 's' : ''} assigned to you
-          </p>
+          <h1 className="font-hero text-3xl uppercase md:text-4xl">My Members</h1>
+          {members.data && <p className="mt-1 text-muted-foreground">{members.data.length} member{members.data.length === 1 ? '' : 's'} assigned to you</p>}
         </div>
+        <SearchField label="Search by name or email" value={search} onChange={setSearch} />
 
-        {/* Search */}
-        <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by name or email..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-
-        {/* Members List */}
-        <div className="grid gap-4">
-          {filteredMembers.length === 0 ? (
-            <Card className="shadow-card">
-              <CardContent className="py-12 text-center">
-                <User className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <p className="text-muted-foreground">
-                  {searchQuery
-                    ? 'No members match your search'
-                    : 'No members assigned yet'}
-                </p>
-                <p className="text-sm text-muted-foreground mt-2">
-                  Members will appear here when workout plans are assigned to them.
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            filteredMembers.map((member) => (
+        {members.isLoading && <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading members" /></div>}
+        {members.isError && <div role="alert" className="space-y-3"><p className="text-destructive">Your members could not be loaded. Check your connection and try again.</p><Button variant="outline" onClick={() => void members.refetch()}>Try again</Button></div>}
+        {members.data && (
+          <div className="grid gap-4">
+            {shown.length === 0 ? (
+              <Card className="shadow-card">
+                <CardContent className="py-12 text-center">
+                  <User className="mx-auto mb-4 h-12 w-12 text-muted-foreground" aria-hidden />
+                  <p className="text-muted-foreground">{search ? 'No members match your search' : 'No members assigned yet'}</p>
+                  {!search && <p className="mt-2 text-sm text-muted-foreground">Members appear here when you assign them a workout plan.</p>}
+                </CardContent>
+              </Card>
+            ) : shown.map(member => (
               <Card key={member.id} className="shadow-card">
                 <CardContent className="py-4">
-                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="min-w-0 mb-2">
-                        <p className="font-semibold text-lg truncate">
-                          {member.first_name || member.last_name
-                            ? `${member.first_name || ''} ${member.last_name || ''}`.trim()
-                            : 'No name'}
-                        </p>
-                        <Badge variant="default" className="mt-1 max-w-full whitespace-normal break-words bg-primary">
-                          {member.plan_name}
-                        </Badge>
+                  <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-2 min-w-0">
+                        <p className="truncate text-lg font-semibold">{personName(member, 'No name')}</p>
+                        <Badge variant="default" className="mt-1 max-w-full whitespace-normal break-words bg-primary">{member.planName}</Badge>
                       </div>
                       <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                        <span className="flex min-w-0 max-w-full items-center gap-1">
-                          <Mail className="h-4 w-4 shrink-0" />
-                          <span className="min-w-0 break-all">{member.email}</span>
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Calendar className="h-4 w-4" />
-                          Started {format(new Date(member.start_date), 'MMM d, yyyy')}
-                        </span>
-                        <span className="flex items-center gap-1 text-primary font-medium">
-                          <Dumbbell className="h-4 w-4" />
-                          {member.workouts_completed} workouts
-                        </span>
+                        <span className="flex min-w-0 max-w-full items-center gap-1"><Mail className="h-4 w-4 shrink-0" aria-hidden /><span className="min-w-0 break-all">{member.email}</span></span>
+                        <span className="flex items-center gap-1"><Calendar className="h-4 w-4" aria-hidden />Started {formatStudioDate(member.startDate)}</span>
+                        <span className="flex items-center gap-1 font-medium text-primary"><Dumbbell className="h-4 w-4" aria-hidden />{member.workouts} workout{member.workouts === 1 ? '' : 's'}</span>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <IntakeButton memberId={member.id} name={`${member.first_name || ''} ${member.last_name || ''}`.trim() || member.email} records={intakes.data || []} unavailable={intakes.isError} />
-                      {isAdmin && (
-                        <Button variant="outline" asChild>
-                          <Link to="/admin/members">Open Billing</Link>
-                        </Button>
-                      )}
-                      <Button asChild>
-                        <Link to={`/coach/progress?member=${member.id}`}>View Progress</Link>
-                      </Button>
+                      <IntakeButton memberId={member.id} name={personName(member)} records={intakes.data || []} unavailable={intakes.isError} />
+                      {isAdmin && <Button variant="outline" asChild><Link to={`/admin/members/${member.id}`}>Open billing</Link></Button>}
+                      <Button asChild><Link to={`/coach/progress?member=${member.id}`}>View progress</Link></Button>
                     </div>
                   </div>
                 </CardContent>
               </Card>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </>
   );

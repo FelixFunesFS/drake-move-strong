@@ -1,326 +1,142 @@
-import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/LazyAuthContext';
 import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Loader2, Star, TrendingUp } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { SEO } from '@/components/SEO';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Loader2, TrendingUp, Calendar, Star, Dumbbell, Clock } from 'lucide-react';
-import { format, subDays, startOfWeek, endOfWeek, eachDayOfInterval } from 'date-fns';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useAuth } from '@/contexts/LazyAuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { personName } from '@/lib/people';
+import { addDaysToKey, formatStudioDate, studioDateKey, studioWeekStart } from '@/lib/studioTime';
 
-interface MemberOption {
-  id: string;
-  name: string;
-}
+const DEFAULT_WEEKLY_GOAL = 3;
 
-interface WorkoutLog {
-  id: string;
-  workout_date: string;
-  completed_at: string | null;
-  duration_minutes: number | null;
-  rating: number | null;
-  template_name: string;
-}
-
-interface MemberStats {
-  totalWorkouts: number;
-  completedThisWeek: number;
-  averageRating: number;
-  totalMinutes: number;
-  weeklyGoal: number;
-}
-
+/** How one of the coach's members is doing with their workout plan over the last 30 days. */
 export default function CoachProgress() {
   const { user } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [members, setMembers] = useState<MemberOption[]>([]);
-  const [selectedMember, setSelectedMember] = useState<string | null>(searchParams.get('member'));
-  const [workoutLogs, setWorkoutLogs] = useState<WorkoutLog[]>([]);
-  const [stats, setStats] = useState<MemberStats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingLogs, setIsLoadingLogs] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const selected = params.get('member');
+  const select = (id: string) => setParams(previous => { const next = new URLSearchParams(previous); next.set('member', id); return next; }, { replace: true });
 
-  useEffect(() => {
-    if (user) {
-      fetchMembers();
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (selectedMember) {
-      fetchMemberProgress(selectedMember);
-      setSearchParams({ member: selectedMember });
-    } else {
-      setWorkoutLogs([]);
-      setStats(null);
-    }
-  }, [selectedMember]);
-
-  const fetchMembers = async () => {
-    try {
-      const { data: plans } = await supabase
+  const members = useQuery({
+    queryKey: ['coach-progress-members', user?.id],
+    enabled: Boolean(user?.id),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
         .from('member_workout_plans')
-        .select(`
-          user_id, frequency_per_week,
-          profiles!member_workout_plans_user_id_fkey!inner(id, first_name, last_name)
-        `)
+        .select('user_id,frequency_per_week,profiles!member_workout_plans_user_id_fkey!inner(id,first_name,last_name)')
         .eq('coach_id', user?.id)
         .eq('status', 'active');
+      if (error) throw error;
+      const byMember = new Map<string, { id: string; name: string; weeklyGoal: number }>();
+      for (const plan of data ?? []) if (!byMember.has(plan.user_id)) byMember.set(plan.user_id, { id: plan.user_id, name: personName(plan.profiles, 'Unknown'), weeklyGoal: plan.frequency_per_week || DEFAULT_WEEKLY_GOAL });
+      return [...byMember.values()];
+    },
+  });
+  const member = members.data?.find(option => option.id === selected);
 
-      const uniqueMembers = new Map<string, MemberOption>();
-      (plans || []).forEach((p: any) => {
-        if (!uniqueMembers.has(p.user_id)) {
-          uniqueMembers.set(p.user_id, {
-            id: p.profiles.id,
-            name: `${p.profiles.first_name || ''} ${p.profiles.last_name || ''}`.trim() || 'Unknown',
-          });
-        }
-      });
-
-      setMembers(Array.from(uniqueMembers.values()));
-
-      // Auto-select if member param exists
-      if (searchParams.get('member') && uniqueMembers.has(searchParams.get('member')!)) {
-        setSelectedMember(searchParams.get('member'));
-      }
-    } catch (error) {
-      console.error('Error fetching members:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const fetchMemberProgress = async (memberId: string) => {
-    setIsLoadingLogs(true);
-    try {
-      // Get member's plan for weekly goal
-      const { data: planData } = await supabase
-        .from('member_workout_plans')
-        .select('frequency_per_week')
-        .eq('user_id', memberId)
-        .eq('coach_id', user?.id)
-        .eq('status', 'active')
-        .limit(1)
-        .maybeSingle();
-
-      // Fetch workout logs for the past 30 days
-      const thirtyDaysAgo = subDays(new Date(), 30).toISOString();
-      const { data: logs } = await supabase
+  const progress = useQuery({
+    queryKey: ['coach-progress', user?.id, member?.id],
+    enabled: Boolean(member),
+    queryFn: async () => {
+      const today = studioDateKey(new Date());
+      const { data, error } = await supabase
         .from('workout_logs')
-        .select(`
-          id, workout_date, completed_at, duration_minutes, rating,
-          workout_templates(name)
-        `)
-        .eq('user_id', memberId)
-        .gte('workout_date', thirtyDaysAgo.split('T')[0])
+        .select('id,workout_date,completed_at,duration_minutes,rating,workout_templates(name)')
+        .eq('user_id', member!.id)
+        .gte('workout_date', addDaysToKey(today, -30))
         .order('workout_date', { ascending: false });
-
-      const formattedLogs = (logs || []).map((l: any) => ({
-        id: l.id,
-        workout_date: l.workout_date,
-        completed_at: l.completed_at,
-        duration_minutes: l.duration_minutes,
-        rating: l.rating,
-        template_name: l.workout_templates?.name || 'Unknown',
-      }));
-
-      // Calculate stats
-      const completedLogs = formattedLogs.filter(l => l.completed_at);
-      const thisWeekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
-      const thisWeekEnd = endOfWeek(new Date(), { weekStartsOn: 1 });
-      const completedThisWeek = completedLogs.filter(l => {
-        const date = new Date(l.workout_date);
-        return date >= thisWeekStart && date <= thisWeekEnd;
-      }).length;
-
-      const ratings = completedLogs.filter(l => l.rating).map(l => l.rating!);
-      const averageRating = ratings.length > 0
-        ? ratings.reduce((a, b) => a + b, 0) / ratings.length
-        : 0;
-
-      const totalMinutes = completedLogs.reduce((sum, l) => sum + (l.duration_minutes || 0), 0);
-
-      setStats({
-        totalWorkouts: completedLogs.length,
-        completedThisWeek,
-        averageRating: Math.round(averageRating * 10) / 10,
-        totalMinutes,
-        weeklyGoal: planData?.frequency_per_week || 3,
-      });
-
-      setWorkoutLogs(formattedLogs);
-    } catch (error) {
-      console.error('Error fetching progress:', error);
-    } finally {
-      setIsLoadingLogs(false);
-    }
-  };
-
-  // Generate chart data for the past 7 days
-  const chartData = (() => {
-    const days = eachDayOfInterval({
-      start: subDays(new Date(), 6),
-      end: new Date(),
-    });
-
-    return days.map(day => {
-      const dayStr = format(day, 'yyyy-MM-dd');
-      const workout = workoutLogs.find(l => l.workout_date === dayStr && l.completed_at);
+      if (error) throw error;
+      const logs = (data ?? []).map(log => ({ id: log.id, day: log.workout_date, done: Boolean(log.completed_at), minutes: log.duration_minutes ?? 0, rating: log.rating, name: log.workout_templates?.name || 'Workout' }));
+      const done = logs.filter(log => log.done);
+      const weekStart = studioWeekStart(today);
+      const ratings = done.filter(log => log.rating).map(log => log.rating as number);
       return {
-        day: format(day, 'EEE'),
-        completed: workout ? 1 : 0,
-        duration: workout?.duration_minutes || 0,
+        logs,
+        total: done.length,
+        thisWeek: done.filter(log => log.day >= weekStart && log.day <= addDaysToKey(weekStart, 6)).length,
+        averageRating: ratings.length ? Math.round((ratings.reduce((sum, value) => sum + value, 0) / ratings.length) * 10) / 10 : null,
+        minutes: done.reduce((sum, log) => sum + log.minutes, 0),
+        lastSevenDays: Array.from({ length: 7 }, (_, index) => {
+          const key = addDaysToKey(today, index - 6);
+          return { day: formatStudioDate(key, { weekday: 'short' }), duration: done.filter(log => log.day === key).reduce((sum, log) => sum + log.minutes, 0) };
+        }),
       };
-    });
-  })();
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+    },
+  });
+  const stats = progress.data;
+  const goal = member?.weeklyGoal ?? DEFAULT_WEEKLY_GOAL;
 
   return (
     <>
-      <SEO
-        title="Member Progress"
-        description="Track your members' workout progress."
-      />
-
+      <SEO title="Member Progress" description="Track your members' workout progress." />
       <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="font-hero text-3xl md:text-4xl uppercase">Member Progress</h1>
-            <p className="text-muted-foreground mt-1">Track workout completion and performance</p>
+            <h1 className="font-hero text-3xl uppercase md:text-4xl">Member Progress</h1>
+            <p className="mt-1 text-muted-foreground">Workout completion and how sessions felt, last 30 days</p>
           </div>
-          <Select value={selectedMember || ''} onValueChange={setSelectedMember}>
-            <SelectTrigger className="w-[250px]">
-              <SelectValue placeholder="Select a member" />
-            </SelectTrigger>
-            <SelectContent>
-              {members.map((m) => (
-                <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
-              ))}
-            </SelectContent>
+          <Select value={member?.id ?? ''} onValueChange={select} disabled={!members.data?.length}>
+            <SelectTrigger className="w-full md:w-[250px]" aria-label="Member"><SelectValue placeholder={members.isLoading ? 'Loading members…' : 'Select a member'} /></SelectTrigger>
+            <SelectContent>{(members.data ?? []).map(option => <SelectItem key={option.id} value={option.id}>{option.name}</SelectItem>)}</SelectContent>
           </Select>
         </div>
 
-        {!selectedMember ? (
+        {(members.isError || progress.isError) && (
+          <div role="alert" className="space-y-3"><p className="text-destructive">Progress could not be loaded. Check your connection and try again.</p><Button variant="outline" onClick={() => void (members.isError ? members.refetch() : progress.refetch())}>Try again</Button></div>
+        )}
+        {(members.isLoading || progress.isLoading) && <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading progress" /></div>}
+        {members.data && !member && (
           <Card className="shadow-card">
             <CardContent className="py-12 text-center">
-              <TrendingUp className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <p className="text-muted-foreground">Select a member to view their progress</p>
+              <TrendingUp className="mx-auto mb-4 h-12 w-12 text-muted-foreground" aria-hidden />
+              <p className="text-muted-foreground">{members.data.length ? 'Select a member to view their progress' : 'Members appear here when you assign them a workout plan.'}</p>
             </CardContent>
           </Card>
-        ) : isLoadingLogs ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        ) : (
+        )}
+
+        {stats && (
           <>
-            {/* Stats Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Card className="shadow-card">
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-3">
-                    <div className="p-3 rounded-xl bg-muted">
-                      <Dumbbell className="h-6 w-6 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{stats?.totalWorkouts || 0}</p>
-                      <p className="text-sm text-muted-foreground">Total Workouts</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-4">
+              {[
+                { label: 'Workouts done', value: stats.total },
+                { label: 'This week', value: `${stats.thisWeek}/${goal}` },
+                { label: 'Average rating', value: stats.averageRating ?? '–' },
+                { label: 'Minutes trained', value: stats.minutes },
+              ].map(item => (
+                <div key={item.label} className="bg-card p-4 text-foreground">
+                  <dt className="app-kicker">{item.label}</dt>
+                  <dd className="mt-1 font-hero text-3xl tabular-nums">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
 
-              <Card className="shadow-card">
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-3">
-                    <div className="p-3 rounded-xl bg-muted">
-                      <Calendar className="h-6 w-6 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">
-                        {stats?.completedThisWeek || 0}/{stats?.weeklyGoal || 3}
-                      </p>
-                      <p className="text-sm text-muted-foreground">This Week</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="shadow-card">
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-3">
-                    <div className="p-3 rounded-xl bg-muted">
-                      <Star className="h-6 w-6 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{stats?.averageRating || '-'}</p>
-                      <p className="text-sm text-muted-foreground">Avg Rating</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="shadow-card">
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-3">
-                    <div className="p-3 rounded-xl bg-muted">
-                      <Clock className="h-6 w-6 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{stats?.totalMinutes || 0}</p>
-                      <p className="text-sm text-muted-foreground">Total Minutes</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Weekly Progress */}
             <Card className="shadow-card">
               <CardHeader>
-                <CardTitle className="font-hero text-xl uppercase">Weekly Goal Progress</CardTitle>
-                <CardDescription>
-                  {stats?.completedThisWeek || 0} of {stats?.weeklyGoal || 3} workouts completed this week
-                </CardDescription>
+                <CardTitle className="font-hero text-xl uppercase">Weekly goal</CardTitle>
+                <CardDescription>{stats.thisWeek} of {goal} workouts completed this week</CardDescription>
               </CardHeader>
-              <CardContent>
-                <Progress
-                  value={((stats?.completedThisWeek || 0) / (stats?.weeklyGoal || 3)) * 100}
-                  className="h-3"
-                />
-              </CardContent>
+              <CardContent><Progress value={Math.min(100, (stats.thisWeek / goal) * 100)} className="h-3" aria-label="Weekly goal progress" /></CardContent>
             </Card>
 
-            {/* Activity Chart */}
             <Card className="shadow-card">
               <CardHeader>
-                <CardTitle className="font-hero text-xl uppercase">Last 7 Days</CardTitle>
-                <CardDescription>Workout duration by day</CardDescription>
+                <CardTitle className="font-hero text-xl uppercase">Last 7 days</CardTitle>
+                <CardDescription>Minutes trained each day</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="h-[200px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData}>
+                    <BarChart data={stats.lastSevenDays}>
                       <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                       <XAxis dataKey="day" className="text-sm" />
-                      <YAxis className="text-sm" />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: 'hsl(var(--background))',
-                          border: '1px solid hsl(var(--border))',
-                          borderRadius: '8px'
-                        }}
-                        formatter={(value: number) => [`${value} min`, 'Duration']}
-                      />
+                      <YAxis className="text-sm" allowDecimals={false} />
+                      <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }} formatter={(value: number) => [`${value} min`, 'Duration']} />
                       <Bar dataKey="duration" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -328,43 +144,28 @@ export default function CoachProgress() {
               </CardContent>
             </Card>
 
-            {/* Recent Workouts */}
             <Card className="shadow-card">
               <CardHeader>
-                <CardTitle className="font-hero text-xl uppercase">Recent Workouts</CardTitle>
+                <CardTitle className="font-hero text-xl uppercase">Recent workouts</CardTitle>
                 <CardDescription>Last 30 days of activity</CardDescription>
               </CardHeader>
               <CardContent>
-                {workoutLogs.length === 0 ? (
-                  <p className="text-muted-foreground text-center py-4">No workouts logged yet</p>
-                ) : (
-                  <div className="space-y-3">
-                    {workoutLogs.slice(0, 10).map((log) => (
-                      <div key={log.id} className="flex items-center justify-between py-2 border-b last:border-0">
-                        <div>
-                          <p className="font-medium">{log.template_name}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {format(new Date(log.workout_date), 'EEEE, MMM d')}
-                          </p>
+                {stats.logs.length === 0 ? <p className="py-4 text-center text-muted-foreground">No workouts logged yet</p> : (
+                  <ul className="divide-y">
+                    {stats.logs.slice(0, 10).map(log => (
+                      <li key={log.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
+                        <div className="min-w-0">
+                          <p className="break-words font-medium">{log.name}</p>
+                          <p className="text-sm text-muted-foreground">{formatStudioDate(log.day, { weekday: 'long', month: 'short', day: 'numeric' })}</p>
                         </div>
                         <div className="flex items-center gap-3">
-                          {log.duration_minutes && (
-                            <span className="text-sm text-muted-foreground">
-                              {log.duration_minutes} min
-                            </span>
-                          )}
-                          {log.completed_at ? (
-                            <Badge variant="success">Completed</Badge>
-                          ) : (
-                            <Badge variant="outline">Scheduled</Badge>
-                          )}
-                          {log.rating && (
-                            <span className="text-sm">{'⭐'.repeat(log.rating)}</span>
-                          )}
+                          {log.minutes > 0 && <span className="text-sm text-muted-foreground">{log.minutes} min</span>}
+                          {log.rating ? <span className="flex items-center gap-1 text-sm tabular-nums" aria-label={`Rated ${log.rating} out of 5`}><Star className="h-3.5 w-3.5 fill-current text-accent" aria-hidden />{log.rating}/5</span> : null}
+                          <Badge variant={log.done ? 'success' : 'outline'}>{log.done ? 'Completed' : 'Scheduled'}</Badge>
                         </div>
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 )}
               </CardContent>
             </Card>

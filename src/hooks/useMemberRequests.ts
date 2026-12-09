@@ -6,7 +6,6 @@ export interface Person { first_name: string | null; last_name: string | null; e
 export interface Hold { id: string; user_id: string; weeks: number; reason: string; status: string; environment: string; starts_at: string | null; ends_at: string | null; created_at: string; profiles: Person | null; memberships: { billing_period_end: string | null } | null }
 export interface Consultation { id: string; user_id: string; goals: string; availability: string | null; status: string; admin_notes: string | null; created_at: string; profiles: Person | null }
 
-export const personName = (person: Pick<Person, 'first_name' | 'last_name' | 'email'> | null) => `${person?.first_name ?? ''} ${person?.last_name ?? ''}`.trim() || person?.email || 'Member';
 const PERSON = 'profiles(first_name,last_name,email,phone)';
 
 /** Open member requests for the owner: membership holds (waiting or scheduled) and consultation requests still in progress. */

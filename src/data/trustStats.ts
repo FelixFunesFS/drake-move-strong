@@ -68,18 +68,6 @@ export const BRAND_QUOTES = {
   }
 };
 
-// Credential Table Data
-export const CREDENTIAL_TABLE_DATA = [
-  { label: "Sessions Coached", value: TRUST_STATS.coachingSessions },
-  { label: "People Helped", value: `${TRUST_STATS.charlestoniansHelped} Charlestonians` },
-  { label: "Coaching Experience", value: `${TRUST_STATS.yearsExperience} Years` },
-  { label: "Client Retention", value: `${TRUST_STATS.clientRetentionYears}+ Years with Some Clients` },
-  { label: "Education", value: "B.S. Health & Exercise Science" },
-  { label: "Recognition", value: "Charleston's Best Personal Trainer" },
-  { label: "Reviews", value: `${TRUST_STATS.googleReviewCount} Verified Google Reviews` },
-  { label: "Training Style", value: "Mobility • Corrective • Strength" }
-];
-
 // Stats for TrustStatsBar component
 export const STATS_CONFIG = {
   sessions: {

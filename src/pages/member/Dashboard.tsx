@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/LazyAuthContext';
 import { SEO } from '@/components/SEO';
 import { ChallengeHomeCard } from '@/components/challenges/ChallengeHomeCard';
 import { AttendanceProgress } from '@/components/member/AttendanceProgress';
-import { NextClassHero, sessionName, spotsLeft, type SessionRow, type UpcomingBooking } from '@/components/member/NextClassHero';
+import { NextClassHero } from '@/components/member/NextClassHero';
 import { Button } from '@/components/ui/button';
 import { WithTip } from '@/components/ui/info-tip';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,6 +16,7 @@ import { useClassBooking } from '@/hooks/useClassBooking';
 import { usd } from '@/hooks/useMemberBilling';
 import { supabase } from '@/integrations/supabase/client';
 import { bookingWithinWindow } from '@/lib/billingRules';
+import { sessionName, spotsLeft, type SessionRow, type UpcomingBooking } from '@/lib/memberSessions';
 import { formatClassDay, formatClassTime, formatStudio } from '@/lib/studioTime';
 import { cn } from '@/lib/utils';
 

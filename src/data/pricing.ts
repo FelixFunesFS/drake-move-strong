@@ -88,10 +88,3 @@ export function buildPunchPassUrl(
   url.searchParams.set('utm_content', content);
   return url.toString();
 }
-
-// Helper functions
-export const formatPrice = (price: number): string => `$${price}`;
-
-export const getMembershipLabel = (key: keyof typeof PRICING): string => {
-  return PRICING[key].label;
-};

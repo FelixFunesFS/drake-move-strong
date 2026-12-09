@@ -4,22 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useNow } from '@/hooks/useNow';
 import { downloadClassIcs } from '@/lib/classCalendar';
+import { sessionName, spotsLeft, type SessionRow, type UpcomingBooking } from '@/lib/memberSessions';
 import { STUDIO_ADDRESS, classMoment, formatClassRange, startsIn } from '@/lib/studioTime';
 
-export interface SessionRow {
-  id: string;
-  start_time: string;
-  end_time: string;
-  capacity: number;
-  booked_count: number | null;
-  instructor_name: string | null;
-  classes: { is_online: boolean | null; location: string | null; class_types: { name: string } | null } | null;
-}
-export interface UpcomingBooking { id: string; schedule_id: string; class_schedules: SessionRow }
-
-export const sessionName = (session: SessionRow) => session.classes?.class_types?.name ?? 'Studio Class';
-export const spotsLeft = (session: SessionRow) => Math.max(0, session.capacity - (session.booked_count ?? 0));
 const studioPlace = (session: SessionRow) => session.classes?.location || STUDIO_ADDRESS;
+const DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`Drake Fitness, ${STUDIO_ADDRESS}`)}`;
 /** Self check-in opens half an hour before a studio class. */
 const CHECK_IN_OPENS_MS = 30 * 60_000;
 
@@ -72,14 +61,20 @@ export function NextClassHero({ loading, failed, booking, moreBooked, suggestion
         <h2 id="next-class" className="app-kicker">{kicker}</h2>
         <Details session={session} />
         {checkInOpen && <p className="mt-3 rounded-lg bg-highlight px-3 py-2 text-sm text-highlight-foreground">At the studio? Scan the code by the door to check in.</p>}
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {online
             ? <Button variant="gold" onClick={() => onJoin(session.id)}><Monitor className="h-4 w-4" />Join on Zoom</Button>
-            : <Button asChild variant="outline"><a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(studioPlace(session))}`} target="_blank" rel="noopener noreferrer"><Navigation className="h-4 w-4" />Directions</a></Button>}
-          <Button variant="outline" onClick={() => downloadClassIcs({ uid: booking.id, title: `${sessionName(session)} — Drake Fitness`, start: session.start_time, end: session.end_time, location: online ? 'Zoom (online)' : STUDIO_ADDRESS })}><CalendarPlus className="h-4 w-4" />Add to calendar</Button>
-          {moment !== 'now' && <Button variant="ghost" disabled={Boolean(busyId)} loading={busyId === booking.id} loadingText="Cancelling…" onClick={() => onCancel(booking.id)}>Cancel</Button>}
-          {moreBooked > 0 && <Button asChild variant="link"><Link to="/member/bookings">+{moreBooked} more booked</Link></Button>}
+            : <Button asChild variant="outline"><a href={DIRECTIONS_URL} target="_blank" rel="noopener noreferrer"><Navigation className="h-4 w-4" />Directions</a></Button>}
+          <Button variant="outline" aria-label="Add to calendar" onClick={() => downloadClassIcs({ uid: booking.id, title: `${sessionName(session)} — Drake Fitness`, start: session.start_time, end: session.end_time, location: online ? 'Zoom (online)' : STUDIO_ADDRESS })}>
+            <CalendarPlus className="h-4 w-4" /><span className="sm:hidden">Calendar</span><span className="hidden sm:inline">Add to calendar</span>
+          </Button>
         </div>
+        {(moment !== 'now' || moreBooked > 0) && (
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
+            {moment !== 'now' && <Button variant="ghost" className="-ml-3" disabled={Boolean(busyId)} loading={busyId === booking.id} loadingText="Cancelling…" onClick={() => onCancel(booking.id)}>Cancel booking</Button>}
+            {moreBooked > 0 && <Button asChild variant="link" className="ml-auto px-0"><Link to="/member/bookings">+{moreBooked} more booked</Link></Button>}
+          </div>
+        )}
       </section>
     );
   }

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildClassIcs } from '../src/lib/classCalendar';
-import { addDaysToKey, classMoment, formatClassStart, formatStudioDateTime, studioDateKey, studioTimeKey, startsIn, studioToUtc, studioToday } from '../src/lib/studioTime';
+import { addDaysToKey, classMoment, formatClassStart, formatStudioDate, formatStudioDateTime, studioDateKey, studioTimeKey, startsIn, studioToUtc, studioToday, studioWeekStart } from '../src/lib/studioTime';
 
 test('studio wall-clock times convert to the right instant in winter and summer', () => {
   expect(studioToUtc('2026-12-05', '10:00').toISOString()).toBe('2026-12-05T15:00:00.000Z');
@@ -57,4 +57,12 @@ test('a class is "today" by the studio calendar, with a plain countdown to its s
   expect(startsIn(start, '2026-12-09T11:50:00Z')).toBe('2 h 10 min');
   expect(startsIn(start, '2026-12-09T13:15:00Z')).toBe('45 min');
   expect(startsIn(start, '2026-12-09T12:00:00Z')).toBe('2 h');
+});
+
+test('a date without a time keeps its calendar day, and the studio week starts on Monday', () => {
+  expect(formatStudioDate('2026-12-01')).toBe('Dec 1, 2026');
+  expect(formatStudioDate('2026-12-01T00:00:00+00:00', { weekday: 'long', month: 'short', day: 'numeric' })).toBe('Tuesday, Dec 1');
+  expect(studioWeekStart('2026-12-09')).toBe('2026-12-07');
+  expect(studioWeekStart('2026-12-13')).toBe('2026-12-07');
+  expect(studioWeekStart('2026-12-07')).toBe('2026-12-07');
 });

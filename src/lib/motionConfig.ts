@@ -50,9 +50,3 @@ export const MOTION_CONFIG = {
 export const getStaggerDelay = (index: number, base: number = MOTION_CONFIG.stagger.normal) => {
   return index * base;
 };
-
-// Check if user prefers reduced motion
-export const prefersReducedMotion = () => {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-};

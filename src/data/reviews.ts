@@ -123,14 +123,6 @@ export const FEATURED_REVIEWS: Review[] = [
   }
 ];
 
-// Combined reviews for Success Stories page
-export const ALL_VERIFIED_REVIEWS: Review[] = [
-  ...FEATURED_REVIEWS.slice(0, 2),
-  ...LONGEVITY_REVIEWS.slice(0, 2),
-  ...RESET_WEEK_REVIEWS.slice(2, 3),
-  FEATURED_REVIEWS[1]
-];
-
 // Extended Reviews with Full Context (for featured placements on local SEO pages)
 export const EXTENDED_REVIEWS = {
   caraS: {

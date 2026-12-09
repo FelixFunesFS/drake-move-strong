@@ -108,9 +108,3 @@ export const APP_THEME_PALETTES: Record<"light" | "dark", AppSurfacePalette> = {
     ring: GRAPHICS_PALETTE.focal.gold,
   },
 };
-
-export const APP_SUPPORT_ACCENTS = {
-  sage: GRAPHICS_PALETTE.support.sage,
-  clay: GRAPHICS_PALETTE.support.clay,
-  tide: GRAPHICS_PALETTE.support.tide,
-} as const;

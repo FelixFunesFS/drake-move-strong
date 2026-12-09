@@ -10,10 +10,10 @@ export function AttendanceProgress({ className }: { className?: string }) {
   const { data } = useAttendance();
   if (!data || data.attended === 0) return null;
   const { attended, streak, celebrating, next, remaining, percent } = data;
-  const headline = celebrating ? `Class ${attended}: milestone reached`
+  const headline = celebrating ? `Class ${attended} milestone`
     : streak >= 2 ? streakLabel(streak)
     : data.thisMonth > 0 ? `${classes(data.thisMonth)} this month` : 'Ready for your next class';
-  const detail = celebrating ? `That's ${attended} classes of showing up. Next up: class ${next}.`
+  const detail = celebrating ? `${attended} classes of showing up. Next up: class ${next}.`
     : streak >= 2 && !data.attendedThisWeek ? `A class this week makes it ${streak + 1}.`
     : `${remaining} more to class ${next}`;
   const Icon = celebrating ? Award : Flame;

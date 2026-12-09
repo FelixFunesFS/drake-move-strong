@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, CheckCircle2, DollarSign, HeartPulse, Loader2, Sparkles, Undo2, UserX } from 'lucide-react';
+import { Award, CheckCircle2, HeartPulse, Loader2, Sparkles, Undo2, UserX } from 'lucide-react';
 import { toast } from 'sonner';
 import { IntakeButton, useIntakeIndex } from '@/components/intake/IntakeRecords';
 import { Badge } from '@/components/ui/badge';
@@ -72,12 +72,9 @@ export function SessionRoster({ scheduleId, started, isAdmin }: { scheduleId: st
               {milestones.length > 0 && <p className="flex gap-2"><Award className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden /><span><span className="font-medium">Milestone today:</span> {list(milestones.map(entry => `${firstName(entry.name)} (class ${entry.attended_before + 1})`))}</span></p>}
             </section>
           )}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">{entries.filter(entry => entry.checked_in).length} of {entries.length} checked in</p>
-            <div className="flex items-center gap-2">
-              {isAdmin && <Button size="sm" variant="ghost" asChild><Link to="/admin/reports"><DollarSign className="mr-1 h-3.5 w-3.5" />Class revenue</Link></Button>}
-              {pending.length > 1 && <Button loading={mark.isPending && (mark.variables?.length ?? 0) > 1} loadingText="Updating…" size="sm" variant="outline" disabled={!online || mark.isPending} onClick={() => mark.mutate(pending.map(entry => ({ bookingId: entry.booking_id, state: 'checked_in' as const })))}>Check in all {pending.length}</Button>}
-            </div>
+            {pending.length > 1 && <Button loading={mark.isPending && (mark.variables?.length ?? 0) > 1} loadingText="Updating…" size="sm" variant="outline" disabled={!online || mark.isPending} onClick={() => mark.mutate(pending.map(entry => ({ bookingId: entry.booking_id, state: 'checked_in' as const })))}>Check in all {pending.length}</Button>}
           </div>
           <ul className="divide-y">
             {entries.map(entry => {
@@ -100,8 +97,6 @@ export function SessionRoster({ scheduleId, started, isAdmin }: { scheduleId: st
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">
-                    {hasIntake && <IntakeButton size="sm" memberId={entry.user_id} name={entry.name} records={intakes.data ?? []} />}
-                    {isAdmin && <Button size="sm" variant="ghost" asChild><Link to={`/admin/members/${entry.user_id}`}>Member</Link></Button>}
                     {entry.checked_in || entry.status === 'no_show' ? (
                       <Button loading={busy(entry.booking_id)} loadingText="Updating…" size="sm" variant="ghost" disabled={!online || mark.isPending} title={offlineTitle} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'reset' }])}><Undo2 className="h-4 w-4" />{entry.checked_in ? 'Checked in · Undo' : 'Undo'}</Button>
                     ) : (
@@ -110,6 +105,8 @@ export function SessionRoster({ scheduleId, started, isAdmin }: { scheduleId: st
                         {started && <Button loading={busy(entry.booking_id)} loadingText="Updating…" size="sm" variant="outline" disabled={!online || mark.isPending} title={offlineTitle} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'no_show' }])}><UserX className="h-4 w-4" />No-show</Button>}
                       </>
                     )}
+                    {hasIntake && <IntakeButton size="sm" memberId={entry.user_id} name={entry.name} records={intakes.data ?? []} />}
+                    {isAdmin && <Button size="sm" variant="ghost" asChild><Link to={`/admin/members/${entry.user_id}`}>Member</Link></Button>}
                   </div>
                 </li>
               );

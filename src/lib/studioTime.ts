@@ -54,6 +54,15 @@ export function studioToday(now: DateInput = new Date()): Date {
 export const formatClassRange = (start: DateInput, end: DateInput) =>
   `${formatClassDay(start)} · ${formatClassTime(start)} – ${formatStudio(end, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}`;
 
+/** Formats a calendar date with no time (a plan start date, a workout day) without shifting it across time zones. */
+export const formatStudioDate = (dateKey: string, options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }) =>
+  formatStudio(`${dateKey.slice(0, 10)}T12:00:00Z`, options);
+/** Monday of the studio week containing this date key. */
+export function studioWeekStart(dateKey: string) {
+  const weekday = new Date(`${dateKey}T12:00:00Z`).getUTCDay();
+  return addDaysToKey(dateKey, -((weekday + 6) % 7));
+}
+
 /** Where a class sits relative to now, by studio day: in progress, later today, tomorrow or further out. */
 export type ClassMoment = 'now' | 'today' | 'tomorrow' | 'later';
 export function classMoment(start: DateInput, end: DateInput, now: DateInput = new Date()): ClassMoment {

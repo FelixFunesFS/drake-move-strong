@@ -1,15 +1,17 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, ChevronRight, ClipboardCheck, Monitor, Users } from 'lucide-react';
-import { AttentionCenter, useAttentionQueue, type PastDueMember } from '@/components/admin/AttentionCenter';
+import { AttentionCenter } from '@/components/admin/AttentionCenter';
 import { ReportState, Stat, useAdminReport, type ReportScope } from '@/components/admin/reports/shared';
 import { RosterFlagChips } from '@/components/coach/RosterFlagChips';
 import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { useAttentionQueue, type PastDueMember } from '@/hooks/useAttentionQueue';
 import { useRosterFlags } from '@/hooks/useRosterFlags';
 import { centsToUsd } from '@/lib/reportingMetrics';
+import { rosterPath } from '@/lib/sessionStaff';
 import { getStripeEnvironment } from '@/lib/stripe';
 import { formatClassTime, formatStudio } from '@/lib/studioTime';
 
@@ -60,7 +62,7 @@ export default function AdminDashboard() {
                   <ul className="divide-y divide-border/60 border-y border-border/60">
                     {data.classes.map(item => (
                       <li key={item.id}>
-                        <Link to={`/coach/classes?active=${item.id}`} className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-4 transition-[background-color,transform] duration-100 hover:bg-highlight/60 active:scale-[0.98]">
+                        <Link to={rosterPath(item.id, item.start_time)} className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-4 transition-[background-color,transform] duration-100 hover:bg-highlight/60 active:scale-[0.98]">
                           <div className="w-20 shrink-0 whitespace-nowrap text-xs font-medium tabular-nums sm:text-sm">{formatClassTime(item.start_time)}<span className="block font-normal text-muted-foreground">to {formatClassTime(item.end_time)}</span></div>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2 font-medium">{item.class_type}{item.online && <Badge variant="outline"><Monitor className="mr-1 h-3 w-3" />Zoom</Badge>}{item.status === 'cancelled' && <Badge variant="destructive">Cancelled</Badge>}</div>
