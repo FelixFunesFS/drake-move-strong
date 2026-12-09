@@ -1,5 +1,12 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: Soft-Delete & Toast Undo system
+- [x] Videos, video categories, movements, promotions and member workout plans now use recoverable archived records instead of permanent deletion; Undo restores the exact prior active/inactive state and removed items stay hidden across admin, coach, member and public reads.
+- [x] Workout drafts move to Archived rather than being permanently erased; archiving any workout now offers Undo, while published versions, completed history and assignments remain immutable. Removed the obsolete draft hard-delete mutation.
+- [x] Replaced the selected browser confirmation popups with immediate eight-second Undo toasts, lifted above the phone dock. Promotions use deployed archive/restore service actions. Legal records, payments, credit history, bookings and privacy erasure remain outside casual Undo.
+- [x] Verified real signed-in movement and promotion remove → Undo → restore cycles at 390px, toast clearance above the dock, no overflow or page errors, 220 tests, typecheck and targeted new-code lint. Temporary test rows were cleaned up.
+- [ ] Optional later: a Recently removed screen for recovery after the toast expires; archived records are retained, but this pass adds only the requested toast recovery and no automatic permanent purge.
+
 ## Current request: frictionless member, coach and owner homes
 - [x] Member home answers "what's my next step": a booked class shows Today/Tomorrow, a countdown, directions, calendar and a check-in prompt; with nothing booked, the next open class is offered with one-tap booking. A quiet progress strip shows classes attended, weeks in a row and the next milestone (5, 25, 50, 100, then every 50), with a one-week celebration after a milestone and after door check-in.
 - [x] Coach rosters open with a "Before class" heads-up (first class, health notes shown in full, milestone today); class cards and the coach/owner home show the same flags as counts. Present workout is one tap from the coach home, and roster links open on the class's own day.

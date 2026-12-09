@@ -59,6 +59,7 @@ export default function MemberWorkouts() {
         .from("member_workout_plans")
         .select("*, workout_template_versions(name, description, focus_area, difficulty_level, estimated_duration_minutes)")
         .eq("user_id", user.id)
+        .is("archived_at", null)
         .order("assigned_at", { ascending: false });
 
       if (error) throw error;

@@ -50,7 +50,7 @@ export default function CoachTemplates() {
   const templates = useWorkoutTemplates();
   const usage = useTemplateUsage();
   const favorites = useFavoriteWorkouts();
-  const { duplicate, archive, remove } = useWorkoutActions();
+  const { duplicate, archive } = useWorkoutActions();
   const [presentId, setPresentId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ kind: 'archive' | 'delete'; template: WorkoutTemplate } | null>(null);
   const [limit, setLimit] = useState(PAGE);
@@ -156,17 +156,13 @@ export default function CoachTemplates() {
         <ConfirmDialog
           open={Boolean(confirm)}
           onOpenChange={open => { if (!open) setConfirm(null); }}
-          title={confirm?.kind === 'delete' ? 'Delete this draft?' : 'Archive this workout?'}
-          description={confirm?.kind === 'delete'
-            ? `“${confirm.template.name}” was never published, so it is removed for good.`
-            : `“${confirm?.template.name}” leaves the lists and can no longer be presented or assigned. Past classes and member assignments keep the version they used. You can restore it any time.`}
-          confirmLabel={confirm?.kind === 'delete' ? 'Delete draft' : 'Archive'}
-          destructive={confirm?.kind === 'delete'}
-          busy={archive.isPending || remove.isPending}
+          title={confirm?.kind === 'delete' ? 'Remove this draft?' : 'Archive this workout?'}
+          description={`“${confirm?.template.name}” moves to Archived and can no longer be presented or assigned. Past classes and member assignments keep the version they used. You can restore it any time.`}
+          confirmLabel={confirm?.kind === 'delete' ? 'Move to Archived' : 'Archive'}
+          busy={archive.isPending}
           onConfirm={() => {
             if (!confirm) return;
-            const done = { onSettled: () => setConfirm(null) };
-            if (confirm.kind === 'delete') remove.mutate(confirm.template.id, done); else archive.mutate({ id: confirm.template.id, archived: true }, done);
+            archive.mutate({ id: confirm.template.id, archived: true }, { onSettled: () => setConfirm(null) });
           }}
         />
       </>

@@ -1539,6 +1539,7 @@ export type Database = {
       }
       exercises: {
         Row: {
+          archived_at: string | null
           contraindications: string | null
           created_at: string
           cues: string[] | null
@@ -1563,6 +1564,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           contraindications?: string | null
           created_at?: string
           cues?: string[] | null
@@ -1586,6 +1588,7 @@ export type Database = {
           video_id?: string | null
         }
         Update: {
+          archived_at?: string | null
           contraindications?: string | null
           created_at?: string
           cues?: string[] | null
@@ -1954,6 +1957,7 @@ export type Database = {
       }
       member_workout_plans: {
         Row: {
+          archived_at: string | null
           assigned_at: string
           coach_id: string | null
           created_at: string
@@ -1971,6 +1975,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           assigned_at?: string
           coach_id?: string | null
           created_at?: string
@@ -1987,6 +1992,7 @@ export type Database = {
           version_id: string
         }
         Update: {
+          archived_at?: string | null
           assigned_at?: string
           coach_id?: string | null
           created_at?: string
@@ -2750,6 +2756,7 @@ export type Database = {
       promotions: {
         Row: {
           accent_color: string | null
+          archived_at: string | null
           background_color: string | null
           created_at: string
           cta_link: string | null
@@ -2770,6 +2777,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accent_color?: string | null
+          archived_at?: string | null
           background_color?: string | null
           created_at?: string
           cta_link?: string | null
@@ -2789,6 +2797,7 @@ export type Database = {
         }
         Update: {
           accent_color?: string | null
+          archived_at?: string | null
           background_color?: string | null
           created_at?: string
           cta_link?: string | null
@@ -3148,6 +3157,7 @@ export type Database = {
       }
       video_categories: {
         Row: {
+          archived_at: string | null
           created_at: string | null
           description: string | null
           icon: string | null
@@ -3159,6 +3169,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           created_at?: string | null
           description?: string | null
           icon?: string | null
@@ -3169,6 +3180,7 @@ export type Database = {
           sort_order?: number | null
         }
         Update: {
+          archived_at?: string | null
           created_at?: string | null
           description?: string | null
           icon?: string | null
@@ -3219,6 +3231,7 @@ export type Database = {
       videos: {
         Row: {
           access_level: Database["public"]["Enums"]["video_access_level"] | null
+          archived_at: string | null
           category_id: string | null
           coach_id: string | null
           created_at: string | null
@@ -3243,6 +3256,7 @@ export type Database = {
           access_level?:
             | Database["public"]["Enums"]["video_access_level"]
             | null
+          archived_at?: string | null
           category_id?: string | null
           coach_id?: string | null
           created_at?: string | null
@@ -3266,6 +3280,7 @@ export type Database = {
           access_level?:
             | Database["public"]["Enums"]["video_access_level"]
             | null
+          archived_at?: string | null
           category_id?: string | null
           coach_id?: string | null
           created_at?: string | null

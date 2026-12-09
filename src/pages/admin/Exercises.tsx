@@ -36,6 +36,7 @@ import { toast } from "sonner";
 import { Plus, Search, Edit, Trash2, Video, Dumbbell, X, SlidersHorizontal } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 import { FAMILY_LABELS, FAMILY_ORDER, type MovementFamily } from "@/lib/workoutProgram";
+import { useUndoableContent } from "@/hooks/useUndoableContent";
 
 type Exercise = Database["public"]["Tables"]["exercises"]["Row"];
 type DifficultyLevel = Database["public"]["Enums"]["difficulty_level"];
@@ -85,6 +86,7 @@ const defaultFormData: ExerciseFormData = {
 
 export default function Exercises() {
   const queryClient = useQueryClient();
+  const undoable = useUndoableContent();
   const [searchQuery, setSearchQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(12);
   const [familyFilter, setFamilyFilter] = useState<string>("all");
@@ -101,6 +103,7 @@ export default function Exercises() {
       const { data, error } = await supabase
         .from("exercises")
         .select("*")
+        .is("archived_at", null)
         .order("sort_order", { ascending: true })
         .order("name", { ascending: true });
 
@@ -117,6 +120,7 @@ export default function Exercises() {
         .from("videos")
         .select("id, title, thumbnail_url")
         .eq("is_active", true)
+        .is("archived_at", null)
         .order("title");
 
       if (error) throw error;
@@ -156,21 +160,6 @@ export default function Exercises() {
     },
     onError: (error) => {
       toast.error(error.message.includes("exercises_name_key") ? "A movement with this name already exists." : "Failed to save movement: " + error.message);
-    },
-  });
-
-  // Delete mutation
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("exercises").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-exercises"] });
-      toast.success("Movement deleted");
-    },
-    onError: (error) => {
-      toast.error("Failed to delete movement: " + error.message);
     },
   });
 
@@ -614,11 +603,15 @@ export default function Exercises() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => {
-                            if (confirm("Delete this movement? Workouts that already use it keep their own copy.")) {
-                              deleteMutation.mutate(exercise.id);
-                            }
-                          }}
+                          aria-label={`Remove ${exercise.name}`}
+                          loading={undoable.isRemoving && undoable.removingId === exercise.id}
+                          onClick={() => undoable.remove({
+                            table: 'exercises',
+                            id: exercise.id,
+                            label: exercise.name,
+                            wasActive: exercise.is_active,
+                            queryKeys: [['admin-exercises'], ['movements']],
+                          })}
                         >
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>

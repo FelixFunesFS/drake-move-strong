@@ -31,7 +31,8 @@ export default function CoachProgress() {
         .from('member_workout_plans')
         .select('user_id,frequency_per_week,profiles!member_workout_plans_user_id_fkey!inner(id,first_name,last_name)')
         .eq('coach_id', user?.id)
-        .eq('status', 'active');
+        .eq('status', 'active')
+        .is('archived_at', null);
       if (error) throw error;
       const byMember = new Map<string, { id: string; name: string; weeklyGoal: number }>();
       for (const plan of data ?? []) if (!byMember.has(plan.user_id)) byMember.set(plan.user_id, { id: plan.user_id, name: personName(plan.profiles, 'Unknown'), weeklyGoal: plan.frequency_per_week || DEFAULT_WEEKLY_GOAL });

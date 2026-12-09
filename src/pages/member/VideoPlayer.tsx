@@ -30,6 +30,7 @@ export default function VideoPlayer() {
           coach:profiles(first_name, last_name)
         `)
         .eq('id', id)
+        .is('archived_at', null)
         .single();
       
       if (error) throw error;
@@ -71,6 +72,7 @@ export default function VideoPlayer() {
         `)
         .eq('category_id', video.category_id)
         .eq('is_active', true)
+        .is('archived_at', null)
         .neq('id', id)
         .limit(4);
       

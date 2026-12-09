@@ -74,6 +74,7 @@ serve(async (req) => {
         const { data: promotions, error } = await supabaseAdmin
           .from('promotions')
           .select('*')
+          .is('archived_at', null)
           .order('priority', { ascending: false })
           .order('created_at', { ascending: false });
         
@@ -110,14 +111,25 @@ serve(async (req) => {
         });
       }
 
-      case 'delete': {
+      case 'archive':
+      case 'restore': {
+        const archived = action === 'archive';
+        const { data: current, error: currentError } = await supabaseAdmin
+          .from('promotions')
+          .select('is_active')
+          .eq('id', id)
+          .single();
+        if (currentError) throw currentError;
+
         const { error } = await supabaseAdmin
           .from('promotions')
-          .delete()
+          .update({
+            archived_at: archived ? new Date().toISOString() : null,
+            ...(archived ? { is_active: false } : { is_active: Boolean(data?.wasActive) }),
+          })
           .eq('id', id);
-        
         if (error) throw error;
-        return new Response(JSON.stringify({ success: true }), {
+        return new Response(JSON.stringify({ success: true, wasActive: current.is_active }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }

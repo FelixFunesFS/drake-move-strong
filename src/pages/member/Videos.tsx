@@ -28,6 +28,7 @@ export default function MemberVideos() {
         .from('video_categories')
         .select('*')
         .eq('is_active', true)
+        .is('archived_at', null)
         .order('sort_order');
       
       if (error) throw error;
@@ -46,6 +47,7 @@ export default function MemberVideos() {
           category:video_categories(id, name, slug)
         `)
         .eq('is_active', true)
+        .is('archived_at', null)
         .order('sort_order')
         .order('created_at', { ascending: false });
 

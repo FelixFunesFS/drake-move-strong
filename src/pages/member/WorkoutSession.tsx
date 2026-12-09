@@ -97,6 +97,7 @@ export default function WorkoutSession() {
         .select("id, template_id, custom_notes, workout_template_versions(name, description, focus_area, estimated_duration_minutes, content)")
         .eq("id", planId)
         .eq("user_id", user!.id)
+        .is("archived_at", null)
         .single();
 
       if (error) throw error;
@@ -146,6 +147,7 @@ export default function WorkoutSession() {
         .from("videos")
         .select("youtube_video_id, title")
         .eq("id", selectedVideoId!)
+        .is("archived_at", null)
         .single();
 
       if (error) throw error;

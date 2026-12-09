@@ -59,6 +59,7 @@ const AnnouncementBanner = ({ onVisibilityChange }: AnnouncementBannerProps) => 
           .from('promotions')
           .select('*')
           .eq('is_active', true)
+          .is('archived_at', null)
           .eq('display_type', 'banner')
           .order('priority', { ascending: false })
           .limit(1)

@@ -69,11 +69,12 @@ export default function CoachDashboard() {
     queryFn: async () => {
       if (!user) return { members: 0, workouts: 0, logs: [] };
       const [members, workouts, logs] = await Promise.all([
-        supabase.from('member_workout_plans').select('user_id', { count: 'exact', head: true }).eq('coach_id', user.id).eq('status', 'active'),
+        supabase.from('member_workout_plans').select('user_id', { count: 'exact', head: true }).eq('coach_id', user.id).eq('status', 'active').is('archived_at', null),
         supabase.from('workout_templates').select('id', { count: 'exact', head: true }).eq('coach_id', user.id).neq('status', 'archived'),
         supabase.from('workout_logs')
           .select('id,completed_at,rating,workout_templates(name),profiles!inner(first_name,last_name),member_workout_plans!inner(coach_id)')
           .eq('member_workout_plans.coach_id', user.id)
+          .is('member_workout_plans.archived_at', null)
           .not('completed_at', 'is', null)
           .order('completed_at', { ascending: false })
           .limit(5),

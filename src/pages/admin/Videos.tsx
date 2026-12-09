@@ -34,12 +34,14 @@ import { toast } from "sonner";
 import { Plus, Pencil, Trash2, PlayCircle, Eye, Star, GripVertical } from "lucide-react";
 import YouTubeEmbed from "@/components/YouTubeEmbed";
 import { extractYouTubeId } from "@/lib/youtubeUtils";
+import { useUndoableContent } from "@/hooks/useUndoableContent";
 
 const difficulties = ['all_levels', 'beginner', 'intermediate', 'advanced'];
 const accessLevels = ['public', 'member', 'vip'];
 
 export default function AdminVideos() {
   const queryClient = useQueryClient();
+  const undoable = useUndoableContent();
   const [videoDialogOpen, setVideoDialogOpen] = useState(false);
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [editingVideo, setEditingVideo] = useState<any>(null);
@@ -75,6 +77,7 @@ export default function AdminVideos() {
       const { data, error } = await supabase
         .from('video_categories')
         .select('*')
+        .is('archived_at', null)
         .order('sort_order');
       if (error) throw error;
       return data;
@@ -91,6 +94,7 @@ export default function AdminVideos() {
           *,
           category:video_categories(id, name)
         `)
+        .is('archived_at', null)
         .order('sort_order')
         .order('created_at', { ascending: false });
       if (error) throw error;
@@ -144,17 +148,6 @@ export default function AdminVideos() {
     }
   });
 
-  const deleteVideoMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('videos').delete().eq('id', id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success('Video deleted');
-      queryClient.invalidateQueries({ queryKey: ['admin-videos'] });
-    }
-  });
-
   // Category mutations
   const saveCategoryMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -179,17 +172,6 @@ export default function AdminVideos() {
     },
     onError: (err: any) => {
       toast.error(err.message || 'Failed to save category');
-    }
-  });
-
-  const deleteCategoryMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('video_categories').delete().eq('id', id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success('Category deleted');
-      queryClient.invalidateQueries({ queryKey: ['admin-video-categories'] });
     }
   });
 
@@ -494,11 +476,15 @@ export default function AdminVideos() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => {
-                            if (confirm('Delete this video?')) {
-                              deleteVideoMutation.mutate(video.id);
-                            }
-                          }}
+                          aria-label={`Remove ${video.title}`}
+                          loading={undoable.isRemoving && undoable.removingId === video.id}
+                          onClick={() => undoable.remove({
+                            table: 'videos',
+                            id: video.id,
+                            label: video.title,
+                            wasActive: video.is_active,
+                            queryKeys: [['admin-videos'], ['videos'], ['video'], ['related-videos'], ['exercise-videos']],
+                          })}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -637,11 +623,15 @@ export default function AdminVideos() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => {
-                            if (confirm('Delete this category?')) {
-                              deleteCategoryMutation.mutate(cat.id);
-                            }
-                          }}
+                          aria-label={`Remove ${cat.name}`}
+                          loading={undoable.isRemoving && undoable.removingId === cat.id}
+                          onClick={() => undoable.remove({
+                            table: 'video_categories',
+                            id: cat.id,
+                            label: cat.name,
+                            wasActive: cat.is_active,
+                            queryKeys: [['admin-video-categories'], ['video-categories'], ['videos']],
+                          })}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>

@@ -344,6 +344,13 @@
       "when": 1796778084671,
       "tag": "0048_engagement_roster_intel_and_owner_inbox",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796780896592,
+      "tag": "0049_soft_delete_content_archives",
+      "breakpoints": true
     }
   ]
 }

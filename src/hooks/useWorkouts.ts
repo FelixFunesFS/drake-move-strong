@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { parseProgram, type Movement, type MovementFamily, type ProgramContent, type TemplateStatus, type Visibility } from '@/lib/workoutProgram';
+import { showUndoToast } from '@/hooks/useUndoableContent';
 
 export type FocusArea = Database['public']['Enums']['focus_area'];
 export type Difficulty = Database['public']['Enums']['difficulty_level'];
@@ -57,6 +58,7 @@ export function useMovements() {
         .from('exercises')
         .select('id,name,family,cues,regression,progression,is_unilateral,equipment,contraindications,video_id')
         .eq('is_active', true)
+        .is('archived_at', null)
         .order('sort_order')
         .order('name');
       if (error) throw error;
@@ -114,19 +116,14 @@ export function useWorkoutActions() {
       if (error) throw error;
       return archived;
     },
-    onSuccess: archived => { toast.success(archived ? 'Archived. Past classes and assignments keep their version.' : 'Restored.'); void refresh(); },
-    onError,
-  });
-  const remove = useMutation({
-    mutationFn: async (id: string) => {
-      const { data, error } = await supabase.from('workout_templates').delete().eq('id', id).select('id');
-      if (error) throw error;
-      if (!data?.length) throw new Error('Only a draft that was never published can be deleted. Archive it instead.');
+    onSuccess: (archived, { id }) => {
+      if (archived) showUndoToast('Workout archived. Class history is unchanged.', () => archive.mutate({ id, archived: false }));
+      else toast.success('Workout restored.');
+      void refresh();
     },
-    onSuccess: () => { toast.success('Draft deleted.'); void refresh(); },
     onError,
   });
-  return { duplicate, archive, remove };
+  return { duplicate, archive };
 }
 
 const NO_FAVORITES = new Set<string>();

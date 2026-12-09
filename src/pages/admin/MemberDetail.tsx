@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { format, addMonths } from 'date-fns';
 import type { Database } from '@/integrations/supabase/types';
+import { useUndoableContent } from '@/hooks/useUndoableContent';
 
 type WorkoutStatus = Database['public']['Enums']['workout_status'];
 
@@ -87,6 +88,7 @@ export default function MemberDetail() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const undoable = useUndoableContent();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [membership, setMembership] = useState<Membership | null>(null);
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
@@ -133,6 +135,7 @@ export default function MemberDetail() {
         .from('member_workout_plans')
         .select('*, workout_templates(*)')
         .eq('user_id', id)
+        .is('archived_at', null)
         .order('assigned_at', { ascending: false });
 
       if (error) throw error;
@@ -364,24 +367,6 @@ export default function MemberDetail() {
     },
     onError: (error) => {
       toast.error('Failed to update plan: ' + error.message);
-    },
-  });
-
-  const deleteWorkoutPlanMutation = useMutation({
-    mutationFn: async (planId: string) => {
-      const { error } = await supabase
-        .from('member_workout_plans')
-        .delete()
-        .eq('id', planId);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['member-workout-plans', id] });
-      toast.success('Workout plan removed');
-    },
-    onError: (error) => {
-      toast.error('Failed to remove plan: ' + error.message);
     },
   });
 
@@ -709,11 +694,12 @@ export default function MemberDetail() {
                           onUpdateStatus={(status) =>
                             updateWorkoutPlanStatusMutation.mutate({ planId: plan.id, status })
                           }
-                          onDelete={() => {
-                            if (confirm('Remove this workout plan?')) {
-                              deleteWorkoutPlanMutation.mutate(plan.id);
-                            }
-                          }}
+                          onDelete={() => undoable.remove({
+                            table: 'member_workout_plans',
+                            id: plan.id,
+                            label: plan.template.name,
+                            queryKeys: [['member-workout-plans', id]],
+                          })}
                         />
                       ))}
                     </div>
@@ -735,11 +721,12 @@ export default function MemberDetail() {
                           onUpdateStatus={(status) =>
                             updateWorkoutPlanStatusMutation.mutate({ planId: plan.id, status })
                           }
-                          onDelete={() => {
-                            if (confirm('Remove this workout plan?')) {
-                              deleteWorkoutPlanMutation.mutate(plan.id);
-                            }
-                          }}
+                          onDelete={() => undoable.remove({
+                            table: 'member_workout_plans',
+                            id: plan.id,
+                            label: plan.template.name,
+                            queryKeys: [['member-workout-plans', id]],
+                          })}
                         />
                       ))}
                     </div>
@@ -761,11 +748,12 @@ export default function MemberDetail() {
                           onUpdateStatus={(status) =>
                             updateWorkoutPlanStatusMutation.mutate({ planId: plan.id, status })
                           }
-                          onDelete={() => {
-                            if (confirm('Remove this workout plan?')) {
-                              deleteWorkoutPlanMutation.mutate(plan.id);
-                            }
-                          }}
+                          onDelete={() => undoable.remove({
+                            table: 'member_workout_plans',
+                            id: plan.id,
+                            label: plan.template.name,
+                            queryKeys: [['member-workout-plans', id]],
+                          })}
                         />
                       ))}
                     </div>
@@ -893,7 +881,8 @@ function WorkoutPlanCard({
               size="icon"
               className="h-8 w-8 text-destructive"
               onClick={onDelete}
-              title="Remove"
+              title="Remove (undo available)"
+              aria-label={`Remove ${plan.template.name}`}
             >
               <Trash2 className="h-4 w-4" />
             </Button>

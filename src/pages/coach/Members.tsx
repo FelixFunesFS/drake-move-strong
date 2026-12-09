@@ -27,7 +27,8 @@ export default function CoachMembers() {
         .from('member_workout_plans')
         .select('user_id,start_date,workout_templates(name),profiles!member_workout_plans_user_id_fkey!inner(id,email,first_name,last_name)')
         .eq('coach_id', user?.id)
-        .eq('status', 'active');
+        .eq('status', 'active')
+        .is('archived_at', null);
       if (error) throw error;
       const ids = [...new Set((plans ?? []).map(plan => plan.user_id))];
       const completed: Record<string, number> = {};

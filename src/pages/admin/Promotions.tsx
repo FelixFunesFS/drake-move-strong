@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
+import { showUndoToast } from '@/hooks/useUndoableContent';
 
 interface Promotion {
   id: string;
@@ -117,18 +118,29 @@ const Promotions = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this promotion?')) return;
-
+  const handleDelete = async (promo: Promotion) => {
     try {
       const { error } = await supabase.functions.invoke('manage-promotions', {
-        body: { action: 'delete', id },
+        body: { action: 'archive', id: promo.id },
       });
       if (error) throw error;
-      toast.success('Promotion removed');
-      fetchPromotions();
+      await fetchPromotions();
+      showUndoToast('Promotion removed', () => { void handleRestore(promo); });
     } catch {
-      toast.error('Failed to delete promotion');
+      toast.error('Promotion could not be removed. Check your connection and try again.');
+    }
+  };
+
+  const handleRestore = async (promo: Promotion) => {
+    try {
+      const { error } = await supabase.functions.invoke('manage-promotions', {
+        body: { action: 'restore', id: promo.id, data: { wasActive: promo.is_active } },
+      });
+      if (error) throw error;
+      await fetchPromotions();
+      toast.success('Promotion restored');
+    } catch {
+      toast.error('Promotion could not be restored. Check your connection and try again.');
     }
   };
 
@@ -451,7 +463,7 @@ const Promotions = () => {
                       <Button variant="ghost" size="icon" onClick={() => openEditDialog(promo)}>
                         <Pencil className="w-4 h-4" />
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => handleDelete(promo.id)}>
+                      <Button variant="ghost" size="icon" aria-label={`Remove ${promo.title}`} onClick={() => handleDelete(promo)}>
                         <Trash2 className="w-4 h-4 text-destructive" />
                       </Button>
                     </div>

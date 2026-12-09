@@ -15,3 +15,4 @@ Rules for application code. Project-wide rules are in the root AGENTS.md.
 - Owner "Needs attention" items come from `useAttentionQueue` and are settled in place; hold decisions go only through `HoldDecisionDialog`, shared with the Requests tab, so the payment provider is always updated first.
 - Portal lists load with TanStack Query (visible error and retry), keep search text in the URL via `useSearchQuery`, and name or match people through `src/lib/people.ts`; date-only values use `formatStudioDate` so they never shift a day.
 - Links to a class roster use `rosterPath(id, start)`; the class list opens on the URL's date, so a link without the class's day lands on today.
+- Everyday content removal uses `useUndoableContent` and `archived_at`, restoring the prior `is_active` state; workout drafts use the existing archive function so history stays immutable. Never route contracts, payments, credit history or privacy erasure through casual Undo.
