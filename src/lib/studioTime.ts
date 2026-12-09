@@ -53,3 +53,20 @@ export function studioToday(now: DateInput = new Date()): Date {
 }
 export const formatClassRange = (start: DateInput, end: DateInput) =>
   `${formatClassDay(start)} · ${formatClassTime(start)} – ${formatStudio(end, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}`;
+
+/** Where a class sits relative to now, by studio day: in progress, later today, tomorrow or further out. */
+export type ClassMoment = 'now' | 'today' | 'tomorrow' | 'later';
+export function classMoment(start: DateInput, end: DateInput, now: DateInput = new Date()): ClassMoment {
+  const at = new Date(now).getTime();
+  if (new Date(start).getTime() <= at && at < new Date(end).getTime()) return 'now';
+  const today = studioDateKey(now);
+  const day = studioDateKey(start);
+  return day === today ? 'today' : day === addDaysToKey(today, 1) ? 'tomorrow' : 'later';
+}
+/** "45 min" or "2 h 10 min" until a class starts. */
+export function startsIn(start: DateInput, now: DateInput = new Date()) {
+  const minutes = Math.max(0, Math.round((new Date(start).getTime() - new Date(now).getTime()) / 60_000));
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return rest ? `${Math.floor(minutes / 60)} h ${rest} min` : `${minutes / 60} h`;
+}

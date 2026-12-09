@@ -24,11 +24,11 @@ export function useIntakeIndex() {
   });
 }
 export type IntakeIndex = NonNullable<ReturnType<typeof useIntakeIndex>['data']>;
-export function IntakeButton({ memberId, name, records, unavailable = false }: { memberId: string; name: string; records: IntakeIndex; unavailable?: boolean }) {
+export function IntakeButton({ memberId, name, records, unavailable = false, size = 'default' }: { memberId: string; name: string; records: IntakeIndex; unavailable?: boolean; size?: 'default' | 'sm' }) {
   const [open, setOpen] = useState(false);
   const matches = records.filter(record => record.user_id === memberId);
   return <>
-    <Button variant="outline" onClick={() => setOpen(true)}><FileText className="h-4 w-4" />{unavailable ? 'Intake unavailable' : matches.length ? 'Intake on file' : 'Intake'}</Button>
+    <Button variant="outline" size={size} onClick={() => setOpen(true)}><FileText className="h-4 w-4" />{unavailable ? 'Intake unavailable' : matches.length ? 'Intake on file' : 'Intake'}</Button>
     <IntakeDrawer open={open} onOpenChange={setOpen} name={name} records={matches} unavailable={unavailable} />
   </>;
 }

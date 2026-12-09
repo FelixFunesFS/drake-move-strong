@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, ChevronRight, ClipboardList, MapPin, Monitor, Star, Users } from 'lucide-react';
+import { Calendar, ChevronRight, ClipboardList, MapPin, Monitor, MonitorPlay, Star, Users } from 'lucide-react';
+import { RosterFlagChips } from '@/components/coach/RosterFlagChips';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/LazyAuthContext';
-import { useClassPlans } from '@/hooks/useWorkouts';
+import { useRosterFlags } from '@/hooks/useRosterFlags';
+import { useActiveDisplays, useClassPlans } from '@/hooks/useWorkouts';
 import { supabase } from '@/integrations/supabase/client';
 import { runsSession } from '@/lib/sessionStaff';
 import { formatClassDay, formatClassDayLong, formatClassStart, formatClassTime, studioDateKey } from '@/lib/studioTime';
@@ -96,6 +98,9 @@ export default function CoachDashboard() {
   const [next, ...later] = sessions.data ?? [];
   const todayCount = (sessions.data ?? []).filter(session => studioDateKey(session.start_time) === todayKey).length;
   const nextPlan = next ? plans.data?.get(next.id) : undefined;
+  const flags = useRosterFlags(next ? [next.id] : []);
+  const displays = useActiveDisplays();
+  const live = next ? displays.data?.get(next.id) : undefined;
   const where = (session: Session) => (session.classes.is_online ? 'Zoom' : 'Studio');
 
   return (
@@ -138,13 +143,18 @@ export default function CoachDashboard() {
                 <span className="flex items-center gap-1.5">{next.classes.is_online ? <Monitor className="h-4 w-4" aria-hidden /> : <MapPin className="h-4 w-4" aria-hidden />}{where(next)}</span>
                 <span className="flex items-center gap-1.5"><Users className="h-4 w-4" aria-hidden />{next.booked_count ?? 0}/{next.capacity} booked</span>
               </p>
+              <RosterFlagChips flags={flags.data?.get(next.id)} className="mt-3" />
               <p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground">
                 <ClipboardList className="h-4 w-4 shrink-0" aria-hidden />
                 {nextPlan ? <span>Planned workout: <span className="font-semibold text-foreground">{nextPlan.title}</span></span> : 'No workout planned yet'}
               </p>
               <div className="mt-5 grid gap-2 sm:flex sm:flex-wrap">
                 <Button variant="gold" className="h-12 w-full px-5 sm:w-auto" asChild><Link to={`/coach/classes?active=${next.id}`}>Roster and check-in</Link></Button>
-                <Button variant="outline" className="h-12 w-full px-5 sm:w-auto" asChild><Link to="/coach/templates">Workouts</Link></Button>
+                <Button variant="outline" className="h-12 w-full px-5 sm:w-auto" asChild>
+                  {live
+                    ? <Link to={`/coach/remote/${live.id}`}><MonitorPlay className="h-4 w-4" aria-hidden />Workout remote</Link>
+                    : <Link to={`/coach/classes?active=${next.id}&present=${next.id}`}><MonitorPlay className="h-4 w-4" aria-hidden />Present workout</Link>}
+                </Button>
               </div>
             </>
           )}

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildClassIcs } from '../src/lib/classCalendar';
-import { addDaysToKey, formatClassStart, formatStudioDateTime, studioDateKey, studioTimeKey, studioToUtc, studioToday } from '../src/lib/studioTime';
+import { addDaysToKey, classMoment, formatClassStart, formatStudioDateTime, studioDateKey, studioTimeKey, startsIn, studioToUtc, studioToday } from '../src/lib/studioTime';
 
 test('studio wall-clock times convert to the right instant in winter and summer', () => {
   expect(studioToUtc('2026-12-05', '10:00').toISOString()).toBe('2026-12-05T15:00:00.000Z');
@@ -43,4 +43,18 @@ test('the schedule calendar takes "today" from the studio, and signatures name t
   expect([lateThursday.getHours(), lateThursday.getMinutes()]).toEqual([0, 0]);
   expect(formatStudioDateTime('2026-12-03T18:05:00Z')).toBe('Dec 3, 2026, 1:05 PM EST');
   expect(formatStudioDateTime('2026-07-04T14:00:00Z')).toBe('Jul 4, 2026, 10:00 AM EDT');
+});
+
+test('a class is "today" by the studio calendar, with a plain countdown to its start', () => {
+  // 9:00 AM class in Charleston on Wednesday Dec 9.
+  const start = '2026-12-09T14:00:00Z';
+  const end = '2026-12-09T15:00:00Z';
+  expect(classMoment(start, end, '2026-12-09T11:50:00Z')).toBe('today');
+  expect(classMoment(start, end, '2026-12-09T14:30:00Z')).toBe('now');
+  // 10:30 PM Tuesday in Charleston is already Wednesday in UTC, but the class is still tomorrow.
+  expect(classMoment(start, end, '2026-12-09T03:30:00Z')).toBe('tomorrow');
+  expect(classMoment(start, end, '2026-12-06T14:00:00Z')).toBe('later');
+  expect(startsIn(start, '2026-12-09T11:50:00Z')).toBe('2 h 10 min');
+  expect(startsIn(start, '2026-12-09T13:15:00Z')).toBe('45 min');
+  expect(startsIn(start, '2026-12-09T12:00:00Z')).toBe('2 h');
 });

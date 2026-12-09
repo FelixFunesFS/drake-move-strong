@@ -236,6 +236,19 @@ export function useClassPlans() {
   });
 }
 
+/** Workouts currently loaded on the studio screen, by class. */
+export function useActiveDisplays() {
+  return useQuery({
+    queryKey: ['display-active'],
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('display_sessions').select('id,schedule_id,title').neq('status', 'ended').not('schedule_id', 'is', null);
+      if (error) throw error;
+      return new Map((data ?? []).map(row => [row.schedule_id as string, row]));
+    },
+  });
+}
+
 /** Plans a workout for a class, or removes the plan when `templateId` is null. */
 export function usePlanClassWorkout() {
   const queryClient = useQueryClient();

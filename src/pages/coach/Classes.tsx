@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, CheckCircle2, ClipboardList, DollarSign, HeartPulse, Loader2, MapPin, Monitor, MonitorPlay, Sparkles, Undo2, UserX, Users } from 'lucide-react';
+import { Calendar, ClipboardList, Loader2, MapPin, Monitor, MonitorPlay, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { RosterFlagChips } from '@/components/coach/RosterFlagChips';
+import { SessionRoster } from '@/components/coach/SessionRoster';
 import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,109 +16,18 @@ import { Textarea } from '@/components/ui/textarea';
 import { PlanWorkoutDialog } from '@/components/workouts/PlanWorkoutDialog';
 import { PresentDialog } from '@/components/workouts/PresentDialog';
 import { useAuth } from '@/contexts/LazyAuthContext';
-import { useClassPlans } from '@/hooks/useWorkouts';
+import { useRosterFlags } from '@/hooks/useRosterFlags';
+import { useActiveDisplays, useClassPlans } from '@/hooks/useWorkouts';
 import { supabase } from '@/integrations/supabase/client';
 import { flushQueuedMessages } from '@/lib/messagingClient';
 import { runsSession } from '@/lib/sessionStaff';
 import { addDaysToKey, formatClassDay, formatClassDayLong, formatClassTime, studioDateKey } from '@/lib/studioTime';
-import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { isTimeoutError, withTimeout } from '@/lib/withTimeout';
 
 interface Session {
   id: string; start_time: string; end_time: string; capacity: number; booked_count: number | null; status: string | null;
   instructor_name: string | null; coach_id: string | null; cancellation_reason: string | null;
   classes: { coach_id: string | null; is_online: boolean | null; location: string | null; class_types: { name: string } };
 }
-interface RosterEntry { booking_id: string; name: string; status: string; checked_in: boolean; first_class: boolean; has_health_notes: boolean }
-interface Roster { bookings: RosterEntry[]; waitlist: { waitlist_id: string; position: number; name: string }[] }
-type AttendanceState = 'checked_in' | 'no_show' | 'reset';
-
-function SessionRoster({ session, started, isAdmin }: { session: Session; started: boolean; isAdmin: boolean }) {
-  const queryClient = useQueryClient();
-  const online = useOnlineStatus();
-  const roster = useQuery({
-    queryKey: ['staff-roster', session.id],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('staff_class_roster', { _schedule_id: session.id });
-      if (error) throw error;
-      return data as unknown as Roster;
-    },
-  });
-  const mark = useMutation({
-    mutationFn: async (changes: { bookingId: string; state: AttendanceState }[]) => {
-      for (const change of changes) {
-        const { error } = await withTimeout(supabase.rpc('set_booking_attendance', { _booking_id: change.bookingId, _state: change.state, _method: 'coach' }));
-        if (error) throw error;
-      }
-      return changes.length;
-    },
-    onSuccess: count => { toast.success(count > 1 ? `${count} members checked in` : 'Attendance saved'); },
-    onError: (error: Error, variables) => {
-      if (isTimeoutError(error)) toast.error(error.message, { action: { label: 'Retry', onClick: () => mark.mutate(variables) } });
-      else toast.error(error.message);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['staff-roster', session.id] }),
-  });
-
-  if (roster.isLoading) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary" aria-label="Loading roster" /></div>;
-  if (roster.isError) return <p role="alert" className="py-4 text-sm text-destructive">{(roster.error as Error).message}</p>;
-  const entries = roster.data?.bookings ?? [];
-  const pending = entries.filter(entry => entry.status === 'confirmed');
-
-  return (
-    <div className="mt-4 space-y-3 border-t pt-4">
-      {entries.length === 0 ? <p className="text-sm text-muted-foreground">No members booked for this class yet.</p> : (
-        <>
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm text-muted-foreground">{entries.filter(entry => entry.checked_in).length} of {entries.length} checked in</p>
-            <div className="flex items-center gap-2">
-              {isAdmin && (
-                <Button size="sm" variant="ghost" asChild>
-                  <Link to="/admin/reports"><DollarSign className="h-3.5 w-3.5 mr-1" />Class revenue</Link>
-                </Button>
-              )}
-              {pending.length > 1 && <Button loading={mark.isPending && (mark.variables?.length ?? 0) > 1} loadingText="Updating…" size="sm" variant="outline" disabled={!online || mark.isPending} onClick={() => mark.mutate(pending.map(entry => ({ bookingId: entry.booking_id, state: 'checked_in' as const })))}>Check in all {pending.length}</Button>}
-            </div>
-          </div>
-          <ul className="divide-y">
-            {entries.map(entry => (
-              <li key={entry.booking_id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{entry.name}</span>
-                  {entry.first_class && <Badge variant="secondary" className="gap-1"><Sparkles className="h-3 w-3" />First class</Badge>}
-                  {entry.has_health_notes && <Badge variant="outline" className="gap-1"><HeartPulse className="h-3 w-3" />Health note on file</Badge>}
-                  {entry.status === 'no_show' && <Badge variant="destructive">No-show</Badge>}
-                </div>
-                <div className="flex gap-2">
-                  {isAdmin && (
-                    <Button size="sm" variant="ghost" asChild>
-                      <Link to="/admin/members">Billing</Link>
-                    </Button>
-                  )}
-                  {entry.checked_in || entry.status === 'no_show' ? (
-                    <Button loading={mark.isPending && mark.variables?.some(item => item.bookingId === entry.booking_id)} loadingText="Updating…" size="sm" variant="ghost" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'reset' }])}><Undo2 className="h-4 w-4" />{entry.checked_in ? 'Checked in · Undo' : 'Undo'}</Button>
-                  ) : (
-                    <>
-                      <Button loading={mark.isPending && mark.variables?.some(item => item.bookingId === entry.booking_id)} loadingText="Updating…" size="sm" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'checked_in' }])}><CheckCircle2 className="h-4 w-4" />{!online ? 'Offline' : 'Check in'}</Button>
-                      {started && <Button loading={mark.isPending && mark.variables?.some(item => item.bookingId === entry.booking_id)} loadingText="Updating…" size="sm" variant="outline" disabled={!online || mark.isPending} title={!online ? "You're offline" : undefined} onClick={() => mark.mutate([{ bookingId: entry.booking_id, state: 'no_show' }])}><UserX className="h-4 w-4" />No-show</Button>}
-                    </>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {(roster.data?.waitlist.length ?? 0) > 0 && (
-        <div className="rounded-lg bg-muted p-3 text-sm">
-          <p className="font-medium">Waitlist</p>
-          <ol className="mt-1 list-inside list-decimal text-muted-foreground">{(roster.data?.waitlist ?? []).map(entry => <li key={entry.waitlist_id}>{entry.name}</li>)}</ol>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function CoachClasses() {
   const { user, isAdmin } = useAuth();
   const queryClient = useQueryClient();
@@ -128,20 +39,11 @@ export default function CoachClasses() {
   const [openId, setOpenId] = useState<string | null>(() => params.get('active'));
   const [cancelTarget, setCancelTarget] = useState<Session | null>(null);
   const [reason, setReason] = useState('');
-  const [presentFor, setPresentFor] = useState<string | null>(null);
+  const [presentFor, setPresentFor] = useState<string | null>(() => params.get('present'));
   const [planFor, setPlanFor] = useState<Session | null>(null);
   const plans = useClassPlans();
 
-  // Workouts currently loaded on the studio screen, by class.
-  const displays = useQuery({
-    queryKey: ['display-active'],
-    refetchInterval: 30_000,
-    queryFn: async () => {
-      const { data, error } = await supabase.from('display_sessions').select('id,schedule_id,title').neq('status', 'ended').not('schedule_id', 'is', null);
-      if (error) throw error;
-      return new Map((data ?? []).map(row => [row.schedule_id as string, row]));
-    },
-  });
+  const displays = useActiveDisplays();
 
   const sessions = useQuery({
     queryKey: ['coach-sessions', user?.id, isAdmin],
@@ -179,7 +81,7 @@ export default function CoachClasses() {
   const now = Date.now();
   const shown = (sessions.data ?? []).filter(session => studioDateKey(session.start_time) === classDate.date);
   const counts = (sessions.data ?? []).reduce<Record<string, number>>((totals, session) => { const key = studioDateKey(session.start_time); totals[key] = (totals[key] ?? 0) + 1; return totals; }, {});
-  const days = { [classDate.date]: shown };
+  const flags = useRosterFlags(shown.filter(session => session.status !== 'cancelled').map(session => session.id));
 
   return (
     <>
@@ -198,10 +100,10 @@ export default function CoachClasses() {
             </CardContent></Card>
           )}
 
-          {Object.entries(days).filter(([, list]) => list.length > 0).map(([day, daySessions]) => (
-            <section key={day} className="space-y-3">
-              <h2 className="font-hero text-lg uppercase">{formatClassDayLong(daySessions[0].start_time)}</h2>
-              {daySessions.map(session => {
+          {shown.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="font-hero text-lg uppercase">{formatClassDayLong(shown[0].start_time)}</h2>
+              {shown.map(session => {
                 const booked = session.booked_count ?? 0;
                 const started = new Date(session.start_time).getTime() <= now;
                 const cancelled = session.status === 'cancelled';
@@ -220,6 +122,7 @@ export default function CoachClasses() {
                             <span className="flex items-center gap-1">{session.classes.is_online ? <Monitor className="h-4 w-4" /> : <MapPin className="h-4 w-4" />}{session.classes.is_online ? 'Zoom' : 'Studio'}</span>
                             {session.instructor_name && <span>{session.instructor_name}</span>}
                           </div>
+                          {!cancelled && <RosterFlagChips flags={flags.data?.get(session.id)} className="mt-2" />}
                           {cancelled && <p className="mt-2 text-sm text-destructive">Cancelled: {session.cancellation_reason}</p>}
                           {live && !cancelled && <p className="mt-2 text-sm font-medium text-link">On the studio screen: {live.title}</p>}
                           {!cancelled && !over && (
@@ -243,13 +146,13 @@ export default function CoachClasses() {
                           </div>
                         )}
                       </div>
-                      {openId === session.id && !cancelled && <SessionRoster session={session} started={started} isAdmin={isAdmin} />}
+                      {openId === session.id && !cancelled && <SessionRoster scheduleId={session.id} started={started} isAdmin={isAdmin} />}
                     </CardContent>
                   </Card>
                 );
               })}
             </section>
-          ))}
+          )}
         </div>
 
         <ConfirmDialog

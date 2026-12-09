@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, QrCode, XCircle } from 'lucide-react';
 import { SEO } from '@/components/SEO';
+import { AttendanceProgress } from '@/components/member/AttendanceProgress';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -12,6 +14,7 @@ type Result = { state: 'idle' | 'working' } | { state: 'done'; already: boolean;
 /** Members land here by scanning the QR code posted at the studio; the code in the link proves they are on site. */
 export default function MemberCheckIn() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const code = params.get('c');
   const [result, setResult] = useState<Result>({ state: code ? 'working' : 'idle' });
@@ -24,8 +27,13 @@ export default function MemberCheckIn() {
       if (error) { setResult({ state: 'failed', message: error.message }); return; }
       const row = data as { outcome: string; class_name: string; start_time: string };
       setResult({ state: 'done', already: row.outcome === 'already_checked_in', className: row.class_name, start: row.start_time });
+      if (row.outcome === 'already_checked_in') return;
+      // A short buzz where the phone supports it, and the class count and streak update straight away.
+      navigator.vibrate?.(40);
+      void queryClient.invalidateQueries({ queryKey: ['attendance-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['member-home'] });
     });
-  }, [user, code]);
+  }, [user, code, queryClient]);
 
   return (
     <>
@@ -38,6 +46,7 @@ export default function MemberCheckIn() {
               <CheckCircle2 className="h-20 w-20 text-success" />
               <h1 className="font-hero text-3xl uppercase">{result.already ? "You're already checked in" : "You're checked in"}</h1>
               <p className="text-muted-foreground">{result.className} · {formatClassTime(result.start)} ET. Have a great class!</p>
+              <AttendanceProgress className="w-full" />
               <Button asChild variant="outline"><Link to="/member/dashboard">Back to home</Link></Button>
             </>
           )}
