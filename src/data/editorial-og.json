@@ -5,7 +5,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "home.jpg",
     "imageUrl": "/og/home.jpg",
-    "sha256": "3fd9ceaf5de2483827c7d44444f9c59b0f7321f5d8a8f13e442739132de07d05",
+    "sha256": "9cc67df9849c7b280f7804321acfbf2454bcc62fa05b9e3570d7c94d42046ab7",
     "fontSize": 70
   },
   {
@@ -14,7 +14,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "about.jpg",
     "imageUrl": "/og/about.jpg",
-    "sha256": "e27e889cd053e98d793cbcb36dc19a39621c68b3d515b3011c84e266005e7a15",
+    "sha256": "d2d32a8443fc038f225ff9954d4ce0be68c37d1e1eaceb5d61982e1b159dba58",
     "fontSize": 58
   },
   {
@@ -23,7 +23,7 @@
     "description": "The Drake Fitness studio management workspace. Authorized owner sign-in required.",
     "filename": "admin.jpg",
     "imageUrl": "/og/admin.jpg",
-    "sha256": "52b451276ff2a19da95b926fe2558d3308637c0d3bdf6296601335f5a825eaf2",
+    "sha256": "f122499ee6005898c724a671d4653aec0c7175f319e333958f12e8073d5f6811",
     "fontSize": 64,
     "noindex": true
   },
@@ -33,7 +33,7 @@
     "description": "The Drake Fitness coaching workspace. Authorized staff sign-in required.",
     "filename": "coach.jpg",
     "imageUrl": "/og/coach.jpg",
-    "sha256": "022cfbb5df4bdd97d4bf6c2f81090ef7527a1554da5a241d577d945dfe847963",
+    "sha256": "96d1fc7da965869b3d744b0fea3375679c7cf5ad7aa42652972bba431b9c94a5",
     "fontSize": 64,
     "noindex": true
   },
@@ -43,7 +43,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "coaching.jpg",
     "imageUrl": "/og/coaching.jpg",
-    "sha256": "b98a0cba88695de7d10d71223d7bc1390685d80a4a5e1c655f237dcfcdefcac0",
+    "sha256": "3faa22de36a04881a9e4a629fc22cd57bdf25f3539764fa1bf21bbc58211025b",
     "fontSize": 58
   },
   {
@@ -52,7 +52,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "community-class.jpg",
     "imageUrl": "/og/community-class.jpg",
-    "sha256": "1412e0c9b267cd1b6d11994f9496c9c46752b1774659f7c05869ad92822ba24a",
+    "sha256": "8ced41fb9cdb00ac362c0c88c7f3655731bb9c8e023ac5c29b471e52c2d99147",
     "fontSize": 76
   },
   {
@@ -61,7 +61,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "contact.jpg",
     "imageUrl": "/og/contact.jpg",
-    "sha256": "8b60d7382d8148dd42bf73740f71a466da353aecea54c81b457334718992794b",
+    "sha256": "75ed7fd4f0772f77fb3155ee8aff3c659df7e05f70f078cd97094c73acc513b9",
     "fontSize": 58
   },
   {
@@ -70,7 +70,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "faq.jpg",
     "imageUrl": "/og/faq.jpg",
-    "sha256": "29d62f44265ef80d39c48ad2779722ba608fc6fbbe5dc2c98d048abea10b89df",
+    "sha256": "e3f6130bbdc7f87219763e0c771c7cb1a8bd72f11dab37fdc498fd91dbd52769",
     "fontSize": 58
   },
   {
@@ -79,7 +79,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "insights.jpg",
     "imageUrl": "/og/insights.jpg",
-    "sha256": "43e684221f65ea86b64543d767240bef3fdb21717eef9a52141dabfe7f478bf2",
+    "sha256": "99bd4f1bd40a8239c0275eb1e3affde0e9e65986c2c9100e67afe5bbc282eef0",
     "fontSize": 58
   },
   {
@@ -88,7 +88,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "insights--can-i-train-with-old-injury.jpg",
     "imageUrl": "/og/insights--can-i-train-with-old-injury.jpg",
-    "sha256": "5516a45fdaa957a2027a02b7e973020580820af6ba4774670966875294cccfed",
+    "sha256": "e33b6e5e156526e8427db6a4cc8a0ec00610c569df7465f1276af5815b64c01e",
     "fontSize": 58
   },
   {
@@ -97,7 +97,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "insights--how-breathing-controls-movement.jpg",
     "imageUrl": "/og/insights--how-breathing-controls-movement.jpg",
-    "sha256": "dae0d2b0e9c1e2519dcf40b15ac1244a0f9c62f41d544c2f62d30ffb53ac74f3",
+    "sha256": "8813b8bcd3521cbb12d100c97aace442bc14e6836ea9ba3ba26f1db5b4a33692",
     "fontSize": 58
   },
   {
@@ -106,7 +106,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "insights--how-much-time-do-i-really-need.jpg",
     "imageUrl": "/og/insights--how-much-time-do-i-really-need.jpg",
-    "sha256": "3a952efe69255bab08caf9d28b9924e2a16b3b0871c3dd90f98ee79361ccf42e",
+    "sha256": "a458b98c84f004c6b665c4b78a0e9d749aa27bd05406ff004faaa49f296f88bf",
     "fontSize": 58
   },
   {
@@ -115,7 +115,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "insights--the-drake-philosophy-why-we-train-differently.jpg",
     "imageUrl": "/og/insights--the-drake-philosophy-why-we-train-differently.jpg",
-    "sha256": "b97e5693580bdc68c37365ac3ab2bea30fb10aa312cc5095da4d14c19e19eb8a",
+    "sha256": "4b32f3c874f9cfba6b97707f425e44452cccf6718dffee0745d36ab20d2d8fad",
     "fontSize": 58
   },
   {
@@ -124,7 +124,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "insights--the-power-of-pressing-reset.jpg",
     "imageUrl": "/og/insights--the-power-of-pressing-reset.jpg",
-    "sha256": "ec0313bb3c13d1e7c36e1711dc5f568a3599b564b1f2ade2e46b80854b34b6f0",
+    "sha256": "2453674935f4f4b5e4773cffd005e2264244bcc315c7361832046692899114f8",
     "fontSize": 58
   },
   {
@@ -133,7 +133,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "insights--too-out-of-shape-to-start-reset-week-for-beginners.jpg",
     "imageUrl": "/og/insights--too-out-of-shape-to-start-reset-week-for-beginners.jpg",
-    "sha256": "46e695e826a376cdd306a8858e5c8ba464d7ac828b3a6ceb485f5c45fd70e6c1",
+    "sha256": "d0ce63345d8bafb2442eb04bb0a42fcfaf1825f1490b304eeb09388a3e10c18a",
     "fontSize": 58
   },
   {
@@ -142,7 +142,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "insights--understanding-mobility-vs-flexibility.jpg",
     "imageUrl": "/og/insights--understanding-mobility-vs-flexibility.jpg",
-    "sha256": "c87c4f1166963422a4d030895dc296d4a78bdd23a1cb67bb33c640609ba090d3",
+    "sha256": "175e88dd47ebb08d71e32cf83fc5dd57ede55c4c56dd043ccb6a22512c6a9cce",
     "fontSize": 58
   },
   {
@@ -151,7 +151,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "insights--what-makes-drake-fitness-different-from-charleston-gyms.jpg",
     "imageUrl": "/og/insights--what-makes-drake-fitness-different-from-charleston-gyms.jpg",
-    "sha256": "a505b14199264d8d26bbf17f8c9347b91fba8ff2e34baa3b975143ac521ce473",
+    "sha256": "21c9116a1810ab43c8212c8afe90e6425af61236446ff46054601e36fcad34f9",
     "fontSize": 58
   },
   {
@@ -160,7 +160,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "insights--what-real-strength-actually-means.jpg",
     "imageUrl": "/og/insights--what-real-strength-actually-means.jpg",
-    "sha256": "d5b024ca4f43a91e9459c76a460c08823e0ef47017cc1d37377254a97e61fed4",
+    "sha256": "6e9a50548539d47079ad45a6c74bad4ba05a5294f155f462bb26f48ebf8b4358",
     "fontSize": 58
   },
   {
@@ -169,7 +169,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "insights--why-traditional-workouts-stop-working-after-40.jpg",
     "imageUrl": "/og/insights--why-traditional-workouts-stop-working-after-40.jpg",
-    "sha256": "cb8d3c2ac5ec65e75cd08b54423dc472746b7d77be0e1835abd40eb0da6c368a",
+    "sha256": "3ea353ef978ece2f7cad7fb43b3933adae1fb320be4841e6db77430eb2f7e1b9",
     "fontSize": 58
   },
   {
@@ -178,7 +178,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "insights--why-we-dont-believe-in-no-pain-no-gain.jpg",
     "imageUrl": "/og/insights--why-we-dont-believe-in-no-pain-no-gain.jpg",
-    "sha256": "035c9b80bc48ef30ba969bff705d624509096c12a353b7029982200e11a1b8c2",
+    "sha256": "cdb1470d56fcf413c27af1715ea76592495f4a218b13506da9cdf0dde589b35d",
     "fontSize": 58
   },
   {
@@ -187,7 +187,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "intro.jpg",
     "imageUrl": "/og/intro.jpg",
-    "sha256": "788d8d0736cee3b25b8bf922ebf81857046af30dfb59acfab428ad1083fe92d8",
+    "sha256": "2c3d0f985dd7b3d9462fb54d9a6bec9665ba64d6f43d952c8bab25de7c2794cf",
     "fontSize": 70
   },
   {
@@ -196,7 +196,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "low-impact-fitness-charleston.jpg",
     "imageUrl": "/og/low-impact-fitness-charleston.jpg",
-    "sha256": "edd1382a7e5f2f70e76a8fb195af433e21323c7e67d79dd6f9cfec44055d97e5",
+    "sha256": "2b27fb9026146aac0bc0aa5c2eec2addb05e89e4f0b769088b7791459aba8bce",
     "fontSize": 58
   },
   {
@@ -205,7 +205,7 @@
     "description": "Your Drake Fitness membership, classes and training in one place. Sign in to your account.",
     "filename": "member.jpg",
     "imageUrl": "/og/member.jpg",
-    "sha256": "3453c249ae02cbd88481200c5adb86f985146cfa91012ba3729eb66e1ce10ea7",
+    "sha256": "bb3ecb05553d52e914bb7ccc74012422746905c37545d981f65423d79cbb401f",
     "fontSize": 64,
     "noindex": true
   },
@@ -215,7 +215,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "new-year.jpg",
     "imageUrl": "/og/new-year.jpg",
-    "sha256": "d40e589352f1e0fb6c65c0d2040d07d9b8d255ac295196c498c172e0ec1cfb7f",
+    "sha256": "81bbb55f9168ecc105244b5937126dfff70e694a7a0d1aa8e201f2e76c54966b",
     "fontSize": 70
   },
   {
@@ -224,7 +224,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "pricing.jpg",
     "imageUrl": "/og/pricing.jpg",
-    "sha256": "5b9f90cd2068f837f8386e3abd9639ee539406f21c1cc0e4023864d67e4df0dd",
+    "sha256": "988be8b031488ec94bb49f2a580d2a09f931fcfb81f11b993508f24eafb1c880",
     "fontSize": 58
   },
   {
@@ -233,7 +233,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "privacy.jpg",
     "imageUrl": "/og/privacy.jpg",
-    "sha256": "0aeb6b7e11edb3ad3369bd18fdb2764d6b2305c6c87989818605bfe361c1ca79",
+    "sha256": "66ec2a544307b91d6f37a770cbf2f974797c39ac8acab08c69b24a4aec5b6ae2",
     "fontSize": 58
   },
   {
@@ -242,7 +242,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "ruckathon.jpg",
     "imageUrl": "/og/ruckathon.jpg",
-    "sha256": "46270b0b743fcab6e20c39fef88b334abcba3877e28d766868d1ae9b4e50c445",
+    "sha256": "a5a1a2e6b492433d3099b60c712d665dfe18e13079e1ca970c1156d99af73c25",
     "fontSize": 76
   },
   {
@@ -251,7 +251,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "schedule.jpg",
     "imageUrl": "/og/schedule.jpg",
-    "sha256": "db4a3c6ed3b55210e846d8c7749c5d41575eea8c3407adbdb82ea90d73d3caa5",
+    "sha256": "2a272d8f9bacf242c21840134b543a0c8b9063bf49f551e99d05536657e7750a",
     "fontSize": 56
   },
   {
@@ -260,7 +260,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "strength-training-charleston.jpg",
     "imageUrl": "/og/strength-training-charleston.jpg",
-    "sha256": "2905235397c62b7c072150733c0e73e02d2db0b592dd9f70326d45825e002a1e",
+    "sha256": "1434daf342a601ff9c0f1a038a1947c500f125ed80ca67839ae703dca7c9c94c",
     "fontSize": 56
   },
   {
@@ -269,7 +269,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "success-stories.jpg",
     "imageUrl": "/og/success-stories.jpg",
-    "sha256": "ecdba83f5de5e04d3f6c5bde8843e3da483bfdb234504770b7f6e24319aaca7c",
+    "sha256": "9f7b078ff12161467fb24423384b4908ff51f0ad912e88a1a0e1d07e0d31b648",
     "fontSize": 58
   },
   {
@@ -278,7 +278,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "terms.jpg",
     "imageUrl": "/og/terms.jpg",
-    "sha256": "33dd4a9b3ba55a6eb9159a2e6bd613f6415f6074d1267c07cf29969488eeb89e",
+    "sha256": "54dbc9b1f43f621502380dd2317a87184c6a97e66519939632d1eef479f90c64",
     "fontSize": 58
   },
   {
@@ -287,7 +287,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "try-free-charleston.jpg",
     "imageUrl": "/og/try-free-charleston.jpg",
-    "sha256": "e97d9ca9df107b775adc7515a2735f621b798d790466668d639667426710ad76",
+    "sha256": "b89978172f3f643044f6e7091d13afffc341e9272ed76099619093bea100cb47",
     "fontSize": 70
   },
   {
@@ -296,7 +296,7 @@
     "description": "Mobility-first strength training in Charleston. Explore Drake Fitness classes and manage your member bookings, workouts and membership.",
     "filename": "west-ashley-fitness.jpg",
     "imageUrl": "/og/west-ashley-fitness.jpg",
-    "sha256": "c7f6f76822a28c45c0ef681cb27609fcb35fe82d21d267a53192bb7523d08e27",
+    "sha256": "4cf76bba597b8f72d33cc34fb282ade7495c8aa5b45c56a24fe5dfa143e91043",
     "fontSize": 56
   }
 ]
