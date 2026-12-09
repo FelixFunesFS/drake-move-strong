@@ -25,7 +25,7 @@ SITE = 'https://www.drake.fitness'
 BASE = 'http://localhost:8080'
 CAMPAIGNS = ['/new-year', '/ruckathon', '/community-class']
 # Seven harmonised styles; each page family gets its own composition.
-STYLES = {'kinetic':['/','/intro','/try-free-charleston','/new-year'], 'split':['/about','/coaching','/success-stories','/insights'],
+STYLES = {'kinetic':['/','/intro','/try-free-charleston','/new-year'], 'editorial':['/about','/coaching','/success-stories','/insights'],
   'frame':['/pricing','/contact','/faq','/privacy','/terms','/accessibility'], 'spec-style':['/schedule','/strength-training-charleston','/west-ashley-fitness'],
   'grit':['/ruckathon','/community-class'], 'blueprint':['/low-impact-fitness-charleston']}
 
@@ -112,7 +112,8 @@ async def main():
     css = (ROOT / 'src/index.css').read_text()
     tokens = '\n'.join(re.findall(r'--(?:drake-[\w-]+|primary-foreground):[^;]+;', css.split('.dark')[0]))
     font_css = '' if args.register_only else fonts()
-    logo = data_uri((ROOT / 'src/assets/drake-fitness-logo2.png').read_bytes(), 'image/png')
+    # Card-only kinetic signature; the site and app identity are deliberately unchanged.
+    logo = data_uri((ROOT / 'scripts/share-card-logo.svg').read_bytes(), 'image/svg+xml')
     entries = []
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
@@ -155,6 +156,8 @@ async def main():
             post = blog_map.get(path)
             title = post['title'] if post else info['title']
             subtitle = 'Movement science. Practical coaching. A stronger life.' if post else (info.get('subtitle') or info['description'])
+            if path == '/':
+                subtitle = 'Try 2 classes free — small-group strength and mobility coaching in West Ashley.'
             if len(subtitle) > 115:
                 subtitle = subtitle[:112].rsplit(' ',1)[0].rstrip('.,;') + '.'
             category = 'Insights / ' + post['category'] if post else ('Charleston, SC' if path == '/' else path.strip('/').replace('-',' '))

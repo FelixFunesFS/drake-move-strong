@@ -16,11 +16,12 @@ test("every non-root editorial route generates a unique og:image, title, and can
   for (const entry of nonRoot) {
     const html = buildRouteMetaHtml(templateHtml, entry);
     const expectedCanonical = `https://www.drake.fitness${entry.path}`;
+    const expectedImage = new URL(entry.imageUrl, "https://www.drake.fitness").toString();
 
     expect(html).toContain(`<link rel="canonical" href="${expectedCanonical}" />`);
     expect(html).toContain(`<meta property="og:url" content="${expectedCanonical}" />`);
-    expect(html).toContain(`<meta property="og:image" content="${entry.imageUrl}" />`);
-    expect(html).toContain(`<meta name="twitter:image" content="${entry.imageUrl}" />`);
+    expect(html).toContain(`<meta property="og:image" content="${expectedImage}" />`);
+    expect(html).toContain(`<meta name="twitter:image" content="${expectedImage}" />`);
     expect(html).toContain(
       entry.path.startsWith("/insights/")
         ? `<meta property="og:type" content="article" />`
@@ -42,7 +43,7 @@ test('protected direct links expose only generic portal metadata and stay out of
     const html = buildRouteMetaHtml(templateHtml, { ...entry, path: root + '/dashboard' });
     expect(entry.noindex).toBe(true);
     expect(html).toContain('<meta name="robots" content="noindex, nofollow" />');
-    expect(html).toContain(`content="${entry.imageUrl}"`);
+    expect(html).toContain(`content="${new URL(entry.imageUrl, "https://www.drake.fitness").toString()}"`);
   }
 });
 

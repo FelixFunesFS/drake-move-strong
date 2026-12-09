@@ -1,103 +1,81 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><style>
-/* Seven harmonised share-card styles. Shared DNA: obsidian ground, studio photo, teal light, one gold accent, Oswald + Montserrat.
-   Each style changes composition, mask and light so no two page families look alike. Tokens are injected from src/index.css. */
+/* Seven distinct editorial compositions. Authentic photography, soft masks and physical depth; no split-screen gutter. */
 :root { __TOKENS__ --ink:hsl(var(--drake-dark)); --gold:hsl(var(--drake-gold)); --teal:hsl(var(--drake-teal)); --paper:hsl(var(--primary-foreground)); --mute:hsl(var(--drake-cool-gray)); --hmax:240px; }
 __FONTS__
 *{box-sizing:border-box} body{margin:0}
-.cover{position:relative;width:1200px;height:630px;overflow:hidden;isolation:isolate;background:#111314;color:var(--paper);font-family:Montserrat,sans-serif}
+.cover{position:relative;width:1200px;height:630px;overflow:hidden;isolation:isolate;background:#101415;color:var(--paper);font-family:Montserrat,Arial,sans-serif}
 .cover>*{position:absolute}
-.photo{inset:0;width:100%;height:100%;object-fit:cover;object-position:__POSITION__;filter:contrast(1.08) saturate(.92) brightness(.92)}
-.shade,.light,.grain,.lines{inset:0;pointer-events:none}
-.grain{opacity:.09;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
-.ghost{font:700 230px/1 Oswald,sans-serif;text-transform:uppercase;white-space:nowrap;color:transparent;-webkit-text-stroke:1px hsl(var(--primary-foreground)/.06);display:none}
-.logo{top:48px;left:60px;width:150px;height:64px;object-fit:contain;object-position:left center;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
-.tag{top:62px;right:60px;padding:9px 16px;border-radius:999px;font:600 13px Montserrat;letter-spacing:.16em;text-transform:uppercase;background:hsl(var(--primary-foreground)/.08);border:1px solid hsl(var(--primary-foreground)/.18);border-top-color:hsl(var(--primary-foreground)/.34);backdrop-filter:blur(16px)}
-.copy{left:60px;bottom:110px;width:640px}
-.kicker{display:flex;align-items:center;gap:12px;font:600 14px Montserrat;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:16px}
-.kicker::before{content:"";width:28px;height:2px;background:currentColor}
-h1{font:600 64px/1.02 Oswald,sans-serif;text-transform:uppercase;margin:0;text-wrap:balance;text-shadow:0 4px 28px rgba(0,0,0,.45)}
-.sub{font:500 19px/1.5 Montserrat;color:var(--mute);margin:16px 0 0;max-width:560px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.foot{left:60px;right:60px;bottom:48px;display:flex;justify-content:space-between;align-items:center;font:500 13px Montserrat;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
-.foot>span{white-space:nowrap}
-.foot b{color:var(--paper);font-weight:600}
-.dot{width:5px;height:5px;border-radius:50%;background:var(--gold);display:inline-block;margin:0 12px 2px}
-.spec,.stamp,.seal,.corner,.rule{display:none}
+.photo{inset:0;width:100%;height:100%;object-fit:cover;object-position:__POSITION__;filter:contrast(1.08) saturate(.88) brightness(.91)}
+.front{display:none;pointer-events:none}
+.shade,.light,.lines,.grain{inset:0;pointer-events:none}
+.light{mix-blend-mode:screen;filter:blur(70px);opacity:.72}
+.grain{opacity:.055;mix-blend-mode:soft-light;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 .7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.brand{width:174px;height:auto;filter:drop-shadow(0 5px 18px rgba(0,0,0,.42));z-index:8}
+.tag{padding:9px 15px;border:1px solid hsl(var(--primary-foreground)/.18);border-top-color:hsl(var(--primary-foreground)/.36);border-radius:999px;background:rgba(12,17,18,.36);box-shadow:inset 0 1px 0 hsl(var(--primary-foreground)/.06),0 12px 32px rgba(0,0,0,.16);backdrop-filter:blur(16px);font:600 12px Montserrat,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;z-index:8}
+.copy{z-index:6}
+.kicker{display:flex;align-items:center;gap:12px;margin-bottom:15px;color:var(--gold);font:600 13px Montserrat,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.kicker::before{content:"";width:26px;height:2px;background:currentColor}
+h1{margin:0;font:600 64px/1.02 Oswald,Arial,sans-serif;text-transform:uppercase;text-wrap:balance;letter-spacing:-.012em;text-shadow:0 5px 30px rgba(0,0,0,.48)}
+.sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:570px;margin:16px 0 0;color:#e2e8e7;font:500 18px/1.48 Montserrat,Arial,sans-serif;text-shadow:0 2px 18px rgba(0,0,0,.65)}
+.foot{display:flex;align-items:center;justify-content:space-between;color:#c6d0cf;font:500 12px Montserrat,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;z-index:8}
+.foot>span{white-space:nowrap}.foot b{color:var(--paper);font-weight:600}.dot{display:inline-block;width:4px;height:4px;margin:0 10px 2px;border-radius:50%;background:var(--gold)}
+.ghost{display:none;color:transparent;-webkit-text-stroke:1px hsl(var(--primary-foreground)/.08);font:700 220px/1 Oswald,Arial,sans-serif;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+.spec,.stamp,.seal,.corner,.micro{display:none}.micro{color:#b9c8c7;font:600 10px Montserrat,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;z-index:8}
 
-/* 1 KINETIC — conversion pages. Photo bleeds right, soft-box falloff left, wide teal bounce. */
-.kinetic .photo{left:26%;width:74%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);mask-image:linear-gradient(90deg,transparent,#000 38%)}
-.kinetic .shade{background:linear-gradient(0deg,rgba(17,19,20,.9),transparent 52%),linear-gradient(90deg,#111314 22%,rgba(17,19,20,.5) 48%,transparent 70%)}
-.kinetic .light{background:radial-gradient(70% 90% at 0% 100%,hsl(var(--drake-teal)/.55),transparent 70%),radial-gradient(50% 60% at 100% 0%,hsl(var(--drake-gold)/.16),transparent 70%);mix-blend-mode:screen;filter:blur(40px)}
-.kinetic .ghost{display:block;left:44px;top:120px}
-.kinetic h1{font-size:70px}
+/* 1 KINETIC — an asymmetric action frame; the photograph dissolves into the headline field. */
+.kinetic .photo{left:25%;width:75%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}
+.kinetic .front{display:block;left:25%;width:75%;opacity:.2;transform:scale(1.018) translateY(-5px);-webkit-mask-image:radial-gradient(55% 80% at 68% 45%,#000 12%,transparent 72%);mask-image:radial-gradient(55% 80% at 68% 45%,#000 12%,transparent 72%)}
+.kinetic .shade{background:linear-gradient(0deg,rgba(12,16,17,.92),transparent 55%),linear-gradient(90deg,#101415 18%,rgba(16,20,21,.52) 47%,transparent 72%)}
+.kinetic .light{background:radial-gradient(70% 90% at 0% 100%,hsl(var(--drake-teal)/.66),transparent 70%),radial-gradient(45% 55% at 100% 0%,hsl(var(--drake-gold)/.16),transparent 72%)}
+.kinetic .brand{left:58px;top:42px}.kinetic .tag{right:56px;top:46px}.kinetic .copy{left:58px;bottom:108px;width:680px}.kinetic h1{font-size:70px}.kinetic .ghost{display:block;left:40px;top:128px}.kinetic .foot{left:58px;right:56px;bottom:40px}.kinetic .micro{display:block;right:58px;bottom:76px}
 
-/* 2 EDITORIAL SPLIT — story pages. Magazine half page, hairline gutter, folio. */
-.split{background:#151718}
-.split .photo{left:50%;width:50%;filter:contrast(1.05) saturate(.75) brightness(.95)}
-.split .shade{left:50%;background:linear-gradient(90deg,rgba(21,23,24,.55),transparent 30%),linear-gradient(0deg,rgba(21,23,24,.5),transparent 40%)}
-.split .light{background:radial-gradient(60% 80% at 0% 0%,hsl(var(--drake-teal)/.35),transparent 70%);filter:blur(50px)}
-.split .rule{display:block;left:50%;top:40px;bottom:40px;width:1px;background:linear-gradient(transparent,var(--gold) 20%,var(--gold) 80%,transparent)}
-.split .copy{width:500px;bottom:auto;top:170px} .split{--hmax:250px}
-.split h1{font-size:56px;text-shadow:none} .split .sub{max-width:480px}
-.split .tag{right:auto;left:calc(50% + 32px);top:auto;bottom:44px} .split .foot{right:auto;width:500px}
-.split .foot span:last-child{display:none}
+/* 2 EDITORIAL — full-bleed photography with a soft atmospheric blend; type occupies the right, with no divider. */
+.editorial{background:#111617}
+.editorial .photo{left:-4%;width:82%;-webkit-mask-image:linear-gradient(90deg,#000 52%,transparent 96%);mask-image:linear-gradient(90deg,#000 52%,transparent 96%);filter:contrast(1.08) saturate(.76) brightness(.88)}
+.editorial .shade{background:linear-gradient(90deg,transparent 15%,rgba(14,19,20,.28) 43%,rgba(14,19,20,.94) 77%),linear-gradient(0deg,rgba(12,16,17,.78),transparent 48%)}
+.editorial .light{background:radial-gradient(70% 110% at 100% 40%,hsl(var(--drake-teal)/.58),transparent 68%)}
+.editorial .brand{left:58px;top:42px}.editorial .tag{right:62px;top:46px}.editorial .copy{right:62px;top:148px;width:510px;text-align:right}.editorial .kicker{justify-content:flex-end}.editorial .kicker::before{display:none}.editorial h1{font-size:58px}.editorial .sub{margin-left:auto;max-width:480px}.editorial .foot{right:62px;bottom:44px;width:510px;justify-content:flex-end}.editorial .foot span:first-child{display:none}.editorial .micro{display:block;left:60px;bottom:46px}
 
-/* 3 OBSIDIAN FRAME — membership and studio info. Photo recessed in a gallery mat with gold crosshairs. */
-.frame{background:radial-gradient(90% 120% at 80% 50%,#1b2124,#0e0f10 70%)}
-.frame .photo{left:auto;right:60px;top:60px;width:420px;height:510px;border-radius:4px;box-shadow:0 40px 80px rgba(0,0,0,.6),0 0 0 1px hsl(var(--primary-foreground)/.12)}
-.frame .shade{display:none}
-.frame .light{background:radial-gradient(40% 60% at 75% 50%,hsl(var(--drake-teal)/.35),transparent 70%);filter:blur(60px)}
-.frame .corner{display:block;width:26px;height:26px;border-color:var(--gold);border-style:solid;border-width:0}
-.c1{right:470px;top:48px;border-top-width:2px!important;border-left-width:2px!important}
-.c2{right:48px;bottom:48px;border-bottom-width:2px!important;border-right-width:2px!important}
-.frame .copy{width:560px;bottom:120px} .frame h1{font-size:58px;text-shadow:none}
-.frame .tag{right:auto;left:60px;top:auto;bottom:178px;display:none} .frame .foot{right:520px}
-.frame .foot span:last-child{display:none}
+/* 3 FRAME — a lifted panoramic plate with overlapping typography and a fine specular edge. */
+.frame{background:radial-gradient(90% 120% at 78% 28%,#1a2426,#0e1213 72%)}
+.frame .photo{left:338px;top:52px;width:802px;height:320px;border-radius:28px;clip-path:inset(0 round 28px);-webkit-mask-image:linear-gradient(180deg,#000 62%,transparent 100%);mask-image:linear-gradient(180deg,#000 62%,transparent 100%)}
+.frame .shade{display:none}.frame .light{background:radial-gradient(52% 70% at 78% 24%,hsl(var(--drake-teal)/.48),transparent 72%);filter:blur(80px)}
+.frame .lines{left:324px;top:38px;width:830px;height:330px;border:1px solid hsl(var(--primary-foreground)/.16);border-top-color:hsl(var(--primary-foreground)/.36);border-radius:36px;box-shadow:0 34px 70px rgba(0,0,0,.42),0 0 70px hsl(var(--drake-teal)/.12)}
+.frame .brand{left:60px;top:48px;width:164px}.frame .tag{right:62px;top:64px}.frame .copy{left:62px;top:340px;width:790px}.frame h1{font-size:58px}.frame .sub{max-width:650px}.frame .foot{left:62px;right:62px;bottom:40px}.frame .corner{display:block;width:28px;height:28px;border:0 solid var(--gold);z-index:7}.frame .c1{left:312px;top:26px;border-top-width:2px;border-left-width:2px}.frame .c2{right:34px;top:354px;border-right-width:2px;border-bottom-width:2px}
 
-/* 4 ATHLETIC SPEC — class and strength pages. Angled plate, technical grid, spec sheet. */
-.spec-style .photo{left:30%;width:70%;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}
-.spec-style .shade{background:linear-gradient(0deg,rgba(17,19,20,.85),transparent 50%)}
-.spec-style .lines{background-image:linear-gradient(hsl(var(--primary-foreground)/.05) 1px,transparent 1px),linear-gradient(90deg,hsl(var(--primary-foreground)/.05) 1px,transparent 1px);background-size:40px 40px;-webkit-mask-image:linear-gradient(90deg,#000 20%,transparent 50%);mask-image:linear-gradient(90deg,#000 20%,transparent 50%)}
-.spec-style .light{background:linear-gradient(105deg,transparent 28%,hsl(var(--drake-gold)/.5) 29.5%,transparent 31%);}
-.spec-style .spec{display:flex;right:60px;bottom:110px;flex-direction:column;gap:0;min-width:250px;background:rgba(10,12,13,.72);border:1px solid hsl(var(--primary-foreground)/.16);border-radius:10px;backdrop-filter:blur(18px);overflow:hidden}
-.spec div{display:flex;justify-content:space-between;gap:24px;padding:12px 18px;font:600 12px Montserrat;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);border-top:1px solid hsl(var(--primary-foreground)/.08)}
-.spec div:first-child{border-top:0} .spec b{color:var(--paper);font-weight:600}
-.spec-style .copy{width:560px} .spec-style h1{font-size:62px}
+/* 4 ATHLETIC SPEC — centred headline above a cinematic photo ribbon and a floating spec capsule. */
+.spec-style{background:#101516}
+.spec-style .photo{left:56px;top:314px;width:1088px;height:250px;border-radius:26px 26px 76px 26px;clip-path:inset(0 round 26px 26px 76px 26px);-webkit-mask-image:linear-gradient(180deg,#000 50%,rgba(0,0,0,.72));mask-image:linear-gradient(180deg,#000 50%,rgba(0,0,0,.72))}
+.spec-style .shade{display:none}.spec-style .light{background:radial-gradient(70% 60% at 50% 100%,hsl(var(--drake-teal)/.55),transparent 74%)}
+.spec-style .lines{left:56px;top:314px;width:1088px;height:250px;border:1px solid hsl(var(--primary-foreground)/.14);border-top-color:hsl(var(--primary-foreground)/.32);border-radius:26px 26px 76px 26px;box-shadow:0 28px 60px rgba(0,0,0,.35)}
+.spec-style .brand{left:56px;top:38px;width:152px}.spec-style .tag{right:56px;top:40px}.spec-style .copy{left:70px;right:70px;top:108px;width:auto;text-align:center}.spec-style .kicker{justify-content:center}.spec-style .kicker::before{display:none}.spec-style h1{font-size:56px}.spec-style .sub{max-width:760px;margin:12px auto 0;font-size:16px}.spec-style{--hmax:135px}
+.spec-style .spec{display:flex;left:84px;right:84px;bottom:58px;align-items:center;justify-content:space-between;padding:15px 24px;border:1px solid hsl(var(--primary-foreground)/.16);border-top-color:hsl(var(--primary-foreground)/.34);border-radius:999px;background:rgba(10,14,15,.7);box-shadow:inset 0 1px 0 hsl(var(--primary-foreground)/.06),0 18px 38px rgba(0,0,0,.3);backdrop-filter:blur(18px)}
+.spec-style .spec div{display:flex;gap:10px;color:#c6d0cf;font:600 11px Montserrat,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}.spec-style .spec b{color:var(--paper);font-weight:600}.spec-style .foot{display:none}
 
-/* 5 COMMUNITY GRIT — events. Full-bleed photo, warm duotone, ticket stamp, heavier grain. */
-.grit .photo{filter:grayscale(.35) contrast(1.15) brightness(.85)}
-.grit .shade{background:linear-gradient(0deg,rgba(12,13,14,.95),rgba(12,13,14,.35) 55%,rgba(12,13,14,.25))}
-.grit .light{background:linear-gradient(180deg,hsl(var(--drake-teal)/.55),hsl(var(--drake-gold)/.25));mix-blend-mode:color;opacity:.55}
-.grit .grain{opacity:.2}
-.grit .stamp{display:block;right:60px;top:130px;transform:rotate(-6deg);padding:16px 22px;border:2px dashed var(--gold);border-radius:8px;font:700 22px/1.1 Oswald;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);text-align:center}
-.grit .stamp small{display:block;font:600 11px Montserrat;letter-spacing:.2em;color:var(--paper);margin-top:6px}
-.grit .copy{width:820px} .grit h1{font-size:76px}
+/* 5 COMMUNITY POSTER — full-bleed warmth, centred display type and an offset event stamp. */
+.grit .photo{filter:grayscale(.22) contrast(1.12) brightness(.83)}
+.grit .shade{background:radial-gradient(90% 100% at 50% 42%,transparent 15%,rgba(10,13,14,.78) 100%),linear-gradient(0deg,rgba(10,13,14,.86),transparent 48%,rgba(10,13,14,.42))}
+.grit .light{background:radial-gradient(70% 70% at 50% 0%,hsl(var(--drake-gold)/.24),transparent 70%),radial-gradient(70% 80% at 0% 100%,hsl(var(--drake-teal)/.62),transparent 72%);opacity:.8}.grit .grain{opacity:.1}
+.grit .brand{left:56px;bottom:40px;width:158px}.grit .tag{left:50%;top:40px;transform:translateX(-50%)}.grit .copy{left:100px;top:128px;width:1000px;text-align:center}.grit .kicker{justify-content:center}.grit .kicker::before{display:none}.grit h1{font-size:76px}.grit .sub{margin:16px auto 0;max-width:720px}.grit .ghost{display:block;left:50%;top:82px;transform:translateX(-50%);opacity:.7}.grit .stamp{display:block;right:58px;bottom:48px;transform:rotate(-5deg);padding:14px 20px;border:1px solid var(--gold);border-radius:50%;color:var(--gold);font:700 19px/1.05 Oswald,Arial,sans-serif;letter-spacing:.06em;text-align:center;text-transform:uppercase;box-shadow:inset 0 0 0 5px rgba(12,16,17,.24)}.grit .stamp small{display:block;margin-top:6px;color:var(--paper);font:600 9px Montserrat,Arial,sans-serif;letter-spacing:.18em}.grit .foot{display:none}
 
-/* 6 BLUEPRINT — mobility and insights. Cool monochrome photo, measuring brackets, focus ring. */
-.blueprint{background:#0d1416}
-.blueprint .photo{left:40%;width:60%;filter:grayscale(1) contrast(1.1) brightness(.9);-webkit-mask-image:radial-gradient(75% 85% at 60% 45%,#000 45%,transparent 100%);mask-image:radial-gradient(75% 85% at 60% 45%,#000 45%,transparent 100%)}
-.blueprint .shade{background:hsl(var(--drake-teal)/.45);mix-blend-mode:color}
-.blueprint .lines{background:radial-gradient(circle at 72% 46%,transparent 150px,hsl(var(--drake-gold)/.6) 151px,transparent 152.5px),radial-gradient(circle at 72% 46%,transparent 215px,hsl(var(--primary-foreground)/.12) 216px,transparent 217px)}
-.blueprint .corner{display:block;width:40px;height:40px;border:0 solid hsl(var(--primary-foreground)/.35)}
-.blueprint .c1{left:auto;right:60px;top:44px;border-top-width:1px!important;border-right-width:1px!important}
-.blueprint .c2{right:60px;bottom:44px;border-bottom-width:1px!important;border-right-width:1px!important}
-.blueprint .tag{right:120px} .blueprint .copy{width:600px} .blueprint h1{font-size:58px}
+/* 6 BLUEPRINT — a circular photographic lens on the left, right-aligned notes and orbital measuring lines. */
+.blueprint{background:#0d1416}.blueprint .photo{left:38px;top:30px;width:570px;height:570px;border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 52%,transparent 72%);mask-image:radial-gradient(circle,#000 52%,transparent 72%);filter:grayscale(.7) contrast(1.12) brightness(.88)}
+.blueprint .shade{background:radial-gradient(circle at 26% 50%,hsl(var(--drake-teal)/.32),transparent 52%);mix-blend-mode:screen}.blueprint .light{background:radial-gradient(55% 85% at 100% 30%,hsl(var(--drake-teal)/.5),transparent 72%)}
+.blueprint .lines{background:radial-gradient(circle at 26% 50%,transparent 204px,hsl(var(--drake-gold)/.52) 205px,transparent 206px),radial-gradient(circle at 26% 50%,transparent 258px,hsl(var(--primary-foreground)/.1) 259px,transparent 260px)}
+.blueprint .brand{left:58px;bottom:38px;width:154px}.blueprint .tag{right:62px;top:44px}.blueprint .copy{right:62px;top:140px;width:540px;text-align:right}.blueprint .kicker{justify-content:flex-end}.blueprint .kicker::before{display:none}.blueprint h1{font-size:58px}.blueprint .sub{margin-left:auto;max-width:500px}.blueprint .foot{right:62px;bottom:44px;width:540px;justify-content:flex-end}.blueprint .foot span:first-child{display:none}.blueprint .micro{display:block;left:64px;top:44px}
 
-/* 7 MEMBER IDENTITY — portals. Centred type over soft teal light, circular seal, gold rim. */
-.identity{background:radial-gradient(60% 80% at 50% 55%,#123a3f,#0c0e0f 75%)}
-.identity .photo{opacity:.22;filter:grayscale(1) blur(2px);mix-blend-mode:luminosity}
-.identity .light{background:radial-gradient(40% 40% at 50% 0%,hsl(var(--drake-gold)/.25),transparent 70%)}
-.identity .seal{display:block;left:50%;top:50%;width:470px;height:470px;margin:-235px 0 0 -235px;border-radius:50%;border:1px solid hsl(var(--drake-gold)/.35);box-shadow:inset 0 0 0 14px rgba(0,0,0,.15),inset 0 0 0 15px hsl(var(--primary-foreground)/.06)}
-.identity .copy{left:150px;right:150px;width:auto;bottom:auto;top:200px;text-align:center}
-.identity .kicker{justify-content:center} .identity .kicker::before{display:none}
-.identity .sub{margin:16px auto 0} .identity .logo{left:50%;margin-left:-75px;object-position:center}
-.identity .tag{display:none} .identity{--hmax:180px}
+/* 7 MEMBER IDENTITY — quiet centred membership card with a soft portrait field and embossed seal. */
+.identity{background:radial-gradient(65% 90% at 50% 50%,#14383c,#0c1112 76%)}.identity .photo{opacity:.18;filter:grayscale(1) blur(2px);mix-blend-mode:luminosity}.identity .shade{background:radial-gradient(60% 70% at 50% 48%,transparent,rgba(8,12,13,.5))}.identity .light{background:radial-gradient(45% 45% at 50% 0%,hsl(var(--drake-gold)/.22),transparent 72%)}
+.identity .seal{display:block;left:50%;top:50%;width:450px;height:450px;margin:-225px 0 0 -225px;border:1px solid hsl(var(--drake-gold)/.32);border-radius:50%;box-shadow:inset 0 1px 0 hsl(var(--primary-foreground)/.12),inset 0 0 0 13px rgba(0,0,0,.1),0 28px 80px rgba(0,0,0,.18)}
+.identity .brand{left:50%;top:42px;width:158px;transform:translateX(-50%)}.identity .tag{display:none}.identity .copy{left:150px;right:150px;top:190px;width:auto;text-align:center}.identity .kicker{justify-content:center}.identity .kicker::before{display:none}.identity .sub{margin:16px auto 0}.identity .foot{left:0;right:0;bottom:38px;justify-content:center}.identity .foot span:first-child{display:none}.identity{--hmax:180px}
 </style></head><body><article class="cover __VARIANT__">
-<img class="photo" src="__PHOTO__" alt=""><div class="shade"></div><div class="light"></div><div class="lines"></div><div class="grain"></div>
-<div class="ghost">__WATERMARK__</div><div class="rule"></div><div class="seal"></div><i class="corner c1"></i><i class="corner c2"></i>
-<img class="logo" src="__LOGO__" alt="Drake Fitness"><div class="tag">__CATEGORY__</div>
+<img class="photo" src="__PHOTO__" alt=""><img class="photo front" src="__PHOTO__" alt=""><div class="shade"></div><div class="light"></div><div class="lines"></div><div class="grain"></div>
+<div class="ghost">__WATERMARK__</div><div class="seal"></div><i class="corner c1"></i><i class="corner c2"></i>
+<img class="brand" src="__LOGO__" alt="Drake Fitness"><div class="tag">__CATEGORY__</div>
+<div class="micro">Small groups · Real coaching</div>
 <div class="stamp">Community<br>Event<small>All welcome</small></div>
-<div class="spec"><div>Class size<b>Max 12</b></div><div>Coaching<b>Every rep</b></div><div>Training<b>Strength · Mobility</b></div></div>
+<div class="spec"><div>Class size <b>Max 12</b></div><div>Coaching <b>Every rep</b></div><div>Training <b>Strength · Mobility</b></div></div>
 <div class="copy"><div class="kicker">__KICKER__</div><h1>__TITLE__</h1><p class="sub">__SUBTITLE__</p></div>
 <div class="foot"><span>Strength<span class="dot"></span>Mobility<span class="dot"></span>Longevity</span><span><b>drake.fitness</b> · Charleston, SC</span></div>
 </article></body></html>
