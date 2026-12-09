@@ -36,7 +36,7 @@ def data_uri(data, mime):
 
 
 def fonts():
-    css = requests.get('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600&family=Oswald:wght@600', timeout=30)
+    css = requests.get('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600&family=Oswald:wght@600;700', timeout=30)
     css.raise_for_status()
     text = css.text
     for url in set(re.findall(r'url\((https://[^)]+)\)', text)):
@@ -147,13 +147,15 @@ async def main():
             subtitle = 'Movement science. Practical coaching. A stronger life.' if post else (info.get('subtitle') or info['description'])
             if len(subtitle) > 115:
                 subtitle = subtitle[:112].rsplit(' ',1)[0].rstrip('.,;') + '.'
-            category = 'Insights / ' + post['category'] if post else ('Drake Fitness' if path == '/' else path.strip('/').replace('-',' '))
+            category = 'Insights / ' + post['category'] if post else ('Charleston, SC' if path == '/' else path.strip('/').replace('-',' '))
             if len(category) > 30:
                 category = 'Charleston · Training'
             replacements = {'TOKENS':tokens,'FONTS':font_css,'PHOTO':image,'LOGO':logo,
                 'POSITION': 'center 35%', 'CATEGORY':html.escape(category),
                 'KICKER':portal['category'] if portal else ('Drake Fitness Insights' if post else 'Strength & mobility · West Ashley'),
-                'TITLE':html.escape(title),'SUBTITLE':html.escape(subtitle)}
+                'TITLE':html.escape(title),
+                'VARIANT':'portal' if portal else ('editorial' if post else 'hero'),
+                'WATERMARK':html.escape(('Insights' if post else 'Members' if portal else (path.strip('/').split('/')[0].replace('-',' ') or 'Strong'))[:12]),'SUBTITLE':html.escape(subtitle)}
             markup = template
             for key,value in replacements.items():
                 markup = markup.replace('__'+key+'__',value)
