@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
-import { ArrowDown, ArrowUp, ChevronDown, Copy, GripVertical, Plus, Replace, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Copy, GripVertical, Library, Plus, Replace, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -43,12 +43,14 @@ interface StepEditorProps {
   onDuplicate: () => void;
   onRemove: () => void;
   onSwap: () => void;
+  /** Fill a multi-movement round card from the library, several at once. */
+  onPickRows?: () => void;
   /** Added in this visit: its starting dose is marked Suggested until the coach changes or keeps it. */
   fresh?: boolean;
 }
 
 /** One movement in a block: a compact row that opens into dose, timer, cue and regression fields. */
-export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggle, onChange: save, onMove, onDuplicate, onRemove, onSwap, fresh }: StepEditorProps) {
+export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggle, onChange: save, onMove, onDuplicate, onRemove, onSwap, onPickRows, fresh }: StepEditorProps) {
   const drag = useDragControls();
   const panelId = useId();
   const [cue, setCue] = useState('');
@@ -198,6 +200,11 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
                       : 'Type the reps for each round separated by commas, for example 10, 8, 6. Every movement needs the same number of rounds.'}
                   </p>
                   <div className="flex flex-wrap gap-2">
+                    {onPickRows && matrix.filter(row => row.name.trim() || row.reps.length > 0).length < LIMITS.matrixRows && (
+                      <Button type="button" variant="outline" size="sm" className="h-9" onClick={onPickRows}>
+                        <Library className="mr-1.5 h-3.5 w-3.5" />Pick from library
+                      </Button>
+                    )}
                     {matrix.length < LIMITS.matrixRows && (
                       <Button type="button" variant="outline" size="sm" className="h-9" onClick={() => changeMatrix([...matrix, { name: '', reps: [] }])}>
                         <Plus className="mr-1.5 h-3.5 w-3.5" />Add movement
@@ -257,10 +264,29 @@ export function StepEditor({ step, open, issues, canMoveUp, canMoveDown, onToggl
             {(step.mode === 'emom' || step.mode === 'time') && (
               <NumberField label="Get-ready countdown" value={step.prepSeconds} onChange={prepSeconds => onChange({ prepSeconds })} min={0} max={120} suffix="sec" suggested={mark('prepSeconds')} />
             )}
-            {step.mode !== 'emom' && step.mode !== 'time' && (
+            {step.mode === 'ladder' && (
+              <fieldset className="col-span-2 space-y-2 sm:col-span-3">
+                <legend className="text-sm font-medium">Pacing</legend>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Pacing">
+                  {([['coach', 'Coach-led', 'Room moves together, round by round'], ['self', 'Self-paced', 'All rounds on screen, one countdown']] as const).map(([key, title, hint]) => {
+                    const on = key === 'self' ? Boolean(step.capSeconds) : !step.capSeconds;
+                    return (
+                      <button key={key} type="button" role="radio" aria-checked={on}
+                        onClick={() => { if (!on) onChange({ capSeconds: key === 'self' ? 600 : null }); }}
+                        className={cn('min-h-14 rounded-lg border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                          on ? 'border-primary bg-primary/5 ring-1 ring-primary/40' : 'border-border hover:bg-muted')}>
+                        <span className="block text-sm font-semibold">{title}</span>
+                        <span className="block text-xs text-muted-foreground">{hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
+            {step.mode !== 'emom' && step.mode !== 'time' && (step.mode !== 'ladder' || Boolean(step.capSeconds)) && (
               <div className="col-span-2 sm:col-span-3">
-                <NumberField label="Time cap (optional)" value={step.capSeconds} onChange={capSeconds => onChange({ capSeconds })} min={0} max={7200} suffix="sec" picks={CAP_PICKS}
-                  hint={`${step.capSeconds ? `${shortDuration(step.capSeconds)} on the clock. ` : ''}${step.mode === 'ladder' ? 'Makes it self-paced: one countdown with every rung on screen. Leave blank to lead the room rung by rung.' : 'Counts down instead of up. Leave blank for a stopwatch.'}`} />
+                <NumberField label={step.mode === 'ladder' ? 'Time cap' : 'Time cap (optional)'} value={step.capSeconds} onChange={capSeconds => onChange({ capSeconds })} min={0} max={7200} suffix="sec" picks={CAP_PICKS}
+                  hint={`${step.capSeconds ? `${shortDuration(step.capSeconds)} on the clock. ` : ''}${step.mode === 'ladder' ? 'Everyone works through every round before the clock runs out.' : 'Counts down instead of up. Leave blank for a stopwatch.'}`} />
               </div>
             )}
             {step.mode === 'time' && sides && (

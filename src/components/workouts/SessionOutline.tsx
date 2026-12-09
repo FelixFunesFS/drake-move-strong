@@ -12,10 +12,12 @@ interface SessionOutlineProps {
   /** White-on-dark styling for floor mode. */
   dark?: boolean;
   className?: string;
+  /** Builder only: flip a ladder between coach-led and self-paced from the preview. */
+  onTogglePacing?: (stepId: string) => void;
 }
 
 /** The whole session at a glance: blocks, movements, doses and how long each part takes. */
-export function SessionOutline({ content, activeStepId, onJump, dark, className }: SessionOutlineProps) {
+export function SessionOutline({ content, activeStepId, onJump, dark, className, onTogglePacing }: SessionOutlineProps) {
   const { outline, total } = useMemo(() => {
     const steps = stepOutline(buildTimeline(content));
     return { outline: new Map(steps.map(step => [step.stepId, step])), total: estimateSeconds(content) };
@@ -57,6 +59,15 @@ export function SessionOutline({ content, activeStepId, onJump, dark, className 
                     'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left',
                     active && (dark ? 'bg-white/10 ring-1 ring-drake-gold' : 'bg-primary/5 ring-1 ring-primary/30'),
                   );
+                  const pacing = step.mode === 'ladder' && (
+                    <button type="button" disabled={!onTogglePacing} onClick={() => onTogglePacing?.(step.id)}
+                      aria-label={onTogglePacing ? `${step.name || 'Movement'}: ${step.capSeconds ? 'self-paced' : 'coach-led'}. Switch to ${step.capSeconds ? 'coach-led' : 'self-paced'}` : undefined}
+                      className={cn('ml-2.5 mt-0.5 inline-flex min-h-7 items-center rounded-full border px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        dark ? 'border-white/20 text-white/70' : 'border-border text-muted-foreground', onTogglePacing && 'hover:bg-muted')}>
+                      {step.capSeconds ? `Self-paced · ${shortDuration(step.capSeconds)} cap` : 'Coach-led · round by round'}
+                      {onTogglePacing && <span className="ml-1.5 text-link">Switch</span>}
+                    </button>
+                  );
                   return (
                     <li key={step.id}>
                       {onJump && entry ? (
@@ -65,6 +76,7 @@ export function SessionOutline({ content, activeStepId, onJump, dark, className 
                           {row}
                         </button>
                       ) : <div className={rowClass} aria-current={active ? 'step' : undefined}>{row}</div>}
+                      {pacing}
                     </li>
                   );
                 })}

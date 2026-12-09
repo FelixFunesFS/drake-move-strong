@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Loader2, Plus, Search } from 'lucide-react';
+import { Check, Loader2, Plus, Search, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -23,10 +23,16 @@ interface MovementPickerProps {
   /** A library movement, or null with a typed name for a one-off movement. */
   onPick: (movement: Movement | null, customName?: string) => void;
   title?: string;
+  /** Pick several movements, kept across families, then add them together in order. */
+  onPickMany?: (movements: Movement[]) => void;
+  /** Most movements that still fit where they are going. */
+  maxSelect?: number;
 }
 
 /** Choose a movement by search, movement family or recent use, or type a one-off. */
-export function MovementPicker({ open, onOpenChange, onPick, title = 'Add a movement' }: MovementPickerProps) {
+export function MovementPicker({ open, onOpenChange, onPick, title = 'Add a movement', onPickMany, maxSelect = 30 }: MovementPickerProps) {
+  const [selected, setSelected] = useState<Movement[]>([]);
+  const multiple = Boolean(onPickMany);
   const movements = useMovements();
   const [search, setSearch] = useState('');
   const [family, setFamily] = useState<MovementFamily | 'all'>('all');
@@ -42,14 +48,23 @@ export function MovementPicker({ open, onOpenChange, onPick, title = 'Add a move
   }, [movements.data, family, term, open]);
   const families = FAMILY_ORDER.filter(key => (movements.data ?? []).some(movement => movement.family === key));
 
-  const close = (next: boolean) => { onOpenChange(next); if (!next) { setSearch(''); setFamily('all'); } };
-  const choose = (movement: Movement) => { rememberRecent(movement.id); onPick(movement); close(false); };
+  const close = (next: boolean) => { onOpenChange(next); if (!next) { setSearch(''); setFamily('all'); setSelected([]); } };
+  const isSelected = (movement: Movement) => selected.some(item => item.id === movement.id);
+  const choose = (movement: Movement) => {
+    if (!multiple) { rememberRecent(movement.id); onPick(movement); close(false); return; }
+    setSelected(current => current.some(item => item.id === movement.id) ? current.filter(item => item.id !== movement.id)
+      : current.length >= maxSelect ? current : [...current, movement]);
+  };
+  const addSelected = () => { selected.forEach(movement => rememberRecent(movement.id)); onPickMany?.(selected); close(false); };
   const custom = search.trim().slice(0, LIMITS.name);
 
-  const row = (movement: Movement) => (
+  const row = (movement: Movement) => {
+    const on = multiple && isSelected(movement);
+    return (
     <li key={movement.id}>
-      <button type="button" onClick={() => choose(movement)}
-        className="flex min-h-14 w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <button type="button" onClick={() => choose(movement)} aria-pressed={multiple ? on : undefined}
+        disabled={multiple && !on && selected.length >= maxSelect}
+        className={cn('flex min-h-14 w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50', on && 'bg-tide/15 hover:bg-tide/20')}>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{movement.name}</span>
@@ -60,10 +75,15 @@ export function MovementPicker({ open, onOpenChange, onPick, title = 'Add a move
           </span>
           {movement.contraindications && <span className="mt-0.5 block text-xs text-muted-foreground">Note: {movement.contraindications}</span>}
         </span>
-        <Plus className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        {multiple ? (
+          <span aria-hidden className={cn('mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border', on ? 'border-primary bg-primary text-primary-foreground' : 'border-border')}>
+            {on && <span className="text-[11px] font-semibold tabular-nums">{selected.findIndex(item => item.id === movement.id) + 1}</span>}
+          </span>
+        ) : <Plus className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
       </button>
     </li>
-  );
+    );
+  };
 
   return (
     <Dialog open={open} onOpenChange={close}>
@@ -102,7 +122,22 @@ export function MovementPicker({ open, onOpenChange, onPick, title = 'Add a move
           )}
         </div>
 
-        <div className="border-t p-3">
+        <div className="space-y-2 border-t p-3">
+          {multiple && selected.length > 0 && <>
+            <ul className="flex max-h-20 flex-wrap gap-1.5 overflow-y-auto" aria-label="Selected movements">
+              {selected.map((movement, index) => (
+                <li key={movement.id} className="inline-flex items-center gap-1 rounded-full bg-muted py-0.5 pl-2.5 pr-0.5 text-sm">
+                  <span className="tabular-nums text-muted-foreground">{index + 1}.</span>{movement.name}
+                  <button type="button" onClick={() => choose(movement)} aria-label={`Unselect ${movement.name}`}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X className="h-3.5 w-3.5" /></button>
+                </li>
+              ))}
+            </ul>
+            <Button type="button" className="h-11 w-full" onClick={addSelected}>
+              <Check className="mr-2 h-4 w-4" />Add {selected.length} movement{selected.length === 1 ? '' : 's'}
+            </Button>
+          </>}
+          {multiple && selected.length === 0 && <p className="px-1 text-xs text-muted-foreground">Tap movements to select them, in the order you want them. {maxSelect < 30 ? `Room for ${maxSelect} more.` : ''}</p>}
           <Button type="button" variant="outline" className="h-11 w-full justify-start" disabled={!custom} onClick={() => { onPick(null, custom); close(false); }}>
             <Plus className="mr-2 h-4 w-4 shrink-0" />
             <span className="truncate">{custom ? `Use “${custom}” as a one-off movement` : 'Type a name above to add a one-off movement'}</span>

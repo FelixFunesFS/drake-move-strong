@@ -152,7 +152,7 @@ function Editor({ id }: { id: string }) {
   const [touched, setTouched] = useState(false);
   const [showIssues, setShowIssues] = useState(false);
   const [openStep, setOpenStep] = useState<string | null>(null);
-  const [picker, setPicker] = useState<{ blockId: string; swapStepId?: string } | null>(null);
+  const [picker, setPicker] = useState<{ blockId: string; swapStepId?: string; matrixStepId?: string } | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [presenting, setPresenting] = useState(false);
   const [preparingPresent, setPreparingPresent] = useState(false);
@@ -227,6 +227,7 @@ function Editor({ id }: { id: string }) {
   const addBlock = (kind: BlockKind, title: string) => changeBlocks(blocks => [...blocks, { id: newId(), kind, title, steps: [] }]);
   const pick = (movement: Movement | null, customName?: string) => {
     if (!picker) return;
+    if (picker.matrixStepId) { if (customName) pickMany([{ name: customName } as Movement]); return; }
     if (picker.swapStepId) {
       changeStep(picker.blockId, picker.swapStepId, movement
         ? { exerciseId: movement.id, name: movement.name, cues: movement.cues.slice(0, 3), regression: movement.regression, videoId: movement.video_id }
@@ -237,6 +238,32 @@ function Editor({ id }: { id: string }) {
       changeBlock(picker.blockId, block => ({ ...block, steps: [...block.steps, step] }));
       setOpenStep(step.id);
     }
+  };
+  /** Several library movements at once: new steps in a block, or named rows in a multi-movement round card. */
+  const pickMany = (movements: Movement[]) => {
+    if (!picker || movements.length === 0) return;
+    const { blockId, matrixStepId } = picker;
+    if (matrixStepId) {
+      changeBlock(blockId, block => ({ ...block, steps: block.steps.map(step => {
+        if (step.id !== matrixStepId) return step;
+        const rows = (step.roundMatrix ?? []).filter(row => row.name.trim() || row.reps.length > 0);
+        return { ...step, roundMatrix: [...rows, ...movements.map(movement => ({ name: movement.name.slice(0, LIMITS.matrixName), reps: [] }))].slice(0, LIMITS.matrixRows) };
+      }) }));
+      return;
+    }
+    const steps = movements.map(movement => stepFromMovement(movement));
+    steps.forEach(step => freshSteps.current.add(step.id));
+    changeBlock(blockId, block => ({ ...block, steps: [...block.steps, ...steps].slice(0, LIMITS.stepsPerBlock) }));
+    setOpenStep(steps.length === 1 ? steps[0].id : null);
+  };
+  const pickerBlock = picker && draft?.content.blocks.find(block => block.id === picker.blockId);
+  const pickerRoom = !pickerBlock ? 0 : picker?.matrixStepId
+    ? LIMITS.matrixRows - (pickerBlock.steps.find(step => step.id === picker.matrixStepId)?.roundMatrix ?? []).filter(row => row.name.trim() || row.reps.length > 0).length
+    : LIMITS.stepsPerBlock - pickerBlock.steps.length;
+  const togglePacing = (stepId: string) => {
+    const block = draft?.content.blocks.find(item => item.steps.some(step => step.id === stepId));
+    const step = block?.steps.find(item => item.id === stepId);
+    if (block && step?.mode === 'ladder') changeStep(block.id, stepId, { capSeconds: step.capSeconds ? null : 600 });
   };
 
   const issues = useMemo(() => (draft ? validateProgram(draft.content) : []), [draft]);
@@ -454,7 +481,8 @@ function Editor({ id }: { id: string }) {
                               onMove={direction => changeBlock(block.id, current => ({ ...current, steps: move(current.steps, stepIndex, direction) }))}
                               onDuplicate={() => changeBlock(block.id, current => ({ ...current, steps: [...current.steps.slice(0, stepIndex + 1), { ...step, id: newId() }, ...current.steps.slice(stepIndex + 1)] }))}
                               onRemove={() => changeBlock(block.id, current => ({ ...current, steps: current.steps.filter(other => other.id !== step.id) }))}
-                              onSwap={() => setPicker({ blockId: block.id, swapStepId: step.id })} />
+                              onSwap={() => setPicker({ blockId: block.id, swapStepId: step.id })}
+                              onPickRows={() => setPicker({ blockId: block.id, matrixStepId: step.id })} />
                           ))}
                         </Reorder.Group>
                         </MotionConfig>
@@ -486,7 +514,7 @@ function Editor({ id }: { id: string }) {
                 <Card className="shadow-card">
                   <CardContent className="space-y-4 p-5">
                     {draft.description && <p className="text-muted-foreground">{draft.description}</p>}
-                    <SessionOutline content={draft.content} />
+                    <SessionOutline content={draft.content} onTogglePacing={editable ? togglePacing : undefined} />
                   </CardContent>
                 </Card>
               )}
@@ -497,7 +525,7 @@ function Editor({ id }: { id: string }) {
                 <Card className="sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto shadow-card">
                   <CardContent className="space-y-4 p-5">
                     <h2 className="font-hero text-lg uppercase">Session preview</h2>
-                    <SessionOutline content={draft.content} activeStepId={openStep} />
+                    <SessionOutline content={draft.content} activeStepId={openStep} onTogglePacing={editable ? togglePacing : undefined} />
                     {issues.length > 0 && <p className="border-t pt-3 text-sm text-muted-foreground">{issues.length} thing{issues.length === 1 ? '' : 's'} to finish before this can be published or presented.</p>}
                   </CardContent>
                 </Card>
@@ -506,7 +534,8 @@ function Editor({ id }: { id: string }) {
           </div>
         </div>
 
-        <MovementPicker open={Boolean(picker)} onOpenChange={open => { if (!open) setPicker(null); }} onPick={pick} title={picker?.swapStepId ? 'Change the movement' : 'Add a movement'} />
+        <MovementPicker open={Boolean(picker)} onOpenChange={open => { if (!open) setPicker(null); }} onPick={pick} onPickMany={picker && !picker.swapStepId ? pickMany : undefined} maxSelect={Math.max(0, pickerRoom)}
+          title={picker?.swapStepId ? 'Change the movement' : picker?.matrixStepId ? 'Pick movements for the rounds' : 'Add movements'} />
         <PresentDialog open={presenting} onOpenChange={setPresenting} templateId={id} />
         <Drawer open={previewOpen} onOpenChange={setPreviewOpen}>
           <DrawerContent className="max-h-[88dvh] text-foreground">
@@ -514,7 +543,7 @@ function Editor({ id }: { id: string }) {
               <DrawerTitle>Session preview</DrawerTitle>
               <DrawerDescription>The order, doses and timing the studio screen will follow.</DrawerDescription>
             </DrawerHeader>
-            <div className="overflow-y-auto px-4 pb-8"><SessionOutline content={draft.content} /></div>
+            <div className="overflow-y-auto px-4 pb-8"><SessionOutline content={draft.content} onTogglePacing={editable ? togglePacing : undefined} /></div>
           </DrawerContent>
         </Drawer>
         <ConfirmDialog open={Boolean(removeBlock)} onOpenChange={open => { if (!open) setRemoveBlock(null); }} destructive
