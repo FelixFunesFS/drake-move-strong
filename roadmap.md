@@ -1,5 +1,21 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: frictionless member, coach and owner homes
+- [x] Member home answers "what's my next step": a booked class shows Today/Tomorrow, a countdown, directions, calendar and a check-in prompt; with nothing booked, the next open class is offered with one-tap booking. A quiet progress strip shows classes attended, weeks in a row and the next milestone (5, 25, 50, 100, then every 50), with a one-week celebration after a milestone and after door check-in.
+- [x] Coach rosters open with a "Before class" heads-up (first class, health notes shown in full, milestone today); class cards and the coach/owner home show the same flags as counts. Present workout is one tap from the coach home, and roster links open on the class's own day.
+- [x] Owner "Needs attention" settles items in place: approve or decline holds, call or email past-due members and consultation requests, and clear website messages and chat leads (with undo and clear-all). Website messages were previously not visible anywhere in the app.
+- [x] Clean-up: hold approval and member requests shared between the owner home and Requests tab; roster moved to one component; coach Members, coach Progress and owner Members rebuilt on the shared loading pattern with error and retry states, URL search and studio-time dates; unused helpers removed. Review quotes and credentials not currently shown on the site were kept as content.
+- [x] Checked signed in at 390px and 1368px: owner list clears a practice message (saved, then removed), real roster heads-up for tomorrow's class, progress strip, milestone, unbooked and starts-soon states with sample data; no sideways scrolling or page errors. 215 tests pass.
+- [!] 22 website messages since February were never surfaced to the owner; they now wait in "Needs attention" for David to answer or clear (several are solicitations).
+- [!] The check-in buzz needs an Android phone to feel; iPhones do not support it. Milestone and streak figures were checked with sample data because no class has been checked in yet.
+- [ ] Owner quick-find: search a member from the owner home and see contact, plan, credits and waiver in one drawer.
+- [ ] Coach post-class quick notes (two taps: energy, substitutions) saved with the class.
+- [ ] Member workout logging with plus/minus steppers instead of typing.
+- [ ] Shared challenge progress: a studio-wide total beside each member's own.
+- [ ] Email the owner when a website message arrives (contact-form delivery is still missing).
+- [ ] Sunday schedule email and optional phone notifications (earlier recommendation, not started).
+- [ ] Move the remaining owner screens that still load data the older way (Promotions, Class Types, OG Images, Member Detail) onto the shared loading pattern.
+
 ## Current request: remaining interaction states and login image
 - [x] Rolled shared loading feedback through owner/coach forms, schedule, billing, messaging, workout publishing/planning, Studio controls, and social exports; Studio commands show action-specific progress and lock duplicate calls. Existing Studio remote depth preserved as requested.
 - [x] Generated and integrated a clearer studio-based login photograph, retaining the single shared fade; image loads at 320/390/768/1368px in Light/Dark.
