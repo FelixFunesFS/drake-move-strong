@@ -3894,6 +3894,16 @@ export type Database = {
         }
         Returns: Json
       }
+      display_tune_step: {
+        Args: {
+          _field: string
+          _seq: number
+          _session_id: string
+          _step_id: string
+          _value: number
+        }
+        Returns: Json
+      }
       duplicate_workout_template: {
         Args: { _template_id: string }
         Returns: string
