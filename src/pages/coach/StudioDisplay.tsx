@@ -11,6 +11,7 @@ import { useDisplaySession } from '@/hooks/useDisplaySession';
 import { supabase } from '@/integrations/supabase/client';
 import { audioReady, countdownTick, segmentTone, unlockAudio } from '@/lib/displayAudio';
 import { formatStudio } from '@/lib/studioTime';
+import { LiveTune } from '@/components/workouts/LiveTune';
 import { cn } from '@/lib/utils';
 import { countSteps, parseProgram, shortDuration } from '@/lib/workoutProgram';
 import { estimateSeconds, formatClock, nextLabel, SEGMENT_HEADLINE, stepOutline } from '@/lib/workoutTimeline';
@@ -316,6 +317,8 @@ function Stage({ sessionId }: { sessionId: string }) {
                   {running ? <Pause className={icon} aria-hidden /> : <Play className={icon} aria-hidden />}
                 </Button>
                 <Button variant="ghost" type="button" className={controlButton} disabled={busy} loading={pendingAction === 'next'} onClick={() => void run('next')} aria-label="Next"><SkipForward className={icon} aria-hidden /></Button>
+                {content && <LiveTune variant="tv" step={content.blocks.flatMap(block => block.steps).find(item => item.id === position.segment?.stepId) ?? null}
+                  segment={position.segment} disabled={busy} pendingAction={pendingAction} onTune={(id, field, value) => void display.tuneStep(id, field, value)} />}
                 {pacingStep && (
                   <Button variant="ghost" type="button" className={cn(controlButton, 'w-auto gap-2 px-[max(1rem,calc(var(--u)*1.4))] font-medium')} disabled={busy} loading={pendingAction === 'pacing'}
                     onClick={togglePacing} aria-keyshortcuts="P" title="Switch pacing (P)" aria-label={pacingStep.capSeconds ? "Switch to coach-led, round by round" : "Switch to self-paced with a 10 minute cap"}>

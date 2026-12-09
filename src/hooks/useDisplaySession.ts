@@ -186,8 +186,12 @@ export function useDisplaySession(sessionId: string | undefined) {
     return call(seq => supabase.rpc('display_set_pacing', { _session_id: sessionId, _seq: seq, _step_id: stepId, _cap_seconds: capSeconds, _index: index }), 'pacing');
   }, [call, queryClient, sessionId]);
 
+  /** Live +/- for one step (time cap, rounds or sets) on the session copy only. The clock keeps running where it is. */
+  const tuneStep = useCallback((stepId: string, field: 'capSeconds' | 'rounds' | 'sets', value: number) =>
+    sessionId ? call(seq => supabase.rpc('display_tune_step', { _session_id: sessionId, _seq: seq, _step_id: stepId, _field: field, _value: value }), `tune-${field}`) : Promise.resolve(false), [call, sessionId]);
+
   return {
-    session, timeline, position, live, busy, pendingAction, serverNow, run, setSound, overrideStep, setPacing,
+    session, timeline, position, live, busy, pendingAction, serverNow, run, setSound, overrideStep, setPacing, tuneStep,
     isLoading: query.isLoading,
     /** Set only when the session cannot be shown at all (no access, or it does not exist). */
     error: query.data ? null : (query.error as Error | null),

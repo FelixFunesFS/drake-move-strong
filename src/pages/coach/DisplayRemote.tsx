@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, FastForward, Loader2, Monitor, Pause, PencilLine, Play, RotateCcw, SkipBack, SkipForward, Square, Timer, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, FastForward, Loader2, Monitor, Pause, PencilLine, Play, RotateCcw, SkipBack, SkipForward, Square, Timer, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
@@ -9,6 +11,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { LiveTune } from '@/components/workouts/LiveTune';
 import { MovementPicker } from '@/components/workouts/MovementPicker';
 import { SessionNoteForm } from '@/components/workouts/SessionNoteForm';
 import { SessionOutline } from '@/components/workouts/SessionOutline';
@@ -41,6 +44,27 @@ export default function DisplayRemote() {
   const outline = useMemo(() => stepOutline(timeline), [timeline]);
   const segment = position?.segment ?? null;
   const step = useMemo(() => content?.blocks.flatMap(block => block.steps).find(item => item.id === segment?.stepId) ?? null, [content, segment?.stepId]);
+
+  // Easier and harder versions: the step's own easier option first, then the library's.
+  const library = useQuery({
+    queryKey: ['exercise-swaps', step?.exerciseId],
+    enabled: Boolean(step?.exerciseId),
+    staleTime: 300_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('exercises').select('regression,progression').eq('id', step!.exerciseId!).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const swaps = useMemo(() => {
+    const list = [
+      { kind: 'Easier', name: step?.regression?.trim() },
+      { kind: 'Easier', name: library.data?.regression?.trim() },
+      { kind: 'Harder', name: library.data?.progression?.trim() },
+    ].filter((item): item is { kind: string; name: string } => Boolean(item.name) && item.name!.toLowerCase() !== step?.name.toLowerCase());
+    return list.filter((item, index) => list.findIndex(other => other.name.toLowerCase() === item.name.toLowerCase()) === index);
+  }, [step, library.data]);
+  const swap = (name: string) => { if (step) void display.overrideStep(step.id, name.slice(0, LIMITS.name), doseLabel(step), step.cues); };
 
   useEffect(() => {
     if (editing && step) setForm({ name: step.name, dose: doseLabel(step), cues: step.cues.join('\n') });
@@ -137,6 +161,18 @@ export default function DisplayRemote() {
               </Button>
               <WithTip tip="Next segment"><Button variant="secondary" type="button" className={pad} disabled={locked} loading={pendingAction === 'next'} onClick={() => void run('next')} aria-label="Next"><SkipForward aria-hidden /></Button></WithTip>
             </div>
+            <LiveTune step={step} segment={segment} disabled={locked} pendingAction={pendingAction} onTune={(id, field, value) => void display.tuneStep(id, field, value)} />
+            {swaps.length > 0 && (
+              <div role="group" aria-label="Quick swap" className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Quick swap</span>
+                {swaps.map(item => (
+                  <Button key={item.name} type="button" variant="secondary" disabled={locked} onClick={() => swap(item.name)}
+                    className="h-auto min-h-11 max-w-full whitespace-normal rounded-full px-4 py-2 text-left text-sm font-medium normal-case tracking-normal">
+                    <ArrowRightLeft className="h-4 w-4 shrink-0" aria-hidden /><span className="text-muted-foreground">{item.kind}:</span> {item.name}
+                  </Button>
+                ))}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2 sm:gap-3">
               <Button variant="secondary" type="button" className={pad} disabled={locked || !segment} loading={pendingAction === 'repeat'} onClick={() => void run('repeat')}><RotateCcw className="h-5 w-5" aria-hidden />Repeat movement</Button>
               <Button variant="secondary" type="button" className={pad} disabled={locked || !segment} loading={pendingAction === 'skip'} onClick={() => void run('skip')}><FastForward className="h-5 w-5" aria-hidden />Skip movement</Button>
