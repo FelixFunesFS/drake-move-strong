@@ -37,7 +37,9 @@ export function buildRouteMetaHtml(
   const canonicalUrl = `${siteOrigin.replace(/\/+$/, "")}${normalizedPath === "/" ? "/" : normalizedPath.replace(/\/+$/, "")}`;
   const title = escapeHtml(formatPageTitle(entry.title));
   const description = escapeHtml(entry.description.trim());
-  const imageUrl = escapeHtml(entry.imageUrl.trim());
+  const rawImage = entry.imageUrl.trim();
+  // Crawlers discard relative image URLs, so always publish an absolute one.
+  const imageUrl = escapeHtml(/^https?:\/\//.test(rawImage) ? rawImage : `${siteOrigin.replace(/\/+$/, "")}${rawImage.startsWith("/") ? "" : "/"}${rawImage}`);
   const ogType = normalizedPath.startsWith("/insights/") ? "article" : "website";
 
   let html = templateHtml

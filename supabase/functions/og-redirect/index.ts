@@ -92,16 +92,9 @@ Deno.serve(async (req) => {
     const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Look up custom OG image for this path
-    const { data: customOg } = await supabase
-      .from('page_og_images')
-      .select('image_filename')
-      .eq('path', pagePath)
-      .maybeSingle();
-
-    const customOgUrl = customOg
-      ? `${supabaseUrl}/storage/v1/object/public/og-images/${customOg.image_filename}`
-      : null;
+    // Reviewed editorial cards in public/og are the single source for share images.
+    const absolute = (url?: string) => url ? (url.startsWith('http') ? url : `${SITE_URL}${url}`) : undefined;
+    const editorialImage = absolute(editorialOg.find(entry => entry.path === pagePath)?.imageUrl);
 
     // Check static pages first
     const portalPath = ['/admin', '/coach', '/member'].find(root => pagePath === root || pagePath.startsWith(root + '/'));
@@ -112,7 +105,7 @@ Deno.serve(async (req) => {
         staticMeta.title,
         staticMeta.description,
         `${SITE_URL}${pagePath === '/' ? '' : pagePath}`,
-        portalPath ? editorial?.imageUrl || DEFAULT_OG_IMAGE : customOgUrl || editorial?.imageUrl || DEFAULT_OG_IMAGE,
+        absolute(editorial?.imageUrl) || DEFAULT_OG_IMAGE,
         undefined,
         Boolean(portalPath)
       );
@@ -139,7 +132,7 @@ Deno.serve(async (req) => {
           displayTitle,
           post.excerpt,
           canonicalUrl,
-          customOgUrl || ogImageUrl,
+          editorialImage || ogImageUrl,
           {
             type: 'article',
             publishedAt: post.published_at,

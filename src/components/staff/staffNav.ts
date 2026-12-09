@@ -80,7 +80,7 @@ export const STAFF_NAV: Record<StaffMode, StaffNav> = {
       { href: '/admin/messaging', label: 'Messaging', icon: Mail, section: 'Marketing & Content' },
       { href: '/admin/promotions', label: 'Promotions', icon: Megaphone, section: 'Marketing & Content' },
       { href: '/admin/blog', label: 'Blog Posts', icon: BookOpen, section: 'Marketing & Content' },
-      { href: '/admin/og-images', label: 'OG Images', icon: Share2, section: 'Marketing & Content' },
+      { href: '/admin/og-images', label: 'Social previews', icon: Share2, section: 'Marketing & Content' },
       { href: '/admin/social-graphics', label: 'Social Graphics', icon: Palette, section: 'Marketing & Content' },
       { href: '/admin/email-sequences', label: 'Email Playbook (PunchPass era)', icon: Archive, section: 'Marketing & Content' },
     ],

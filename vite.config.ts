@@ -54,7 +54,7 @@ function heroImagePreload(): Plugin {
 }
 
 /**
- * Writes a head-patched index.html for each non-root public route in
+ * Writes a head-patched index.html for every public route (root included) in
  * src/data/editorial-og.json so direct-URL link previews show that page's
  * editorial social card, title, description, and canonical URL.
  */
@@ -86,9 +86,10 @@ function staticOgPages(): Plugin {
 
       for (const entry of entries) {
         const cleanPath = entry.path.replace(/^\/+|\/+$/g, "");
-        if (!cleanPath || cleanPath.includes("..")) continue;
+        if (cleanPath.includes("..")) continue;
         const routeDir = path.join(resolvedOutDir, cleanPath);
         fs.mkdirSync(routeDir, { recursive: true });
+        // The root entry patches dist/index.html itself so "/" shares the home card.
         fs.writeFileSync(
           path.join(routeDir, "index.html"),
           buildRouteMetaHtml(templateHtml, entry),
