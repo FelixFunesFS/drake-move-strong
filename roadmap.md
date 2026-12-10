@@ -1,5 +1,10 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: compact Today summary
+- [x] Replace the side-by-side overview cards with a compact top-right desktop summary and a stacked mobile summary; keep verified client counts, source date and payment-review recovery.
+- [x] Make Today's classes full-width and place Full schedule and Member directory directly underneath.
+- [x] Verified the real owner summary at 1682/1189/768/390/320px, source counts, schedule and current-client navigation, and no overflow or runtime errors; 14 focused tests, targeted lint and preview build pass. Payments and communication settings unchanged.
+
 ## Current request: side-by-side Today briefing
 - [x] Place Studio overview in a 2×2 grid beside Today's classes on desktop, with urgent items above and app activity below; stack classes before overview on smaller screens.
 - [x] Verified the signed-in 7:5 desktop layout and stacked tablet/phone layout at 1682/1189/768/390/320px, two-column overview cards, roster and Studio Pulse links, and no overflow or page errors. Fourteen focused tests, targeted lint and preview build pass; no data or communication settings changed.

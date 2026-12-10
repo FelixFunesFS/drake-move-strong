@@ -45,22 +45,45 @@ export default function AdminDashboard() {
     <>
       <SEO title="Today" description="Today's classes, items needing attention and key numbers." />
       <div className="space-y-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
+        <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div className="min-w-0">
             <h1 className="font-hero text-3xl uppercase md:text-4xl">Today</h1>
             <p className="mt-1 text-muted-foreground">{formatStudio(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}{scope.environment === 'sandbox' ? ' · payment numbers are test mode' : ''}</p>
             {attention.ready && attention.total === 0 && <p role="status" className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-support-tide/12 px-2.5 py-1 text-xs font-medium text-tide"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-tide opacity-60 motion-reduce:hidden" /><span className="relative inline-flex h-2 w-2 rounded-full bg-tide" /></span>Studio all clear</p>}
           </div>
-          <nav aria-label="Quick actions" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            <Button asChild variant="outline" className="min-h-11"><Link to="/admin/schedule"><CalendarDays className="h-4 w-4" />Schedule</Link></Button>
-            <Button asChild variant="outline" className="min-h-11"><Link to="/admin/members"><Users className="h-4 w-4" />Members</Link></Button>
-          </nav>
+          {data && <section aria-labelledby="studio-overview" className="min-w-0 border-y border-border/60 py-3 lg:border-y-0 lg:border-l lg:py-0 lg:pl-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <div className="flex items-center gap-1.5"><h2 id="studio-overview" className="app-kicker">Studio overview</h2><InfoTip label="About client totals" tip="People can hold more than one pass type, so these groups should not be added together. Prepaid annual and other special passes remain in Current clients." /></div>
+              <div className="flex flex-wrap items-center gap-1">
+                <Button asChild variant="ghost" size="sm"><Link to="/admin/reports">Studio Pulse<ChevronRight className="h-4 w-4" /></Link></Button>
+                <Button asChild variant="ghost" size="sm"><Link to="/admin/members">Current clients<ChevronRight className="h-4 w-4" /></Link></Button>
+              </div>
+            </div>
+            {overviewMode === 'snapshot' && baseline?.current && <>
+              <dl aria-label="Studio summary" className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+                {[
+                  { label: 'Active memberships', value: baseline.current.memberships },
+                  { label: 'Class-pack holders', value: baseline.current.packs },
+                  { label: 'Intro pass holders', value: baseline.current.intros },
+                  { label: 'Check-ins this week', value: baseline.week?.visits ?? '—' },
+                ].map(metric => <div key={metric.label} className="min-w-0"><dt className="text-xs leading-snug text-muted-foreground">{metric.label}</dt><dd className="mt-1 font-hero text-3xl leading-none tabular-nums">{metric.value}</dd></div>)}
+              </dl>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <p>As of {baseline.as_of ? formatStudioDate(baseline.as_of, { month: 'short', day: 'numeric' }) : 'export date'}{baseline.month ? ` · ${baseline.month.visits} check-ins this month` : ''}</p>
+                {baseline.current.unpaid > 0 && <Link to="/admin/reports" className="font-medium text-destructive underline underline-offset-4">{baseline.current.unpaid} needs payment review</Link>}
+              </div>
+            </>}
+            {overviewMode === 'unavailable' && <p role="status" className="text-sm text-muted-foreground">Studio baseline unavailable. <Link className="text-link underline" to="/admin/reports">Open Studio Pulse to refresh the exports.</Link></p>}
+            {overviewMode === 'app' && <dl className="grid grid-cols-2 gap-4">
+              <div className="min-w-0"><dt className="text-xs text-muted-foreground">Recurring subscriptions</dt><dd className="mt-1 font-hero text-3xl leading-none">{data.active_members}</dd></div>
+              <div className="min-w-0"><dt className="text-xs text-muted-foreground">Recurring / 4 weeks</dt><dd className="mt-1 font-hero text-3xl leading-none">{centsToUsd(data.recurring_cents)}</dd></div>
+            </dl>}
+          </section>}
         </div>
         <ReportState query={query}>
           {data && <>
 
             <AttentionCenter queue={attention} />
-            <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
               <section aria-labelledby="today-classes" className="min-w-0 space-y-3">
                 <h2 id="today-classes" className="font-hero text-xl uppercase">Today's classes ({data.classes.length})</h2>
                 {data.classes.length === 0 ? <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">No classes are scheduled today.</p> : (
@@ -80,37 +103,11 @@ export default function AdminDashboard() {
                     ))}
                   </ul>
                 )}
+                <nav aria-label="Class and member navigation" className="flex flex-wrap gap-2 pt-2">
+                  <Button asChild variant="outline" className="min-h-11"><Link to="/admin/schedule"><CalendarDays className="h-4 w-4" />Full schedule<ChevronRight className="h-4 w-4" /></Link></Button>
+                  <Button asChild variant="outline" className="min-h-11"><Link to="/admin/members"><Users className="h-4 w-4" />Member directory<ChevronRight className="h-4 w-4" /></Link></Button>
+                </nav>
               </section>
-
-            <section aria-labelledby="studio-overview" className="min-w-0 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2"><h2 id="studio-overview" className="font-hero text-xl uppercase">Studio overview</h2><InfoTip label="About client totals" tip="People can hold more than one pass type, so these groups should not be added together. View current clients for individual pass details." /></div>
-              <div className="flex flex-wrap gap-2">
-                <Button asChild variant="ghost" size="sm"><Link to="/admin/members">View current clients<ChevronRight className="h-4 w-4" /></Link></Button>
-                <Button asChild variant="outline" size="sm"><Link to="/admin/reports">Studio Pulse<ChevronRight className="h-4 w-4" /></Link></Button>
-              </div>
-            </div>
-            {overviewMode === 'snapshot' && baseline?.current && <section aria-label="PunchPass studio baseline" className="app-spotlight space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-muted-foreground">As of {baseline.as_of ? formatStudioDate(baseline.as_of, { month: 'short', day: 'numeric', year: 'numeric' }) : 'export date'}</p>
-                {baseline.week && baseline.month && <div aria-label="Completed visits" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"><span><strong className="font-heading text-foreground">{baseline.week.visits}</strong> visits this week</span><span><strong className="font-heading text-foreground">{baseline.month.visits}</strong> this month</span></div>}
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Stat label="Active memberships" value={baseline.current.memberships} hint={baseline.current.prepaid ? `${baseline.current.prepaid} prepaid annual holders separately` : undefined} tip="Paid recurring subscriptions. Prepaid annual holders are separate, not included in this count." />
-                <Stat label="Class-pack holders" value={baseline.current.packs} hint={baseline.current.specials ? <Link className="text-link underline underline-offset-4" to="/admin/members">Other passes ({baseline.current.specials})</Link> : undefined} tip="People with class packs; excludes membership-cycle passes." />
-                <Stat label="Intro pass holders" value={baseline.current.intros} tip="People with current intro or trial passes." />
-                <Stat label="Needs payment review" value={baseline.current.unpaid} tone={baseline.current.unpaid ? 'warn' : undefined} tip="Unpaid subscriptions, not counted as active paid memberships." />
-              </div>
-            </section>}
-            {overviewMode === 'unavailable' && <p role="status" className="text-sm text-muted-foreground">Studio baseline unavailable. <Link className="text-link underline" to="/admin/reports">Open Studio Pulse to load or refresh the PunchPass exports.</Link></p>}
-            {overviewMode === 'app' && <div className="app-spotlight space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <Stat label="Recurring subscriptions" value={data.active_members} tip="App subscriptions in active, past-due or paused status. Imported PunchPass subscriptions are not added." />
-                <Stat label="Recurring / 4 weeks" value={centsToUsd(data.recurring_cents)} tip="What active memberships bill together in one 4-week cycle, before refunds or failed cards." />
-              </div>
-            </div>}
-            </section>
-            </div>
             <section aria-label="App activity" className="space-y-3">
               <div><h2 className="font-hero text-xl uppercase">App activity · last 7 days</h2><p className="text-sm text-muted-foreground">{scope.environment === 'sandbox' ? 'Test payment mode. ' : ''}App accounts and check-ins only; PunchPass clients and attendance are separate.</p></div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
