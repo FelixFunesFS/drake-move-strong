@@ -34,7 +34,8 @@ const HEADER_PATTERNS: [ImportField, RegExp][] = [
   ['next_billing_date', /next (billing|payment|charge|bill|renewal)|renew|billing date/],
   ['credits_expire_on', /expir/],
   ['prior_classes', /total (visits|attend|check ?ins|classes)|attended|attendance|lifetime/],
-  ['credits', /remaining|left|balance|credits|visits|punches|uses/],
+  // Dollar columns such as PunchPass "Remaining Value" must never be read as classes.
+  ['credits', /^(?!.*(value|amount|price|revenue|\$)).*(remaining|left|balance|credits|visits|punches|uses)/],
   ['pass', /pass|plan|membership|product|subscription/],
 ];
 
@@ -52,7 +53,7 @@ export function guessColumns(headers: string[]): Partial<Record<ImportField, num
 export function guessPlan(passName: string): PlanChoice {
   const name = passName.toLowerCase();
   if (!name.trim()) return 'pack';
-  if (/intro|trial|free|community|comp\b|staff/.test(name)) return 'skip';
+  if (/intro|trial|free|community|comp\b|staff|one week|new member special/.test(name)) return 'skip';
   if (/unlimited|vip|longevity/.test(name)) return 'drake_longevity_four_week';
   if (/foundation|gold|member|month|recurring|autopay|subscription/.test(name)) return 'drake_foundation_four_week';
   return 'pack';

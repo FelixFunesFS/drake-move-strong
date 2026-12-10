@@ -75,3 +75,12 @@ describe('PunchPass lifetime class count', () => {
     expect(row.credits).toBe(4);
   });
 });
+
+test("PunchPass active passes export reads punches left, not dollar value", () => {
+  const cols = guessColumns(["Last Name","First Name","Customer Email","Pass","Active On","Expires On","Remaining Value","Punches Left"]);
+  expect(cols.credits).toBe(7);
+});
+
+test("one-week new member special is not carried over as a membership", () => {
+  expect(guessPlan("2025 NEW MEMBER SPECIAL!  One week unlimited classes for $50!")).toBe("skip");
+});
