@@ -131,10 +131,10 @@ export default function PunchPassPulse() {
             <div className="col-span-2 w-full sm:w-44"><Select value={period} onValueChange={setPeriod}><SelectTrigger aria-label="More attendance periods" className="min-h-11"><SelectValue /></SelectTrigger><SelectContent>{SNAPSHOT_PERIODS.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
           </div>
           </div>
-          <div className="grid gap-5 sm:grid-cols-3">
-            <div><p className="app-kicker">Completed visits</p><p className="mt-1 font-hero text-4xl">{n(stats.attended)}</p><p className="mt-1 text-sm text-muted-foreground">{n(pulse?.month.visits ?? 0)} month to date</p></div>
-            <div><p className="app-kicker">People attending</p><p className="mt-1 font-hero text-4xl">{n(stats.period_people)}</p><p className="mt-1 text-sm text-muted-foreground">{n(pulse?.month.people ?? 0)} people month to date</p>{Boolean(pulse?.week.first_visits) && <p className="mt-1 text-xs text-muted-foreground">{n(pulse?.week.first_visits ?? 0)} first recorded {pulse?.week.first_visits === 1 ? 'visitor' : 'visitors'} this week</p>}</div>
-            <div><p className="app-kicker">No-shows</p><p className="mt-1 font-hero text-4xl">{n(stats.no_shows)}</p><p className="mt-1 text-sm text-muted-foreground">{n(stats.late_cancels)} late cancellations</p></div>
+          <div className="grid gap-6 pb-2 pt-6 sm:grid-cols-3 sm:gap-5" aria-label="Attendance summary">
+            <div className="min-w-0 space-y-2"><p className="app-kicker">Total class check-ins</p><p className="font-hero text-4xl leading-none">{n(stats.attended)}</p><p className="text-sm text-muted-foreground">{n(pulse?.month.visits ?? 0)} check-ins this month</p></div>
+            <div className="min-w-0 space-y-2"><p className="app-kicker">Unique attendees</p><p className="font-hero text-4xl leading-none">{n(stats.period_people)}</p><p className="text-sm text-muted-foreground">{n(pulse?.month.people ?? 0)} people this month</p>{Boolean(pulse?.week.first_visits) && <p className="text-xs text-muted-foreground">{n(pulse?.week.first_visits ?? 0)} first recorded {pulse?.week.first_visits === 1 ? 'visitor' : 'visitors'} this week</p>}</div>
+            <div className="min-w-0 space-y-2"><p className="app-kicker">No-shows</p><p className="font-hero text-4xl leading-none">{n(stats.no_shows)}</p><p className="text-sm text-muted-foreground">{n(stats.late_cancels)} late cancellations</p></div>
           </div>
         </section>
         <ChartPanel title="Class attendance" description={`${periodLabel} · ${date(periodStart)} – ${date(data.as_of)} · Studio + Zoom combined`}>
