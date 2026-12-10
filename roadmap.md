@@ -1,5 +1,9 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: side-by-side Today briefing
+- [x] Place Studio overview in a 2×2 grid beside Today's classes on desktop, with urgent items above and app activity below; stack classes before overview on smaller screens.
+- [x] Verified the signed-in 7:5 desktop layout and stacked tablet/phone layout at 1682/1189/768/390/320px, two-column overview cards, roster and Studio Pulse links, and no overflow or page errors. Fourteen focused tests, targeted lint and preview build pass; no data or communication settings changed.
+
 ## Current request: integrate secondary metrics
 - [x] Fold prepaid and special passes into existing client cards, keep their drill-downs, and remove orphaned metric rows on Today and Studio Pulse.
 - [x] Put source intro activations and first recorded weekly visitors into their related cards without changing counts or communication settings.

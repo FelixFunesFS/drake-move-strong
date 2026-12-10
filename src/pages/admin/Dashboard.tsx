@@ -59,8 +59,9 @@ export default function AdminDashboard() {
         <ReportState query={query}>
           {data && <>
 
-            <div className={attention.total > 0 ? "flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start" : "space-y-5"}>
-              <section aria-labelledby="today-classes" className="space-y-3">
+            <AttentionCenter queue={attention} />
+            <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+              <section aria-labelledby="today-classes" className="min-w-0 space-y-3">
                 <h2 id="today-classes" className="font-hero text-xl uppercase">Today's classes ({data.classes.length})</h2>
                 {data.classes.length === 0 ? <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">No classes are scheduled today.</p> : (
                   <ul className="divide-y divide-border/60 border-y border-border/60">
@@ -81,9 +82,7 @@ export default function AdminDashboard() {
                 )}
               </section>
 
-              <div className="max-xl:-order-1 empty:hidden"><AttentionCenter queue={attention} /></div>
-            </div>
-            <section aria-labelledby="studio-overview" className="space-y-6">
+            <section aria-labelledby="studio-overview" className="min-w-0 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2"><h2 id="studio-overview" className="font-hero text-xl uppercase">Studio overview</h2><InfoTip label="About client totals" tip="People can hold more than one pass type, so these groups should not be added together. View current clients for individual pass details." /></div>
               <div className="flex flex-wrap gap-2">
@@ -96,7 +95,7 @@ export default function AdminDashboard() {
                 <p className="text-xs text-muted-foreground">As of {baseline.as_of ? formatStudioDate(baseline.as_of, { month: 'short', day: 'numeric', year: 'numeric' }) : 'export date'}</p>
                 {baseline.week && baseline.month && <div aria-label="Completed visits" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"><span><strong className="font-heading text-foreground">{baseline.week.visits}</strong> visits this week</span><span><strong className="font-heading text-foreground">{baseline.month.visits}</strong> this month</span></div>}
               </div>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3">
                 <Stat label="Active memberships" value={baseline.current.memberships} hint={baseline.current.prepaid ? `${baseline.current.prepaid} prepaid annual holders separately` : undefined} tip="Paid recurring subscriptions. Prepaid annual holders are separate, not included in this count." />
                 <Stat label="Class-pack holders" value={baseline.current.packs} hint={baseline.current.specials ? <Link className="text-link underline underline-offset-4" to="/admin/members">Other passes ({baseline.current.specials})</Link> : undefined} tip="People with class packs; excludes membership-cycle passes." />
                 <Stat label="Intro pass holders" value={baseline.current.intros} tip="People with current intro or trial passes." />
@@ -110,6 +109,8 @@ export default function AdminDashboard() {
                 <Stat label="Recurring / 4 weeks" value={centsToUsd(data.recurring_cents)} tip="What active memberships bill together in one 4-week cycle, before refunds or failed cards." />
               </div>
             </div>}
+            </section>
+            </div>
             <section aria-label="App activity" className="space-y-3">
               <div><h2 className="font-hero text-xl uppercase">App activity · last 7 days</h2><p className="text-sm text-muted-foreground">{scope.environment === 'sandbox' ? 'Test payment mode. ' : ''}App accounts and check-ins only; PunchPass clients and attendance are separate.</p></div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
@@ -129,7 +130,7 @@ export default function AdminDashboard() {
                       </Link></li>
                     ))}
                   </ul>
-                </section></section>
+                </section>
           </>}
         </ReportState>
       </div>
