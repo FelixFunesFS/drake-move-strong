@@ -445,3 +445,7 @@ Email refresh verification: 47 current editable templates, 12 nurture emails, on
 - [x] Preserve launch lock, verify staged counts and signed-in owner review, run focused tests and commit.
 
 - [!] Campaign release waits for live payments for everyone, David’s approval and marketing-permission review; five phone-only contacts remain held, one unpaid membership remains unimported. Refresh current-client snapshot and transfer exports at cutover.
+
+## Current request: show current clients in Owner Members
+- [x] Show all 85 current-pass snapshot clients and 42 staged transfers in Members, separate from app accounts.
+- [x] Preserve the existing communications lock and read-only viewing; verified signed-in owner search, 17 transferred punches, 19-pack filter, pagination, app-account access and phone layout without overflow or runtime errors. Ten focused tests passed.

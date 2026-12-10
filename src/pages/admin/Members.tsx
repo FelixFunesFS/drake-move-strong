@@ -12,6 +12,7 @@ import { useSearchQuery } from '@/hooks/useSearchQuery';
 import { supabase } from '@/integrations/supabase/client';
 import { matchesPerson, personName } from '@/lib/people';
 import { formatStudio } from '@/lib/studioTime';
+import { CurrentClientsPanel } from '@/components/admin/CurrentClientsPanel';
 
 /** Every member account with its current membership, plus submitted training intakes. */
 export default function AdminMembers() {
@@ -42,12 +43,13 @@ export default function AdminMembers() {
       <div className="space-y-6">
         <div>
           <h1 className="font-hero text-3xl uppercase md:text-4xl">Members</h1>
-          {members.data && <p className="mt-1 text-muted-foreground">{members.data.length} total members</p>}
+          {members.data && <p className="mt-1 text-muted-foreground">Current clients, transfers and {members.data.length} app accounts</p>}
         </div>
         <SearchField label="Search by name or email" value={search} onChange={setSearch} />
 
-        <Tabs defaultValue="members">
-          <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="members">Members</TabsTrigger><TabsTrigger value="intakes">Intakes</TabsTrigger></TabsList>
+        <Tabs defaultValue="current">
+          <TabsList className="grid h-auto w-full grid-cols-3"><TabsTrigger value="current" className="whitespace-normal">Current clients</TabsTrigger><TabsTrigger value="members" className="whitespace-normal">App accounts</TabsTrigger><TabsTrigger value="intakes">Intakes</TabsTrigger></TabsList>
+          <TabsContent value="current"><CurrentClientsPanel search={search} /></TabsContent>
           <TabsContent value="intakes"><IntakeList records={intakes.data || []} query={search} unavailable={intakes.isError} /></TabsContent>
           <TabsContent value="members">
             {members.isLoading && <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading members" /></div>}
