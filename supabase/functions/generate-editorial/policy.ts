@@ -16,6 +16,158 @@ export interface EditorialDraft {
   mailbag: string;
   photoDirection: string; checks: string[];
 }
+type UnknownRecord = Record<string, unknown>;
+const asRecord = (value: unknown): UnknownRecord => value && typeof value === 'object' && !Array.isArray(value) ? value as UnknownRecord : {};
+const asArray = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
+
+function boundedText(value: unknown, limit: number, path: string, repairs: string[]): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (trimmed.length > limit) repairs.push(`${path}.truncated`);
+  return trimmed.slice(0, limit);
+}
+function boundedStrings(value: unknown, itemLimit: number, textLimit: number, path: string, repairs: string[]): string[] {
+  const input = asArray(value);
+  if (input.length > itemLimit) repairs.push(`${path}.truncated`);
+  return input.slice(0, itemLimit).map((item, index) => boundedText(item, textLimit, `${path}.${index}`, repairs)).filter(Boolean);
+}
+const cleanSourceLabel = (value: string) => value.replace(/\[([^\]]+)\]\(https?:\/\/[^)\s]+\)/g, '$1').replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim();
+const boundedSourceText = (value: unknown, limit: number, path: string, repairs: string[]) => cleanSourceLabel(boundedText(value, limit, path, repairs));
+
+/** Convert common scholarly reference formats into safe, directly clickable citations. */
+export function normalizeEditorialSourceUrl(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  let raw = value.trim().replace(/[.,;]+$/g, '').replace(/^\[([^\]]*)\]\((.+)\)$/, '$2').replace(/^<|>$/g, '').trim();
+  const pmid = raw.match(/^(?:PMID:\s*)(\d{1,9})$/i);
+  if (pmid) raw = `https://pubmed.ncbi.nlm.nih.gov/${pmid[1]}/`;
+  const doi = raw.match(/^(?:doi:\s*)?(10\.\d{4,9}\/\S+)$/i);
+  if (doi) raw = `https://doi.org/${doi[1]}`;
+  raw = raw.replace(/[.,;]+$/g, '');
+  if (raw.startsWith('//')) raw = `https:${raw}`;
+  if (/^http:\/\//i.test(raw)) raw = raw.replace(/^http:/i, 'https:');
+  if (!/^https:\/\//i.test(raw) && /^(?:www\.)?[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?::\d+)?(?:[/?#]|$)/i.test(raw)) raw = `https://${raw}`;
+  if (raw.length > 2000) return '';
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' || url.username || url.password) return '';
+    return url.toString();
+  } catch { return ''; }
+}
+
+/** Accept harmless model formatting variations while preserving strict validation for the actual article. */
+export function normalizeEditorialPayload(input: unknown): { draft: EditorialDraft; repairs: string[] } {
+  const repairs: string[] = [];
+  let root = asRecord(input);
+  if (!root.title) {
+    for (const key of ['draft', 'edition', 'output']) {
+      if (Object.keys(asRecord(root[key])).length) { root = asRecord(root[key]); repairs.push(`root.${key}.unwrapped`); break; }
+    }
+  }
+  const rawSections = asArray(root.sections);
+  if (rawSections.length > 8) repairs.push('sections.truncated');
+  const sections = rawSections.slice(0, 8).map((value, index) => {
+    const section = asRecord(value);
+    return {
+      heading: boundedText(section.heading, 180, `sections.${index}.heading`, repairs),
+      paragraphs: boundedStrings(section.paragraphs, 8, 4000, `sections.${index}.paragraphs`, repairs),
+    };
+  });
+  const newsletter = asRecord(root.newsletter);
+  const floorFact = asRecord(root.floorFact);
+  const research = asRecord(root.research);
+  const rawInfographic = asRecord(root.infographic);
+  const rawItems = asArray(rawInfographic.items);
+  if (rawItems.length > 8) repairs.push('infographic.items.truncated');
+  const rawKind = boundedText(rawInfographic.kind, 20, 'infographic.kind', repairs);
+  const kind = (['none', 'comparison', 'sequence', 'bars'] as const).find(value => value === rawKind) ?? 'none';
+  const title = boundedText(root.title, 160, 'title', repairs);
+  const excerpt = boundedText(root.excerpt, 600, 'excerpt', repairs);
+  const normalizeUrl = (value: unknown, path: string) => {
+    const url = normalizeEditorialSourceUrl(value);
+    if (typeof value === 'string' && value.trim() && url && url !== value.trim()) repairs.push(`${path}.normalized`);
+    return url;
+  };
+  const draft: EditorialDraft = {
+    title,
+    seoTitle: boundedText(root.seoTitle, 160, 'seoTitle', repairs) || title,
+    excerpt,
+    angle: boundedText(root.angle, 1000, 'angle', repairs),
+    sections,
+    newsletter: {
+      subject: boundedText(newsletter.subject, 160, 'newsletter.subject', repairs) || title,
+      preheader: boundedText(newsletter.preheader, 250, 'newsletter.preheader', repairs) || excerpt.slice(0, 250),
+      heading: boundedText(newsletter.heading, 180, 'newsletter.heading', repairs) || title,
+      paragraphs: boundedStrings(newsletter.paragraphs, 8, 3000, 'newsletter.paragraphs', repairs),
+    },
+    floorFact: {
+      text: boundedText(floorFact.text, 1200, 'floorFact.text', repairs),
+      source: boundedSourceText(floorFact.source, 500, 'floorFact.source', repairs),
+      sourceUrl: normalizeUrl(floorFact.sourceUrl, 'floorFact.sourceUrl'),
+    },
+    research: {
+      title: boundedText(research.title, 300, 'research.title', repairs),
+      finding: boundedText(research.finding, 1600, 'research.finding', repairs),
+      citation: boundedSourceText(research.citation, 700, 'research.citation', repairs),
+      sourceUrl: normalizeUrl(research.sourceUrl, 'research.sourceUrl'),
+      takeaway: boundedText(research.takeaway, 1000, 'research.takeaway', repairs),
+    },
+    infographic: {
+      kind,
+      title: boundedText(rawInfographic.title, 300, 'infographic.title', repairs),
+      caption: boundedText(rawInfographic.caption, 1000, 'infographic.caption', repairs),
+      source: boundedText(rawInfographic.source, 500, 'infographic.source', repairs),
+      items: rawItems.slice(0, 8).map((value, index) => {
+        const item = asRecord(value);
+        const numeric = typeof item.value === 'number' ? item.value : typeof item.value === 'string' && item.value.trim() ? Number(item.value) : -1;
+        return {
+          label: boundedText(item.label, 240, `infographic.items.${index}.label`, repairs),
+          detail: boundedText(item.detail, 800, `infographic.items.${index}.detail`, repairs),
+          value: Number.isFinite(numeric) ? Math.max(-1, Math.min(100000000, numeric)) : -1,
+          valueLabel: boundedText(item.valueLabel, 100, `infographic.items.${index}.valueLabel`, repairs),
+        };
+      }),
+    },
+    checklist: boundedStrings(root.checklist, 6, 500, 'checklist', repairs),
+    mailbag: boundedText(root.mailbag, 1000, 'mailbag', repairs),
+    photoDirection: boundedText(root.photoDirection, 1500, 'photoDirection', repairs),
+    checks: boundedStrings(root.checks, 12, 500, 'checks', repairs),
+  };
+  return { draft, repairs: [...new Set(repairs)] };
+}
+
+export function parseEditorialJson(text: string): unknown {
+  const trimmed = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  try { return JSON.parse(trimmed); } catch (original) {
+    const start = trimmed.indexOf('{');
+    const end = trimmed.lastIndexOf('}');
+    if (start >= 0 && end > start) return JSON.parse(trimmed.slice(start, end + 1));
+    throw original;
+  }
+}
+
+const emptyFact = { text: '', source: '', sourceUrl: '' };
+const emptyResearch = { title: '', finding: '', citation: '', sourceUrl: '', takeaway: '' };
+/** Remove unsupported modules but leave an explicit owner-review trail. */
+export function finalizeEditorialDraft(draft: EditorialDraft): EditorialDraft {
+  const finalized = structuredClone(draft);
+  const checks = [...finalized.checks];
+  const addCheck = (check: string) => { if (!checks.includes(check)) checks.push(check); };
+  if (finalized.floorFact.text && (!finalized.floorFact.source || !finalized.floorFact.sourceUrl)) {
+    finalized.floorFact = { ...emptyFact };
+    addCheck('The floor fact was omitted because its named source or direct link was incomplete.');
+  }
+  if (finalized.research.finding && (!finalized.research.citation || !finalized.research.sourceUrl)) {
+    finalized.research = { ...emptyResearch };
+    addCheck('The research capsule was omitted because its citation or direct link was incomplete.');
+  }
+  if (finalized.infographic.kind === 'bars' && (!finalized.infographic.source || !finalized.infographic.items.length || finalized.infographic.items.some(item => item.value < 0))) {
+    finalized.infographic = { kind: 'none', title: '', caption: '', source: '', items: [] };
+    addCheck('Numerical bars were omitted because their source or values were incomplete.');
+  }
+  finalized.checks = checks.slice(0, 12);
+  return finalized;
+}
+
 const string = { type: 'string' };
 const strings = { type: 'array', items: string };
 const number = { type: 'number' };
@@ -38,7 +190,7 @@ Verified facts: studio at 95 Tall Oak Ave, Suite 102, Charleston, SC 29407; spac
 Avoid elevate, unlock, seamless, game-changer, transformation, tapestry, fitness journey, generic motivational openings, emoji, keyword stuffing, overlong em dashes and formulaic three-feature grids. The headline names the actual topic, not a vague promise. Do not attribute newsletter words as a direct quote or pretend David personally wrote it. Keep newsletter subject specific and honest.
 Honor the requested angle and include ONLY the requested optional modules. For an unrequested module, return its empty form: empty strings/arrays and infographic kind none. Vary the reading experience with concrete examples, bullets and visual explanation rather than repeating the same paragraph rhythm. Section and newsletter paragraphs are plain prose only: no Markdown links, bullet characters or lists; put citations in their structured source fields and actions in the checklist.
 FLOOR FACT: a surprising but supportable plain-English fact with a named source and real https URL; otherwise all fields empty.
-RESEARCH: use web search when available to verify a relevant paper or authoritative source. Prefer recent work, but an older foundational paper is better than a weak new one. Include its accurate citation, direct https URL, limited finding and practical takeaway. Never invent a citation, DOI, link, date or conclusion. If a credible source cannot be verified, return every research field empty and add an owner check.
+RESEARCH: use web search when available to verify a relevant paper or authoritative source. Prefer recent work, but an older foundational paper is better than a weak new one. Include authors, year and journal or publisher in the citation, a direct https URL to the paper, DOI or authoritative page, a limited finding and a practical takeaway. Keep the URL only in sourceUrl, not inside citation text. Never invent a citation, DOI, link, date or conclusion. If a credible source cannot be verified, return every research field empty and add an owner check.
 INFOGRAPHIC: choose comparison or sequence for qualitative ideas. Use bars only when the submitted notes explicitly supply every number and its source. For comparison/sequence, every item value is -1 and valueLabel is empty. For bars, values are non-negative numbers, valueLabel includes the number and unit, and source names the supplied source. Never turn guesses, calendar averages or invented percentages into data.
 CHECKLIST: 3–5 specific, safe actions or coaching cues, not generic advice. MAILBAG: one inviting question asking readers what they want David to explain in a future edition; do not promise a response or prize.
 Select a photographic direction using the selected authentic studio photo as the lead image. A supporting generated image, when separately requested, is a realistic non-people still life, never a fake member, coach, studio scene, logo or text graphic. No special fonts outside existing website and email identities. Article and newsletter share the idea, not identical layout or copy. List owner checks, including source/factual review and approval before publication or email delivery.`;
@@ -49,7 +201,8 @@ const safeHttpUrl = (value: string) => {
 };
 const sourceLink = (label: string, value: string) => {
   const url = safeHttpUrl(value);
-  return url ? `<a href="${escapeEditorial(url)}" target="_blank" rel="noopener noreferrer nofollow">${escapeEditorial(label || 'Source')}</a>` : escapeEditorial(label);
+  const cleanLabel = cleanSourceLabel(label);
+  return url ? `<a href="${escapeEditorial(url)}" target="_blank" rel="noopener noreferrer nofollow">${escapeEditorial(cleanLabel || 'Source')}</a>` : escapeEditorial(cleanLabel);
 };
 const inlineEditorial = (text: string) => text.split(/(\[[^\]]+\]\(https:\/\/[^)\s]+\))/g).map(part => {
   const match = part.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);

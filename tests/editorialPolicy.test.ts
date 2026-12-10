@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { editorialHtml, editorialEmailModules, type EditorialDraft, type EditorialVisual } from '../supabase/functions/generate-editorial/policy';
+import { editorialHtml, editorialEmailModules, finalizeEditorialDraft, normalizeEditorialPayload, normalizeEditorialSourceUrl, parseEditorialJson, type EditorialDraft, type EditorialVisual } from '../supabase/functions/generate-editorial/policy';
 
 const draft = (overrides: Partial<EditorialDraft> = {}): EditorialDraft => ({
   title: 'A useful strength edition', seoTitle: 'A useful strength edition', excerpt: 'A practical edition.', angle: 'Educational',
@@ -78,5 +78,64 @@ describe('editorial draft safety', () => {
     expect(html).not.toContain('[the guideline]');
     expect(html).toContain('href="https://example.com/a%3Cb%3E"');
     expect(html).not.toContain('href="https://example.com/a<b>"');
+  });
+
+  test('scholarly URL variants become direct HTTPS links and unsafe protocols stay empty', () => {
+    expect(normalizeEditorialSourceUrl('doi:10.1234/example.567')).toBe('https://doi.org/10.1234/example.567');
+    expect(normalizeEditorialSourceUrl('doi.org/10.1234/example.567')).toBe('https://doi.org/10.1234/example.567');
+    expect(normalizeEditorialSourceUrl('PMID: 12345678')).toBe('https://pubmed.ncbi.nlm.nih.gov/12345678/');
+    expect(normalizeEditorialSourceUrl('[Paper](https://example.com/study).')).toBe('https://example.com/study');
+    expect(normalizeEditorialSourceUrl('pubmed.ncbi.nlm.nih.gov/12345678/')).toBe('https://pubmed.ncbi.nlm.nih.gov/12345678/');
+    expect(normalizeEditorialSourceUrl('http://example.com/study')).toBe('https://example.com/study');
+    expect(normalizeEditorialSourceUrl('javascript:alert(1)')).toBe('');
+  });
+
+  test('source labels drop Markdown links and empty URL parentheses', () => {
+    const normalized = normalizeEditorialPayload({
+      ...draft(),
+      floorFact: { text: 'A sourced fact.', source: 'Coach source ([acefitness.org](https://example.com/fact))', sourceUrl: 'https://example.com/fact' },
+    });
+    expect(normalized.draft.floorFact.source).toBe('Coach source (acefitness.org)');
+    const html = editorialHtml(draft({ floorFact: { text: 'A sourced fact.', source: 'Source ([label](https://example.com/fact))', sourceUrl: 'https://example.com/fact' } }));
+    expect(html).toContain('Source (label)</a>');
+    expect(html).not.toContain('[label]');
+  });
+
+  test('fenced JSON and a wrapped draft are accepted without changing content', () => {
+    const payload = parseEditorialJson(`Here is the edition:\n\`\`\`json\n${JSON.stringify({ draft: draft() })}\n\`\`\``);
+    const normalized = normalizeEditorialPayload(payload);
+    expect(normalized.draft.title).toBe('A useful strength edition');
+    expect(normalized.repairs).toContain('root.draft.unwrapped');
+  });
+
+  test('oversized model arrays and text are clamped instead of rejecting the edition', () => {
+    const normalized = normalizeEditorialPayload({
+      ...draft({ title: 'T'.repeat(180) }),
+      sections: Array.from({ length: 10 }, (_, section) => ({ heading: `Section ${section}`, paragraphs: Array.from({ length: 10 }, (_, paragraph) => `Paragraph ${paragraph}`) })),
+      checklist: Array.from({ length: 9 }, (_, index) => `Cue ${index}`),
+      infographic: { kind: 'bars', title: 'Rhythm', caption: '', source: 'Owner data', items: Array.from({ length: 10 }, (_, index) => ({ label: `Item ${index}`, detail: '', value: String(index + 1), valueLabel: `${index + 1}` })) },
+    });
+    expect(normalized.draft.title).toHaveLength(160);
+    expect(normalized.draft.sections).toHaveLength(8);
+    expect(normalized.draft.sections[0].paragraphs).toHaveLength(8);
+    expect(normalized.draft.checklist).toHaveLength(6);
+    expect(normalized.draft.infographic.items).toHaveLength(8);
+    expect(normalized.draft.infographic.items[2].value).toBe(3);
+    expect(normalized.repairs).toContain('sections.truncated');
+    expect(normalized.repairs).toContain('checklist.truncated');
+  });
+
+  test('incomplete sourced modules are omitted with an explicit owner check', () => {
+    const finalized = finalizeEditorialDraft(draft({
+      floorFact: { text: 'Unsupported fact', source: '', sourceUrl: '' },
+      research: { title: 'Study', finding: 'Unsupported finding', citation: '', sourceUrl: '', takeaway: '' },
+      infographic: { kind: 'bars', title: 'Guess', caption: '', source: '', items: [{ label: 'Guess', detail: '', value: 50, valueLabel: '50%' }] },
+    }));
+    expect(finalized.floorFact.text).toBe('');
+    expect(finalized.research.finding).toBe('');
+    expect(finalized.infographic.kind).toBe('none');
+    expect(finalized.checks.some(check => check.includes('floor fact'))).toBe(true);
+    expect(finalized.checks.some(check => check.includes('research capsule'))).toBe(true);
+    expect(finalized.checks.some(check => check.includes('Numerical bars'))).toBe(true);
   });
 });

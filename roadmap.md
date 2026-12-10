@@ -1,4 +1,11 @@
-# Current request: visual editorial studio
+# Current request: resilient sourced editorial generation
+- [x] Normalize scholarly links and harmless model formatting, clamp oversized content, and log safe validation diagnostics without rejecting otherwise usable editions.
+- [x] Make omitted source modules explicit in owner review and verify real sourced generation without publishing or sending.
+- [x] Run focused regression tests, deploy, and verify the owner flow and responsive preview.
+
+A real owner edition with research, floor fact, checklist and mailbag completed successfully; its cited ACE source rendered as a direct link. DOI, PubMed, bare-domain, HTTP, Markdown and fenced-JSON normalization are covered by 12 passing tests. Desktop and 390px source review show both research and floor-fact links with no overflow or browser errors. No article was published and no email was sent.
+
+# Previous request: visual editorial studio
 - [x] Added six editorial-angle pills and optional sourced facts, web-checked research capsules, qualitative/quantitative visual explainers, coaching lists and a next-edition reader question; unsafe markup/links and unsourced numerical bars are omitted.
 - [x] Added a separate owner-triggered image step with realistic kettlebell, whole-food, recovery or custom still-life directions; images are saved to public blog storage while authentic Drake photography remains the lead visual.
 - [x] Verified real signed-in draft and image generation (both 200), a valid 1536×1024 WebP, five generated modules and a research link; checked settled article/email previews and mobile layout without overflow, clean Markdown-link rendering and unpublished editor handoff. Seven focused tests and targeted lint pass; no article was published and no email was sent.

@@ -4,12 +4,12 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { brandedEmail, emailButton } from '../_shared/emailDesign.ts';
-import { EDITORIAL_ANGLES, EDITORIAL_FEATURES, EDITORIAL_SCHEMA, EDITORIAL_INSTRUCTIONS, editorialHtml, editorialEmailModules, editorialEmailParagraph, type EditorialDraft, type EditorialVisual } from './policy.ts';
+import { EDITORIAL_ANGLES, EDITORIAL_FEATURES, EDITORIAL_SCHEMA, EDITORIAL_INSTRUCTIONS, editorialHtml, editorialEmailModules, editorialEmailParagraph, finalizeEditorialDraft, normalizeEditorialPayload, parseEditorialJson, type EditorialDraft, type EditorialVisual } from './policy.ts';
 
 const httpsOrEmpty = z.string().max(2000).refine(value => !value || value.startsWith('https://'));
 const draftSchema = z.object({
   title: z.string().min(5).max(160), seoTitle: z.string().max(160), excerpt: z.string().min(10).max(600), angle: z.string().max(1000),
-  sections: z.array(z.object({ heading: z.string().max(180), paragraphs: z.array(z.string().max(4000)).min(1).max(8) })).min(2).max(8),
+  sections: z.array(z.object({ heading: z.string().max(180), paragraphs: z.array(z.string().max(4000)).min(1).max(8) })).min(1).max(8),
   newsletter: z.object({ subject: z.string().max(160), preheader: z.string().max(250), heading: z.string().max(180), paragraphs: z.array(z.string().max(3000)).min(1).max(8) }),
   floorFact: z.object({ text: z.string().max(1200), source: z.string().max(500), sourceUrl: httpsOrEmpty }),
   research: z.object({ title: z.string().max(300), finding: z.string().max(1600), citation: z.string().max(700), sourceUrl: httpsOrEmpty, takeaway: z.string().max(1000) }),
@@ -29,16 +29,6 @@ const requestSchema = z.object({
 });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const buckets = new Map<string, number[]>();
-const emptyModules = {
-  floorFact: { text: '', source: '', sourceUrl: '' },
-  research: { title: '', finding: '', citation: '', sourceUrl: '', takeaway: '' },
-};
-function normalizeDraft(draft: EditorialDraft): EditorialDraft {
-  if (draft.floorFact.text && (!draft.floorFact.source || !draft.floorFact.sourceUrl)) draft.floorFact = emptyModules.floorFact;
-  if (draft.research.finding && (!draft.research.citation || !draft.research.sourceUrl)) draft.research = emptyModules.research;
-  if (draft.infographic.kind === 'bars' && (!draft.infographic.source || !draft.infographic.items.length || draft.infographic.items.some(item => item.value < 0))) draft.infographic = { kind: 'none', title: '', caption: '', source: '', items: [] };
-  return draft;
-}
 function renderEdition(draft: EditorialDraft, style: 'editorial' | 'personal', photo: string, visual?: EditorialVisual) {
   const slug = draft.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const articleUrl = `https://www.drake.fitness/insights/${slug}`;
@@ -103,9 +93,21 @@ Deno.serve(async req => {
     });
     let text = '';
     for await (const event of stream) if (event.type === 'response.output_text.delta') text += event.delta;
-    const result = draftSchema.safeParse(JSON.parse(text));
-    if (!result.success) return json({ error: 'The edition could not be validated. Your topic and notes are preserved.' }, 502);
-    return json(renderEdition(normalizeDraft(result.data), parsed.data.style, parsed.data.photo));
+    let payload: unknown;
+    try {
+      payload = parseEditorialJson(text);
+    } catch {
+      console.error('editorial response JSON parse failed', JSON.stringify({ responseLength: text.length }));
+      return json({ error: 'The edition response was incomplete. Please try again; your topic and notes are preserved.' }, 502);
+    }
+    const normalized = normalizeEditorialPayload(payload);
+    if (normalized.repairs.length) console.warn('editorial response normalized', JSON.stringify({ repairs: normalized.repairs }));
+    const result = draftSchema.safeParse(normalized.draft);
+    if (!result.success) {
+      console.error('editorial response validation failed', JSON.stringify({ issues: result.error.issues.map(issue => ({ path: issue.path.join('.'), code: issue.code })) }));
+      return json({ error: 'The edition was missing part of its main article or newsletter. Please try again; your topic and notes are preserved.' }, 502);
+    }
+    return json(renderEdition(finalizeEditorialDraft(result.data), parsed.data.style, parsed.data.photo));
   } catch (error) {
     if (error instanceof GatewayError) {
       console.error('editorial gateway', error.code, error.ids);
