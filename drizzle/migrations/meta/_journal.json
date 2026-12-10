@@ -393,6 +393,13 @@
       "when": 1796871665648,
       "tag": "0055_import_prior_classes",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796872360482,
+      "tag": "0056_member_comms_lock_and_historical_attendance",
+      "breakpoints": true
     }
   ]
 }

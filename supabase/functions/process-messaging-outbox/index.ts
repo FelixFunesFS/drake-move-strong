@@ -42,6 +42,16 @@ async function authorize(req: Request, db: Db, serviceKey: string) {
   return { all: held.has("admin") || held.has("coach"), admin: held.has("admin"), email: data.user.email ?? null, userId: data.user.id };
 }
 
+async function isLockExempt(db: any, userId: string | null, email: string) {
+  const address = (email ?? "").toLowerCase();
+  if (!address) return false;
+  const { data: test } = await db.from("test_accounts").select("email").eq("email", address).maybeSingle();
+  if (test) return true;
+  if (!userId) return false;
+  const { data: roles } = await db.from("user_roles").select("role").eq("user_id", userId).in("role", ["admin", "coach", "front_desk"]);
+  return (roles ?? []).length > 0;
+}
+
 async function sendEmail(message: { to: string; subject: string; html: string; text: string; headers?: Record<string, string>; attachments?: { filename: string; content: string }[]; cc?: string[]; idempotencyKey?: string }) {
   const lovableKey = Deno.env.get("LOVABLE_API_KEY");
   const resendKey = Deno.env.get("RESEND_API_KEY");
@@ -211,7 +221,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  const { data: settings } = await db.from("app_settings").select("sms_sending_enabled,sms_sender_number,marketing_daily_cap").eq("id", 1).maybeSingle();
+  const { data: settings } = await db.from("app_settings").select("sms_sending_enabled,sms_sender_number,marketing_daily_cap,member_communications_locked").eq("id", 1).maybeSingle();
   const { data: claimed, error: claimError } = await db.rpc("claim_domain_events", { _limit: caller.all ? 40 : 10, _user_id: caller.all ? null : caller.userId });
   if (claimError) { console.error("Claim failed:", claimError.message); return json({ error: "Could not read the message queue" }, 500); }
 
@@ -288,6 +298,13 @@ Deno.serve(async (req) => {
       const template = templates.get(activeKey);
       if (!template || !template.is_active) { await finish(event.id, "skipped", "template_off"); counts.skipped++; continue; }
 
+      // Pre-launch lock: only staff and test accounts receive member messages; website intake receipts and owner copies still go out.
+      if (settings?.member_communications_locked !== false && !intake && !(await isLockExempt(db, event.user_id, recipient))) {
+        await db.from("message_deliveries").insert({ domain_event_id: event.id, user_id: event.user_id, channel: "email", template_key: activeKey, recipient, provider: "system", status: "suppressed", suppression_reason: "prelaunch_lock", category: template.category });
+        await finish(event.id, "processed", "prelaunch_lock");
+        counts.suppressed++;
+        continue;
+      }
       const now = new Date();
       const decision = canSendMessage({ channel: "email", category: template.category, preferences: prefs, smsSendingEnabled: Boolean(settings?.sms_sending_enabled), recipient, now });
       if (!decision.allowed) {

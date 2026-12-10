@@ -80,6 +80,7 @@ export type Database = {
           late_cancel_enabled: boolean
           late_cancel_hours: number
           marketing_daily_cap: number
+          member_communications_locked: boolean
           online_class_capacity: number
           pilot_mode: boolean
           public_schedule_source: string
@@ -104,6 +105,7 @@ export type Database = {
           late_cancel_enabled?: boolean
           late_cancel_hours?: number
           marketing_daily_cap?: number
+          member_communications_locked?: boolean
           online_class_capacity?: number
           pilot_mode?: boolean
           public_schedule_source?: string
@@ -127,6 +129,7 @@ export type Database = {
           late_cancel_enabled?: boolean
           late_cancel_hours?: number
           marketing_daily_cap?: number
+          member_communications_locked?: boolean
           online_class_capacity?: number
           pilot_mode?: boolean
           public_schedule_source?: string
@@ -1655,6 +1658,37 @@ export type Database = {
           question?: string
           sort_order?: number | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      historical_attendance: {
+        Row: {
+          classes: number
+          email: string
+          first_attended: string | null
+          full_name: string | null
+          imported_at: string
+          last_attended: string | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          classes?: number
+          email: string
+          first_attended?: string | null
+          full_name?: string | null
+          imported_at?: string
+          last_attended?: string | null
+          source?: string
+        }
+        Update: {
+          classes?: number
+          email?: string
+          first_attended?: string | null
+          full_name?: string | null
+          imported_at?: string
+          last_attended?: string | null
+          source?: string
         }
         Relationships: []
       }
