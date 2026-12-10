@@ -1,5 +1,11 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: quiet chart-first Studio Pulse
+- [x] Keep reports mounted through period updates and retain correctly labelled previous data on slow or failed requests.
+- [x] Make hybrid attendance chart-first with local breakdown/order, optional data/CSV and client drawers.
+- [x] Removed the exact 11 website + 1 chat inquiry from the active queue; preserved past-message review/restore and future alerts.
+- [x] Verified owner slow/rapid/failed updates, Saturday, order, CSV, client drawer and past inquiries at 1189/768/390/320px; no overflow or runtime errors, 16 tests and targeted lint pass, build clean; lock true, events 42/deliveries 32 unchanged.
+
 ## Current request: focused Studio Pulse layout
 - [x] Consolidate client totals into one ribbon and attendance into one period-controlled section; place comparison/order inside the class table and collapse data notes/settings.
 - [x] Verified the real owner view, intro drill-down/back, period changes, Saturday in the 28-day table, lowest-average sort, CSV download and collapsed notes at 1189/768/390/320px; no page overflow or runtime errors, 14 focused tests pass and preview build is clean. No client or communication data was changed.

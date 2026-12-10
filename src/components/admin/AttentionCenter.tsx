@@ -61,7 +61,7 @@ export function AttentionCenter({ queue }: { queue: AttentionQueue }) {
   const [clearing, setClearing] = useState(false);
   const moveConsultation = useMoveConsultation();
   const setStatus = useEnquiryStatus();
-  const excluded = useQuery({ queryKey: ['excluded-enquiries'], queryFn: () => fetchEnquiries(['spam', 'test']), enabled: reviewExcluded });
+  const excluded = useQuery({ queryKey: ['excluded-enquiries'], queryFn: () => fetchEnquiries(['spam', 'test', 'handled', 'contacted']), enabled: reviewExcluded });
   useEffect(() => {
     if (focused) { setShowAll(true); document.getElementById(`inquiry-${focused}`)?.scrollIntoView({ block: 'center' }); }
   }, [focused, queue.enquiries]);
@@ -124,13 +124,13 @@ export function AttentionCenter({ queue }: { queue: AttentionQueue }) {
         onConfirm={() => setStatus.mutate({ items: queue.enquiries, handled: true }, { onSuccess: () => { toast.success('Messages cleared'); setClearing(false); setShowAll(false); } })}
       />
     </section>)}
-    <Button size="sm" variant="link" className="justify-self-start px-0" onClick={() => setReviewExcluded(true)}>Review ignored messages</Button>
+    <Button size="sm" variant="link" className="justify-self-start px-0" onClick={() => setReviewExcluded(true)}>Review past & ignored messages</Button>
     <Dialog open={reviewExcluded} onOpenChange={setReviewExcluded}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Ignored messages</DialogTitle><DialogDescription>Spam and test submissions are kept here. Restore an inquiry to Needs attention.</DialogDescription></DialogHeader>
-        {excluded.isLoading ? <p role="status">Loading messages…</p> : excluded.isError ? <div role="alert"><p>Messages could not be loaded.</p><Button variant="outline" onClick={() => excluded.refetch()}>Try again</Button></div> : excluded.data?.length ? <ul className="divide-y">{excluded.data.map(item => <Item key={item.key} icon={Inbox} kicker={item.status === 'test' ? 'Test submission' : 'Ignored'} title={item.name} when={formatStudio(item.created_at, { month: 'short', day: 'numeric', year: 'numeric' })} actions={<Button size="sm" variant="outline" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ items: [item], status: 'new' }, { onSuccess: () => toast.success('Inquiry restored', { action: { label: 'Undo', onClick: () => setStatus.mutate({ items: [item], restore: true }) } }) })}>Restore</Button>}>
+        <DialogHeader><DialogTitle>Past & ignored messages</DialogTitle><DialogDescription>Handled, hidden, spam and test submissions are preserved here. Restore an inquiry to Needs attention.</DialogDescription></DialogHeader>
+        {excluded.isLoading ? <p role="status">Loading messages…</p> : excluded.isError ? <div role="alert"><p>Messages could not be loaded.</p><Button variant="outline" onClick={() => excluded.refetch()}>Try again</Button></div> : excluded.data?.length ? <ul className="divide-y">{excluded.data.map(item => <Item key={item.key} icon={Inbox} kicker={item.status === 'test' ? 'Test submission' : item.status === 'spam' ? 'Ignored' : 'Past inquiry'} title={item.name} when={formatStudio(item.created_at, { month: 'short', day: 'numeric', year: 'numeric' })} actions={<Button size="sm" variant="outline" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ items: [item], status: 'new' }, { onSuccess: () => toast.success('Inquiry restored', { action: { label: 'Undo', onClick: () => setStatus.mutate({ items: [item], restore: true }) } }) })}>Restore</Button>}>
           {item.message && <Message text={item.message} />}
-        </Item>)}</ul> : <p className="text-muted-foreground">No ignored messages.</p>}
+        </Item>)}</ul> : <p className="text-muted-foreground">No past or ignored messages.</p>}
       </DialogContent>
     </Dialog>
     </>

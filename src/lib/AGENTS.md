@@ -6,3 +6,5 @@
 - Owner Today receives `studio_baseline` from `admin_report` using the explicit schedule-source cutover switch and the same snapshot metrics as Studio Pulse; never infer cutover from zero memberships or the communication lock, add imported clients to native counts, or estimate missing revenue.
 
 - Coach hybrid slots use `groupHybridClasses` only after staff scope, pairing unambiguous matching Studio/Zoom names, start/end and coach; keep capacity, attendance, cancellations and workout history session-specific so grouping never changes permissions or merges reservations.
+
+- Studio Pulse channel chart averages share the database combined recorded-session denominator; never divide by calendar days or merge channel denominators, so missing classes do not skew comparisons.
