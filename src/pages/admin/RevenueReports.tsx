@@ -35,7 +35,7 @@ export default function Reports() {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const snapshotSource = params.get('source') !== 'app';
-  const tab = TABS.some(item => item.value === params.get('tab')) ? params.get('tab')! : 'revenue';
+  const tab = TABS.find(item => item.value === params.get('tab'))?.value ?? 'revenue';
   const [preset, setPreset] = useState<RangePreset>('last28');
   const today = studioDateKey(new Date());
   const [custom, setCustom] = useState({ from: addDaysToKey(today, -27), to: today });
@@ -66,11 +66,13 @@ export default function Reports() {
     <>
       <SEO title="Reports" description="Revenue, memberships, intro funnel, attendance, retention and payroll for Drake Fitness." />
       <div className="space-y-6">
-        <div>
-          <h1 className="font-hero text-3xl uppercase md:text-4xl">Studio Pulse</h1>
-          <p className="mt-1 text-muted-foreground">{snapshotSource ? 'The studio’s attendance, memberships and passes from PunchPass.' : 'App payment, membership and booking activity.'}</p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0"><h1 className="font-hero text-3xl uppercase md:text-4xl">Studio Pulse</h1><p className="mt-1 text-muted-foreground">{snapshotSource ? 'Attendance, current clients and class performance.' : 'App payment, membership and booking activity.'}</p></div>
+          <details className="w-full sm:w-64">
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Report settings</summary>
+            <div className="space-y-2 pt-2"><Label>Data source</Label><Select value={snapshotSource ? 'punchpass' : 'app'} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('source', value); return next; })}><SelectTrigger aria-label="Report data source"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="punchpass">PunchPass CSV snapshot</SelectItem><SelectItem value="app">App activity (test / live)</SelectItem></SelectContent></Select></div>
+          </details>
         </div>
-        <div className="max-w-sm space-y-2"><Label>Data source</Label><Select value={snapshotSource ? 'punchpass' : 'app'} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('source', value); return next; })}><SelectTrigger aria-label="Report data source"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="punchpass">PunchPass CSV snapshot</SelectItem><SelectItem value="app">App activity (test / live)</SelectItem></SelectContent></Select></div>
         {snapshotSource ? <PunchPassPulse /> : <>
         <p role="status" className="text-sm text-muted-foreground">These reports contain app activity only, not PunchPass memberships, payments or attendance. Choose PunchPass CSV snapshot for the pre-cutover studio baseline.</p>
         <div className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2 xl:grid-cols-4">

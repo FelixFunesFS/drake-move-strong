@@ -48,15 +48,16 @@ export const StatGrid = ({ children }: { children: ReactNode }) => <div classNam
 export interface Column<T> { label: string; value: (row: T) => string | number | null | undefined; align?: 'right'; csv?: (row: T) => string | number | null | undefined; render?: (row: T) => ReactNode }
 
 /** Every report table can be downloaded as a spreadsheet file with the same columns. */
-export function ReportTable<T>({ title, description, columns, rows, filename, empty }: { title: string; description?: string; columns: Column<T>[]; rows: T[]; filename: string; empty: string }) {
+export function ReportTable<T>({ title, description, columns, rows, filename, empty, toolbar }: { title: string; description?: string; toolbar?: ReactNode; columns: Column<T>[]; rows: T[]; filename: string; empty: string }) {
   return (
-    <section className="space-y-3">
+    <section className="min-w-0 space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><h3 className="font-hero text-lg uppercase">{title}</h3>{description && <p className="text-sm text-muted-foreground">{description}</p>}</div>
         <Button variant="outline" size="sm" disabled={rows.length === 0} onClick={() => downloadCsv(filename, columns.map(column => column.label), rows.map(row => columns.map(column => (column.csv ?? column.value)(row))))}><Download className="h-4 w-4" />Export CSV</Button>
       </div>
+      {toolbar && <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-muted/40 p-3 text-foreground">{toolbar}</div>}
       {rows.length === 0 ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{empty}</p> : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-xl border bg-card text-foreground">
           <Table>
             <TableHeader><TableRow>{columns.map(column => <TableHead key={column.label} className={column.align === 'right' ? 'text-right' : undefined}>{column.label}</TableHead>)}</TableRow></TableHeader>
             <TableBody>{rows.map((row, index) => <TableRow key={index}>{columns.map(column => <TableCell key={column.label} className={column.align === 'right' ? 'text-right tabular-nums' : undefined}>{column.render ? column.render(row) : column.value(row) ?? '—'}</TableCell>)}</TableRow>)}</TableBody>

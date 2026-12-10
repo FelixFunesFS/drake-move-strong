@@ -2,3 +2,4 @@
 - Portal status sections that only matter when something is wrong (e.g. Owner "Needs attention") render only when non-empty, in the `urgency` tone; the all-clear state is a small header pill. Key-number blocks may use one `app-spotlight` glow per view instead of a card.
 
 - Portal secondary content uses the existing tabs or explicit disclosures rather than stacked duplicate sections; keep urgent payment notices and the next-class action visible, so compact layouts do not hide recovery or the primary task.
+- Studio Pulse keeps one attendance period above its metrics, comparisons and trend; report-table toolbars own comparison/sort controls, while client drill-downs retain independent current-base counts, preventing disconnected filters and duplicate summaries.

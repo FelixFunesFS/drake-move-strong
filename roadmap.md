@@ -1,5 +1,9 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: focused Studio Pulse layout
+- [x] Consolidate client totals into one ribbon and attendance into one period-controlled section; place comparison/order inside the class table and collapse data notes/settings.
+- [x] Verified the real owner view, intro drill-down/back, period changes, Saturday in the 28-day table, lowest-average sort, CSV download and collapsed notes at 1189/768/390/320px; no page overflow or runtime errors, 14 focused tests pass and preview build is clean. No client or communication data was changed.
+
 ## Current request: owner overview reporting authority
 - [x] Share verified snapshot membership/pass tiers with Today until explicit schedule cutover; preserve native finances, accounts and bookings separately and show unavailable rather than zero when exports are missing.
 - [x] Label app-only reports and newest app accounts clearly; never estimate PunchPass revenue from missing prices or change communication settings.
