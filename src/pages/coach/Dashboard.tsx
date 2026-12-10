@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, ChevronRight, ClipboardList, MapPin, Monitor, MonitorPlay, Star, Users } from 'lucide-react';
+import { Calendar, ChevronRight, ClipboardList, MapPin, Monitor, MonitorPlay, Star } from 'lucide-react';
 import { RosterFlagChips } from '@/components/coach/RosterFlagChips';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
@@ -10,11 +10,12 @@ import { useAuth } from '@/contexts/LazyAuthContext';
 import { useRosterFlags } from '@/hooks/useRosterFlags';
 import { useActiveDisplays, useClassPlans } from '@/hooks/useWorkouts';
 import { supabase } from '@/integrations/supabase/client';
+import { groupHybridClasses, slotWorkoutSession } from '@/lib/hybridClasses';
 import { rosterPath, runsSession } from '@/lib/sessionStaff';
 import { formatClassDay, formatClassDayLong, formatClassStart, formatClassTime, studioDateKey } from '@/lib/studioTime';
 
 interface Session {
-  id: string; start_time: string; end_time: string; capacity: number; booked_count: number | null; coach_id: string | null;
+  id: string; start_time: string; end_time: string; capacity: number; booked_count: number | null; instructor_name: string | null; coach_id: string | null;
   classes: { coach_id: string | null; is_online: boolean | null; class_types: { name: string } };
 }
 interface Period { classes: number; covered: number; checked_in: number }
@@ -39,7 +40,7 @@ export default function CoachDashboard() {
       if (!user) return [];
       const { data, error } = await supabase
         .from('class_schedules')
-        .select('id,start_time,end_time,capacity,booked_count,coach_id,classes!inner(coach_id,is_online,class_types!inner(name))')
+        .select('id,start_time,end_time,capacity,booked_count,instructor_name,coach_id,classes!inner(coach_id,is_online,class_types!inner(name))')
         .eq('status', 'scheduled')
         .gte('end_time', new Date().toISOString())
         .lte('start_time', new Date(Date.now() + 7 * 86_400_000).toISOString())
@@ -96,13 +97,16 @@ export default function CoachDashboard() {
 
   const now = Date.now();
   const todayKey = studioDateKey(new Date());
-  const [next, ...later] = sessions.data ?? [];
-  const todayCount = (sessions.data ?? []).filter(session => studioDateKey(session.start_time) === todayKey).length;
-  const nextPlan = next ? plans.data?.get(next.id) : undefined;
-  const flags = useRosterFlags(next ? [next.id] : []);
+  const [nextSlot, ...later] = groupHybridClasses(sessions.data ?? []);
+  const next = nextSlot?.primary;
+  const todayCount = groupHybridClasses(sessions.data ?? []).filter(slot => studioDateKey(slot.primary.start_time) === todayKey).length;
+  const flags = useRosterFlags(nextSlot?.sessions.map(session => session.id) ?? []);
   const displays = useActiveDisplays();
-  const live = next ? displays.data?.get(next.id) : undefined;
+  const workoutSession = nextSlot ? slotWorkoutSession(nextSlot, displays.data, plans.data) : undefined;
+  const nextPlan = workoutSession ? plans.data?.get(workoutSession.id) : undefined;
+  const live = workoutSession ? displays.data?.get(workoutSession.id) : undefined;
   const where = (session: Session) => (session.classes.is_online ? 'Zoom' : 'Studio');
+  const workoutConflict = nextSlot && (new Set(nextSlot.sessions.map(s => plans.data?.get(s.id)?.templateId).filter(Boolean)).size > 1 || nextSlot.sessions.filter(s => displays.data?.has(s.id)).length > 1);
 
   return (
     <>
@@ -141,21 +145,20 @@ export default function CoachDashboard() {
               <h2 className="mt-2 text-balance font-hero text-2xl uppercase leading-tight md:text-3xl">{next.classes.class_types.name}</h2>
               <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
                 <span className="flex items-center gap-1.5"><Calendar className="h-4 w-4" aria-hidden />{formatClassStart(next.start_time)} ET</span>
-                <span className="flex items-center gap-1.5">{next.classes.is_online ? <Monitor className="h-4 w-4" aria-hidden /> : <MapPin className="h-4 w-4" aria-hidden />}{where(next)}</span>
-                <span className="flex items-center gap-1.5"><Users className="h-4 w-4" aria-hidden />{next.booked_count ?? 0}/{next.capacity} booked</span>
+                {nextSlot?.sessions.map(lane => <span key={lane.id} className="flex items-center gap-1.5">{lane.classes.is_online ? <Monitor className="h-4 w-4" aria-hidden /> : <MapPin className="h-4 w-4" aria-hidden />}{where(lane)} · {lane.booked_count ?? 0}/{lane.capacity} booked</span>)}
               </p>
-              <RosterFlagChips flags={flags.data?.get(next.id)} className="mt-3" />
+              {nextSlot?.sessions.map(lane => <div key={lane.id} className="mt-2"><RosterFlagChips flags={flags.data?.get(lane.id)} />{(flags.data?.get(lane.id)?.firstTimers ?? 0) + (flags.data?.get(lane.id)?.healthNotes ?? 0) + (flags.data?.get(lane.id)?.milestones ?? 0) > 0 && <p className="text-xs text-muted-foreground">{where(lane)}</p>}</div>)}
               <p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground">
                 <ClipboardList className="h-4 w-4 shrink-0" aria-hidden />
-                {nextPlan ? <span>Planned workout: <span className="font-semibold text-foreground">{nextPlan.title}</span></span> : 'No workout planned yet'}
+                {workoutConflict ? 'Different workouts by audience' : nextPlan ? <span>Planned workout: <span className="font-semibold text-foreground">{nextPlan.title}</span></span> : 'No workout planned yet'}
               </p>
               <div className="mt-5 grid gap-2 sm:flex sm:flex-wrap">
                 <Button variant="gold" className="h-12 w-full px-5 sm:w-auto" asChild><Link to={rosterPath(next.id, next.start_time)}>Roster and check-in</Link></Button>
-                <Button variant="outline" className="h-12 w-full px-5 sm:w-auto" asChild>
+                {!workoutConflict && <Button variant="outline" className="h-12 w-full px-5 sm:w-auto" asChild>
                   {live
                     ? <Link to={`/coach/remote/${live.id}`}><MonitorPlay className="h-4 w-4" aria-hidden />Workout remote</Link>
-                    : <Link to={`${rosterPath(next.id, next.start_time)}&present=${next.id}`}><MonitorPlay className="h-4 w-4" aria-hidden />Present workout</Link>}
-                </Button>
+                    : <Link to={`${rosterPath(next.id, next.start_time)}&present=${workoutSession?.id ?? next.id}`}><MonitorPlay className="h-4 w-4" aria-hidden />Present workout</Link>}
+                </Button>}
               </div>
             </>
           )}
@@ -175,17 +178,12 @@ export default function CoachDashboard() {
               {sessions.isError && failed('Your classes')}
               {sessions.data && later.length === 0 && <p className="py-4 text-center text-muted-foreground">{next ? 'Nothing else is scheduled this week.' : 'No classes scheduled.'}</p>}
               <ul className="divide-y">
-                {later.slice(0, 6).map(session => (
-                  <li key={session.id}>
-                    <Link to={rosterPath(session.id, session.start_time)} className="flex min-h-14 items-center justify-between gap-3 rounded-md py-2 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium">{session.classes.class_types.name}</span>
-                        <span className="block text-sm text-muted-foreground">
-                          {studioDateKey(session.start_time) === todayKey ? 'Today' : formatClassDay(session.start_time)} · {formatClassTime(session.start_time)} ET · {where(session)}
-                          {plans.data?.has(session.id) ? ' · workout planned' : ''}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{session.booked_count ?? 0}/{session.capacity}</span>
+                {later.slice(0, 6).map(slot => (
+                  <li key={slot.id}>
+                    <Link to={rosterPath(slot.id, slot.primary.start_time)} className="flex min-h-14 flex-col justify-center gap-1 rounded-md py-3 hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <span className="break-words font-medium">{slot.title}</span>
+                      <span className="text-sm text-muted-foreground">{studioDateKey(slot.primary.start_time) === todayKey ? 'Today' : formatClassDay(slot.primary.start_time)} · {formatClassTime(slot.primary.start_time)} ET</span>
+                      <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-muted-foreground">{slot.sessions.map(lane => <span key={lane.id}>{where(lane)} {lane.booked_count ?? 0}/{lane.capacity}{plans.data?.has(lane.id) ? ' · workout planned' : ''}</span>)}</span>
                     </Link>
                   </li>
                 ))}

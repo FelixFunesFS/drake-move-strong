@@ -468,3 +468,9 @@ Email refresh verification: 47 current editable templates, 12 nurture emails, on
 - [x] Import emails are trimmed/lowercased; suspicious provider domains are held for review, never silently corrected or applied to existing staged clients. Removed unsafe nullable assertions in the touched reader.
 - [x] All 31 focused tests pass; signed-in roster and FAQ checked on phone/desktop, no phone overflow or page errors, preview build OK. Events remain 42, deliveries 32, communications locked. Saved changes in the request commit.
 - [!] Broader cutover decisions remain outside these four fixes: live payment readiness, final export refresh, verified mismatched client addresses and any change to the cancellation penalty. No payment, campaign, attendance history or communications-release setting changed.
+
+## Current request: hybrid coach view
+- [x] Group matching Studio and Zoom sessions in Today and My Classes, with both rosters visible together and separate capacities/check-ins.
+- [x] Provide one workout launcher with safe handling for conflicting plans/live screens; retain session-specific history and cancellation.
+- [x] Twelve focused tests and targeted lint pass; real signed-in paired class/rosters, Present and Plan dialogs, Today and 390/768/1189px checked without overflow or page errors. Communications locked; events 42, deliveries 32, bookings 6 unchanged. ClassPass remains external.
+- [!] Attendance writes and loading a new workout were not exercised: checked classes have no app reservations, and checks intentionally did not change real bookings/displays. Grouping does not duplicate workout history onto the Zoom session.

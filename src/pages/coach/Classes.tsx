@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, ClipboardList, Loader2, MapPin, Monitor, MonitorPlay, Users } from 'lucide-react';
+import { Calendar, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { RosterFlagChips } from '@/components/coach/RosterFlagChips';
-import { SessionRoster } from '@/components/coach/SessionRoster';
+import { HybridClassCard, type CoachSession as Session } from '@/components/coach/HybridClassCard';
+import { groupHybridClasses } from '@/lib/hybridClasses';
 import { SEO } from '@/components/SEO';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ClassWeekStrip } from '@/components/schedule/ClassWeekStrip';
 import { useClassDate } from '@/hooks/useClassDate';
@@ -23,11 +21,6 @@ import { flushQueuedMessages } from '@/lib/messagingClient';
 import { runsSession } from '@/lib/sessionStaff';
 import { addDaysToKey, formatClassDay, formatClassDayLong, formatClassTime, studioDateKey } from '@/lib/studioTime';
 
-interface Session {
-  id: string; start_time: string; end_time: string; capacity: number; booked_count: number | null; status: string | null;
-  instructor_name: string | null; coach_id: string | null; cancellation_reason: string | null;
-  classes: { coach_id: string | null; is_online: boolean | null; location: string | null; class_types: { name: string } };
-}
 export default function CoachClasses() {
   const { user, isAdmin } = useAuth();
   const queryClient = useQueryClient();
@@ -78,9 +71,9 @@ export default function CoachClasses() {
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const now = Date.now();
+  const grouped = groupHybridClasses(sessions.data ?? []);
   const shown = (sessions.data ?? []).filter(session => studioDateKey(session.start_time) === classDate.date);
-  const counts = (sessions.data ?? []).reduce<Record<string, number>>((totals, session) => { const key = studioDateKey(session.start_time); totals[key] = (totals[key] ?? 0) + 1; return totals; }, {});
+  const counts = grouped.reduce<Record<string, number>>((totals, slot) => { const key = studioDateKey(slot.primary.start_time); totals[key] = (totals[key] ?? 0) + 1; return totals; }, {});
   const flags = useRosterFlags(shown.filter(session => session.status !== 'cancelled').map(session => session.id));
 
   return (
@@ -103,54 +96,13 @@ export default function CoachClasses() {
           {shown.length > 0 && (
             <section className="space-y-3">
               <h2 className="font-hero text-lg uppercase">{formatClassDayLong(shown[0].start_time)}</h2>
-              {shown.map(session => {
-                const booked = session.booked_count ?? 0;
-                const started = new Date(session.start_time).getTime() <= now;
-                const cancelled = session.status === 'cancelled';
-                const over = new Date(session.end_time).getTime() < now;
-                const live = displays.data?.get(session.id);
-                const plan = plans.data?.get(session.id) ?? null;
-                return (
-                  <Card key={session.id} className="shadow-card">
-                    <CardContent className="py-4">
-                      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                        <div>
-                          <p className="text-lg font-semibold">{session.classes.class_types.name}</p>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                            <span>{formatClassTime(session.start_time)} – {formatClassTime(session.end_time)} ET</span>
-                            <span className="flex items-center gap-1"><Users className="h-4 w-4" />{booked}/{session.capacity} booked</span>
-                            <span className="flex items-center gap-1">{session.classes.is_online ? <Monitor className="h-4 w-4" /> : <MapPin className="h-4 w-4" />}{session.classes.is_online ? 'Zoom' : 'Studio'}</span>
-                            {session.instructor_name && <span>{session.instructor_name}</span>}
-                          </div>
-                          {!cancelled && <RosterFlagChips flags={flags.data?.get(session.id)} className="mt-2" />}
-                          {cancelled && <p className="mt-2 text-sm text-destructive">Cancelled: {session.cancellation_reason}</p>}
-                          {live && !cancelled && <p className="mt-2 text-sm font-medium text-link">On the studio screen: {live.title}</p>}
-                          {!cancelled && !over && (
-                            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
-                              <ClipboardList className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                              {plan
-                                ? <span><span className="text-muted-foreground">Planned:</span> <span className="font-medium">{plan.title}</span>{plan.minutes ? <span className="text-muted-foreground"> · about {plan.minutes} min</span> : null}</span>
-                                : <span className="text-muted-foreground">No workout planned</span>}
-                              <Button variant="link" className="h-11 px-1 text-link sm:h-9" onClick={() => setPlanFor(session)}>{plan ? 'Change plan' : 'Plan one'}</Button>
-                            </p>
-                          )}
-                          {plan?.note && !cancelled && <p className="mt-1 max-w-prose rounded-lg bg-muted px-3 py-2 text-sm"><span className="font-medium">Handoff note:</span> {plan.note}</p>}
-                        </div>
-                        {cancelled ? <Badge variant="destructive">Cancelled</Badge> : (
-                          <div className="flex flex-wrap gap-2 md:shrink-0 md:justify-end lg:flex-nowrap">
-                            <Button size="sm" variant={openId === session.id ? 'default' : 'outline'} aria-expanded={openId === session.id} onClick={() => setOpenId(openId === session.id ? null : session.id)}>{openId === session.id ? 'Hide roster' : 'Roster & check-in'}</Button>
-                            {live
-                              ? <Button size="sm" variant="outline" asChild><Link to={`/coach/remote/${live.id}`}><MonitorPlay className="mr-1.5 h-4 w-4" />Workout remote</Link></Button>
-                              : !over && <Button size="sm" variant="outline" onClick={() => setPresentFor(session.id)}><MonitorPlay className="mr-1.5 h-4 w-4" />Present workout</Button>}
-                            {!started && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setCancelTarget(session)}>Cancel class</Button>}
-                          </div>
-                        )}
-                      </div>
-                      {openId === session.id && !cancelled && <SessionRoster scheduleId={session.id} started={started} isAdmin={isAdmin} />}
-                    </CardContent>
-                  </Card>
-                );
-              })}
+              {grouped.filter(slot => studioDateKey(slot.primary.start_time) === classDate.date).map(slot => (
+                <HybridClassCard key={slot.id} slot={slot} isAdmin={isAdmin}
+                  open={slot.sessions.some(session => session.id === openId)}
+                  onToggle={() => setOpenId(slot.sessions.some(session => session.id === openId) ? null : slot.id)}
+                  plans={plans.data} displays={displays.data} flags={flags.data}
+                  onPlan={setPlanFor} onPresent={setPresentFor} onCancel={setCancelTarget} />
+              ))}
             </section>
           )}
         </div>
