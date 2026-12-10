@@ -72,6 +72,7 @@ export default function Reports() {
         </div>
         <div className="max-w-sm space-y-2"><Label>Data source</Label><Select value={snapshotSource ? 'punchpass' : 'app'} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('source', value); return next; })}><SelectTrigger aria-label="Report data source"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="punchpass">PunchPass CSV snapshot</SelectItem><SelectItem value="app">App activity (test / live)</SelectItem></SelectContent></Select></div>
         {snapshotSource ? <PunchPassPulse /> : <>
+        <p role="status" className="text-sm text-muted-foreground">These reports contain app activity only, not PunchPass memberships, payments or attendance. Choose PunchPass CSV snapshot for the pre-cutover studio baseline.</p>
         <div className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="space-y-1.5">
             <Label htmlFor="report-range">Period</Label>

@@ -4288,6 +4288,10 @@ export type Database = {
         Args: { _schedule_id?: string; _template_id: string }
         Returns: string
       }
+      studio_overview_baseline_internal: {
+        Args: { _snapshot: Json; _source: string }
+        Returns: Json
+      }
       sync_credit_cache_internal: {
         Args: { _environment: string; _user_id: string }
         Returns: undefined

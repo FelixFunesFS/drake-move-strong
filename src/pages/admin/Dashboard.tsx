@@ -14,9 +14,12 @@ import { centsToUsd } from '@/lib/reportingMetrics';
 import { rosterPath } from '@/lib/sessionStaff';
 import { getStripeEnvironment } from '@/lib/stripe';
 import { formatClassTime, formatStudio } from '@/lib/studioTime';
+import { formatStudioDate } from '@/lib/studioTime';
+import { studioOverviewMode, type StudioBaseline } from '@/lib/studioOverview';
 
 interface TodayClass { id: string; start_time: string; end_time: string; capacity: number; status: string; instructor: string; class_type: string; online: boolean; booked: number; checked_in: number; waitlist: number }
 interface Today {
+  studio_baseline?: StudioBaseline;
   classes: TodayClass[]; failed_messages: number; outstanding_cents: number; past_due: PastDueMember[];
   active_members: number; recurring_cents: number; collected_7d_cents: number; signups_7d: number; checkins_7d: number;
   recent_signups: { id: string; member: string; email: string; created_at: string; source: string }[];
@@ -33,6 +36,8 @@ export default function AdminDashboard() {
   const scope = useMemo(todayScope, []);
   const query = useAdminReport<Today>('today', scope);
   const data = query.data;
+  const baseline = data?.studio_baseline;
+  const overviewMode = studioOverviewMode(baseline);
   const attention = useAttentionQueue(data);
   const flags = useRosterFlags((data?.classes ?? []).filter(item => item.status !== 'cancelled').map(item => item.id));
 
@@ -79,20 +84,40 @@ export default function AdminDashboard() {
 
               <div className="max-xl:-order-1 empty:hidden"><AttentionCenter queue={attention} /></div>
             </div>
-            <Accordion type="single" collapsible><AccordionItem value="overview"><AccordionTrigger className="font-hero text-xl uppercase">Studio overview & new accounts</AccordionTrigger><AccordionContent className="space-y-6">            <div className="app-spotlight space-y-3">
+            <Accordion type="single" collapsible><AccordionItem value="overview"><AccordionTrigger className="font-hero text-xl uppercase">Studio overview & app accounts</AccordionTrigger><AccordionContent className="space-y-6">
+            {overviewMode === 'snapshot' && baseline?.current && <section aria-label="PunchPass studio baseline" className="app-spotlight space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="space-y-1"><Badge variant="outline">PunchPass baseline</Badge><p className="text-sm text-muted-foreground">As of {baseline.as_of ? formatStudioDate(baseline.as_of, { month: 'short', day: 'numeric', year: 'numeric' }) : 'export date'} · same figures as Studio Pulse</p></div>
+                <Button asChild variant="outline" size="sm"><Link to="/admin/reports">Studio Pulse<ChevronRight className="h-4 w-4" /></Link></Button>
+              </div>
               <div className="grid grid-cols-2 gap-3">
-                <Stat label="Active members" value={data.active_members} tip="Members with a paid, current membership right now. Holds and cancelled plans are not counted." />
+                <Stat label="Active memberships" value={baseline.current.memberships} hint="Paid recurring subscriptions" />
+                <Stat label="Class-pack holders" value={baseline.current.packs} hint="Excludes membership-cycle passes" />
+                <Stat label="Intro pass holders" value={baseline.current.intros} hint="Current intro / trial passes" />
+                <Stat label="Needs payment review" value={baseline.current.unpaid} hint="Not counted as paid memberships" />
+              </div>
+              <p className="text-sm text-muted-foreground">{baseline.current.prepaid} prepaid annual holders · {baseline.current.specials} other / special pass holders. People can hold more than one pass type.</p>
+              {baseline.week && baseline.month && <p className="text-sm text-muted-foreground"><strong className="text-foreground">{baseline.week.visits} completed visits this week</strong> · {baseline.month.visits} this month, through the export date.</p>}
+              <Button asChild variant="ghost" size="sm"><Link to="/admin/members">View current clients<ChevronRight className="h-4 w-4" /></Link></Button>
+            </section>}
+            {overviewMode === 'unavailable' && <p role="status" className="text-sm text-muted-foreground">Studio baseline unavailable. <Link className="text-link underline" to="/admin/reports">Open Studio Pulse to load or refresh the PunchPass exports.</Link></p>}
+            {overviewMode === 'app' && <div className="app-spotlight space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <Stat label="Recurring subscriptions" value={data.active_members} tip="App subscriptions in active, past-due or paused status. Imported PunchPass subscriptions are not added." />
                 <Stat label="Recurring / 4 weeks" value={centsToUsd(data.recurring_cents)} tip="What active memberships bill together in one 4-week cycle, before refunds or failed cards." />
               </div>
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Last 7 days</p>
+            </div>}
+            <section aria-label="App activity" className="space-y-3">
+              <div><h2 className="font-hero text-xl uppercase">App activity · last 7 days</h2><p className="text-sm text-muted-foreground">{scope.environment === 'sandbox' ? 'Test payment mode. ' : ''}App accounts and check-ins only; PunchPass clients and attendance are separate.</p></div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
-                <Stat label="Collected" value={centsToUsd(data.collected_7d_cents)} tip="Payments that actually cleared in the last 7 days, including class packs." />
-                <Stat label="New sign-ups" value={data.signups_7d} tip="New accounts created in the last 7 days, whether or not they have bought anything yet." />
-                <Stat label="Check-ins" value={data.checkins_7d} tip="Members marked as attended in the last 7 days, by a coach, the front desk or their own QR check-in." />
+                <Stat label="App payments collected" value={centsToUsd(data.collected_7d_cents)} tip="Payments cleared in the selected app payment environment; excludes PunchPass collections." />
+                <Stat label="New app accounts" value={data.signups_7d} tip="App accounts created in the last 7 days; not imported clients or pass purchases." />
+                <Stat label="App check-ins" value={data.checkins_7d} tip="Attendance recorded in the app; excludes PunchPass attendance." />
               </div>
-            </div>
+            </section>
                 <section aria-labelledby="recent-signups" className="space-y-3">
-                  <h2 id="recent-signups" className="font-hero text-xl uppercase">Newest accounts</h2>
+                  <h2 id="recent-signups" className="font-hero text-xl uppercase">Newest app accounts</h2>
+                  {data.recent_signups.length === 0 && <p className="text-sm text-muted-foreground">No app accounts yet. Imported clients are listed under Current clients.</p>}
                   <ul className="divide-y divide-border/60 border-y border-border/60">
                     {data.recent_signups.map(person => (
                       <li key={person.id}><Link to={`/admin/members/${person.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-4 text-sm transition-[background-color,transform] duration-100 hover:bg-highlight/60 active:scale-[0.98]">

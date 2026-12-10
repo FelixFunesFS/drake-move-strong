@@ -1,5 +1,10 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: owner overview reporting authority
+- [x] Share verified snapshot membership/pass tiers with Today until explicit schedule cutover; preserve native finances, accounts and bookings separately and show unavailable rather than zero when exports are missing.
+- [x] Label app-only reports and newest app accounts clearly; never estimate PunchPass revenue from missing prices or change communication settings.
+- [x] Verified Today and Studio Pulse return identical tiers (20 paid memberships, 1 unpaid, 19 packs, 26 intros, 3 prepaid); checked 1189/768/390/320px, source warning and no runtime errors. Fourteen focused tests, database fixtures and preview build pass; communications locked, events 42/deliveries 32 unchanged.
+
 ## Current request: intuitive weekly Studio Pulse
 - [x] Show this week alongside this month, separate memberships, packs and intro/promo passes without double-counting cycle passes; preserve legacy intro names instead of calling them new two-class signups.
 - [x] Consolidate known Studio/Zoom classes and compare averages per recorded session with counts and coverage dates; missing days do not add zeros and recorded no-show-only sessions remain included.
