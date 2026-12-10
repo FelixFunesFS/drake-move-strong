@@ -1543,6 +1543,75 @@ export type Database = {
           },
         ]
       }
+      editorial_editions: {
+        Row: {
+          blog_post_id: string | null
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          edition: NonNullable<Json>
+          id: string
+          owner_note: string | null
+          reviewer_email: string | null
+          scheduled_for: string | null
+          sent_for_approval_at: string | null
+          source: string
+          status: string
+          title: string
+          token_expires_at: string | null
+          token_hash: string | null
+          topic: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blog_post_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          edition: NonNullable<Json>
+          id?: string
+          owner_note?: string | null
+          reviewer_email?: string | null
+          scheduled_for?: string | null
+          sent_for_approval_at?: string | null
+          source?: string
+          status?: string
+          title: string
+          token_expires_at?: string | null
+          token_hash?: string | null
+          topic: string
+          updated_at?: string
+        }
+        Update: {
+          blog_post_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          edition?: NonNullable<Json>
+          id?: string
+          owner_note?: string | null
+          reviewer_email?: string | null
+          scheduled_for?: string | null
+          sent_for_approval_at?: string | null
+          source?: string
+          status?: string
+          title?: string
+          token_expires_at?: string | null
+          token_hash?: string | null
+          topic?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "editorial_editions_blog_post_id_fkey"
+            columns: ["blog_post_id"]
+            isOneToOne: false
+            referencedRelation: "blog_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercises: {
         Row: {
           archived_at: string | null

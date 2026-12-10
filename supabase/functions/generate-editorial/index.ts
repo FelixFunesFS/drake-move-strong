@@ -54,11 +54,17 @@ Deno.serve(async req => {
   try {
     const auth = req.headers.get('Authorization');
     if (!auth?.startsWith('Bearer ')) return json({ error: 'Sign in as the owner to generate articles.' }, 401);
-    const client = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '', { global: { headers: { Authorization: auth } } });
-    const { data: user, error } = await client.auth.getUser();
-    if (error || !user.user) return json({ error: 'Your session expired. Sign in again.' }, 401);
-    const { data: admin } = await client.rpc('has_role', { _user_id: user.user.id, _role: 'admin' });
-    if (!admin) return json({ error: 'Only the owner can generate editorial drafts and images.' }, 403);
+    // The weekly editorial-approval job calls in with the service key; everyone else must be an owner.
+    const internal = auth === `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`;
+    let user: { user: { id: string } | null } = { user: internal ? { id: 'weekly-editorial' } : null };
+    if (!internal) {
+      const client = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '', { global: { headers: { Authorization: auth } } });
+      const { data, error } = await client.auth.getUser();
+      if (error || !data.user) return json({ error: 'Your session expired. Sign in again.' }, 401);
+      const { data: admin } = await client.rpc('has_role', { _user_id: data.user.id, _role: 'admin' });
+      if (!admin) return json({ error: 'Only the owner can generate editorial drafts and images.' }, 403);
+      user = data;
+    }
     const parsed = requestSchema.safeParse(await req.json());
     if (!parsed.success) return json({ error: 'Check the topic, notes, visual direction and edition fields, then try again.' }, 400);
     const action = parsed.data.action ?? 'draft';

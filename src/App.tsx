@@ -91,6 +91,7 @@ const MemberChallengeDetail = screen('/member/challenges/:id');
 const MemberWorkoutSession = page('/member/workouts/:planId/session');
 const Kiosk = page('/kiosk');
 const Unsubscribe = page('/unsubscribe');
+const EditorialApproval = page('/editorial-approval');
 
 // Owner portal
 const AdminDashboard = screen('/admin/dashboard');
@@ -206,6 +207,7 @@ const AppLayout = () => {
               <Route path="/accessibility" element={<Accessibility />} />
               
               <Route path="/unsubscribe" element={<Unsubscribe />} />
+              <Route path="/editorial-approval" element={<EditorialApproval />} />
               
             {/* Landing Pages */}
             <Route path="/new-year" element={<NewYearChallenge />} />

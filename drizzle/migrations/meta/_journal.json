@@ -463,6 +463,13 @@
       "when": 1796880153426,
       "tag": "0065_owner_overview_verified_baseline",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796889427625,
+      "tag": "0066_editorial_approvals",
+      "breakpoints": true
     }
   ]
 }

@@ -22,6 +22,7 @@ export const SITE_PAGES = registerRoutes({
   '/insights/:slug': () => import('@/pages/InsightPost'),
   '/auth': () => import('@/pages/Auth'),
   '/unsubscribe': () => import('@/pages/Unsubscribe'),
+  '/editorial-approval': () => import('@/pages/EditorialApproval'),
   '/kiosk': () => import('@/pages/Kiosk'),
 
   // Landing pages

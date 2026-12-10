@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { BookOpen, Check, Download, FileText, ImagePlus, Mail, Sparkles } from 'lucide-react';
+import { BookOpen, Check, Download, FileText, ImagePlus, Mail, Send, Sparkles } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +13,7 @@ import { toast } from 'sonner';
 import coaching from '@/assets/david-coaching-form.jpg';
 import studio from '@/assets/studio-full-view.jpg';
 import group from '@/assets/group-overhead-press-class.jpg';
-import { EDITORIAL_ANGLES, EDITORIAL_FEATURES, editorialArticleWordCount, type EditorialDraft, type EditorialVisual } from '../../../supabase/functions/generate-editorial/policy';
+import { EDITORIAL_ANGLES, EDITORIAL_FEATURES, editorialArticleWordCount, type EditorialDraft, type EditorialVisual } from '../../../supabase/functions/_shared/editorialPolicy';
 
 type Angle = typeof EDITORIAL_ANGLES[number];
 type Feature = typeof EDITORIAL_FEATURES[number];
@@ -79,6 +80,16 @@ export function EditorialGenerator({ open, onOpenChange, onUse }: { open: boolea
     const link = document.createElement('a'); link.href = url; link.download = `${edition.slug}-newsletter-draft.html`; link.click(); URL.revokeObjectURL(url);
     toast.success('Newsletter draft downloaded — nothing sent');
   }
+  const queryClient = useQueryClient();
+  async function saveToQueue() {
+    if (!edition || !approved) return;
+    const { data: auth } = await supabase.auth.getUser();
+    const { error: failure } = await supabase.from('editorial_editions').insert({ topic: edition.source.topic, title: edition.draft.title, edition: edition as never, created_by: auth.user?.id ?? null });
+    if (failure) { toast.error('Could not add this edition to the approval queue.'); return; }
+    queryClient.invalidateQueries({ queryKey: ['editorial-editions'] });
+    toast.success('Added to the approval queue — send it to David from the Blog page');
+    onOpenChange(false);
+  }
   function useDraft() {
     if (!edition || !approved) return;
     const words = editorialArticleWordCount(edition.draft);
@@ -109,7 +120,7 @@ export function EditorialGenerator({ open, onOpenChange, onUse }: { open: boolea
           </Tabs>}
         </div>
       </div>
-      {edition && <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between"><Label className="flex items-start gap-2 text-sm leading-6"><input type="checkbox" checked={approved} onChange={e => setApproved(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-primary" />I have reviewed the facts, sources, visuals and wording</Label><Button variant="secondary" onClick={useDraft} disabled={!approved || busy}><FileText className="h-4 w-4" />Open in blog editor</Button></div>}
+      {edition && <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between"><Label className="flex items-start gap-2 text-sm leading-6"><input type="checkbox" checked={approved} onChange={e => setApproved(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-primary" />I have reviewed the facts, sources, visuals and wording</Label><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={saveToQueue} disabled={!approved || busy}><Send className="h-4 w-4" />Add to approval queue</Button><Button variant="secondary" onClick={useDraft} disabled={!approved || busy}><FileText className="h-4 w-4" />Open in blog editor</Button></div></div>}
     </DialogContent>
   </Dialog>;
 }

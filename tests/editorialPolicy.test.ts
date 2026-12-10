@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { EDITORIAL_LENGTH, editorialArticleWordCount, editorialWords, compactEditorialDraft, editorialNewsletterHtml, editorialHtml, editorialEmailModules, finalizeEditorialDraft, normalizeEditorialPayload, normalizeEditorialSourceUrl, parseEditorialJson, type EditorialDraft, type EditorialVisual } from '../supabase/functions/generate-editorial/policy';
+import { EDITORIAL_LENGTH, editorialArticleWordCount, editorialWords, compactEditorialDraft, editorialNewsletterHtml, editorialHtml, editorialEmailModules, finalizeEditorialDraft, normalizeEditorialPayload, normalizeEditorialSourceUrl, parseEditorialJson, type EditorialDraft, type EditorialVisual } from '../supabase/functions/_shared/editorialPolicy';
 
 const draft = (overrides: Partial<EditorialDraft> = {}): EditorialDraft => ({
   title: 'A useful strength edition', seoTitle: 'A useful strength edition', excerpt: 'A practical edition.', angle: 'Educational',

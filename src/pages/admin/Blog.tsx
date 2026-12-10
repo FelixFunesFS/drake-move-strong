@@ -14,6 +14,7 @@ import { Plus, Pencil, Eye, EyeOff, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { EditorialGenerator, type EditorialPost } from '@/components/admin/EditorialGenerator';
+import { EditorialQueue } from '@/components/admin/EditorialQueue';
 import { Sparkles } from 'lucide-react';
 
 interface BlogPost {
@@ -178,6 +179,7 @@ export default function BlogAdmin() {
         </Button>
         </div>
       </div>
+      <div className="mb-8"><EditorialQueue /></div>
 
       {isLoading ? (
         <p className="text-muted-foreground">Loading...</p>

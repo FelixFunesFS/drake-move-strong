@@ -1,3 +1,4 @@
+import { studioDateKey } from '@/lib/studioTime';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { InsightPost } from '@/data/insights';
@@ -88,6 +89,7 @@ export function useBlogPosts() {
         .from('blog_posts')
         .select('*')
         .eq('is_active', true)
+        .lte('published_at', studioDateKey(new Date()))
         .order('published_at', { ascending: false });
 
       if (error) throw error;
@@ -107,6 +109,7 @@ export function useBlogPost(slug: string | undefined) {
         .select('*')
         .eq('slug', slug)
         .eq('is_active', true)
+        .lte('published_at', studioDateKey(new Date()))
         .single();
 
       if (error) throw error;
