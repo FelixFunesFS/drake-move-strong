@@ -1,11 +1,13 @@
-import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ChevronRight, CreditCard, Inbox, Mail, MessageSquare, PauseCircle, Phone, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { HoldDecisionDialog, type HoldDecision } from '@/components/admin/billing/HoldDecisionDialog';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
-import { useEnquiryStatus, type AttentionQueue, type Enquiry } from '@/hooks/useAttentionQueue';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { fetchEnquiries, useEnquiryStatus, type AttentionQueue, type Enquiry } from '@/hooks/useAttentionQueue';
 import { useMoveConsultation } from '@/hooks/useMemberRequests';
 import { personName } from '@/lib/people';
 import { formatStudio } from '@/lib/studioTime';
@@ -14,9 +16,9 @@ const PREVIEW = 3;
 const shortDay = (value: string) => formatStudio(value, { month: 'short', day: 'numeric' });
 const plural = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
 
-function Item({ icon: Icon, kicker, when, title, to, children, actions }: { icon: LucideIcon; kicker: string; when?: string; title: string; to?: string; children?: ReactNode; actions: ReactNode }) {
+function Item({ id, icon: Icon, kicker, when, title, to, children, actions }: { id?: string; icon: LucideIcon; kicker: string; when?: string; title: string; to?: string; children?: ReactNode; actions: ReactNode }) {
   return (
-    <li className="flex gap-3 py-4">
+    <li id={id} className="flex scroll-mt-24 gap-3 py-4">
       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-urgency/15 text-urgency"><Icon className="h-4 w-4" aria-hidden /></span>
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className="flex flex-wrap items-baseline gap-x-2 text-xs font-semibold uppercase tracking-wide text-urgency">{kicker}{when && <span className="font-normal normal-case tracking-normal text-muted-foreground">{when}</span>}</p>
@@ -44,26 +46,37 @@ function Message({ text }: { text: string }) {
   return (
     <p className="break-words text-sm text-muted-foreground">
       {open || !long ? <span className="whitespace-pre-line">{text}</span> : <span className="line-clamp-2">{text.replace(/\s+/g, ' ')}</span>}
-      {long && <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)} className="mt-0.5 block text-xs font-semibold text-link underline-offset-4 hover:underline">{open ? 'Show less' : 'Read all'}</button>}
+      {long && <Button type="button" variant="link" size="sm" aria-expanded={open} onClick={() => setOpen(value => !value)} className="mt-0.5 block px-0 text-xs">{open ? 'Show less' : 'Read all'}</Button>}
     </p>
   );
 }
 
 /** The owner's "Needs attention" list: every item can be settled where it sits. Renders nothing when the list is empty. */
 export function AttentionCenter({ queue }: { queue: AttentionQueue }) {
+  const [params] = useSearchParams();
+  const focused = params.get('inquiry');
   const [decision, setDecision] = useState<HoldDecision | null>(null);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(Boolean(focused));
+  const [reviewExcluded, setReviewExcluded] = useState(false);
   const [clearing, setClearing] = useState(false);
   const moveConsultation = useMoveConsultation();
   const setStatus = useEnquiryStatus();
-  if (queue.total === 0) return null;
+  const excluded = useQuery({ queryKey: ['excluded-enquiries'], queryFn: () => fetchEnquiries(['spam', 'test']), enabled: reviewExcluded });
+  useEffect(() => {
+    if (focused) { setShowAll(true); document.getElementById(`inquiry-${focused}`)?.scrollIntoView({ block: 'center' }); }
+  }, [focused, queue.enquiries]);
 
   const handle = (item: Enquiry) => setStatus.mutate({ items: [item], handled: true }, {
-    onSuccess: () => toast.success('Marked as handled', { action: { label: 'Undo', onClick: () => setStatus.mutate({ items: [item], handled: false }) } }),
+    onSuccess: () => toast.success('Marked as handled', { action: { label: 'Undo', onClick: () => setStatus.mutate({ items: [item], restore: true }) } }),
+  });
+  const ignore = (item: Enquiry) => setStatus.mutate({ items: [item], status: 'spam' }, {
+    onSuccess: () => toast.success('Moved to ignored messages', { duration: 8000, action: { label: 'Undo', onClick: () => setStatus.mutate({ items: [item], restore: true }) } }),
   });
   const enquiries = showAll ? queue.enquiries : queue.enquiries.slice(0, PREVIEW);
 
   return (
+    <>
+    {queue.total > 0 && (
     <section aria-labelledby="needs-attention" className="rounded-2xl border border-urgency/30 bg-urgency/[0.07] p-4 animate-fade-in">
       <h2 id="needs-attention" className="flex items-center gap-2 font-hero text-xl uppercase text-urgency"><AlertTriangle className="h-5 w-5" aria-hidden />Needs attention ({queue.total})</h2>
       <ul className="divide-y divide-urgency/15">
@@ -87,8 +100,9 @@ export function AttentionCenter({ queue }: { queue: AttentionQueue }) {
           </Item>
         ))}
         {enquiries.map(item => (
-          <Item key={item.key} icon={Inbox} kicker={item.source === 'chat' ? 'Chat lead' : 'Website message'} when={shortDay(item.created_at)} title={item.name}
-            actions={<><Reach phone={item.phone} email={item.email} subject="Your message to Drake Fitness" /><Button size="sm" variant="ghost" disabled={setStatus.isPending} onClick={() => handle(item)}>Done</Button></>}>
+          <Item id={`inquiry-${item.key}`} key={item.key} icon={Inbox} kicker={item.source === 'chat' ? 'Chat inquiry' : 'Website inquiry'} when={`Submitted ${formatStudio(item.created_at, { month: 'short', day: 'numeric', year: 'numeric' })}`} title={item.name}
+            actions={<><Reach phone={item.phone} email={item.email} subject="Your message to Drake Fitness" /><Button size="sm" variant="ghost" loading={setStatus.isPending && setStatus.variables?.items[0]?.id === item.id} disabled={setStatus.isPending} onClick={() => handle(item)}>Mark handled</Button><Button size="sm" variant="ghost" disabled={setStatus.isPending} onClick={() => ignore(item)}>Spam / Ignore</Button></>}>
+            {item.topic && <p className="text-xs text-muted-foreground">{item.topic}</p>}
             {item.message && <Message text={item.message} />}
           </Item>
         ))}
@@ -109,6 +123,16 @@ export function AttentionCenter({ queue }: { queue: AttentionQueue }) {
         confirmLabel="Clear all" busy={setStatus.isPending}
         onConfirm={() => setStatus.mutate({ items: queue.enquiries, handled: true }, { onSuccess: () => { toast.success('Messages cleared'); setClearing(false); setShowAll(false); } })}
       />
-    </section>
+    </section>)}
+    <Button size="sm" variant="link" className="justify-self-start px-0" onClick={() => setReviewExcluded(true)}>Review ignored messages</Button>
+    <Dialog open={reviewExcluded} onOpenChange={setReviewExcluded}>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+        <DialogHeader><DialogTitle>Ignored messages</DialogTitle><DialogDescription>Spam and test submissions are kept here. Restore an inquiry to Needs attention.</DialogDescription></DialogHeader>
+        {excluded.isLoading ? <p role="status">Loading messages…</p> : excluded.isError ? <div role="alert"><p>Messages could not be loaded.</p><Button variant="outline" onClick={() => excluded.refetch()}>Try again</Button></div> : excluded.data?.length ? <ul className="divide-y">{excluded.data.map(item => <Item key={item.key} icon={Inbox} kicker={item.status === 'test' ? 'Test submission' : 'Ignored'} title={item.name} when={formatStudio(item.created_at, { month: 'short', day: 'numeric', year: 'numeric' })} actions={<Button size="sm" variant="outline" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ items: [item], status: 'new' }, { onSuccess: () => toast.success('Inquiry restored', { action: { label: 'Undo', onClick: () => setStatus.mutate({ items: [item], restore: true }) } }) })}>Restore</Button>}>
+          {item.message && <Message text={item.message} />}
+        </Item>)}</ul> : <p className="text-muted-foreground">No ignored messages.</p>}
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

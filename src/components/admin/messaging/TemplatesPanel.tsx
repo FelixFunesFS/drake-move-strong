@@ -20,7 +20,7 @@ const CATEGORY: Record<string, { label: string; hint: string }> = {
   reminder: { label: 'Reminders', hint: 'Members can switch these off.' },
   marketing: { label: 'Tips & offers', hint: 'Unsubscribe link, daytime only, daily limit.' },
 };
-const VARIABLES = '{{first_name}} {{class_name}} {{class_day}} {{class_time}} {{instructor}} {{class_location}} {{plan_name}} {{price}} {{renewal_date}} {{amount_due}} {{amount_paid}} {{credits}} {{expires_on}} {{milestone}}';
+const VARIABLES = '{{first_name}} {{class_name}} {{class_day}} {{class_time}} {{instructor}} {{class_location}} {{plan_name}} {{price}} {{renewal_date}} {{amount_due}} {{amount_paid}} {{credits}} {{expires_on}} {{milestone}} {{client_name}} {{client_phone}} {{recipient_email}} {{interest}} {{inquiry_source}} {{submitted_at}} {{inquiry_message}} {{inquiry_count}} {{backlog_entries}}';
 
 export default function TemplatesPanel() {
   const queryClient = useQueryClient();

@@ -7,6 +7,7 @@ import {
   APP_URL, SAMPLE_VARS, STUDIO_ADDRESS, buildClassIcs, formatStudio, formatUsd, renderEmail, renderSms, transferVars,
   type MessageTemplate, type TemplateVars,
 } from "../_shared/messageRenderer.ts";
+import { isOwnerInquiry, inquiryVars, ownerRecipients, type InquiryRow } from "../_shared/ownerInquiry.ts";
 import { createStripeClient } from "../_shared/stripe.ts";
 
 const EMAIL_GATEWAY = "https://connector-gateway.lovable.dev/resend/emails";
@@ -15,7 +16,7 @@ const FROM = "Drake Fitness <members@drake.fitness>";
 const REPLY_TO = "ddrake311@gmail.com";
 
 type Db = SupabaseClient;
-interface DomainEvent { id: string; event_type: string; user_id: string | null; entity_type: string; payload: Record<string, unknown>; attempts: number; max_attempts: number }
+interface DomainEvent { id: string; event_type: string; user_id: string | null; entity_type: string; entity_id: string; created_at: string; payload: Record<string, unknown>; attempts: number; max_attempts: number }
 interface StoredTemplate extends MessageTemplate { is_active: boolean }
 
 /** Base64 of the UTF-8 bytes; btoa alone rejects characters such as dashes and accents in class names. */
@@ -188,6 +189,8 @@ Deno.serve(async (req) => {
   const { data: templateRows, error: templateError } = await db.from("message_templates").select("key,category,subject,heading,body,cta_label,cta_path,sms_body,is_active");
   if (templateError) return json({ error: "Templates unavailable" }, 500);
   const templates = new Map((templateRows as StoredTemplate[]).map(row => [row.key, row]));
+  const { data: ownerSettings, error: ownerSettingsError } = await db.from('ops_settings').select('lead_alert_email,lead_alert_cc').eq('id', 1).single();
+  if (ownerSettingsError) return json({ error: 'Owner email settings unavailable' }, 500);
 
   if (action !== "process") {
     if (!caller.admin) return json({ error: "Admin access required" }, 403);
@@ -222,6 +225,41 @@ Deno.serve(async (req) => {
     let recipient = "";
     let activeKey = event.event_type;
     try {
+      if (isOwnerInquiry(event) || event.event_type === 'owner.inquiry_backlog') {
+        const template = templates.get(event.event_type);
+        if (!template?.is_active) { await finish(event.id, 'skipped', 'template_off'); counts.skipped++; continue; }
+        const routing = ownerRecipients(ownerSettings);
+        recipient = routing.to;
+        let vars: TemplateVars;
+        let ctaPath = '/admin';
+        if (isOwnerInquiry(event)) {
+          const { data: inquiry, error } = await db.from(event.entity_type).select('*').eq('id', event.entity_id).maybeSingle();
+          if (error) throw new Error('Inquiry could not be read');
+          if (!inquiry || ['spam', 'test'].includes(inquiry.status)) { await finish(event.id, 'skipped', 'inquiry_excluded'); counts.skipped++; continue; }
+          const source = event.entity_type === 'leads' ? 'chat' : 'website';
+          vars = inquiryVars(inquiry as InquiryRow, source);
+          ctaPath = `/admin?inquiry=${encodeURIComponent(`${source}:${event.entity_id}`)}`;
+        } else {
+          const cutoff = typeof event.payload?.cutoff === 'string' ? event.payload.cutoff : event.created_at;
+          const [website, chat] = await Promise.all([
+            db.from('contact_submissions').select('*').eq('status', 'new').lte('created_at', cutoff).order('created_at').limit(100),
+            db.from('leads').select('*').eq('status', 'new').lte('created_at', cutoff).order('created_at').limit(100),
+          ]);
+          if (website.error || chat.error) throw new Error('Backlog could not be read');
+          const entries = [...(website.data ?? []).map(row => ({ row, source: 'website' as const })), ...(chat.data ?? []).map(row => ({ row, source: 'chat' as const }))].sort((a,b) => a.row.created_at.localeCompare(b.row.created_at));
+          vars = { inquiry_count: entries.length, backlog_entries: entries.map(({ row, source }) => {
+            const v = inquiryVars(row, source);
+            return `${v.client_name} · ${v.inquiry_source} · ${v.submitted_at} ET\nEmail: ${v.recipient_email} · Phone: ${v.client_phone}\n${v.interest}\n${v.inquiry_message}\n${APP_URL}/admin?inquiry=${encodeURIComponent(`${source}:${row.id}`)}`;
+          }).join('\n\n') };
+        }
+        const rendered = renderEmail({ ...template, category: 'essential', sms_body: null, cta_path: ctaPath }, vars);
+        const providerId = await sendEmail({ to: routing.to, cc: routing.cc, ...rendered, idempotencyKey: event.id });
+        const logged = await db.from('message_deliveries').insert({ domain_event_id: event.id, user_id: null, channel: 'email', template_key: event.event_type, recipient, provider: 'resend', provider_message_id: providerId, status: 'sent', category: 'essential', subject: rendered.subject });
+        if (logged.error) throw new Error('Owner delivery could not be recorded');
+        const completed = await finish(event.id, 'processed');
+        if (completed.error) throw new Error('Owner event could not be completed');
+        counts.sent++; continue;
+      }
       const isIntake = event.entity_type === "client_intake" && ["intake.studio", "intake.received"].includes(event.event_type);
       const intake = isIntake && typeof event.payload?.intake_id === "string"
         ? (await db.from("client_intakes").select("id,user_id,name,email,phone,pdf_path,pdf_ready,created_at").eq("id", event.payload.intake_id).maybeSingle()).data : null;

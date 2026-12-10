@@ -3,6 +3,7 @@ import ActivityPanel from '@/components/admin/messaging/ActivityPanel';
 import EnrollmentsPanel from '@/components/admin/messaging/EnrollmentsPanel';
 import SequencesPanel from '@/components/admin/messaging/SequencesPanel';
 import TemplatesPanel from '@/components/admin/messaging/TemplatesPanel';
+import LeadAlertSettings from '@/components/admin/messaging/LeadAlertSettings';
 import { SEO } from '@/components/SEO';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
@@ -28,7 +29,7 @@ export default function MessagingMonitor() {
         <Tabs value={tab} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', value); return next; })}>
           <TabsList className="h-auto flex-wrap justify-start">{TABS.map(item => <TabsTrigger key={item.value} value={item.value}>{item.label}</TabsTrigger>)}</TabsList>
           <TabsContent value="sequences" className="mt-6"><SequencesPanel /></TabsContent>
-          <TabsContent value="emails" className="mt-6"><TemplatesPanel /></TabsContent>
+          <TabsContent value="emails" className="mt-6 space-y-5"><LeadAlertSettings /><TemplatesPanel /></TabsContent>
           <TabsContent value="members" className="mt-6"><EnrollmentsPanel /></TabsContent>
           <TabsContent value="activity" className="mt-6"><ActivityPanel /></TabsContent>
         </Tabs>

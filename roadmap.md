@@ -31,7 +31,7 @@
 - [ ] Coach post-class quick notes (two taps: energy, substitutions) saved with the class.
 - [ ] Member workout logging with plus/minus steppers instead of typing.
 - [ ] Shared challenge progress: a studio-wide total beside each member's own.
-- [ ] Email the owner when a website message arrives (contact-form delivery is still missing).
+- [x] Email the owner when a website or chatbot inquiry arrives through the shared messaging outbox.
 - [ ] Sunday schedule email and optional phone notifications (earlier recommendation, not started).
 - [ ] Move the remaining owner screens that still load data the older way (Promotions, Class Types, OG Images, Member Detail) onto the shared loading pattern.
 
@@ -422,7 +422,7 @@ Verified Terms, Privacy, Accessibility, Contact and member purchase/waiver scree
 
 Email refresh verification: 47 current editable templates, 12 nurture emails, one owner digest, eight representative operational notices and six proposed auth designs (74 total) rendered at 390/600px without overflow or missing images. 203 regression tests pass. All 74 sent only to envision@mkqconsulting.com; first and last confirmed delivered. Owner campaign preview opens on first tap and deployed outbox preview renders the updated design.
 - [!] Auth designs are proposals only: activation requires separate email infrastructure setup; existing sign-in sending was not changed.
-- [!] Contact-form email delivery is currently unimplemented and requires a separate delivery change; no real contact, intake or member event was sent during this refresh.
+- [x] Contact-form email delivery implemented in the subsequent owner-inquiry pass; no real contact, intake or member event was sent during the original refresh.
 - [!] Existing external campaign broadcasts and PunchPass copies were not overwritten or scheduled. Native Gmail/Outlook/iOS and image-blocking checks remain; browser dark-mode and mobile previews were checked.
 
 ## Current request: five distinguishable email samples
@@ -430,3 +430,10 @@ Email refresh verification: 47 current editable templates, 12 nurture emails, on
 - [x] Verified five sample-only designs at 390/600px in Light/Dark without overflow or missing images; all 208 tests pass. Sent exactly five through Resend to envision@mkqconsulting.com with an idempotency key.
 - [!] Shared design updates are committed but not deployed to live email senders pending approval of this sample set; no campaigns or enrollments were started.
 - [!] Real Gmail/Outlook/iOS rendering and full campaign activation remain separate from sample approval.
+
+## Current request: clean queue and immediate lead alerts
+- [x] Preserve prospective and ambiguous inquiries; reversibly exclude two explicit tests and nine unmistakable sales pitches.
+- [x] Add Spam / Ignore, exact-status Undo, and an ignored-message review/restore dialog.
+- [x] Queue owner emails atomically for website and chatbot inserts; reuse editable templates and shared delivery history, with owner-controlled recipient settings.
+- [x] Verified 14 focused tests, live website/chat sends to Envision, delivered production owner alert with Gmail copy, mobile Ignore/Undo and desktop Restore/settings read-back with no overflow or runtime errors.
+- [x] Sent one labeled historical summary of 12 retained messages through the owner outbox; removed only three labeled verification submissions and the temporary admin grant.

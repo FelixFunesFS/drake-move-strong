@@ -2545,6 +2545,8 @@ export type Database = {
           alert_email: string
           checkin_code: string
           id: number
+          lead_alert_cc: string
+          lead_alert_email: string
           owner_digest_email: string
           updated_at: string
           updated_by: string | null
@@ -2555,6 +2557,8 @@ export type Database = {
           alert_email?: string
           checkin_code?: string
           id?: number
+          lead_alert_cc?: string
+          lead_alert_email?: string
           owner_digest_email?: string
           updated_at?: string
           updated_by?: string | null
@@ -2564,6 +2568,8 @@ export type Database = {
           alert_email?: string
           checkin_code?: string
           id?: number
+          lead_alert_cc?: string
+          lead_alert_email?: string
           owner_digest_email?: string
           updated_at?: string
           updated_by?: string | null

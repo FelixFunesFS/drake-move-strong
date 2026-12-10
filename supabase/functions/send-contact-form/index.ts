@@ -1,21 +1,15 @@
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
+import { flushOwnerAlerts } from "../_shared/ownerInquiry.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-interface ContactFormData {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone?: string;
-  interest?: string;
-  message: string;
-  smsInquiryConsent?: boolean;
-  smsMarketingConsent?: boolean;
-}
+const ContactSchema = z.object({
+  firstName: z.string().trim().min(1).max(120), lastName: z.string().trim().min(1).max(120),
+  email: z.string().trim().email().max(254), phone: z.string().trim().max(40).optional(),
+  interest: z.string().trim().max(200).optional(), message: z.string().trim().min(1).max(6000),
+  smsInquiryConsent: z.boolean().optional(), smsMarketingConsent: z.boolean().optional(),
+  website: z.string().max(500).optional(),
+});
 
 const handler = async (req: Request): Promise<Response> => {
   // Handle CORS preflight
@@ -24,45 +18,15 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const formData: ContactFormData & { website?: string } = await req.json();
-    
-    // Honeypot check — bots fill hidden fields
-    if (formData.website) {
-      console.log("Honeypot triggered, rejecting spam submission");
-      return new Response(
-        JSON.stringify({ success: true, id: "filtered" }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    }
-    
-    // Validate required fields
-    if (!formData.firstName || !formData.lastName || !formData.email || !formData.message) {
-      console.error("Missing required fields:", formData);
-      return new Response(
-        JSON.stringify({ error: "Missing required fields: firstName, lastName, email, and message are required" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    }
-
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
-      console.error("Invalid email format:", formData.email);
-      return new Response(
-        JSON.stringify({ error: "Invalid email format" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    }
-
-    console.log("Processing contact form submission:", {
-      name: `${formData.firstName} ${formData.lastName}`,
-      email: formData.email,
-      interest: formData.interest
-    });
-
-    // Create Supabase client with service role for database insert
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    if (req.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const body = await req.json();
+    if (body?.website) return new Response(JSON.stringify({ success: true, id: "filtered" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const parsed = ContactSchema.safeParse(body);
+    if (!parsed.success) return new Response(JSON.stringify({ error: "Please check your name, email and message." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const formData = parsed.data;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !supabaseServiceKey) throw new Error("Contact service unavailable");
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const inquiryConsent = Boolean(formData.phone?.trim()) && formData.smsInquiryConsent === true;
@@ -99,26 +63,14 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    console.log("Submission saved successfully:", data.id);
-
-    // Note: Email sending requires RESEND_API_KEY to be configured
-    // When configured, emails will be sent to david@drake.fitness
-    const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    let emailSent = false;
-
-    if (resendApiKey) {
-      console.log("RESEND_API_KEY configured - email sending would happen here");
-      // Future: Add Resend email sending when API key is provided
-      emailSent = false; // Set to true when implemented
-    } else {
-      console.log("RESEND_API_KEY not configured - skipping email sending");
-    }
+    // The insert trigger has already queued an idempotent owner event in the same transaction.
+    await flushOwnerAlerts(supabaseUrl, supabaseServiceKey);
 
     return new Response(
       JSON.stringify({ 
         success: true, 
         id: data.id,
-        emailSent
+        notificationQueued: true
       }),
       { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
@@ -132,4 +84,4 @@ const handler = async (req: Request): Promise<Response> => {
   }
 };
 
-serve(handler);
+Deno.serve(handler);

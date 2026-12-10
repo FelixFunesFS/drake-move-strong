@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { flushOwnerAlerts } from "../_shared/ownerInquiry.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -37,10 +38,14 @@ serve(async (req) => {
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseAnonKey);
     // Service-role client: lead capture is written server-side only (table has no public INSERT policy)
-    const supabaseAdmin = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!serviceKey) throw new Error('Lead service unavailable');
+    const supabaseAdmin = createClient(supabaseUrl, serviceKey);
 
     const { messages, captureLeadData }: ChatRequest = await req.json();
-    console.log("Received chat request with", messages.length, "messages");
+    if (!Array.isArray(messages) || messages.length > 60 || messages.some(m => !m || !['user', 'assistant', 'system'].includes(m.role) || typeof m.content !== 'string' || m.content.length > 12000)) {
+      return new Response(JSON.stringify({ error: 'Invalid conversation' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
 
     // If lead data is provided, save it
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -58,7 +63,7 @@ serve(async (req) => {
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-      console.log("Capturing lead:", leadEmail);
+
       const conversationSummary = messages
         .filter(m => m.role !== 'system')
         .slice(-6)
@@ -77,9 +82,10 @@ serve(async (req) => {
         });
 
       if (leadError) {
-        console.error("Error saving lead:", leadError);
+        console.error("Error saving lead:", leadError.message);
+        return new Response(JSON.stringify({ error: 'Your inquiry could not be saved. Please try again.' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       } else {
-        console.log("Lead saved successfully");
+        await flushOwnerAlerts(supabaseUrl, serviceKey);
       }
     }
 

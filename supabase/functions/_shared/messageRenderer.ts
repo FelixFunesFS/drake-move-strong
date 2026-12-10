@@ -62,7 +62,7 @@ export function renderEmail(template: MessageTemplate, vars: TemplateVars, optio
       ? `This is a service message about your account. <a href="${APP_URL}/member/billing" class="email-footer-link" style="color:#4A5555">Manage email preferences</a>.`
       : `<a href="${escapeHtml(options.unsubscribeUrl)}" class="email-footer-link" style="color:#4A5555">Unsubscribe</a> or <a href="${APP_URL}/member/billing" class="email-footer-link" style="color:#4A5555">manage email preferences</a>.`
     : "";
-  const html = emailShell({ title: subject, preheader: (paragraphs[1] ?? paragraphs[0] ?? heading).slice(0, 160), heading, kind, contentHtml: htmlBody + button + (kind === "personal" ? emailSignature() : ""), footerHtml: preferences, eyebrow: template.category === "essential" ? "Your account & classes" : template.category === "reminder" ? "Your next visit" : "From the studio", image: (kind === "editorial" || kind === "promotion") ? { url: EMAIL_ASSETS[/^milestone\./.test(template.key) ? "community" : "training"], alt: "Training and community at Drake Fitness" } : undefined });
+  const html = emailShell({ title: subject, preheader: (paragraphs[1] ?? paragraphs[0] ?? heading).slice(0, 160), heading, kind, contentHtml: htmlBody + button + (kind === "personal" ? emailSignature() : ""), footerHtml: preferences, eyebrow: template.key.startsWith("owner.inquiry") ? "Studio inquiries" : template.category === "essential" ? "Your account & classes" : template.category === "reminder" ? "Your next visit" : "From the studio", image: (kind === "editorial" || kind === "promotion") ? { url: EMAIL_ASSETS[/^milestone\./.test(template.key) ? "community" : "training"], alt: "Training and community at Drake Fitness" } : undefined });
   const text = [heading.toUpperCase(), "", body, ...(ctaUrl && ctaLabel ? ["", `${ctaLabel}: ${ctaUrl}`] : []), "", `Drake Fitness · ${STUDIO_ADDRESS} · ${STUDIO_PHONE}`,
     ...(options.unsubscribeUrl && template.category !== "essential" ? [`Unsubscribe: ${options.unsubscribeUrl}`] : [])].join("\n");
   return { subject, html, text };
@@ -99,7 +99,10 @@ export const SAMPLE_VARS: TemplateVars = {
   hold_start: "Thursday, December 31", hold_end: "Thursday, January 28", effective_date: "Thursday, December 31", new_plan: "Foundation / Gold", note: "",
   transfer_line: "Your 5 remaining classes from PunchPass are waiting in your new account, good through Thursday, December 31.",
   billing_line: "Your Foundation / Gold membership continues at $225.00 every 4 weeks. Add your card in the app to keep it going. Your first payment here is on Thursday, December 31, your current renewal date, and not before.",
-  recipient_email: "alex@example.com",
+  recipient_email: "alex@example.com", client_name: "Alex Morgan", client_phone: "Not provided",
+  interest: "1:1 coaching", inquiry_source: "Website contact form", submitted_at: "Dec 9, 2026, 8:00 PM",
+  inquiry_message: "[Sample] I would like to learn about personal training and small-group classes.",
+  inquiry_count: 1, backlog_entries: "[Sample] Alex Morgan · Website contact form · Dec 1, 2026, 10:00 AM ET\nEmail: alex@example.com\nInterested in personal training.",
 };
 
 export interface TransferSummary { email: string; credits: number; next_billing_date: string | null; credits_expire_on: string | null; billing_started_at: string | null }

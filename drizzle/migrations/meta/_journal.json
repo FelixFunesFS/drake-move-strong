@@ -372,6 +372,13 @@
       "when": 1796854806918,
       "tag": "0052_deprecate_page_og_images",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796866257711,
+      "tag": "0053_owner_inquiry_alerts",
+      "breakpoints": true
     }
   ]
 }
