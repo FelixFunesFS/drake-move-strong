@@ -84,3 +84,20 @@ test("PunchPass active passes export reads punches left, not dollar value", () =
 test("one-week new member special is not carried over as a membership", () => {
   expect(guessPlan("2025 NEW MEMBER SPECIAL!  One week unlimited classes for $50!")).toBe("skip");
 });
+
+describe("the two PunchPass exports", () => {
+  const today = "2026-12-10";
+  const run = (csv: string) => { const [h, ...rows] = parseCsv(csv); return buildImportRows(rows, guessColumns(h), guessPlan, today); };
+  test("Active Memberships: Current Period Ends is the next charge, and an unpaid one is held back", () => {
+    const rows = run('"Last Name","First Name","Phone","Customer Email","Membership","Started","Current Period Ends","Paid With","Status","# of Passes Issued","Renewals Left","Customer ID"\n"Crudup","Anna","1","anna@example.com","GOLD MEMBERSHIP 2027","2026-10-10","2027-01-01","Stripe","PAID","3","Until canceled","1"\n"Doe","Jo","1","jo@example.com","VIP Unlimited Membership","2026-10-10","2026-12-20","Stripe","Latest Pass UNPAID","3","Until canceled","2"');
+    expect(rows[0]).toMatchObject({ plan_key: "drake_foundation_four_week", next_billing_date: "2027-01-01", credits: 0, problem: null });
+    expect(rows[1].problem).toMatch(/unpaid/);
+  });
+  test("Active Passes: packs keep punches left, recurring memberships are left to the other file, prepaid bills when it ends", () => {
+    const head = '"Last Name","First Name","Customer Email","Pass","Active On","Expires On","Remaining Value","Punches Left","Status"\n';
+    const rows = run(head + '"A","B","pack@example.com","KB Strong 10 Pack","2026-11-01","2027-03-01","$99","4",""\n"C","D","gold@example.com","GOLD MEMBERSHIP 2027","2026-12-01","2026-12-29","$0","0",""\n"E","F","year@example.com","12-Month Up Front VIP","2026-01-15","2027-01-15","$0","0",""');
+    expect(rows[0]).toMatchObject({ plan_key: null, credits: 4, credits_expire_on: "2027-03-01", next_billing_date: null, problem: null });
+    expect(rows[1].problem).toMatch(/Active Memberships/);
+    expect(rows[2]).toMatchObject({ plan_key: "drake_longevity_four_week", next_billing_date: "2027-01-15", problem: null });
+  });
+});

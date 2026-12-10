@@ -1,7 +1,7 @@
 import { addDaysToKey } from '@/lib/studioTime';
 
 /** Turning a PunchPass export into the members to carry over. The database repeats every check; this is for the preview. */
-export type ImportField = 'email' | 'first_name' | 'last_name' | 'full_name' | 'phone' | 'pass' | 'credits' | 'next_billing_date' | 'credits_expire_on' | 'prior_classes';
+export type ImportField = 'email' | 'first_name' | 'last_name' | 'full_name' | 'phone' | 'pass' | 'credits' | 'next_billing_date' | 'credits_expire_on' | 'prior_classes' | 'status';
 export const IMPORT_FIELDS: { field: ImportField; label: string; hint: string }[] = [
   { field: 'email', label: 'Email', hint: 'Required. Members activate with this address.' },
   { field: 'first_name', label: 'First name', hint: '' },
@@ -13,6 +13,7 @@ export const IMPORT_FIELDS: { field: ImportField; label: string; hint: string }[
   { field: 'next_billing_date', label: 'Next billing date', hint: 'Required for memberships: their first charge here waits until this date.' },
   { field: 'credits_expire_on', label: 'Pass expiry date', hint: 'For class packs.' },
   { field: 'prior_classes', label: 'Total classes attended', hint: 'Lifetime visits in PunchPass, so class milestones carry over.' },
+  { field: 'status', label: 'Payment status', hint: 'Unpaid memberships are held back until settled in PunchPass.' },
 ];
 export type PlanChoice = 'drake_foundation_four_week' | 'drake_longevity_four_week' | 'pack' | 'skip';
 export const PLAN_CHOICE_LABEL: Record<PlanChoice, string> = {
@@ -31,11 +32,12 @@ const HEADER_PATTERNS: [ImportField, RegExp][] = [
   ['last_name', /last|surname|family/],
   ['full_name', /^(name|full name|customer|customer name|member|member name|client|client name)$/],
   ['phone', /phone|mobile|cell/],
-  ['next_billing_date', /next (billing|payment|charge|bill|renewal)|renew|billing date/],
+  ['next_billing_date', /next (billing|payment|charge|bill|renewal)|current period|period ends?|billing date/],
   ['credits_expire_on', /expir/],
   ['prior_classes', /total (visits|attend|check ?ins|classes)|attended|attendance|lifetime/],
   // Dollar columns such as PunchPass "Remaining Value" must never be read as classes.
-  ['credits', /^(?!.*(value|amount|price|revenue|\$)).*(remaining|left|balance|credits|visits|punches|uses)/],
+  ['credits', /^(?!.*(value|amount|price|revenue|renewal|issued|\$)).*(remaining|left|balance|credits|visits|punches|uses)/],
+  ['status', /^(status|payment status|paid status)$/],
   ['pass', /pass|plan|membership|product|subscription/],
 ];
 
@@ -86,6 +88,7 @@ export interface ImportRow {
   /** Why this person will not be carried over, or null when they are ready. */
   problem: string | null;
 }
+const PREPAID = /12.?month|up ?front|annual|prepaid|paid in full/i;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function buildImportRows(rows: string[][], columns: Partial<Record<ImportField, number>>, planFor: (pass: string) => PlanChoice, today: string): ImportRow[] {
@@ -103,16 +106,24 @@ export function buildImportRows(rows: string[][], columns: Partial<Record<Import
     const credits = choice === 'drake_longevity_four_week' || !counted ? 0 : parseInt(counted[0], 10);
     const renewalText = cell(row, 'next_billing_date');
     const expiryText = cell(row, 'credits_expire_on');
-    const renewal = parseDate(renewalText);
     const expiry = parseDate(expiryText);
+    // PunchPass keeps recurring memberships (Active Memberships, "Current Period Ends") apart from passes (Active Passes, "Expires On").
+    // In a passes file only prepaid memberships belong here, and the end of what they paid for is when billing starts.
+    const fromPasses = columns.next_billing_date == null;
+    const prepaid = PREPAID.test(pass);
+    const renewal = fromPasses ? (prepaid ? expiry : null) : parseDate(renewalText);
+    const unpaid = /unpaid|past due|failed|declin/i.test(cell(row, 'status'));
     let problem: string | null = null;
     if (!EMAIL.test(email)) problem = 'Email address is missing or not valid';
     else if (seen.has(email)) problem = 'Listed more than once in this file';
     else if (choice === 'skip') problem = 'Not carried over (this pass type is skipped)';
     else if (credits < 0 || credits > 200) problem = 'Classes remaining does not look right';
-    else if (isPlan && !renewal) problem = renewalText ? 'Next billing date could not be read' : 'Next billing date is missing';
+    else if (isPlan && fromPasses && !prepaid) problem = 'Recurring membership: carried over from the Active Memberships file';
+    else if (isPlan && unpaid) problem = 'Latest payment is unpaid; settle it in PunchPass first';
+    else if (isPlan && !renewal) problem = (fromPasses ? expiryText : renewalText) ? 'Next billing date could not be read' : 'Next billing date is missing';
     else if (isPlan && renewal! < today) problem = 'Next billing date is in the past';
     else if (isPlan && renewal! > latestRenewal) problem = 'Next billing date is more than 3 months away';
+    else if (!isPlan && unpaid) problem = 'Pass is unpaid; settle it in PunchPass first';
     else if (!isPlan && credits === 0) problem = 'No classes remaining to carry over';
     else if (!isPlan && expiryText && !expiry) problem = 'Pass expiry date could not be read';
     else if (!isPlan && expiry && expiry < today) problem = 'These classes have already expired';
