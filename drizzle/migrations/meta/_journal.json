@@ -379,6 +379,20 @@
       "when": 1796866257711,
       "tag": "0053_owner_inquiry_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796871600584,
+      "tag": "0054_review_requests_and_prior_classes",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796871665648,
+      "tag": "0055_import_prior_classes",
+      "breakpoints": true
     }
   ]
 }

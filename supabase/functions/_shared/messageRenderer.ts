@@ -33,6 +33,8 @@ export function fillTemplate(text: string, vars: TemplateVars): string {
 export function resolveCtaUrl(ctaPath: string | null, vars: TemplateVars): string | null {
   if (!ctaPath) return null;
   if (ctaPath === "activate") return `${APP_URL}/auth?mode=signup${typeof vars.recipient_email === "string" ? `&email=${encodeURIComponent(vars.recipient_email)}` : ""}`;
+  // Drake Fitness Google listing (verified Place ID) opened straight to the review box.
+  if (ctaPath === "review") return "https://search.google.com/local/writereview?placeid=ChIJxVcMH1x5_ogR0ZGJ9vE38KA";
   if (ctaPath === "pay") return typeof vars.pay_url === "string" && vars.pay_url.startsWith("https://") ? vars.pay_url : `${APP_URL}/member/billing`;
   return ctaPath.startsWith("/") ? `${APP_URL}${ctaPath}` : null;
 }

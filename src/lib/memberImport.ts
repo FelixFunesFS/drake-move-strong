@@ -1,7 +1,7 @@
 import { addDaysToKey } from '@/lib/studioTime';
 
 /** Turning a PunchPass export into the members to carry over. The database repeats every check; this is for the preview. */
-export type ImportField = 'email' | 'first_name' | 'last_name' | 'full_name' | 'phone' | 'pass' | 'credits' | 'next_billing_date' | 'credits_expire_on';
+export type ImportField = 'email' | 'first_name' | 'last_name' | 'full_name' | 'phone' | 'pass' | 'credits' | 'next_billing_date' | 'credits_expire_on' | 'prior_classes';
 export const IMPORT_FIELDS: { field: ImportField; label: string; hint: string }[] = [
   { field: 'email', label: 'Email', hint: 'Required. Members activate with this address.' },
   { field: 'first_name', label: 'First name', hint: '' },
@@ -12,6 +12,7 @@ export const IMPORT_FIELDS: { field: ImportField; label: string; hint: string }[
   { field: 'credits', label: 'Classes remaining', hint: '' },
   { field: 'next_billing_date', label: 'Next billing date', hint: 'Required for memberships: their first charge here waits until this date.' },
   { field: 'credits_expire_on', label: 'Pass expiry date', hint: 'For class packs.' },
+  { field: 'prior_classes', label: 'Total classes attended', hint: 'Lifetime visits in PunchPass, so class milestones carry over.' },
 ];
 export type PlanChoice = 'drake_foundation_four_week' | 'drake_longevity_four_week' | 'pack' | 'skip';
 export const PLAN_CHOICE_LABEL: Record<PlanChoice, string> = {
@@ -32,6 +33,7 @@ const HEADER_PATTERNS: [ImportField, RegExp][] = [
   ['phone', /phone|mobile|cell/],
   ['next_billing_date', /next (billing|payment|charge|bill|renewal)|renew|billing date/],
   ['credits_expire_on', /expir/],
+  ['prior_classes', /total (visits|attend|check ?ins|classes)|attended|attendance|lifetime/],
   ['credits', /remaining|left|balance|credits|visits|punches|uses/],
   ['pass', /pass|plan|membership|product|subscription/],
 ];
@@ -79,7 +81,7 @@ export function parseDate(value: string): string | null {
 
 export interface ImportRow {
   line: number; email: string; first_name: string; last_name: string; phone: string; source_pass: string;
-  plan_key: string | null; credits: number; next_billing_date: string | null; credits_expire_on: string | null;
+  plan_key: string | null; credits: number; next_billing_date: string | null; credits_expire_on: string | null; prior_classes: number;
   /** Why this person will not be carried over, or null when they are ready. */
   problem: string | null;
 }
@@ -119,6 +121,7 @@ export function buildImportRows(rows: string[][], columns: Partial<Record<Import
       plan_key: isPlan ? choice : null, credits, next_billing_date: isPlan ? renewal : null,
       // Membership classes last until the renewal date; only packs carry their own expiry.
       credits_expire_on: isPlan ? null : expiry, problem,
+      prior_classes: Math.min(Math.max(parseInt(/\d+/.exec(cell(row, 'prior_classes'))?.[0] ?? '0', 10), 0), 5000),
     };
   });
 }

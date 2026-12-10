@@ -1888,6 +1888,7 @@ export type Database = {
           pack_id: string | null
           phone: string | null
           plan_key: string | null
+          prior_classes: number
           source_pass: string | null
           status: string
           updated_at: string
@@ -1913,6 +1914,7 @@ export type Database = {
           pack_id?: string | null
           phone?: string | null
           plan_key?: string | null
+          prior_classes?: number
           source_pass?: string | null
           status?: string
           updated_at?: string
@@ -1937,6 +1939,7 @@ export type Database = {
           pack_id?: string | null
           phone?: string | null
           plan_key?: string | null
+          prior_classes?: number
           source_pass?: string | null
           status?: string
           updated_at?: string
@@ -3995,6 +3998,7 @@ export type Database = {
         Args: { _note?: string; _schedule_id: string; _template_id: string }
         Returns: undefined
       }
+      prior_classes_internal: { Args: { _user_id: string }; Returns: number }
       process_billing_event: {
         Args: {
           _environment: string
