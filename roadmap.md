@@ -1,5 +1,11 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: simpler Today overview
+- [x] Keep Studio overview expanded, use four desktop metric columns, integrate visit totals and secondary pass labels, and move client/report links to the heading.
+- [x] Remove front-desk navigation and Today quick action without changing access or roster workflows.
+- [x] Remove the redundant floor-attendance period subtitle while retaining quiet update feedback.
+- [x] Verified signed-in Today at 1189/768/390/320px, four desktop cards, current-client navigation and reports period changes without overflow or runtime errors; 19 focused tests and targeted lint pass, preview build OK. No backend or communication settings changed.
+
 ## Current request: navigation rail and intro segments
 - [x] Add a persisted desktop icon rail with tooltips and sticky floor-attendance controls.
 - [x] Segment intro passes by exported remaining classes, preserving unknown/missing-data distinctions and no communications.

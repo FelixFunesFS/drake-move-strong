@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronRight, ClipboardCheck, Monitor, Users } from 'lucide-react';
+import { CalendarDays, ChevronRight, Monitor, Users } from 'lucide-react';
 import { AttentionCenter } from '@/components/admin/AttentionCenter';
 import { ReportState, Stat, useAdminReport, type ReportScope } from '@/components/admin/reports/shared';
 import { RosterFlagChips } from '@/components/coach/RosterFlagChips';
 import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { InfoTip } from '@/components/ui/info-tip';
 import { useAttentionQueue, type PastDueMember } from '@/hooks/useAttentionQueue';
 import { useRosterFlags } from '@/hooks/useRosterFlags';
 import { centsToUsd } from '@/lib/reportingMetrics';
@@ -52,7 +52,6 @@ export default function AdminDashboard() {
             {attention.ready && attention.total === 0 && <p role="status" className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-support-tide/12 px-2.5 py-1 text-xs font-medium text-tide"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-tide opacity-60 motion-reduce:hidden" /><span className="relative inline-flex h-2 w-2 rounded-full bg-tide" /></span>Studio all clear</p>}
           </div>
           <nav aria-label="Quick actions" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            <Button asChild variant="outline" className="col-span-2 min-h-11 sm:col-span-1"><Link to="/kiosk"><ClipboardCheck className="h-4 w-4" />Front desk check-in</Link></Button>
             <Button asChild variant="outline" className="min-h-11"><Link to="/admin/schedule"><CalendarDays className="h-4 w-4" />Schedule</Link></Button>
             <Button asChild variant="outline" className="min-h-11"><Link to="/admin/members"><Users className="h-4 w-4" />Members</Link></Button>
           </nav>
@@ -84,21 +83,30 @@ export default function AdminDashboard() {
 
               <div className="max-xl:-order-1 empty:hidden"><AttentionCenter queue={attention} /></div>
             </div>
-            <Accordion type="single" collapsible><AccordionItem value="overview"><AccordionTrigger className="font-hero text-xl uppercase">Studio overview & app accounts</AccordionTrigger><AccordionContent className="space-y-6">
-            {overviewMode === 'snapshot' && baseline?.current && <section aria-label="PunchPass studio baseline" className="app-spotlight space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="space-y-1"><Badge variant="outline">PunchPass baseline</Badge><p className="text-sm text-muted-foreground">As of {baseline.as_of ? formatStudioDate(baseline.as_of, { month: 'short', day: 'numeric', year: 'numeric' }) : 'export date'} · same figures as Studio Pulse</p></div>
+            <section aria-labelledby="studio-overview" className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="studio-overview" className="font-hero text-xl uppercase">Studio overview</h2>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="ghost" size="sm"><Link to="/admin/members">View current clients<ChevronRight className="h-4 w-4" /></Link></Button>
                 <Button asChild variant="outline" size="sm"><Link to="/admin/reports">Studio Pulse<ChevronRight className="h-4 w-4" /></Link></Button>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Stat label="Active memberships" value={baseline.current.memberships} hint="Paid recurring subscriptions" />
-                <Stat label="Class-pack holders" value={baseline.current.packs} hint="Excludes membership-cycle passes" />
-                <Stat label="Intro pass holders" value={baseline.current.intros} hint="Current intro / trial passes" />
-                <Stat label="Needs payment review" value={baseline.current.unpaid} hint="Not counted as paid memberships" />
+            </div>
+            {overviewMode === 'snapshot' && baseline?.current && <section aria-label="PunchPass studio baseline" className="app-spotlight space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">As of {baseline.as_of ? formatStudioDate(baseline.as_of, { month: 'short', day: 'numeric', year: 'numeric' }) : 'export date'}</p>
+                {baseline.week && baseline.month && <div aria-label="Completed visits" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"><span><strong className="font-heading text-foreground">{baseline.week.visits}</strong> visits this week</span><span><strong className="font-heading text-foreground">{baseline.month.visits}</strong> this month</span></div>}
               </div>
-              <p className="text-sm text-muted-foreground">{baseline.current.prepaid} prepaid annual holders · {baseline.current.specials} other / special pass holders. People can hold more than one pass type.</p>
-              {baseline.week && baseline.month && <p className="text-sm text-muted-foreground"><strong className="text-foreground">{baseline.week.visits} completed visits this week</strong> · {baseline.month.visits} this month, through the export date.</p>}
-              <Button asChild variant="ghost" size="sm"><Link to="/admin/members">View current clients<ChevronRight className="h-4 w-4" /></Link></Button>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <Stat label="Active memberships" value={baseline.current.memberships} tip="Paid recurring subscriptions." />
+                <Stat label="Class-pack holders" value={baseline.current.packs} tip="People with class packs; excludes membership-cycle passes." />
+                <Stat label="Intro pass holders" value={baseline.current.intros} tip="People with current intro or trial passes." />
+                <Stat label="Needs payment review" value={baseline.current.unpaid} tone={baseline.current.unpaid ? 'warn' : undefined} tip="Unpaid subscriptions, not counted as active paid memberships." />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <Badge variant="secondary">Prepaid annual · {baseline.current.prepaid}</Badge>
+                <Badge variant="secondary">Other passes · {baseline.current.specials}</Badge>
+                <InfoTip label="About client totals" tip="People can hold more than one pass type, so these groups should not be added together. View current clients for individual pass details." />
+              </div>
             </section>}
             {overviewMode === 'unavailable' && <p role="status" className="text-sm text-muted-foreground">Studio baseline unavailable. <Link className="text-link underline" to="/admin/reports">Open Studio Pulse to load or refresh the PunchPass exports.</Link></p>}
             {overviewMode === 'app' && <div className="app-spotlight space-y-3">
@@ -126,7 +134,7 @@ export default function AdminDashboard() {
                       </Link></li>
                     ))}
                   </ul>
-                </section></AccordionContent></AccordionItem></Accordion>
+                </section></section>
           </>}
         </ReportState>
       </div>

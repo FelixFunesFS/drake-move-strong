@@ -123,12 +123,11 @@ export default function PunchPassPulse() {
       <div className="min-w-0 space-y-5" aria-busy={query.isFetching}>
         <section className="contents" aria-labelledby="snapshot-period">
           <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-4 space-y-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur-xl md:top-0" data-testid="floor-attendance-controls">
-          <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="snapshot-period" className="font-hero text-xl uppercase">Floor attendance</h2><p className="text-sm text-muted-foreground">{date(periodStart)} – {date(data.as_of)}</p></div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="snapshot-period" className="font-hero text-xl uppercase">Floor attendance</h2><div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"><p>{date(periodStart)} – {date(data.as_of)}</p><span role="status" aria-live="polite" className="inline-block min-w-20">{query.isFetching ? 'Updating…' : ''}</span></div></div>
           <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Attendance period">
             {[['week', 'This week'], ['28', '28 days'], ['90', '90 days'], ['12m', '12 months']].map(([value, label]) => <Button key={value} variant="ghost" aria-pressed={period === value} onClick={() => setPeriod(value)} className={`min-h-11 px-3 normal-case tracking-normal ${period === value ? 'bg-highlight text-highlight-foreground' : 'bg-muted/40'}`}>{label}</Button>)}
             <div className="col-span-2 w-full sm:w-44"><Select value={period} onValueChange={setPeriod}><SelectTrigger aria-label="More attendance periods" className="min-h-11"><SelectValue /></SelectTrigger><SelectContent>{SNAPSHOT_PERIODS.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
           </div>
-          <p className="min-h-5 text-sm text-muted-foreground" role="status">{periodLabel}{displayedPeriod === 'week' ? ` · ${formatStudioDate(periodStart ?? data.as_of, { weekday: 'short' })}–${formatStudioDate(data.as_of, { weekday: 'short' })} so far` : ''}{query.isFetching ? ' · Updating…' : ''}</p>
           </div>
           <div className="grid gap-5 sm:grid-cols-3">
             <div><p className="app-kicker">Completed visits</p><p className="mt-1 font-hero text-4xl">{n(stats.attended)}</p><p className="mt-1 text-sm text-muted-foreground">{n(pulse?.month.visits ?? 0)} month to date</p></div>
