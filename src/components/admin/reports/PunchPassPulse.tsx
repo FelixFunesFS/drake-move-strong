@@ -107,18 +107,20 @@ export default function PunchPassPulse() {
     {query.isLoading ? <p role="status">Loading PunchPass reports…</p> : query.error && !data ? <div role="alert" className="space-y-3 text-destructive"><p>Could not load the snapshot.</p><Button variant="outline" onClick={() => query.refetch()}><RefreshCw className="h-4 w-4" />Retry</Button></div> : !data || !stats ? <p className="text-muted-foreground">No reporting snapshot loaded.</p> : <>
       <section className="space-y-3" aria-labelledby="snapshot-vitals">
         <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="snapshot-vitals" className="font-hero text-xl uppercase">Current clients</h2><p className="text-xs text-muted-foreground">As of {date(data.as_of)}</p></div>
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted/50 p-2 text-foreground lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 text-foreground lg:grid-cols-4">
           {[
-            { label: 'Active memberships', value: pulse?.current.memberships ?? stats.paid_subscriptions, section: 'memberships', hint: 'Paid recurring' },
-            { label: 'Class-pack holders', value: pulse?.current.packs ?? '—', section: 'passes', hint: 'Packs with classes left' },
-            { label: 'Intro pass holders', value: pulse?.current.intros ?? '—', section: 'intros', hint: 'Free trial passes' },
+            { label: 'Active memberships', value: pulse?.current.memberships ?? stats.paid_subscriptions, section: 'memberships', hint: 'Paid recurring', extra: pulse?.current.prepaid ? `${pulse.current.prepaid} prepaid annual holders` : undefined, extraSection: 'prepaid' },
+            { label: 'Class-pack holders', value: pulse?.current.packs ?? '—', section: 'passes', hint: 'Packs with classes left', extra: pulse?.current.specials ? `Other passes (${pulse.current.specials})` : undefined, extraSection: 'specials' },
+            { label: 'Intro pass holders', value: pulse?.current.intros ?? '—', section: 'intros', hint: `${pulse?.current.intro_starts ?? '—'} source pass activations`, extra: pulse?.current.promo_starts ? `${pulse.current.promo_starts} promo pass activations` : undefined, extraSection: 'specials' },
             { label: 'Needs payment review', value: pulse?.current.unpaid ?? stats.unpaid_subscriptions, section: 'memberships', hint: 'Unpaid membership', term: 'UNPAID' },
-          ].map(item => <Button key={item.label} variant="ghost" aria-label={`View details for ${item.label}`} onClick={() => openDetails(item.section, item.term)} className="h-auto min-h-32 min-w-0 flex-col items-start justify-between gap-2 whitespace-normal p-3 text-left normal-case tracking-normal">
+          ].map(item => <div key={item.label} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card text-foreground shadow-card">
+          <Button variant="ghost" aria-label={`View details for ${item.label}`} onClick={() => openDetails(item.section, item.term)} className="h-auto min-h-36 min-w-0 flex-1 flex-col items-start justify-between gap-2 whitespace-normal rounded-none p-4 text-left normal-case tracking-normal">
             <span className="flex w-full items-start justify-between gap-2 text-sm"><span>{item.label}</span><ArrowUpRight className="shrink-0 text-primary" /></span>
             <span className={`font-hero text-3xl ${item.term && item.value ? 'text-destructive' : ''}`}>{item.value}</span><span className="text-xs font-normal text-muted-foreground">{item.hint}</span>
-          </Button>)}
+          </Button>
+          {item.extra && item.extraSection && <Button variant="ghost" onClick={() => openDetails(item.extraSection)} className="h-auto min-h-11 justify-between gap-2 whitespace-normal rounded-none border-t border-border px-4 py-2 text-left text-xs font-normal normal-case tracking-normal">{item.extra}<ArrowUpRight className="h-3.5 w-3.5 shrink-0" /></Button>}
+          </div>)}
         </div>
-        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm"><Button variant="link" className="h-auto min-h-11 px-0 normal-case tracking-normal" onClick={() => openDetails('prepaid')}>{pulse?.current.prepaid ?? 0} prepaid annual</Button><Button variant="link" className="h-auto min-h-11 px-0 normal-case tracking-normal" onClick={() => openDetails('specials')}>{pulse?.current.specials ?? 0} other / special</Button></div>
       </section>
       <div className="min-w-0 space-y-5" aria-busy={query.isFetching}>
         <section className="contents" aria-labelledby="snapshot-period">
@@ -131,10 +133,9 @@ export default function PunchPassPulse() {
           </div>
           <div className="grid gap-5 sm:grid-cols-3">
             <div><p className="app-kicker">Completed visits</p><p className="mt-1 font-hero text-4xl">{n(stats.attended)}</p><p className="mt-1 text-sm text-muted-foreground">{n(pulse?.month.visits ?? 0)} month to date</p></div>
-            <div><p className="app-kicker">People attending</p><p className="mt-1 font-hero text-4xl">{n(stats.period_people)}</p><p className="mt-1 text-sm text-muted-foreground">{n(pulse?.month.people ?? 0)} month to date</p></div>
+            <div><p className="app-kicker">People attending</p><p className="mt-1 font-hero text-4xl">{n(stats.period_people)}</p><p className="mt-1 text-sm text-muted-foreground">{n(pulse?.month.people ?? 0)} people month to date</p>{Boolean(pulse?.week.first_visits) && <p className="mt-1 text-xs text-muted-foreground">{n(pulse?.week.first_visits ?? 0)} first recorded {pulse?.week.first_visits === 1 ? 'visitor' : 'visitors'} this week</p>}</div>
             <div><p className="app-kicker">No-shows</p><p className="mt-1 font-hero text-4xl">{n(stats.no_shows)}</p><p className="mt-1 text-sm text-muted-foreground">{n(stats.late_cancels)} late cancellations</p></div>
           </div>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg bg-muted/40 px-4 py-3 text-sm text-foreground"><span><strong>{pulse?.current.intro_starts ?? '—'}</strong> intro pass starts</span><span><strong>{pulse?.current.promo_starts ?? '—'}</strong> promo pass starts</span><span><strong>{n(pulse?.week.first_visits ?? 0)}</strong> first recorded visits this week</span></div>
         </section>
         <ChartPanel title="Class attendance" description={`${periodLabel} · ${date(periodStart)} – ${date(data.as_of)} · Studio + Zoom combined`}>
           <div className="mb-4 flex flex-wrap items-end gap-3">

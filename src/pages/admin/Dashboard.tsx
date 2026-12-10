@@ -85,7 +85,7 @@ export default function AdminDashboard() {
             </div>
             <section aria-labelledby="studio-overview" className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="studio-overview" className="font-hero text-xl uppercase">Studio overview</h2>
+              <div className="flex items-center gap-2"><h2 id="studio-overview" className="font-hero text-xl uppercase">Studio overview</h2><InfoTip label="About client totals" tip="People can hold more than one pass type, so these groups should not be added together. View current clients for individual pass details." /></div>
               <div className="flex flex-wrap gap-2">
                 <Button asChild variant="ghost" size="sm"><Link to="/admin/members">View current clients<ChevronRight className="h-4 w-4" /></Link></Button>
                 <Button asChild variant="outline" size="sm"><Link to="/admin/reports">Studio Pulse<ChevronRight className="h-4 w-4" /></Link></Button>
@@ -97,15 +97,10 @@ export default function AdminDashboard() {
                 {baseline.week && baseline.month && <div aria-label="Completed visits" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"><span><strong className="font-heading text-foreground">{baseline.week.visits}</strong> visits this week</span><span><strong className="font-heading text-foreground">{baseline.month.visits}</strong> this month</span></div>}
               </div>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <Stat label="Active memberships" value={baseline.current.memberships} tip="Paid recurring subscriptions." />
-                <Stat label="Class-pack holders" value={baseline.current.packs} tip="People with class packs; excludes membership-cycle passes." />
+                <Stat label="Active memberships" value={baseline.current.memberships} hint={baseline.current.prepaid ? `${baseline.current.prepaid} prepaid annual holders separately` : undefined} tip="Paid recurring subscriptions. Prepaid annual holders are separate, not included in this count." />
+                <Stat label="Class-pack holders" value={baseline.current.packs} hint={baseline.current.specials ? <Link className="text-link underline underline-offset-4" to="/admin/members">Other passes ({baseline.current.specials})</Link> : undefined} tip="People with class packs; excludes membership-cycle passes." />
                 <Stat label="Intro pass holders" value={baseline.current.intros} tip="People with current intro or trial passes." />
                 <Stat label="Needs payment review" value={baseline.current.unpaid} tone={baseline.current.unpaid ? 'warn' : undefined} tip="Unpaid subscriptions, not counted as active paid memberships." />
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <Badge variant="secondary">Prepaid annual · {baseline.current.prepaid}</Badge>
-                <Badge variant="secondary">Other passes · {baseline.current.specials}</Badge>
-                <InfoTip label="About client totals" tip="People can hold more than one pass type, so these groups should not be added together. View current clients for individual pass details." />
               </div>
             </section>}
             {overviewMode === 'unavailable' && <p role="status" className="text-sm text-muted-foreground">Studio baseline unavailable. <Link className="text-link underline" to="/admin/reports">Open Studio Pulse to load or refresh the PunchPass exports.</Link></p>}

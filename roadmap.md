@@ -1,5 +1,10 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: integrate secondary metrics
+- [x] Fold prepaid and special passes into existing client cards, keep their drill-downs, and remove orphaned metric rows on Today and Studio Pulse.
+- [x] Put source intro activations and first recorded weekly visitors into their related cards without changing counts or communication settings.
+- [x] Verified the real owner report, prepaid/special drill-downs, attendance period change and Today at desktop/tablet/mobile widths without overflow or runtime errors; 19 focused tests, targeted lint and preview build pass. No backend or communication settings changed.
+
 ## Current request: simpler Today overview
 - [x] Keep Studio overview expanded, use four desktop metric columns, integrate visit totals and secondary pass labels, and move client/report links to the heading.
 - [x] Remove front-desk navigation and Today quick action without changing access or roster workflows.
