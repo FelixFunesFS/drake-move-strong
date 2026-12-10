@@ -37,11 +37,10 @@
 - Keep `member_contracts` insert-only and guarded by the `enforce_contract_signature` trigger (current version, drawn signature, server time); it is the legal record behind the booking and checkout waiver gate.
 - Create and change owner-built sequences only through the `admin_*sequence*` functions; their emails are always `marketing` templates keyed `custom.*`, and sequences without a `custom_` slug are started by app code, so they must not be deleted.
 - Staff mode is presentation only; access is decided by roles in the database.
-- Workouts: draft in `workout_templates.content`; `publish_workout_template` freezes immutable `workout_template_versions`. Status, version and owner change only via its functions. Keep `workoutProgram.ts` and `assert_workout_content` in step.
+- Workouts: draft in `workout_templates.content`; `publish_workout_template` drops empty blocks and freezes immutable `workout_template_versions`. Status, version and owner change only via its functions. Keep `workoutProgram.ts` and `assert_workout_content` in step.
 - Studio display: clocks use `resolvePosition`, never a countdown; state changes only via `display_command`/`display_override_step` with `seq`; no member data or notes in versions or sessions (class notes: `display_session_logs`).
 - A session is run by its session coach, class coach or an admin: `sessionStaff.ts` (browser), `can_run_class` (database).
 - Class plans go through `plan_class_workout`; a plan is the only way to present another coach's private workout.
 - Coach emails come only from the `notify_staff_of_session_change` trigger (direct changes, not bulk linking or sync).
 - Retire columns/tables with a `DEPRECATED` comment; drops need owner permission.
 - Pre-launch, `app_settings.member_communications_locked` makes the outbox email only staff and test accounts; lifetime PunchPass counts live in admin-only `historical_attendance`, read via `prior_classes_internal`.
-- Empty workout blocks are skipped, not errors: `publish_workout_template` drops them and `validateProgram` ignores them; a workout needs one movement overall.
