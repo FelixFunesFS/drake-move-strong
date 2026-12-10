@@ -15,6 +15,7 @@ import { ChartPanel, ReportDrilldown } from './Visuals';
 import { ClassAttendanceChart } from './ClassAttendanceChart';
 import { CHART_TOOLTIP_STYLE } from './chartTheme';
 import { ReportTable } from './shared';
+import { INTRO_PASS_SEGMENTS, introPassSegment, type IntroPassSegment } from '@/lib/introPassSegments';
 
 const kinds: SnapshotKind[] = ['attendance', 'memberships', 'passes'];
 const n = (value: number) => value.toLocaleString('en-US');
@@ -30,6 +31,7 @@ export default function PunchPassPulse() {
   const [ranking, setRanking] = useState('high');
   const [showTable, setShowTable] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
+  const [introSegment, setIntroSegment] = useState<IntroPassSegment>('all');
   const [files, setFiles] = useState<Partial<Record<SnapshotKind, File>>>({});
   const [asOf, setAsOf] = useState(studioDateKey(new Date()));
   const [saving, setSaving] = useState(false);
@@ -75,7 +77,7 @@ export default function PunchPassPulse() {
   const pulse = data?.pulse;
   const trend = pulse?.trend ?? [];
   const groups = (pulse?.sessions ?? []).filter(row => row.dimension === dimension).sort((a, b) => ranking === 'low' ? a.average - b.average || b.sessions - a.sessions : b.average - a.average || b.sessions - a.sessions);
-  const openDetails = (value: string, term = '') => { setSection(value); setSearch(term); setPage(0); };
+  const openDetails = (value: string, term = '') => { setSection(value); setSearch(term); setPage(0); setIntroSegment('all'); };
   const trendLabel = (key: string) => key.length === 7 ? snapshotMonthLabel(key) : formatStudioDate(key, { month: 'short', day: 'numeric' });
   const displayedPeriod = data?.requestedPeriod ?? period;
   const periodLabel = SNAPSHOT_PERIODS.find(([value]) => value === displayedPeriod)?.[1] ?? 'Attendance';
@@ -83,7 +85,8 @@ export default function PunchPassPulse() {
   const filter = <T extends { name: string; email: string }>(rows: T[]) => rows.filter(row => `${row.name} ${row.email}`.toLowerCase().includes(search.toLowerCase()));
   const membershipRows = (data?.memberships ?? []).filter(row => `${row.name} ${row.email} ${row.status} ${row.plan}`.toLowerCase().includes(search.toLowerCase()));
   const passSections = ['passes', 'intros', 'specials', 'prepaid'];
-  const passRows = filter(data?.passes ?? []).filter(row => section === 'passes' ? row.kind === 'Class pack' && !/gift card/i.test(row.pass) : section === 'intros' ? row.kind === 'Legacy intro' : section === 'prepaid' ? row.kind === 'Prepaid annual' : section === 'specials' ? row.kind === 'Other / special' || /gift card/i.test(row.pass) : true);
+  const allIntroRows = (data?.passes ?? []).filter(row => row.kind === 'Legacy intro');
+  const passRows = filter(data?.passes ?? []).filter(row => section === 'passes' ? row.kind === 'Class pack' && !/gift card/i.test(row.pass) : section === 'intros' ? row.kind === 'Legacy intro' && (introSegment === 'all' || introPassSegment(row) === introSegment) : section === 'prepaid' ? row.kind === 'Prepaid annual' : section === 'specials' ? row.kind === 'Other / special' || /gift card/i.test(row.pass) : true);
   const peopleRows = filter(data?.people ?? []);
   const total = section === 'memberships' ? membershipRows.length : passSections.includes(section) ? passRows.length : peopleRows.length;
   const pages = Math.max(1, Math.ceil(total / 25));
@@ -118,13 +121,15 @@ export default function PunchPassPulse() {
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm"><Button variant="link" className="h-auto min-h-11 px-0 normal-case tracking-normal" onClick={() => openDetails('prepaid')}>{pulse?.current.prepaid ?? 0} prepaid annual</Button><Button variant="link" className="h-auto min-h-11 px-0 normal-case tracking-normal" onClick={() => openDetails('specials')}>{pulse?.current.specials ?? 0} other / special</Button></div>
       </section>
       <div className="min-w-0 space-y-5" aria-busy={query.isFetching}>
-        <section className="space-y-4" aria-labelledby="snapshot-period">
+        <section className="contents" aria-labelledby="snapshot-period">
+          <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-4 space-y-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur-xl md:top-0" data-testid="floor-attendance-controls">
           <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="snapshot-period" className="font-hero text-xl uppercase">Floor attendance</h2><p className="text-sm text-muted-foreground">{date(periodStart)} – {date(data.as_of)}</p></div>
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Attendance period">
-            {[['week', 'This week'], ['28', '28 days'], ['90', '90 days'], ['12m', '12 months']].map(([value, label]) => <Button key={value} variant="ghost" aria-pressed={period === value} onClick={() => setPeriod(value)} className={`min-h-11 flex-1 px-3 normal-case tracking-normal sm:flex-none ${period === value ? 'bg-highlight text-highlight-foreground' : 'bg-muted/40'}`}>{label}</Button>)}
-            <div className="w-full sm:w-44"><Select value={period} onValueChange={setPeriod}><SelectTrigger aria-label="More attendance periods" className="min-h-11"><SelectValue /></SelectTrigger><SelectContent>{SNAPSHOT_PERIODS.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
+          <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Attendance period">
+            {[['week', 'This week'], ['28', '28 days'], ['90', '90 days'], ['12m', '12 months']].map(([value, label]) => <Button key={value} variant="ghost" aria-pressed={period === value} onClick={() => setPeriod(value)} className={`min-h-11 px-3 normal-case tracking-normal ${period === value ? 'bg-highlight text-highlight-foreground' : 'bg-muted/40'}`}>{label}</Button>)}
+            <div className="col-span-2 w-full sm:w-44"><Select value={period} onValueChange={setPeriod}><SelectTrigger aria-label="More attendance periods" className="min-h-11"><SelectValue /></SelectTrigger><SelectContent>{SNAPSHOT_PERIODS.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
           </div>
           <p className="min-h-5 text-sm text-muted-foreground" role="status">{periodLabel}{displayedPeriod === 'week' ? ` · ${formatStudioDate(periodStart ?? data.as_of, { weekday: 'short' })}–${formatStudioDate(data.as_of, { weekday: 'short' })} so far` : ''}{query.isFetching ? ' · Updating…' : ''}</p>
+          </div>
           <div className="grid gap-5 sm:grid-cols-3">
             <div><p className="app-kicker">Completed visits</p><p className="mt-1 font-hero text-4xl">{n(stats.attended)}</p><p className="mt-1 text-sm text-muted-foreground">{n(pulse?.month.visits ?? 0)} month to date</p></div>
             <div><p className="app-kicker">People attending</p><p className="mt-1 font-hero text-4xl">{n(stats.period_people)}</p><p className="mt-1 text-sm text-muted-foreground">{n(pulse?.month.people ?? 0)} month to date</p></div>
@@ -153,6 +158,12 @@ export default function PunchPassPulse() {
       <div className="flex flex-wrap items-center justify-between gap-3"><Button variant="ghost" onClick={() => { setSection('overview'); setSearch(''); setPage(0); }}><ArrowLeft />Back to attendance</Button><div className="w-full"><Select value={section} onValueChange={value => { setSection(value); setSearch(''); setPage(0); }}><SelectTrigger aria-label="Client list"><SelectValue /></SelectTrigger><SelectContent>{[['memberships','Memberships'],['passes','Class packs'],['prepaid','Prepaid annual'],['intros','Intro passes'],['specials','Other / special passes'],['history','Lifetime archive']].map(([value,label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div></div>
       {['memberships', ...passSections, 'history'].includes(section) && <>
         <Input aria-label="Search snapshot people" placeholder="Search name or email" value={search} onChange={event => { setSearch(event.target.value); setPage(0); }} />
+        {section === 'intros' && <div className="space-y-3">
+          <div role="group" aria-label="Intro classes remaining" className="grid grid-cols-2 gap-2">
+            {INTRO_PASS_SEGMENTS.map(([value, label]) => <Button key={value} variant="outline" aria-pressed={introSegment === value} className={`h-auto min-h-12 min-w-0 whitespace-normal text-left normal-case tracking-normal ${introSegment === value ? 'bg-highlight text-highlight-foreground' : ''}`} onClick={() => { setIntroSegment(value); setPage(0); }}>{label} · {allIntroRows.filter(row => value === 'all' || introPassSegment(row) === value).length}</Button>)}
+          </div>
+          <p className="text-sm text-muted-foreground">Counts are passes, not unique people. Remaining classes do not prove whether someone booked. Exhausted passes missing from the active export cannot be identified here.</p>
+        </div>}
         {section === 'memberships' && <ReportTable title="Recurring memberships" description="Membership status and renewal dates." filename="punchpass-memberships.csv" empty="No matching memberships." rows={slice(membershipRows)} columns={[{ label: 'Person', value: row => `${row.name} · ${row.email}` }, { label: 'Membership', value: row => `${row.plan} · ${row.status} · Period ends ${date(row.renews)} · Started ${date(row.started)}` }]} />}
         {passSections.includes(section) && <ReportTable title={section === 'intros' ? 'Intro passes' : section === 'prepaid' ? 'Prepaid annual passes' : section === 'specials' ? 'Other / special passes' : 'Class packs'} description="Source pass names, remaining classes and expiry dates. Includes expired or exhausted records." filename="punchpass-passes.csv" empty="No matching passes." rows={slice(passRows)} columns={[{ label: 'Person', value: row => `${row.name} · ${row.email}` }, { label: 'Pass', value: row => `${row.pass} · ${row.kind} · ${row.punches === null ? 'Unlimited' : `${row.punches} punches`} · Expires ${date(row.expires_on)}${row.status ? ` · ${row.status}` : ''}` }]} />}
         {section === 'history' && <ReportTable title="Lifetime attendance" description={`${n(stats.lifetime_attended)} completed visits · first and last observed visits, not signup dates or subscription retention.`} filename="punchpass-people.csv" empty="No matching attendees." rows={slice(peopleRows)} columns={[{ label: 'Person', value: row => `${row.name} · ${row.email || 'No email in export'}` }, { label: 'History', value: row => `${row.classes} completed classes · First ${date(row.first_class)} · Last ${date(row.last_class)}` }]} />}

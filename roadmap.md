@@ -1,5 +1,10 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: navigation rail and intro segments
+- [x] Add a persisted desktop icon rail with tooltips and sticky floor-attendance controls.
+- [x] Segment intro passes by exported remaining classes, preserving unknown/missing-data distinctions and no communications.
+- [x] Verified signed-in rail tooltips, remembered collapse, expansion, intro filtering (21 / 4 / 2 passes) and pinned controls at 1189/768/390/320px; no overflow or runtime errors, 15 tests pass and preview build is clean. No backend records or messaging settings changed.
+
 ## Current request: quiet chart-first Studio Pulse
 - [x] Keep reports mounted through period updates and retain correctly labelled previous data on slow or failed requests.
 - [x] Make hybrid attendance chart-first with local breakdown/order, optional data/CSV and client drawers.

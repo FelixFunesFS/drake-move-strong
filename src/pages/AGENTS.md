@@ -3,3 +3,4 @@
 
 - Portal secondary content uses the existing tabs or explicit disclosures rather than stacked duplicate sections; keep urgent payment notices and the next-class action visible, so compact layouts do not hide recovery or the primary task.
 - Studio Pulse keeps one attendance period above metrics, comparisons and trend; retain the last correctly labelled report during refresh/failure, use chart-local comparison/sort with optional shared data/CSV and client drawers, so controls never unmount the dashboard or disconnect its data.
+- Pin only the compact floor-attendance controls, not large metrics, and segment intro passes by exported remaining punches without inferring bookings or missing exhausted passes; this keeps small screens readable and source claims accurate.
