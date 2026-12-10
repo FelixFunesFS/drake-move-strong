@@ -1,3 +1,4 @@
+import { STUDIO_MAP_URL } from '@/data/studioLocation';
 import Hero from "@/components/Hero";
 import CTASection from "@/components/CTASection";
 import { Button } from "@/components/ui/button";
@@ -52,7 +53,7 @@ const Home = ({ bannerVisible = false }: HomeProps) => {
             <MapPin className="w-3 h-3" />
             Avondale • West Ashley • Charleston
           </span>
-} title={<>Move Better.<br /><span className="text-accent drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">Live Stronger.</span><br />Stay Pain-Free.</>} subtitle="Try 2 classes free — experience small-group, mobility-first training at Drake Fitness in Avondale. Then unlock your first month for $125." primaryCTA={{
+} title={<>Move Better.<br /><span className="text-accent drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">Live Stronger.</span><br />Stay Pain-Free.</>} subtitle="Try 2 classes free — experience small-group, mobility-first training at Drake Fitness in West Ashley. Then unlock your first month for $125." primaryCTA={{
         text: "Try 2 Classes Free",
         link: "#intro-experience"
       }} secondaryCTA={{
@@ -236,13 +237,13 @@ const Home = ({ bannerVisible = false }: HomeProps) => {
                   <MapPin className="w-6 h-6 text-primary" />
                 </div>
                 <div>
-                  <p className="font-bold text-lg">Located in Avondale, Charleston</p>
+                  <p className="font-bold text-lg">Our new West Ashley studio</p>
                   <p className="text-muted-foreground">95 Tall Oak Ave, Suite 102 • West Ashley</p>
                 </div>
               </div>
               <div className="flex flex-col sm:flex-row gap-3">
                 <Button asChild variant="outline" size="lg">
-                  <a href="https://maps.app.goo.gl/opeP6dqsbidbY9GZ6" target="_blank" rel="noopener noreferrer">
+                  <a href={STUDIO_MAP_URL} target="_blank" rel="noopener noreferrer">
                     <Navigation className="w-4 h-4 mr-2" />
                     Get Directions
                   </a>

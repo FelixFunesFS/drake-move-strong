@@ -1,3 +1,4 @@
+import { STUDIO_MAP_URL } from '@/data/studioLocation';
 import { Link } from "react-router-dom";
 import { SEO } from "@/components/SEO";
 import { StructuredData, localBusinessSchema } from "@/components/StructuredData";
@@ -446,9 +447,9 @@ export default function StrengthTrainingCharleston() {
             <div className="text-center max-w-3xl mx-auto mb-16">
               <span className="section-eyebrow text-primary">VISIT US</span>
               <h2 className="font-hero text-3xl md:text-4xl font-bold uppercase">
-                Located in <span className="text-primary">Avondale, Charleston</span>
+                Located in <span className="text-primary">West Ashley, Charleston</span>
               </h2>
-              <p className="text-xl text-muted-foreground mt-4">5 minutes from West Ashley • Free parking on-site</p>
+              <p className="text-xl text-muted-foreground mt-4">95 Tall Oak Ave, Suite 102 • Charleston</p>
             </div>
           </AnimatedSection>
           
@@ -467,7 +468,7 @@ export default function StrengthTrainingCharleston() {
                     </div>
                     <div>
                       <h4 className="font-bold text-lg mb-1">Address</h4>
-                      <a href="https://maps.app.goo.gl/opeP6dqsbidbY9GZ6" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
+                      <a href={STUDIO_MAP_URL} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
                         95 Tall Oak Ave, Suite 102, Charleston, SC 29407
                       </a>
                     </div>
@@ -493,7 +494,7 @@ export default function StrengthTrainingCharleston() {
                   </div>
                 </div>
                 <Button asChild className="mt-8">
-                  <a href="https://maps.app.goo.gl/opeP6dqsbidbY9GZ6" target="_blank" rel="noopener noreferrer">
+                  <a href={STUDIO_MAP_URL} target="_blank" rel="noopener noreferrer">
                     <Navigation className="mr-2 h-4 w-4" />
                     Get Directions
                   </a>

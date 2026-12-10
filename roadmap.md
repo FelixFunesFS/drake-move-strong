@@ -541,3 +541,8 @@ Email refresh verification: 47 current editable templates, 12 nurture emails, on
 - [x] Provide one workout launcher with safe handling for conflicting plans/live screens; retain session-specific history and cancellation.
 - [x] Twelve focused tests and targeted lint pass; real signed-in paired class/rosters, Present and Plan dialogs, Today and 390/768/1189px checked without overflow or page errors. Communications locked; events 42, deliveries 32, bookings 6 unchanged. ClassPass remains external.
 - [!] Attendance writes and loading a new workout were not exercised: checked classes have no app reservations, and checks intentionally did not change real bookings/displays. Grouping does not duplicate workout history onto the Zoom session.
+
+# Current request: relocation SEO and status brief
+- [ ] Align public location copy, schema, maps and visible relocation answers without guessed coordinates or ranking guarantees.
+- [ ] Revise the status brief with completed website work, external listing actions, sources and measurement requirements.
+- [ ] Run focused tests and check public pages and every PDF page; preserve communication lock and billing.

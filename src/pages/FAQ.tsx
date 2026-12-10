@@ -1,3 +1,4 @@
+import { RELOCATION_FAQ } from '@/data/studioLocation';
 import Hero from "@/components/Hero";
 import CTASection from "@/components/CTASection";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -93,6 +94,7 @@ const FAQ = () => {
     {
       category: "Facility & Community",
       questions: [
+        RELOCATION_FAQ,
         {
           q: "Where are you located?",
           a: "We're located at 95 Tall Oak Ave, Suite 102 in West Ashley, Charleston, SC 29407. We have ample parking and are easily accessible from downtown Charleston and surrounding areas.",

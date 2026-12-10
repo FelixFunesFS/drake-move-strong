@@ -1,3 +1,4 @@
+import { STUDIO_MAP_URL } from '@/data/studioLocation';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -275,7 +276,7 @@ const Contact = () => {
               <h2 className="font-hero text-3xl md:text-4xl font-bold uppercase">
                 Visit <span className="text-primary">Drake Fitness</span>
               </h2>
-              <p className="text-muted-foreground mt-4">Located in the heart of Avondale, West Ashley</p>
+              <p className="text-muted-foreground mt-4">Our new studio: 95 Tall Oak Ave, Suite 102, West Ashley</p>
             </AnimatedSection>
             
             <div className="grid lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
@@ -289,7 +290,7 @@ const Contact = () => {
                 <div className="space-y-4">
                   <div className="flex items-start gap-3">
                     <MapPin className="text-primary h-5 w-5 flex-shrink-0 mt-0.5" />
-                    <a href="https://maps.app.goo.gl/opeP6dqsbidbY9GZ6" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+                    <a href={STUDIO_MAP_URL} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
                       95 Tall Oak Ave, Suite 102<br />Charleston, SC 29407
                     </a>
                   </div>
@@ -330,7 +331,7 @@ const Contact = () => {
                 </div>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Button asChild>
-                    <a href="https://maps.app.goo.gl/opeP6dqsbidbY9GZ6" target="_blank" rel="noopener noreferrer">
+                    <a href={STUDIO_MAP_URL} target="_blank" rel="noopener noreferrer">
                       <Navigation className="mr-2 h-4 w-4" />
                       Get Directions
                     </a>

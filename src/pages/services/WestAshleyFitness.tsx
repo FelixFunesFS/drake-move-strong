@@ -1,6 +1,7 @@
+import { STUDIO_MAP_URL, RELOCATION_FAQ } from '@/data/studioLocation';
 import { Link } from "react-router-dom";
 import { SEO } from "@/components/SEO";
-import { StructuredData, localBusinessSchema } from "@/components/StructuredData";
+import { StructuredData, localBusinessSchema, buildFAQSchema } from "@/components/StructuredData";
 import { Button } from "@/components/ui/button";
 import AnimatedSection from "@/components/AnimatedSection";
 import OptimizedImage from "@/components/OptimizedImage";
@@ -18,7 +19,7 @@ const serviceSchema = {
   "@context": "https://schema.org",
   "@type": "Service",
   "name": "Strength & Mobility Training in West Ashley",
-  "description": "Try 2 free classes at Drake Fitness in the Avondale neighborhood of West Ashley — Your Path to Pain-Free Movement.",
+  "description": "Try 2 free classes at Drake Fitness in West Ashley, Charleston — Your Path to Pain-Free Movement.",
   "provider": localBusinessSchema,
   "areaServed": [
   { "@type": "Place", "name": "West Ashley" },
@@ -41,6 +42,8 @@ const whyIntroExperience = [
 
 
 const faqs = [
+{ question: RELOCATION_FAQ.q, answer: RELOCATION_FAQ.a },
+{ question: "Is Drake Fitness suitable for beginners or people managing joint pain?", answer: "Our coach-led strength and mobility classes are scaled to your experience and needs. Share any limitations with your coach; fitness training is not medical treatment. Consult a qualified medical professional about symptoms or injuries when appropriate." },
 { question: "Where exactly is Drake Fitness located?", answer: "We're located at 95 Tall Oak Ave, Suite 102 in West Ashley, Charleston. We're right in the heart of the community — easy to access from anywhere in West Ashley, James Island, or downtown Charleston." },
 { question: "What is the 2-Class Intro Experience?", answer: "It's our free intro program — 2 classes over 30 days designed to help you move better, build confidence, and see what makes Drake Fitness different. Strength & Mobility classes (KB Strong) run Mon/Wed/Fri at 8am & 11am, Wed at 6:45am, and Thu at 6pm." },
 { question: "Do I need experience?", answer: "Absolutely not. We specialize in helping people at every level — whether you're starting fresh or returning to fitness. Every movement is coached and scaled to your level." },
@@ -51,11 +54,12 @@ export default function WestAshleyFitness() {
   return (
     <>
       <SEO
-        title="Strength & Mobility Training in West Ashley | Avondale | Drake Fitness"
-        description="West Ashley's coach-led gym in Avondale. Strength & mobility training for adults — small groups, real coaching. Try 2 classes free."
+        title="Strength & Mobility Training in West Ashley | Drake Fitness"
+        description="Coach-led training at 95 Tall Oak Ave in West Ashley. Strength & mobility training for adults — small groups, real coaching. Try 2 classes free."
         canonical="https://www.drake.fitness/west-ashley-fitness" />
       
       <StructuredData data={serviceSchema} />
+      <StructuredData data={buildFAQSchema(faqs.map(({ question, answer }) => ({ q: question, a: answer })))} />
 
       {/* Hero Section */}
       <section className="relative min-h-[80vh] flex items-center">
@@ -110,7 +114,7 @@ export default function WestAshleyFitness() {
               <div>
                 <span className="section-eyebrow text-primary">YOUR NEIGHBORHOOD GYM</span>
                 <h2 className="font-hero text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4 md:mb-6 uppercase leading-tight">
-                  Located in <span className="text-primary">Avondale</span>, Serving West Ashley
+                  Our New <span className="text-primary">West Ashley</span> Studio
                 </h2>
                 <ul className="space-y-4 md:space-y-5 mb-6 md:mb-8">
                   {whatWeOffer.map((item, index) =>
@@ -126,7 +130,7 @@ export default function WestAshleyFitness() {
                   )}
                 </ul>
                 <div className="bg-secondary border-l-4 border-accent p-4 md:p-6 rounded-r-lg">
-                  <p className="font-semibold text-base md:text-lg">Drake Fitness is in Avondale — and the 2-Class Intro Experience is the best place to start.</p>
+                  <p className="font-semibold text-base md:text-lg">Drake Fitness is in West Ashley — and the 2-Class Intro Experience is the best place to start.</p>
                 </div>
               </div>
             </AnimatedSection>
@@ -177,9 +181,9 @@ export default function WestAshleyFitness() {
             <AnimatedSection animation="fadeInUp">
               <div>
                 <span className="section-eyebrow text-primary">CONVENIENT LOCATION</span>
-                <h2 className="font-hero text-3xl md:text-4xl lg:text-5xl font-bold mb-6 uppercase">Right in the Heart of Avondale</h2>
+                <h2 className="font-hero text-3xl md:text-4xl lg:text-5xl font-bold mb-6 uppercase">More Space. The Same Small Classes.</h2>
                 <p className="text-muted-foreground text-lg mb-8 leading-relaxed">
-                  Drake Fitness is located in Avondale, the vibrant neighborhood in West Ashley. We're easily accessible from anywhere in Charleston — whether you're coming from work, home, or errands.
+                  We have moved to 95 Tall Oak Ave, Suite 102 in West Ashley. Our studio space has tripled in size, while classes remain small at 8–12 people. Serving West Ashley, Avondale and the wider Charleston community.
                 </p>
 
                 <div className="space-y-6 mb-8">
@@ -189,7 +193,7 @@ export default function WestAshleyFitness() {
                     </div>
                     <div>
                       <h3 className="font-bold text-lg mb-1">Address</h3>
-                      <a href="https://maps.app.goo.gl/opeP6dqsbidbY9GZ6" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors block">
+                      <a href={STUDIO_MAP_URL} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors block">
                         95 Tall Oak Ave, Suite 102<br />Charleston, SC 29407
                       </a>
                     </div>
@@ -219,7 +223,7 @@ export default function WestAshleyFitness() {
                 </div>
 
                 <Button asChild className="mt-2">
-                  <a href="https://maps.app.goo.gl/opeP6dqsbidbY9GZ6" target="_blank" rel="noopener noreferrer">
+                  <a href={STUDIO_MAP_URL} target="_blank" rel="noopener noreferrer">
                     <Navigation className="mr-2 h-4 w-4" />
                     Get Directions
                   </a>
@@ -287,7 +291,7 @@ export default function WestAshleyFitness() {
             <div className="text-center max-w-4xl mx-auto">
               <h2 className="font-hero text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-4 md:mb-6 uppercase leading-tight">Ready to Move Better?</h2>
               <p className="text-lg md:text-xl lg:text-2xl text-primary-foreground/90 mb-3 md:mb-4">Try 2 free classes — with coaching, community, and confidence.</p>
-              <p className="text-base md:text-lg lg:text-xl text-primary-foreground/70 mb-8 md:mb-10">Avondale's choice for pain-free strength training.</p>
+              <p className="text-base md:text-lg lg:text-xl text-primary-foreground/70 mb-8 md:mb-10">Small-group strength and mobility coaching in West Ashley.</p>
               
               <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90 px-6 md:px-12 py-4 md:py-6 text-base md:text-xl font-bold uppercase tracking-wide whitespace-normal text-center">
                 <a href={buildPunchPassUrl(INTRO_URL, 'west-ashley-bottom')} target="_blank" rel="noopener noreferrer" onClick={() => trackPunchPassClick('west-ashley-bottom')}>

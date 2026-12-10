@@ -1,6 +1,6 @@
 /** Studio wall-clock helpers. Every class time is shown in Eastern Time, whatever the device is set to. */
 export const STUDIO_TZ = 'America/New_York';
-export const STUDIO_ADDRESS = '95 Tall Oak Ave, Suite 102, Charleston, SC 29407';
+export { STUDIO_ADDRESS } from '../data/studioLocation';
 
 type DateInput = string | number | Date;
 

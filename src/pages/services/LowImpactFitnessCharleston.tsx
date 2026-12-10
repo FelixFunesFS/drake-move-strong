@@ -1,3 +1,4 @@
+import { STUDIO_MAP_URL } from '@/data/studioLocation';
 import { Link } from "react-router-dom";
 import { SEO } from "@/components/SEO";
 import { StructuredData, localBusinessSchema } from "@/components/StructuredData";
@@ -27,7 +28,7 @@ const serviceSchema = {
   "@context": "https://schema.org",
   "@type": "Service",
   "name": "Low-Impact Fitness for Joint Pain",
-  "description": "A joint-friendly fitness program for adults in Avondale and West Ashley who want results without aggravating pain.",
+  "description": "A joint-friendly fitness program for adults in West Ashley and the Charleston area who want results without aggravating pain.",
   "provider": localBusinessSchema,
   "areaServed": [
     { "@type": "Place", "name": "Avondale" },
@@ -86,7 +87,7 @@ const faqs = [
 
 const finalCTAFeatures = [
   { icon: CalendarDays, title: "Flexible Scheduling", description: "Morning, afternoon, and evening classes" },
-  { icon: MapPin, title: "Avondale Location", description: "Easy access from West Ashley & Charleston" },
+  { icon: MapPin, title: "West Ashley Location", description: "Easy access from West Ashley & Charleston" },
   { icon: Users, title: "Small Group Training", description: "Maximum attention, minimum intimidation" },
   { icon: Shield, title: "Joint-Friendly Environment", description: "Every exercise modified to your needs" }
 ];
@@ -96,7 +97,7 @@ export default function LowImpactFitnessCharleston() {
     <>
       <SEO
         title="Low-Impact Fitness for Joint Pain | Avondale & West Ashley | Drake Fitness"
-        description="A joint-friendly fitness program for adults who want results without aggravating pain. Located in Avondale, serving West Ashley and Charleston."
+        description="A joint-friendly fitness program for adults who want results without aggravating pain. Located in West Ashley, serving Avondale and Charleston."
         canonical="https://www.drake.fitness/low-impact-fitness-charleston"
       />
       <StructuredData data={serviceSchema} />
@@ -427,9 +428,9 @@ export default function LowImpactFitnessCharleston() {
             <div className="text-center max-w-3xl mx-auto mb-12 md:mb-16">
               <span className="section-eyebrow text-primary">VISIT US</span>
               <h2 className="font-hero text-2xl sm:text-3xl md:text-4xl font-bold uppercase">
-                Located in <span className="text-primary">Avondale, Charleston</span>
+                Located in <span className="text-primary">West Ashley, Charleston</span>
               </h2>
-              <p className="text-lg md:text-xl text-muted-foreground mt-4">5 minutes from West Ashley • Free parking on-site</p>
+              <p className="text-lg md:text-xl text-muted-foreground mt-4">95 Tall Oak Ave, Suite 102 • Charleston</p>
             </div>
           </AnimatedSection>
 
@@ -448,7 +449,7 @@ export default function LowImpactFitnessCharleston() {
                     </div>
                     <div>
                       <h4 className="font-bold text-base md:text-lg mb-1">Address</h4>
-                      <a href="https://maps.app.goo.gl/opeP6dqsbidbY9GZ6" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors text-sm md:text-base">
+                      <a href={STUDIO_MAP_URL} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors text-sm md:text-base">
                         95 Tall Oak Ave, Suite 102, Charleston, SC 29407
                       </a>
                     </div>
@@ -474,7 +475,7 @@ export default function LowImpactFitnessCharleston() {
                   </div>
                 </div>
                 <Button asChild className="mt-6 md:mt-8">
-                  <a href="https://maps.app.goo.gl/opeP6dqsbidbY9GZ6" target="_blank" rel="noopener noreferrer">
+                  <a href={STUDIO_MAP_URL} target="_blank" rel="noopener noreferrer">
                     <Navigation className="mr-2 h-4 w-4" />
                     Get Directions
                   </a>

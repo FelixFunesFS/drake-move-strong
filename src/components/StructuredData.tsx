@@ -1,3 +1,4 @@
+import { STUDIO_LOCATION, STUDIO_MAP_URL } from '@/data/studioLocation';
 import { Helmet } from 'react-helmet';
 import { PRICING } from '@/data/pricing';
 import { FEATURED_REVIEWS, LONGEVITY_REVIEWS } from '@/data/reviews';
@@ -27,24 +28,17 @@ export const localBusinessSchema = {
   "telephone": "(843) 817-5420",
   "email": "ddrake311@gmail.com",
   "priceRange": "$$",
-  "address": {
-    "@type": "PostalAddress",
-    "streetAddress": "95 Tall Oak Ave, Suite 102",
-    "addressLocality": "Charleston",
-    "addressRegion": "SC",
-    "postalCode": "29407",
-    "addressCountry": "US"
-  },
-  "geo": {
-    "@type": "GeoCoordinates",
-    "latitude": "32.7876",
-    "longitude": "-79.9877"
-  },
+  "address": { "@type": "PostalAddress", ...STUDIO_LOCATION },
+  "hasMap": STUDIO_MAP_URL,
+  "areaServed": [
+    { "@type": "Place", "name": "West Ashley" },
+    { "@type": "Place", "name": "Avondale" },
+    { "@type": "City", "name": "Charleston" }
+  ],
   "sameAs": [
     "https://www.instagram.com/drakefitnesschs/",
     "https://www.facebook.com/profile.php?id=100063722011333",
-    "https://www.youtube.com/@Drakefitness",
-    "https://maps.app.goo.gl/opeP6dqsbidbY9GZ6"
+    "https://www.youtube.com/@Drakefitness"
   ],
   "aggregateRating": {
     "@type": "AggregateRating",
