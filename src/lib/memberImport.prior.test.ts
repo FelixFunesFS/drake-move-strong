@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { buildImportRows, guessColumns } from './memberImport';
 
 describe('PunchPass lifetime class count', () => {
