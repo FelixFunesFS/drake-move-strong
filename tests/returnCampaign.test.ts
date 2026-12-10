@@ -1,0 +1,10 @@
+import { test, expect } from 'bun:test';
+import { returnSegment, combineTransferPacks } from '../src/lib/returnCampaign';
+test('current clients are excluded even with old attendance',()=>expect(returnSegment('2021-01-01',true,'2026-12-09')).toBe('active'));
+test('2026 attendees get warm return planning',()=>expect(returnSegment('2026-07-01',false,'2026-12-09')).toBe('warm'));
+test('2025 attendees get recent return planning',()=>expect(returnSegment('2025-07-01',false,'2026-12-09')).toBe('recent'));
+test('older attendance gets archive planning',()=>expect(returnSegment('2024-07-01',false,'2026-12-09')).toBe('archive'));
+test('no attendance date stays legacy review',()=>expect(returnSegment(null,false,'2026-12-09')).toBe('legacy'));
+const pack={email:'pack@example.com',plan_key:null,credits:7,credits_expire_on:null,problem:null};
+test('two compatible packs carry 7 plus 10 classes, not dollars',()=>expect(combineTransferPacks([pack,{...pack,credits:10,problem:'Listed more than once in this file'}])[0].credits).toBe(17));
+test('different pack expiries are not silently combined',()=>expect(combineTransferPacks([pack,{...pack,credits:10,credits_expire_on:'2026-12-30',problem:'Listed more than once in this file'}])).toHaveLength(2));

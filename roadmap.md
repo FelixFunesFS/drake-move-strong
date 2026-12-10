@@ -437,3 +437,11 @@ Email refresh verification: 47 current editable templates, 12 nurture emails, on
 - [x] Queue owner emails atomically for website and chatbot inserts; reuse editable templates and shared delivery history, with owner-controlled recipient settings.
 - [x] Verified 14 focused tests, live website/chat sends to Envision, delivered production owner alert with Gmail copy, mobile Ignore/Undo and desktop Restore/settings read-back with no overflow or runtime errors.
 - [x] Sent one labeled historical summary of 12 retained messages through the owner outbox; removed only three labeled verification submissions and the temporary admin grant.
+
+## Current request: load transfers and segmented return campaigns
+- [x] Stage the supplied active memberships and eligible passes without charging, inviting or sending; retain ambiguous/unpaid rows for review.
+- [x] Load all historical and legacy return contacts, deduplicate, exclude current clients and keep consent unverified.
+- [x] Add owner audience review and paused four-part return sequences using verified new-space messaging.
+- [x] Preserve launch lock, verify staged counts and signed-in owner review, run focused tests and commit.
+
+- [!] Campaign release waits for live payments for everyone, David’s approval and marketing-permission review; five phone-only contacts remain held, one unpaid membership remains unimported. Refresh current-client snapshot and transfer exports at cutover.

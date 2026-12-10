@@ -3402,6 +3402,46 @@ export type Database = {
           },
         ]
       }
+      winback_contacts: {
+        Row: {
+          classes: number
+          contact_key: string
+          email: string | null
+          full_name: string
+          imported_at: string
+          last_attended: string | null
+          phone: string | null
+          review_status: string
+          segment: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          classes?: number
+          contact_key: string
+          email?: string | null
+          full_name?: string
+          imported_at?: string
+          last_attended?: string | null
+          phone?: string | null
+          review_status?: string
+          segment: string
+          source: string
+        }
+        Update: {
+          classes?: number
+          contact_key?: string
+          email?: string | null
+          full_name?: string
+          imported_at?: string
+          last_attended?: string | null
+          phone?: string | null
+          review_status?: string
+          segment?: string
+          source?: string
+        }
+        Relationships: []
+      }
       workout_favorites: {
         Row: {
           created_at: string
@@ -3798,6 +3838,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_stage_return_contacts: { Args: { _rows: Json }; Returns: number }
       advance_sequences_internal: {
         Args: Record<PropertyKey, never>
         Returns: number

@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabase } from '@/integrations/supabase/client';
+import { combineTransferPacks } from '@/lib/returnCampaign';
 import { parseCsv } from '@/lib/csv';
 import { IMPORT_FIELDS, MAX_IMPORT_ROWS, PLAN_CHOICE_LABEL, buildImportRows, guessColumns, guessPlan, type ImportField, type ImportRow, type PlanChoice } from '@/lib/memberImport';
 import { downloadCsv } from '@/lib/reportingMetrics';
@@ -50,7 +51,7 @@ export function ImportPanel({ environment }: { environment: 'sandbox' | 'live' }
     for (const row of file.rows) { const name = (row[columns.pass] ?? '').trim(); counts.set(name, (counts.get(name) ?? 0) + 1); }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [file, columns.pass]);
-  const rows = useMemo(() => file ? buildImportRows(file.rows, columns, pass => planMap[pass] ?? guessPlan(pass), today) : [], [file, columns, planMap, today]);
+  const rows = useMemo(() => file ? combineTransferPacks(buildImportRows(file.rows, columns, pass => planMap[pass] ?? guessPlan(pass), today)) : [], [file, columns, planMap, today]);
   const ready = rows.filter(row => !row.problem);
   const problems = rows.filter(row => row.problem);
 
