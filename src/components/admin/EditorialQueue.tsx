@@ -26,7 +26,7 @@ export function EditorialQueue() {
   });
   const send = useMutation({
     mutationFn: async (editionId: string) => {
-      const { data, error } = await supabase.functions.invoke('editorial-approval', { body: { action: 'submit', editionId, origin: window.location.origin } });
+      const { data, error } = await supabase.functions.invoke('editorial-approval', { body: { action: 'submit', editionId } });
       if (error || data?.error) throw new Error(data?.error ?? 'The approval email could not be sent.');
       return data as { to: string; scheduledFor: string };
     },

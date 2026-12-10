@@ -5,7 +5,6 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { authenticateCronRequest } from '../_shared/cron-auth.ts';
 import { brandedEmail, emailButton } from '../_shared/emailDesign.ts';
-import { validatedAppOrigin } from '../_shared/appOrigin.ts';
 import { editorialNewsletterHtml, type EditorialDraft, type EditorialVisual } from '../_shared/editorialPolicy.ts';
 import { nextPublishDate, weeklyTopic } from './schedule.ts';
 
@@ -32,7 +31,7 @@ async function send(to: string, subject: string, html: string) {
   const res = await fetch(EMAIL_GATEWAY, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${Deno.env.get('LOVABLE_API_KEY')}`, 'X-Connection-Api-Key': Deno.env.get('RESEND_API_KEY') ?? '' },
-    body: JSON.stringify({ from: FROM, to: [to], subject, html }),
+    body: JSON.stringify({ from: FROM, reply_to: 'ddrake311@gmail.com', to: [to], subject, html }),
   });
   if (!res.ok) { console.error('editorial email failed', res.status, await res.text()); return false; }
   await res.body?.cancel(); return true;
@@ -80,8 +79,8 @@ Deno.serve(async req => {
     const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
     const to = input.reviewerEmail ?? OWNER_EMAIL;
     const scheduled = nextPublishDate(new Date());
-    const origin = (() => { try { return input.origin ? validatedAppOrigin(input.origin) : PUBLIC_ORIGIN; } catch { return PUBLIC_ORIGIN; } })();
-    const link = `${origin}/editorial-approval?token=${token}`;
+    // Emails always link to the live domain; preview hosts look like phishing to mail filters.
+    const link = `${PUBLIC_ORIGIN}/editorial-approval?token=${token}`;
     const ed = row.edition as { draft: EditorialDraft; visual: EditorialVisual | null };
     const html = brandedEmail({
       title: `Approve: ${row.title}`, preheader: `One click to approve this week’s edition for ${prettyDate(scheduled)}.`, heading: 'Ready for your sign-off', kind: 'system', eyebrow: 'Weekly edition · needs approval',
@@ -90,7 +89,7 @@ ${emailButton(`Approve for ${prettyDate(scheduled)}`, `${link}&decision=approve`
 <p style="margin:0 0 24px;font-size:14px"><a href="${esc(`${link}&decision=changes`)}" style="color:#0B4A52">Request changes</a> &nbsp;·&nbsp; <a href="${esc(link)}" style="color:#0B4A52">Open full preview</a></p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-top:1px solid #e3e8e8;padding-top:24px"><p style="margin:0 0 6px;font-size:12px;text-transform:uppercase;color:#5f6b6d">Subject line</p><p style="margin:0 0 20px;font-weight:700">${esc(ed.draft.newsletter.subject)}</p>${editorialNewsletterHtml(ed.draft, ed.visual ?? undefined)}</td></tr></table>`,
     });
-    if (!(await send(to, `[Approve] ${row.title}`, html))) return json({ error: 'The approval email could not be sent.' }, 502);
+    if (!(await send(to, `For your sign-off: ${row.title}`, html))) return json({ error: 'The approval email could not be sent.' }, 502);
     await db.from('editorial_editions').update({ status: 'pending_owner', reviewer_email: to, token_hash: await sha256(token), token_expires_at: new Date(Date.now() + 14 * 864e5).toISOString(), sent_for_approval_at: new Date().toISOString(), scheduled_for: scheduled, owner_note: null }).eq('id', row.id);
     return json({ sent: true, to, scheduledFor: scheduled });
   }
