@@ -7,6 +7,7 @@ import { AttendancePanel, FunnelPanel, PayrollPanel } from '@/components/admin/r
 import { MembershipsPanel, RetentionPanel, RevenuePanel } from '@/components/admin/reports/FinancePanels';
 import type { ReportScope } from '@/components/admin/reports/shared';
 import { ExecutiveSummary } from '@/components/admin/reports/Visuals';
+import PunchPassPulse from '@/components/admin/reports/PunchPassPulse';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,6 +34,7 @@ function defaultEnvironment(): 'sandbox' | 'live' {
 export default function Reports() {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
+  const snapshotSource = params.get('source') !== 'app';
   const tab = TABS.some(item => item.value === params.get('tab')) ? params.get('tab')! : 'revenue';
   const [preset, setPreset] = useState<RangePreset>('last28');
   const today = studioDateKey(new Date());
@@ -65,10 +67,11 @@ export default function Reports() {
       <SEO title="Reports" description="Revenue, memberships, intro funnel, attendance, retention and payroll for Drake Fitness." />
       <div className="space-y-6">
         <div>
-          <h1 className="font-hero text-3xl uppercase md:text-4xl">Reports</h1>
-          <p className="mt-1 text-muted-foreground">A clear view of growth, attendance and retention. Every detail table can be exported; dates use studio time (Eastern).</p>
+          <h1 className="font-hero text-3xl uppercase md:text-4xl">Studio Pulse</h1>
+          <p className="mt-1 text-muted-foreground">{snapshotSource ? 'The studio’s attendance, memberships and passes from PunchPass.' : 'App payment, membership and booking activity.'}</p>
         </div>
-
+        <div className="max-w-sm space-y-2"><Label>Data source</Label><Select value={snapshotSource ? 'punchpass' : 'app'} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); next.set('source', value); return next; })}><SelectTrigger aria-label="Report data source"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="punchpass">PunchPass CSV snapshot</SelectItem><SelectItem value="app">App activity (test / live)</SelectItem></SelectContent></Select></div>
+        {snapshotSource ? <PunchPassPulse /> : <>
         <div className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="space-y-1.5">
             <Label htmlFor="report-range">Period</Label>
@@ -122,6 +125,7 @@ export default function Reports() {
           <TabsContent value="retention" className="mt-6"><RetentionPanel scope={scope} /></TabsContent>
           <TabsContent value="payroll" className="mt-6"><PayrollPanel scope={scope} /></TabsContent>
         </Tabs>
+        </>}
       </div>
     </>
   );

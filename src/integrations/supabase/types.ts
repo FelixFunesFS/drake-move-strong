@@ -2863,6 +2863,25 @@ export type Database = {
         }
         Relationships: []
       }
+      pulse_snapshot: {
+        Row: {
+          id: number
+          payload: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          payload: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          payload?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
       punchpass_schedule: {
         Row: {
           class_date: string
@@ -3829,6 +3848,10 @@ export type Database = {
         Args: { _step_id: string }
         Returns: undefined
       }
+      admin_replace_pulse_snapshot: {
+        Args: { _payload: Json }
+        Returns: undefined
+      }
       admin_report: {
         Args: {
           _environment: string
@@ -4140,6 +4163,10 @@ export type Database = {
       report_memberships_internal: { Args: { _env: string }; Returns: Json }
       report_payroll_internal: {
         Args: { _env: string; _from: string; _to: string }
+        Returns: Json
+      }
+      report_punchpass_internal: {
+        Args: { _from: string; _to: string }
         Returns: Json
       }
       report_retention_internal: { Args: { _env: string }; Returns: Json }

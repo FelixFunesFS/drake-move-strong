@@ -449,3 +449,9 @@ Email refresh verification: 47 current editable templates, 12 nurture emails, on
 ## Current request: show current clients in Owner Members
 - [x] Show all 85 current-pass snapshot clients and 42 staged transfers in Members, separate from app accounts.
 - [x] Preserve the existing communications lock and read-only viewing; verified signed-in owner search, 17 transferred punches, 19-pack filter, pagination, app-account access and phone layout without overflow or runtime errors. Ten focused tests passed.
+
+## Current request: presentation-ready PunchPass Studio Pulse
+- [x] Loaded all three CSVs into an isolated, admin-only reporting snapshot; no billing, booking, account or messaging records created. Snapshot dated Dec 9, 2026; attendance ends Dec 9.
+- [x] Reports defaults to PunchPass: 12,179 records, 12,087 completed visits (including 67 without email), 532 distinct attended customer IDs, 21 subscriptions (20 paid/1 unpaid), 88 passes/85 holders; unavailable prices, financial balances, fill rates and historical subscription retention explicitly omitted.
+- [x] Added three-file replacement upload for cutover; verified saved read-back, report switching, period filtering, search, phone details, CSV export and original app reports at 1189/390px with no overflow or runtime errors. Ten focused tests pass; preview build OK. Messaging lock remains true, events 42/deliveries 32/memberships 4/bookings 6 unchanged before/after.
+- [!] Refresh all three exports at cutover; this is a dated snapshot, not real-time activity. Original attendance-by-email baseline remains intact; presentation counts correctly include missing-email visits and customer-ID identities without activating anyone.
