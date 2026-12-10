@@ -356,8 +356,9 @@ export default function BlogAdmin() {
               />
             </div>
             <div>
-              <Label>Content (HTML)</Label>
+              <Label htmlFor="blog-content-html">Content (HTML)</Label>
               <Textarea
+                id="blog-content-html"
                 value={editingPost.content}
                 onChange={(e) => setEditingPost(p => ({ ...p, content: e.target.value }))}
                 rows={10}

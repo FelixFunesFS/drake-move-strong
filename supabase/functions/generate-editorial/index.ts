@@ -1,14 +1,62 @@
 import type {} from '../_shared/ai-gateway/models.d.ts';
-import { streamResponse, GatewayError } from 'npm:@lovable.dev/ai-gateway';
+import { streamResponse, generateImage, GatewayError } from 'npm:@lovable.dev/ai-gateway';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
-import { brandedEmail, emailButton, emailParagraph } from '../_shared/emailDesign.ts';
-import { EDITORIAL_SCHEMA, EDITORIAL_INSTRUCTIONS, editorialHtml, type EditorialDraft } from './policy.ts';
-const requestSchema = z.object({ topic: z.string().trim().min(8).max(500), notes: z.string().max(5000), style: z.enum(['editorial','personal']), photo: z.enum(['david-coaching-form.jpg','studio-full-view.jpg','group-overhead-press-class.jpg']) });
-const draftSchema = z.object({ title: z.string().min(5).max(160), seoTitle: z.string().max(160), excerpt: z.string().min(10).max(600), angle: z.string().max(1000), sections: z.array(z.object({ heading: z.string().max(180), paragraphs: z.array(z.string().max(4000)).min(1).max(8) })).min(2).max(8), newsletter: z.object({ subject: z.string().max(160), preheader: z.string().max(250), heading: z.string().max(180), paragraphs: z.array(z.string().max(3000)).min(1).max(8) }), photoDirection: z.string().max(1500), checks: z.array(z.string().max(500)).max(12) });
+import { brandedEmail, emailButton } from '../_shared/emailDesign.ts';
+import { EDITORIAL_ANGLES, EDITORIAL_FEATURES, EDITORIAL_SCHEMA, EDITORIAL_INSTRUCTIONS, editorialHtml, editorialEmailModules, editorialEmailParagraph, type EditorialDraft, type EditorialVisual } from './policy.ts';
+
+const httpsOrEmpty = z.string().max(2000).refine(value => !value || value.startsWith('https://'));
+const draftSchema = z.object({
+  title: z.string().min(5).max(160), seoTitle: z.string().max(160), excerpt: z.string().min(10).max(600), angle: z.string().max(1000),
+  sections: z.array(z.object({ heading: z.string().max(180), paragraphs: z.array(z.string().max(4000)).min(1).max(8) })).min(2).max(8),
+  newsletter: z.object({ subject: z.string().max(160), preheader: z.string().max(250), heading: z.string().max(180), paragraphs: z.array(z.string().max(3000)).min(1).max(8) }),
+  floorFact: z.object({ text: z.string().max(1200), source: z.string().max(500), sourceUrl: httpsOrEmpty }),
+  research: z.object({ title: z.string().max(300), finding: z.string().max(1600), citation: z.string().max(700), sourceUrl: httpsOrEmpty, takeaway: z.string().max(1000) }),
+  infographic: z.object({
+    kind: z.enum(['none', 'comparison', 'sequence', 'bars']), title: z.string().max(300), caption: z.string().max(1000), source: z.string().max(500),
+    items: z.array(z.object({ label: z.string().max(240), detail: z.string().max(800), value: z.number().min(-1).max(100000000), valueLabel: z.string().max(100) })).max(8),
+  }),
+  checklist: z.array(z.string().max(500)).max(6), mailbag: z.string().max(1000), photoDirection: z.string().max(1500), checks: z.array(z.string().max(500)).max(12),
+});
+const requestSchema = z.object({
+  action: z.enum(['draft', 'image']).optional(),
+  topic: z.string().trim().min(8).max(500), notes: z.string().max(5000),
+  style: z.enum(['editorial', 'personal']), photo: z.enum(['david-coaching-form.jpg', 'studio-full-view.jpg', 'group-overhead-press-class.jpg']),
+  angle: z.enum(EDITORIAL_ANGLES).optional(), features: z.array(z.enum(EDITORIAL_FEATURES)).max(5).optional(),
+  visualKind: z.enum(['kettlebell', 'nutrition', 'recovery', 'custom']).optional(), visualPrompt: z.string().max(1000).optional(),
+  draft: draftSchema.optional(),
+});
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const buckets = new Map<string, number[]>();
+const emptyModules = {
+  floorFact: { text: '', source: '', sourceUrl: '' },
+  research: { title: '', finding: '', citation: '', sourceUrl: '', takeaway: '' },
+};
+function normalizeDraft(draft: EditorialDraft): EditorialDraft {
+  if (draft.floorFact.text && (!draft.floorFact.source || !draft.floorFact.sourceUrl)) draft.floorFact = emptyModules.floorFact;
+  if (draft.research.finding && (!draft.research.citation || !draft.research.sourceUrl)) draft.research = emptyModules.research;
+  if (draft.infographic.kind === 'bars' && (!draft.infographic.source || !draft.infographic.items.length || draft.infographic.items.some(item => item.value < 0))) draft.infographic = { kind: 'none', title: '', caption: '', source: '', items: [] };
+  return draft;
+}
+function renderEdition(draft: EditorialDraft, style: 'editorial' | 'personal', photo: string, visual?: EditorialVisual) {
+  const slug = draft.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const articleUrl = `https://www.drake.fitness/insights/${slug}`;
+  const photoUrl = `${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/blog-images/${photo}`;
+  const contentHtml = draft.newsletter.paragraphs.map(editorialEmailParagraph).join('') + editorialEmailModules(draft, visual) + emailButton('Read the full article', articleUrl, 'personal');
+  const newsletterHtml = brandedEmail({
+    title: draft.newsletter.subject, preheader: draft.newsletter.preheader, heading: draft.newsletter.heading, kind: style, eyebrow: 'From the studio',
+    ...(style === 'editorial' ? { image: { url: photoUrl, alt: 'Training at Drake Fitness' } } : {}), contentHtml,
+    footerHtml: 'Draft — add your mailing provider’s unsubscribe link before sending.',
+  });
+  return { draft, slug, visual: visual ?? null, articleHtml: editorialHtml(draft, visual), newsletterHtml };
+}
+function visualDirection(kind: 'kettlebell' | 'nutrition' | 'recovery' | 'custom') {
+  if (kind === 'kettlebell') return 'A tactile close-up of real cast-iron kettlebells, chalk texture and natural side light; physically accurate handles and proportions.';
+  if (kind === 'nutrition') return 'A realistic whole-food training-fuel still life with colorful produce, a simple protein source and water; appetizing, unfussy and naturally lit.';
+  if (kind === 'recovery') return 'A restrained recovery still life with a mobility ball, rolled towel, water and a notebook; realistic materials and calm natural window light.';
+  return 'A topic-specific realistic editorial still life using physically plausible objects and materials.';
+}
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
@@ -19,30 +67,51 @@ Deno.serve(async req => {
     const { data: user, error } = await client.auth.getUser();
     if (error || !user.user) return json({ error: 'Your session expired. Sign in again.' }, 401);
     const { data: admin } = await client.rpc('has_role', { _user_id: user.user.id, _role: 'admin' });
-    if (!admin) return json({ error: 'Only the owner can generate editorial drafts.' }, 403);
+    if (!admin) return json({ error: 'Only the owner can generate editorial drafts and images.' }, 403);
     const parsed = requestSchema.safeParse(await req.json());
-    if (!parsed.success) return json({ error: 'Add a topic of at least 8 characters and keep notes under 5,000 characters.' }, 400);
+    if (!parsed.success) return json({ error: 'Check the topic, notes, visual direction and edition fields, then try again.' }, 400);
+    const action = parsed.data.action ?? 'draft';
+    if (action === 'image' && (!parsed.data.draft || !parsed.data.visualKind)) return json({ error: 'Create an edition and choose a visual direction first.' }, 400);
+    if (action === 'image' && parsed.data.visualKind === 'custom' && (parsed.data.visualPrompt?.trim().length ?? 0) < 8) return json({ error: 'Describe the custom still life in at least 8 characters.' }, 400);
     const recent = (buckets.get(user.user.id) ?? []).filter(t => t > Date.now() - 300000);
-    if (recent.length >= 5) return json({ error: 'Please wait a few minutes before generating another edition.' }, 429);
+    if (recent.length >= 5) return json({ error: 'Please wait a few minutes before generating again.' }, 429);
     buckets.set(user.user.id, [...recent, Date.now()]);
-    const stream = await streamResponse({ model: 'openai/gpt-6.1-sol', instructions: EDITORIAL_INSTRUCTIONS, input: JSON.stringify(parsed.data), text: { format: { type: 'json_schema', name: 'editorial_edition', strict: true, schema: EDITORIAL_SCHEMA } } });
-    let text = '';
-    for await (const event of stream) {
-      if (event.type === 'response.output_text.delta') text += event.delta;
+    const angle = parsed.data.angle ?? 'educational';
+    const features = parsed.data.features ?? [...EDITORIAL_FEATURES];
+
+    if (action === 'image' && parsed.data.draft && parsed.data.visualKind) {
+      const prompt = `Create an original realistic editorial still-life photograph for a boutique strength and longevity article about: ${parsed.data.topic.trim()}.\nSubject direction: ${visualDirection(parsed.data.visualKind)}\nAdditional art direction: ${parsed.data.visualPrompt?.trim() || 'None.'}\nWide landscape composition with layered foreground and background, natural imperfections, restrained deep teal and warm brass accents where physically plausible, editorial magazine lighting, no flat vector look. Do not depict Drake Fitness or claim this is its actual studio. Absolutely no people, faces, hands, body parts, fake gym members, logos, lettering, labels, watermarks, charts or embedded text.`;
+      const image = await generateImage({ model: 'openai/gpt-image-2.5-sunburst', prompt, size: '1536x1024', quality: 'medium', output_format: 'webp', n: 1 });
+      const encoded = image.data?.[0]?.b64_json;
+      if (!encoded) return json({ error: 'The image service returned no usable image. Your written edition is unchanged.' }, 502);
+      const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+      const service = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+      const path = `editorial/${user.user.id}/${crypto.randomUUID()}.webp`;
+      const { error: uploadError } = await service.storage.from('blog-images').upload(path, bytes, { contentType: 'image/webp', cacheControl: '31536000', upsert: false });
+      if (uploadError) { console.error('editorial image upload', uploadError.message); return json({ error: 'The image was created but could not be saved. Your written edition is unchanged.' }, 500); }
+      const { data: publicUrl } = service.storage.from('blog-images').getPublicUrl(path);
+      const alt = parsed.data.visualKind === 'nutrition' ? 'Whole foods and water arranged as an editorial nutrition still life' : parsed.data.visualKind === 'recovery' ? 'Mobility and recovery tools arranged in natural window light' : parsed.data.visualKind === 'kettlebell' ? 'Cast-iron kettlebells in a realistic editorial still life' : `Editorial still life for ${parsed.data.topic.trim()}`;
+      const visual = { url: publicUrl.publicUrl, alt, caption: `Visual study for “${parsed.data.topic.trim()}”` };
+      return json(renderEdition(parsed.data.draft, parsed.data.style, parsed.data.photo, visual));
     }
+
+    const stream = await streamResponse({
+      model: 'openai/gpt-6.1-sol', instructions: EDITORIAL_INSTRUCTIONS,
+      input: JSON.stringify({ topic: parsed.data.topic, notes: parsed.data.notes, angle, features, style: parsed.data.style, photo: parsed.data.photo }),
+      ...(features.includes('research') || features.includes('fact') ? { tools: [{ type: 'web_search_preview' as const }] } : {}),
+      text: { format: { type: 'json_schema', name: 'editorial_edition', strict: true, schema: EDITORIAL_SCHEMA } },
+    });
+    let text = '';
+    for await (const event of stream) if (event.type === 'response.output_text.delta') text += event.delta;
     const result = draftSchema.safeParse(JSON.parse(text));
     if (!result.success) return json({ error: 'The edition could not be validated. Your topic and notes are preserved.' }, 502);
-    const draft: EditorialDraft = result.data;
-    const slug = draft.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const articleUrl = `https://www.drake.fitness/insights/${slug}`;
-    const photoUrl = `${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/blog-images/${parsed.data.photo}`;
-    const newsletterHtml = brandedEmail({ title: draft.newsletter.subject, preheader: draft.newsletter.preheader, heading: draft.newsletter.heading, kind: parsed.data.style, eyebrow: 'From the studio', ...(parsed.data.style === 'editorial' ? { image: { url: photoUrl, alt: 'Training at Drake Fitness' } } : {}), contentHtml: draft.newsletter.paragraphs.map(emailParagraph).join('') + emailButton('Read the full article', articleUrl, 'personal'), footerHtml: 'Draft — add your mailing provider’s unsubscribe link before sending.' });
-    return json({ draft, slug, articleHtml: editorialHtml(draft), newsletterHtml });
+    return json(renderEdition(normalizeDraft(result.data), parsed.data.style, parsed.data.photo));
   } catch (error) {
     if (error instanceof GatewayError) {
       console.error('editorial gateway', error.code, error.ids);
-      return json({ error: error.httpStatus === 402 ? 'AI credits are unavailable. Add credits before generating again.' : 'Generation could not finish. Your notes are preserved; no article was published or email sent.' }, error.httpStatus === 429 ? 429 : error.httpStatus === 402 ? 402 : 502);
+      return json({ error: error.httpStatus === 402 ? 'AI credits are unavailable. Add credits before generating again.' : 'Generation could not finish. Your notes and previous edition are preserved; nothing was published or sent.' }, error.httpStatus === 429 ? 429 : error.httpStatus === 402 ? 402 : 502);
     }
-    return json({ error: 'The edition could not be created. No article was published or email sent.' }, 500);
+    console.error('editorial generation', error instanceof Error ? error.message : 'unknown');
+    return json({ error: 'The edition could not be created. Nothing was published or sent.' }, 500);
   }
 });
