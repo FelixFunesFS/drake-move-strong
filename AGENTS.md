@@ -43,5 +43,4 @@
 - Class plans go through `plan_class_workout`; a plan is the only way to present another coach's private workout.
 - Coach emails come only from the `notify_staff_of_session_change` trigger (direct changes, not bulk linking or sync).
 - Retire columns/tables with a `DEPRECATED` comment; drops need owner permission.
-- Keep `app_settings.member_communications_locked` on until native live payments launch; while on, the outbox suppresses member/prospect email except staff, `test_accounts` and website intake receipts, so nobody hears from the app before cutover.
-- Lifetime PunchPass attendance lives in admin-only `historical_attendance` (by lowercase email, no-shows/late cancels excluded) and counts toward a member's totals via `prior_classes_internal` on their confirmed email.
+- Pre-launch, `app_settings.member_communications_locked` makes the outbox email only staff and test accounts; lifetime PunchPass counts live in admin-only `historical_attendance`, read via `prior_classes_internal`.
