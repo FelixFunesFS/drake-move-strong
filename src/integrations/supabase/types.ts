@@ -4169,6 +4169,10 @@ export type Database = {
         Args: { _from: string; _to: string }
         Returns: Json
       }
+      report_punchpass_period_internal: {
+        Args: { _from: string; _to: string }
+        Returns: Json
+      }
       report_retention_internal: { Args: { _env: string }; Returns: Json }
       report_revenue_internal: {
         Args: { _env: string; _from: string; _to: string }

@@ -1,4 +1,39 @@
 import { parseCsv } from './csv';
+import { addDaysToKey, formatStudioDate } from './studioTime';
+
+export const SNAPSHOT_PERIODS = [
+  ['12m', 'Trailing 12 months'], ['90', 'Last 90 days'], ['28', 'Last 28 days'],
+  ['year', 'Year to date'], ['all', 'All-time archive'],
+] as const;
+export const DEFAULT_SNAPSHOT_PERIOD = '12m';
+/** Twelve calendar months through the export date, not thirteen partial bars. */
+export function snapshotPeriodStart(end: string, period: string) {
+  if (period === '12m') {
+    const [year, month] = end.split('-').map(Number);
+    const start = new Date(Date.UTC(year, month - 12, 1));
+    return start.toISOString().slice(0, 10);
+  }
+  if (period === '90') return addDaysToKey(end, -89);
+  if (period === '28') return addDaysToKey(end, -27);
+  if (period === 'year') return `${end.slice(0, 4)}-01-01`;
+  return '1950-01-01';
+}
+export function snapshotMonthLabel(month: string) {
+  return formatStudioDate(`${month}-01`, { month: 'short', year: '2-digit' });
+}
+export function snapshotMonthlySeries(rows: SnapshotReport['monthly'], end: string, period: string) {
+  if (period === 'all') return rows;
+  const from = snapshotPeriodStart(end, period).slice(0, 7);
+  const last = end.slice(0, 7);
+  const series: SnapshotReport['monthly'] = [];
+  let month = from;
+  while (month <= last) {
+    series.push(rows.find(row => row.month === month) ?? { month, attended: 0, people: 0 });
+    const [year, number] = month.split('-').map(Number);
+    month = new Date(Date.UTC(year, number, 1)).toISOString().slice(0, 7);
+  }
+  return series;
+}
 
 export type SnapshotKind = 'attendance' | 'memberships' | 'passes';
 export const SNAPSHOT_LABELS: Record<SnapshotKind, string> = { attendance: 'Attendance history', memberships: 'Active memberships', passes: 'Active passes' };
@@ -51,7 +86,7 @@ export function parseSnapshotCsv(kind: SnapshotKind, text: string) {
 
 export interface SnapshotReport {
   as_of: string; files: Record<SnapshotKind, string>;
-  stats: { attendance_rows: number; lifetime_attended: number; unique_attendees: number; first_day: string; last_day: string; attended: number; no_shows: number; late_cancels: number; period_people: number; subscriptions: number; paid_subscriptions: number; unpaid_subscriptions: number; passes: number; pass_holders: number };
+  stats: { attendance_rows: number; lifetime_attended: number; unique_attendees: number; first_day: string; last_day: string; attended: number; no_shows: number; late_cancels: number; period_people: number; subscriptions: number; paid_subscriptions: number; unpaid_subscriptions: number; passes: number; pass_holders: number; period_rows: number; no_show_rate: number | null; late_cancel_rate: number | null; avg_monthly_visits: number | null };
   groups: { dimension: string; label: string; attended: number; no_shows: number; late_cancels: number }[];
   monthly: { month: string; attended: number; people: number }[];
   people: { customer_id: string; name: string; email: string; classes: number; first_class: string; last_class: string }[];

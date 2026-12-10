@@ -455,3 +455,8 @@ Email refresh verification: 47 current editable templates, 12 nurture emails, on
 - [x] Reports defaults to PunchPass: 12,179 records, 12,087 completed visits (including 67 without email), 532 distinct attended customer IDs, 21 subscriptions (20 paid/1 unpaid), 88 passes/85 holders; unavailable prices, financial balances, fill rates and historical subscription retention explicitly omitted.
 - [x] Added three-file replacement upload for cutover; verified saved read-back, report switching, period filtering, search, phone details, CSV export and original app reports at 1189/390px with no overflow or runtime errors. Ten focused tests pass; preview build OK. Messaging lock remains true, events 42/deliveries 32/memberships 4/bookings 6 unchanged before/after.
 - [!] Refresh all three exports at cutover; this is a dated snapshot, not real-time activity. Original attendance-by-email baseline remains intact; presentation counts correctly include missing-email visits and customer-ID identities without activating anyone.
+
+## Current request: clean Studio Pulse period-first display
+- [x] Default to twelve calendar months through the snapshot; add 90-day, 28-day, YTD and explicit archive choices.
+- [x] Separate current-base vitals and lifetime archive from selected-period visits, unique attendees, average and outcome rates; preserve database calculations and communication safeguards.
+- [x] Verified the real owner snapshot at 1189/390px: default 2,800 visits and 182 attendees, all five periods, twelve chart months, unchanged 21 subscriptions/85 holders/1 unpaid, payment-review drill-down and lifetime archive. Nine focused tests pass; no phone overflow or page errors; preview build OK. Communications lock true, events 42 and deliveries 32 unchanged.

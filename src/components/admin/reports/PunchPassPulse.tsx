@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
-import { parseSnapshotCsv, SNAPSHOT_LABELS, type SnapshotKind, type SnapshotReport } from '@/lib/pulseSnapshot';
+import { DEFAULT_SNAPSHOT_PERIOD, SNAPSHOT_PERIODS, snapshotPeriodStart, snapshotMonthlySeries, snapshotMonthLabel, parseSnapshotCsv, SNAPSHOT_LABELS, type SnapshotKind, type SnapshotReport } from '@/lib/pulseSnapshot';
 import { addDaysToKey, formatStudioDate, studioDateKey, studioToUtc } from '@/lib/studioTime';
 import { ChartPanel } from './Visuals';
 import { CHART_TOOLTIP_STYLE } from './chartTheme';
@@ -22,7 +22,7 @@ const date = (value: string | null) => value ? formatStudioDate(value, { month: 
 export default function PunchPassPulse() {
   const client = useQueryClient();
   const [section, setSection] = useState('overview');
-  const [period, setPeriod] = useState('all');
+  const [period, setPeriod] = useState<string>(DEFAULT_SNAPSHOT_PERIOD);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const [dimension, setDimension] = useState('class');
@@ -38,7 +38,7 @@ export default function PunchPassPulse() {
       if (snapshotError) throw snapshotError;
       if (!snapshot) return null;
       const end = (snapshot.payload as { as_of: string }).as_of;
-      const from = period === 'year' ? `${end.slice(0, 4)}-01-01` : period === '28' ? addDaysToKey(end, -27) : '1950-01-01';
+      const from = snapshotPeriodStart(end, period);
       const { data, error } = await supabase.rpc('admin_report', { _kind: 'punchpass', _environment: 'live', _from: studioToUtc(from, '00:00').toISOString(), _to: studioToUtc(addDaysToKey(end, 1), '00:00').toISOString() });
       if (error) throw error;
       return data as unknown as SnapshotReport;
@@ -65,8 +65,12 @@ export default function PunchPassPulse() {
   }
   const data = query.data;
   const stats = data?.stats;
+  const monthly = data ? snapshotMonthlySeries(data.monthly, data.as_of, period) : [];
+  const periodLabel = SNAPSHOT_PERIODS.find(([value]) => value === period)?.[1] ?? 'Attendance';
+  const periodStart = data ? (period === 'all' ? data.stats.first_day : snapshotPeriodStart(data.as_of, period)) : null;
+  const percent = (value: number | null) => value === null ? '—' : `${value.toFixed(1)}%`;
   const filter = <T extends { name: string; email: string }>(rows: T[]) => rows.filter(row => `${row.name} ${row.email}`.toLowerCase().includes(search.toLowerCase()));
-  const membershipRows = filter(data?.memberships ?? []);
+  const membershipRows = (data?.memberships ?? []).filter(row => `${row.name} ${row.email} ${row.status} ${row.plan}`.toLowerCase().includes(search.toLowerCase()));
   const passRows = filter(data?.passes ?? []);
   const peopleRows = filter(data?.people ?? []);
   const total = section === 'memberships' ? membershipRows.length : section === 'passes' ? passRows.length : peopleRows.length;
@@ -85,14 +89,20 @@ export default function PunchPassPulse() {
       <Button loading={saving} loadingText="Replacing…" disabled={saving || !asOf || kinds.some(kind => !files[kind])} onClick={replaceSnapshot}>Replace reporting data</Button>
     </section>}
     {query.isLoading ? <p role="status">Loading PunchPass reports…</p> : query.error ? <div role="alert" className="space-y-3 text-destructive"><p>{query.error instanceof Error ? query.error.message : 'Could not load the snapshot.'}</p><Button variant="outline" onClick={() => query.refetch()}><RefreshCw className="h-4 w-4" />Retry</Button></div> : !data || !stats ? <p className="text-muted-foreground">No reporting snapshot loaded.</p> : <>
-      <StatGrid><Stat label="Completed attendance" value={n(stats.lifetime_attended)} hint={`${date(stats.first_day)} – ${date(stats.last_day)}`} /><Stat label="People who attended" value={n(stats.unique_attendees)} hint="Distinct PunchPass customer IDs" /><Stat label="Recurring subscriptions" value={stats.subscriptions} hint={`${stats.paid_subscriptions} paid · ${stats.unpaid_subscriptions} needs review`} /><Stat label="Current pass holders" value={stats.pass_holders} hint={`${stats.passes} pass records · includes cycle passes`} /></StatGrid>
+      <section className="space-y-3" aria-labelledby="snapshot-vitals">
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="snapshot-vitals" className="font-hero text-xl uppercase">Studio vitals</h2><p className="text-sm text-muted-foreground">Current base as of {date(data.as_of)}</p></div>
+        <StatGrid><Stat label="Recurring subscriptions" value={stats.subscriptions} hint={`${stats.paid_subscriptions} paid in export`} onClick={() => { setSection('memberships'); setSearch(''); setPage(0); }} /><Stat label="Current pass holders" value={stats.pass_holders} hint={`${stats.passes} records · includes cycle passes`} onClick={() => { setSection('passes'); setSearch(''); setPage(0); }} /><Stat label="Needs payment review" value={stats.unpaid_subscriptions} tone={stats.unpaid_subscriptions ? 'warn' : undefined} hint="Source subscription status" onClick={() => { setSection('memberships'); setSearch('UNPAID'); setPage(0); }} /><Stat label="Lifetime completed visits" value={n(stats.lifetime_attended)} hint={`${n(stats.unique_attendees)} people · all exported history`} onClick={() => { setSection('history'); setSearch(''); setPage(0); }} /></StatGrid>
+      </section>
       <div className="flex flex-wrap items-end gap-4"><div className="w-full space-y-2 sm:w-56"><Label>Report</Label><Select value={section} onValueChange={value => { setSection(value); setPage(0); setSearch(''); }}><SelectTrigger aria-label="Snapshot report"><SelectValue /></SelectTrigger><SelectContent>{[['overview','Overview'],['attendance','Attendance'],['memberships','Memberships'],['passes','Passes'],['history','People & history']].map(([value,label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
-      {['overview','attendance'].includes(section) && <div className="w-full space-y-2 sm:w-56"><Label>Attendance period</Label><Select value={period} onValueChange={setPeriod}><SelectTrigger aria-label="Attendance period"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All exported history</SelectItem><SelectItem value="year">Snapshot year to date</SelectItem><SelectItem value="28">Last 28 snapshot days</SelectItem></SelectContent></Select></div>}</div>
+      {['overview','attendance'].includes(section) && <div className="w-full space-y-2 sm:w-56"><Label>Attendance period</Label><Select value={period} onValueChange={setPeriod}><SelectTrigger aria-label="Attendance period"><SelectValue /></SelectTrigger><SelectContent>{SNAPSHOT_PERIODS.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>}</div>
       {['overview','attendance'].includes(section) && <>
-        <StatGrid><Stat label="Period attendance" value={n(stats.attended)} hint={`${n(stats.period_people)} people`} /><Stat label="No-shows" value={n(stats.no_shows)} hint="Export flag; not a fee" /><Stat label="Late cancellations" value={n(stats.late_cancels)} hint="Export flag; not a fee" /><Stat label="Export rows" value={n(stats.attendance_rows)} hint="All outcomes, including missing emails" /></StatGrid>
-        <ChartPanel title="Attendance by month" description="Completed visits, excluding no-shows and late cancellations."><div className="h-72 min-w-0"><ResponsiveContainer width="100%" height="100%"><BarChart data={data.monthly} accessibilityLayer><CartesianGrid stroke="hsl(var(--border))" vertical={false} /><XAxis dataKey="month" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} minTickGap={32} /><YAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} width={42} /><Tooltip contentStyle={CHART_TOOLTIP_STYLE} /><Bar dataKey="attended" name="Completed visits" fill="hsl(var(--primary))" /></BarChart></ResponsiveContainer></div></ChartPanel>
+        <section className="space-y-3" aria-labelledby="snapshot-period">
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="snapshot-period" className="font-hero text-xl uppercase">Period health</h2><p className="text-sm text-muted-foreground">{periodLabel} · {date(periodStart)} – {date(data.as_of)}</p></div>
+          <StatGrid><Stat label="Completed visits" value={n(stats.attended)} hint={`${n(stats.period_rows)} bookings · all outcomes`} /><Stat label="Unique attendees" value={n(stats.period_people)} hint="People with a completed visit in this period" /><Stat label="Average visits / month" value={stats.avg_monthly_visits === null ? '—' : n(stats.avg_monthly_visits)} hint="Calendar-month average · partial months included" /><Stat label="Late-cancel rate" value={percent(stats.late_cancel_rate)} hint={`${n(stats.late_cancels)} late cancels · ${percent(stats.no_show_rate)} no-show rate (${n(stats.no_shows)})`} tip="Each rate uses all source booking rows in the selected period. Flags are counted independently; no fees are inferred." /></StatGrid>
+        </section>
+        <ChartPanel title="Attendance trend" description={`${periodLabel} · completed visits. First and last months may be partial.`}><div className="h-72 min-w-0"><ResponsiveContainer width="100%" height="100%"><BarChart data={monthly} accessibilityLayer margin={{ top: 8, right: 8, left: 0, bottom: 8 }}><CartesianGrid stroke="hsl(var(--border))" vertical={false} /><XAxis dataKey="month" tickFormatter={snapshotMonthLabel} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} minTickGap={16} /><YAxis allowDecimals={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} width={42} /><Tooltip labelFormatter={value => snapshotMonthLabel(String(value))} contentStyle={CHART_TOOLTIP_STYLE} /><Bar dataKey="attended" name="Completed visits" fill="hsl(var(--primary))" maxBarSize={48} radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div></ChartPanel>
         <div className="max-w-64"><Select value={dimension} onValueChange={setDimension}><SelectTrigger aria-label="Attendance breakdown"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="class">By class</SelectItem><SelectItem value="instructor">By instructor</SelectItem><SelectItem value="weekday">By weekday</SelectItem><SelectItem value="time">By class time</SelectItem></SelectContent></Select></div>
-        <ReportTable title="Attendance breakdown" filename="punchpass-attendance.csv" empty="No visits in this period." rows={data.groups.filter(row => row.dimension === dimension)} columns={[{ label: 'Group', value: row => row.label }, { label: 'Completed', value: row => row.attended, align: 'right' }, { label: 'No-show', value: row => row.no_shows, align: 'right' }, { label: 'Late cancel', value: row => row.late_cancels, align: 'right' }]} />
+        <ReportTable title="Attendance breakdown" description={`${periodLabel} · ${date(periodStart)} – ${date(data.as_of)}`} filename="punchpass-attendance.csv" empty="No visits in this period." rows={data.groups.filter(row => row.dimension === dimension)} columns={[{ label: 'Group', value: row => row.label }, { label: 'Completed', value: row => row.attended, align: 'right' }, { label: 'No-show', value: row => row.no_shows, align: 'right' }, { label: 'Late cancel', value: row => row.late_cancels, align: 'right' }]} />
       </>}
       {section === 'overview' && <ReportTable title="Membership mix" filename="punchpass-plan-mix.csv" empty="No memberships supplied." rows={data.plans} columns={[{ label: 'Source plan', value: row => row.plan }, { label: 'Paid', value: row => row.paid, align: 'right' }, { label: 'Needs review', value: row => row.needs_review, align: 'right' }]} />}
       {['memberships','passes','history'].includes(section) && <>

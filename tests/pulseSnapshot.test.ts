@@ -1,6 +1,25 @@
 import { describe, expect, test } from 'bun:test';
-import { parseSnapshotCsv, snapshotPassKind } from '../src/lib/pulseSnapshot';
+import { DEFAULT_SNAPSHOT_PERIOD, parseSnapshotCsv, snapshotPassKind, snapshotMonthlySeries, snapshotPeriodStart } from '../src/lib/pulseSnapshot';
 describe('isolated PunchPass reporting', () => {
+  test('defaults to twelve calendar months through the snapshot, not device today', () => {
+    expect(DEFAULT_SNAPSHOT_PERIOD).toBe('12m');
+    expect(snapshotPeriodStart('2026-12-09', DEFAULT_SNAPSHOT_PERIOD)).toBe('2026-01-01');
+    expect(snapshotPeriodStart('2026-03-09', '12m')).toBe('2025-04-01');
+  });
+  test('90-day and 28-day windows include the snapshot day', () => {
+    expect(snapshotPeriodStart('2026-12-09', '90')).toBe('2026-09-11');
+    expect(snapshotPeriodStart('2026-12-09', '28')).toBe('2026-11-12');
+  });
+  test('year and archive remain explicit period choices', () => {
+    expect(snapshotPeriodStart('2026-12-09', 'year')).toBe('2026-01-01');
+    expect(snapshotPeriodStart('2026-12-09', 'all')).toBe('1950-01-01');
+  });
+  test('twelve-month chart preserves database counts and includes empty months', () => {
+    const rows = snapshotMonthlySeries([{ month: '2026-12', attended: 67, people: 12 }], '2026-12-09', '12m');
+    expect(rows).toHaveLength(12);
+    expect(rows[0]).toEqual({ month: '2026-01', attended: 0, people: 0 });
+    expect(rows[11]).toEqual({ month: '2026-12', attended: 67, people: 12 });
+  });
   test('attendance includes people without email and preserves no-show flags', () => {
     const rows = parseSnapshotCsv('attendance', 'AttendanceID,CustomerID,Class Date,No Show,Late Cancel\n1,10,2026-12-09,False,True\n2,11,2026-12-09,True,False');
     expect(rows).toHaveLength(2);

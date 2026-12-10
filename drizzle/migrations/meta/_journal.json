@@ -428,6 +428,13 @@
       "when": 1796876598328,
       "tag": "0060_pulse_snapshot_policy_cached_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796877023703,
+      "tag": "0061_punchpass_period_health",
+      "breakpoints": true
     }
   ]
 }
