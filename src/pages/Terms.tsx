@@ -1,4 +1,5 @@
 import LegalPage from '@/components/legal/LegalPage';
+import { STUDIO_POLICY } from '../../supabase/functions/_shared/studioPolicy';
 
 const section = 'space-y-3';
 const heading = 'mb-3 text-2xl font-semibold';
@@ -41,7 +42,7 @@ export default function Terms() {
 
       <section className={section}>
         <h2 className={heading}>Class credits, bookings and cancellations</h2>
-        <p>Classes may be booked up to 30 days ahead and until 15 minutes before class. Cancel before the scheduled start and the class credit is returned automatically. The app does not currently impose a late-cancellation or no-show penalty. Waitlisted members are booked automatically when a place becomes available.</p>
+        <p>Classes may be booked up to 30 days ahead and until 15 minutes before class. {STUDIO_POLICY.classCancellation} Waitlisted members are booked automatically when a place becomes available.</p>
         <p>The 10-Class Flex Pack costs $350, does not renew and is valid for 6 months. A Drop-In costs $40, does not renew and is valid for 30 days. The free 2-Class Intro Experience is valid for 30 days and limited to one per person. Foundation / Gold credits expire at renewal unless the studio has enabled its rollover setting.</p>
       </section>
 

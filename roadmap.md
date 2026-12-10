@@ -460,3 +460,11 @@ Email refresh verification: 47 current editable templates, 12 nurture emails, on
 - [x] Default to twelve calendar months through the snapshot; add 90-day, 28-day, YTD and explicit archive choices.
 - [x] Separate current-base vitals and lifetime archive from selected-period visits, unique attendees, average and outcome rates; preserve database calculations and communication safeguards.
 - [x] Verified the real owner snapshot at 1189/390px: default 2,800 visits and 182 attendees, all five periods, twelve chart months, unchanged 21 subscriptions/85 holders/1 unpaid, payment-review drill-down and lifetime archive. Nine focused tests pass; no phone overflow or page errors; preview build OK. Communications lock true, events 42 and deliveries 32 unchanged.
+
+## Current request: resolve verified source-of-truth edge cases
+- [x] Individual inquiry replies target validated prospect addresses; backlog and member emails retain the studio fallback. Deployed without sending a test email.
+- [x] Public Terms, FAQ and chatbot share cancellation/renewal policy statements; corrected the two outdated stored FAQ answers without changing booking enforcement.
+- [x] Staff roster receives effective occupied spots through the existing guarded function; a live signed-in roster shows 0 app names / 2 occupied spots without inventing an external headcount.
+- [x] Import emails are trimmed/lowercased; suspicious provider domains are held for review, never silently corrected or applied to existing staged clients. Removed unsafe nullable assertions in the touched reader.
+- [x] All 31 focused tests pass; signed-in roster and FAQ checked on phone/desktop, no phone overflow or page errors, preview build OK. Events remain 42, deliveries 32, communications locked. Saved changes in the request commit.
+- [!] Broader cutover decisions remain outside these four fixes: live payment readiness, final export refresh, verified mismatched client addresses and any change to the cancellation penalty. No payment, campaign, attendance history or communications-release setting changed.

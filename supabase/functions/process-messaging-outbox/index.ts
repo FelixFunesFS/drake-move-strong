@@ -7,7 +7,7 @@ import {
   APP_URL, SAMPLE_VARS, STUDIO_ADDRESS, buildClassIcs, formatStudio, formatUsd, renderEmail, renderSms, transferVars,
   type MessageTemplate, type TemplateVars,
 } from "../_shared/messageRenderer.ts";
-import { isOwnerInquiry, inquiryVars, ownerRecipients, type InquiryRow } from "../_shared/ownerInquiry.ts";
+import { isOwnerInquiry, inquiryVars, inquiryReplyTo, ownerRecipients, type InquiryRow } from "../_shared/ownerInquiry.ts";
 import { createStripeClient } from "../_shared/stripe.ts";
 
 const EMAIL_GATEWAY = "https://connector-gateway.lovable.dev/resend/emails";
@@ -52,14 +52,14 @@ async function isLockExempt(db: any, userId: string | null, email: string) {
   return (roles ?? []).length > 0;
 }
 
-async function sendEmail(message: { to: string; subject: string; html: string; text: string; headers?: Record<string, string>; attachments?: { filename: string; content: string }[]; cc?: string[]; idempotencyKey?: string }) {
+async function sendEmail(message: { to: string; subject: string; html: string; text: string; headers?: Record<string, string>; attachments?: { filename: string; content: string }[]; cc?: string[]; replyTo?: string; idempotencyKey?: string }) {
   const lovableKey = Deno.env.get("LOVABLE_API_KEY");
   const resendKey = Deno.env.get("RESEND_API_KEY");
   if (!lovableKey || !resendKey) throw new Error("Email connection is not configured");
   const response = await fetch(EMAIL_GATEWAY, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": resendKey, ...(message.idempotencyKey ? { "Idempotency-Key": message.idempotencyKey } : {}) },
-    body: JSON.stringify({ from: FROM, reply_to: REPLY_TO, to: [message.to], cc: message.cc, subject: message.subject, html: message.html, text: message.text, headers: message.headers, attachments: message.attachments }),
+    body: JSON.stringify({ from: FROM, reply_to: message.replyTo ?? REPLY_TO, to: [message.to], cc: message.cc, subject: message.subject, html: message.html, text: message.text, headers: message.headers, attachments: message.attachments }),
   });
   const raw = await response.text();
   if (!response.ok) throw new Error(`Email provider [${response.status}]: ${raw.slice(0, 300)}`);
@@ -241,6 +241,7 @@ Deno.serve(async (req) => {
         const routing = ownerRecipients(ownerSettings);
         recipient = routing.to;
         let vars: TemplateVars;
+        let replyTo: string | undefined;
         let ctaPath = '/admin';
         if (isOwnerInquiry(event)) {
           const { data: inquiry, error } = await db.from(event.entity_type).select('*').eq('id', event.entity_id).maybeSingle();
@@ -248,6 +249,7 @@ Deno.serve(async (req) => {
           if (!inquiry || ['spam', 'test'].includes(inquiry.status)) { await finish(event.id, 'skipped', 'inquiry_excluded'); counts.skipped++; continue; }
           const source = event.entity_type === 'leads' ? 'chat' : 'website';
           vars = inquiryVars(inquiry as InquiryRow, source);
+          replyTo = inquiryReplyTo(inquiry.email);
           ctaPath = `/admin?inquiry=${encodeURIComponent(`${source}:${event.entity_id}`)}`;
         } else {
           const cutoff = typeof event.payload?.cutoff === 'string' ? event.payload.cutoff : event.created_at;
@@ -263,7 +265,7 @@ Deno.serve(async (req) => {
           }).join('\n\n') };
         }
         const rendered = renderEmail({ ...template, category: 'essential', sms_body: null, cta_path: ctaPath }, vars);
-        const providerId = await sendEmail({ to: routing.to, cc: routing.cc, ...rendered, idempotencyKey: event.id });
+        const providerId = await sendEmail({ to: routing.to, cc: routing.cc, replyTo, ...rendered, idempotencyKey: event.id });
         const logged = await db.from('message_deliveries').insert({ domain_event_id: event.id, user_id: null, channel: 'email', template_key: event.event_type, recipient, provider: 'resend', provider_message_id: providerId, status: 'sent', category: 'essential', subject: rendered.subject });
         if (logged.error) throw new Error('Owner delivery could not be recorded');
         const completed = await finish(event.id, 'processed');

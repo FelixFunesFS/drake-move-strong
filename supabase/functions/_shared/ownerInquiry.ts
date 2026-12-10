@@ -11,6 +11,12 @@ export function isOwnerInquiry(event: { event_type: string; entity_type: string 
   return event.event_type === 'owner.inquiry' && ['contact_submissions', 'leads'].includes(event.entity_type);
 }
 
+/** Never accept a display name, multiple recipients or header characters from an inquiry. */
+export function inquiryReplyTo(email?: string | null): string | undefined {
+  const address = email?.trim();
+  return address && /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(address) && !/[\r\n]/.test(email ?? '') ? address : undefined;
+}
+
 export interface InquiryRow {
   id: string; first_name?: string; last_name?: string; name?: string | null; email?: string | null;
   phone?: string | null; interest?: string | null; message?: string; conversation_summary?: string | null;

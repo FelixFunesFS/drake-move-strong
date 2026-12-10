@@ -91,12 +91,20 @@ export interface ImportRow {
 const PREPAID = /12.?month|up ?front|annual|prepaid|paid in full/i;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+export function normalizeImportEmail(value: string) { return value.trim().toLowerCase(); }
+/** A guessed email must never grant someone else's transferred credits or history. */
+export function importEmailProblem(email: string): string | null {
+  if (!EMAIL.test(email)) return 'Email address is missing or not valid';
+  if (/@(?:gmail|yahoo|icloud|hotmail|outlook|aol)\.(?:con|cmo|comm|co)$/i.test(email)) return 'Email domain may contain a typo; confirm the address before importing';
+  return null;
+}
+
 export function buildImportRows(rows: string[][], columns: Partial<Record<ImportField, number>>, planFor: (pass: string) => PlanChoice, today: string): ImportRow[] {
-  const cell = (row: string[], field: ImportField) => (columns[field] == null ? '' : row[columns[field]!] ?? '').trim();
+  const cell = (row: string[], field: ImportField) => { const column = columns[field]; return (column == null ? '' : row[column] ?? '').trim(); };
   const latestRenewal = addDaysToKey(today, RENEWAL_WINDOW_DAYS);
   const seen = new Set<string>();
   return rows.map((row, index) => {
-    const email = cell(row, 'email').toLowerCase();
+    const email = normalizeImportEmail(cell(row, 'email'));
     const full = cell(row, 'full_name').split(/\s+/).filter(Boolean);
     const pass = cell(row, 'pass');
     const choice = planFor(pass);
@@ -114,15 +122,15 @@ export function buildImportRows(rows: string[][], columns: Partial<Record<Import
     const renewal = fromPasses ? (prepaid ? expiry : null) : parseDate(renewalText);
     const unpaid = /unpaid|past due|failed|declin/i.test(cell(row, 'status'));
     let problem: string | null = null;
-    if (!EMAIL.test(email)) problem = 'Email address is missing or not valid';
+    if (importEmailProblem(email)) problem = importEmailProblem(email);
     else if (seen.has(email)) problem = 'Listed more than once in this file';
     else if (choice === 'skip') problem = 'Not carried over (this pass type is skipped)';
     else if (credits < 0 || credits > 200) problem = 'Classes remaining does not look right';
     else if (isPlan && fromPasses && !prepaid) problem = 'Recurring membership: carried over from the Active Memberships file';
     else if (isPlan && unpaid) problem = 'Latest payment is unpaid; settle it in PunchPass first';
     else if (isPlan && !renewal) problem = (fromPasses ? expiryText : renewalText) ? 'Next billing date could not be read' : 'Next billing date is missing';
-    else if (isPlan && renewal! < today) problem = 'Next billing date is in the past';
-    else if (isPlan && renewal! > latestRenewal) problem = 'Next billing date is more than 3 months away';
+    else if (isPlan && renewal && renewal < today) problem = 'Next billing date is in the past';
+    else if (isPlan && renewal && renewal > latestRenewal) problem = 'Next billing date is more than 3 months away';
     else if (!isPlan && unpaid) problem = 'Pass is unpaid; settle it in PunchPass first';
     else if (!isPlan && credits === 0) problem = 'No classes remaining to carry over';
     else if (!isPlan && expiryText && !expiry) problem = 'Pass expiry date could not be read';

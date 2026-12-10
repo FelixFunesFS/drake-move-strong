@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { flushOwnerAlerts } from "../_shared/ownerInquiry.ts";
+import { policyAnswer, STUDIO_POLICY } from "../_shared/studioPolicy.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -136,12 +137,12 @@ serve(async (req) => {
 
     // Build dynamic knowledge sections
     const faqSection = faqs?.length 
-      ? `FREQUENTLY ASKED QUESTIONS:\n${faqs.map(f => `Q: ${f.question}\nA: ${f.answer}`).join('\n\n')}`
+      ? `FREQUENTLY ASKED QUESTIONS:\n${faqs.map(f => `Q: ${f.question}\nA: ${policyAnswer(f.question) ?? f.answer}`).join('\n\n')}`
       : '';
 
     const knowledgeSection = knowledge?.length
-      ? `BUSINESS INFORMATION:\n${knowledge.map(k => `${k.key}: ${k.content}`).join('\n')}`
-      : '';
+      ? `BUSINESS INFORMATION:\n${knowledge.filter(k => k.key !== 'booking_policy').map(k => `${k.key}: ${k.content}`).join('\n')}\nCURRENT CLASS CANCELLATION POLICY: ${STUDIO_POLICY.classCancellation}\nCURRENT MEMBERSHIP POLICY: ${STUDIO_POLICY.membershipRenewal}`
+      : `CURRENT CLASS CANCELLATION POLICY: ${STUDIO_POLICY.classCancellation}\nCURRENT MEMBERSHIP POLICY: ${STUDIO_POLICY.membershipRenewal}`;
 
     const classSection = classTypes?.length
       ? `CLASS TYPES:\n${classTypes.map(c => `- ${c.name} (${c.difficulty_level}): ${c.description || 'Functional fitness class'}`).join('\n')}`

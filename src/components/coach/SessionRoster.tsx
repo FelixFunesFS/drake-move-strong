@@ -9,9 +9,10 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { supabase } from '@/integrations/supabase/client';
 import { isMilestone } from '@/lib/milestones';
 import { isTimeoutError, withTimeout } from '@/lib/withTimeout';
+import { rosterOccupancy } from '@/lib/rosterOccupancy';
 
 interface RosterEntry { booking_id: string; user_id: string; name: string; status: string; checked_in: boolean; first_class: boolean; attended_before: number; health_note: string | null }
-interface Roster { bookings: RosterEntry[]; waitlist: { waitlist_id: string; position: number; name: string }[] }
+interface Roster { booked_count?: number | null; bookings: RosterEntry[]; waitlist: { waitlist_id: string; position: number; name: string }[] }
 type AttendanceState = 'checked_in' | 'no_show' | 'reset';
 
 const firstName = (name: string) => name.split(' ')[0];
@@ -52,6 +53,7 @@ export function SessionRoster({ scheduleId, started, isAdmin }: { scheduleId: st
   if (roster.isLoading) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary" aria-label="Loading roster" /></div>;
   if (roster.isError) return <p role="alert" className="py-4 text-sm text-destructive">{(roster.error as Error).message}</p>;
   const entries = roster.data?.bookings ?? [];
+  const occupancy = rosterOccupancy(roster.data?.booked_count, entries);
   const pending = entries.filter(entry => entry.status === 'confirmed');
   const busy = (bookingId: string) => mark.isPending && Boolean(mark.variables?.some(item => item.bookingId === bookingId));
   const offlineTitle = !online ? "You're offline" : undefined;
@@ -62,7 +64,8 @@ export function SessionRoster({ scheduleId, started, isAdmin }: { scheduleId: st
 
   return (
     <div className="mt-4 space-y-3 border-t pt-4">
-      {entries.length === 0 ? <p className="text-sm text-muted-foreground">No members booked for this class yet.</p> : (
+      {occupancy.additionalHeld > 0 && <p role="status" className="text-sm text-muted-foreground">{occupancy.appBookings} app bookings · {occupancy.effective} spots occupied in total. Additional occupied spots include the PunchPass sync; names are available in PunchPass.</p>}
+      {entries.length === 0 ? <p className="text-sm text-muted-foreground">No app bookings for this class yet.</p> : (
         <>
           {headsUp && (
             <section aria-label="Before class" className="space-y-1.5 rounded-lg bg-muted p-3 text-sm">

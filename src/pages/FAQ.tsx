@@ -5,6 +5,7 @@ import { SEO } from "@/components/SEO";
 import { StructuredData, buildFAQSchema, buildBreadcrumbSchema } from "@/components/StructuredData";
 import AnimatedSection from "@/components/AnimatedSection";
 import { getStaggerDelay } from "@/lib/motionConfig";
+import { STUDIO_POLICY } from '../../supabase/functions/_shared/studioPolicy';
 
 const FAQ = () => {
   const faqCategories = [
@@ -55,12 +56,13 @@ const FAQ = () => {
       questions: [
         {
           q: "Do you require long-term contracts?",
-          a: "No. Memberships renew every 4 weeks with no long-term commitment. You can cancel online anytime under Membership & Billing; access continues through the paid cycle.",
+          a: STUDIO_POLICY.membershipRenewal,
         },
         {
           q: "What membership should I choose?",
-          a: "Foundation Membership (8 classes/month, $225) is great for beginners or busy schedules. Longevity Unlimited ($250/month) is our most popular option for consistent training. Both include expert coaching and small group attention.",
+          a: "Foundation Membership (8 classes every 4 weeks, $225) is great for beginners or busy schedules. Longevity Unlimited ($250 every 4 weeks) is our most popular option for consistent training. Both include expert coaching and small group attention.",
         },
+        { q: 'How do I cancel or reschedule a booking?', a: STUDIO_POLICY.classCancellation },
         {
           q: "Can I pause my membership?",
           a: "You can request a hold of 1 to 12 weeks in Membership & Billing. Once approved, billing and booking pause at the end of your paid cycle and resume when the hold ends.",
