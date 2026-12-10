@@ -65,3 +65,10 @@ describe('AI workout structure guards', () => {
       .toContain('block 1, step 1: capSeconds is not supported for this timer type');
   });
 });
+
+import { repairAiDraft } from '../supabase/functions/draft-workout/draftPolicy';
+test('a one-movement rep table becomes a single-movement ladder', () => {
+  const s = { name: 'Swing', mode: 'ladder', roundMatrix: [{ name: 'Swing', reps: ['10', '8', '6'] }], ladder: null, parts: null, sets: null, reps: null } as never;
+  const out = repairAiDraft({ name: 'x', description: '', questions: [], blocks: [{ kind: 'capacity', title: 'B', steps: [s] }] });
+  expect(out.blocks[0].steps[0]).toMatchObject({ mode: 'ladder', ladder: '10, 8, 6', roundMatrix: null });
+});

@@ -8,10 +8,10 @@ import {
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
-import { DRAFT_SCHEMA, buildSystemPrompt, validateAiDraft, type AiDraft } from "./draftPolicy.ts";
+import { DRAFT_SCHEMA, buildSystemPrompt, validateAiDraft, repairAiDraft, type AiDraft } from "./draftPolicy.ts";
 
 const RequestSchema = z.object({
-  prompt: z.string().trim().min(3, "Describe the workout in at least a few words.").max(1500, "Keep the description under 1,500 characters."),
+  prompt: z.string().trim().min(3, "Describe the workout in at least a few words.").max(4000, "Keep the pasted workout under 4,000 characters."),
   studioMovements: z.array(z.string().max(80)).max(200).optional(),
   // The coach's current draft, sent when they ask to change it rather than add to it.
   current: z.object({ blocks: z.array(z.unknown()).max(30) }).passthrough().optional(),
@@ -137,6 +137,7 @@ Deno.serve(async (req) => {
       console.error("draft-workout returned malformed JSON");
       return jsonResponse({ error: "The AI returned an unreadable draft. Your text is still here; please try again." }, 502);
     }
+    draft = repairAiDraft(draft);
     const draftIssues = validateAiDraft(draft);
     if (draftIssues.length > 0) {
       console.error("draft-workout returned an unsupported structure:", draftIssues);

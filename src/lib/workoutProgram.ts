@@ -127,6 +127,12 @@ const FIELD_LABELS: Record<(typeof NUMERIC_FIELDS)[number], string> = {
 export const newId = () =>
   (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`).slice(0, 13);
 
+/** The studio's everyday Movement Prep block, inserted with one tap and edited like any other block. */
+export const STUDIO_WARMUP = ['Quads-Elevated Pigeon', 'OS Resets', 'Stall Bar', 'Stick Shoulder A', 'Chi Flow'];
+export function studioWarmupBlock(): ProgramBlock {
+  return { id: newId(), kind: 'primer', title: 'Movement Prep & Warm-Up', steps: STUDIO_WARMUP.map(name => ({ ...stepFromMovement(null, name), sets: 1, reps: '5', restSeconds: 0 })) };
+}
+
 export function defaultSkeleton(): ProgramContent {
   return { blocks: BLOCK_PRESETS.map(preset => ({ id: newId(), kind: preset.kind, title: preset.title, steps: [] })) };
 }
@@ -309,12 +315,13 @@ export interface ProgramIssue { blockId?: string; stepId?: string; message: stri
 /** Rules a workout must meet before it can be published or presented. A private draft may break them. */
 export function validateProgram(content: ProgramContent): ProgramIssue[] {
   const issues: ProgramIssue[] = [];
-  if (content.blocks.length === 0) return [{ message: 'Add at least one block before publishing.' }];
+  if (!content.blocks.some(block => block.steps.length > 0)) return [{ message: 'Add at least one movement before publishing.' }];
   if (content.blocks.length > LIMITS.blocks) issues.push({ message: `A workout can have at most ${LIMITS.blocks} blocks.` });
   for (const block of content.blocks) {
     const title = block.title.trim();
     if (!title || title.length > LIMITS.blockTitle) issues.push({ blockId: block.id, message: `Every block needs a title of up to ${LIMITS.blockTitle} characters.` });
-    if (block.steps.length === 0) issues.push({ blockId: block.id, message: `"${title || 'Untitled block'}" has no movements yet.` });
+    // Empty blocks are left out when publishing (publish_workout_template), so they never block a coach.
+    if (block.steps.length === 0) continue;
     if (block.steps.length > LIMITS.stepsPerBlock) issues.push({ blockId: block.id, message: `"${title}" has more than ${LIMITS.stepsPerBlock} movements.` });
     for (const step of block.steps) {
       const name = step.name.trim();

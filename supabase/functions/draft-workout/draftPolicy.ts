@@ -66,7 +66,7 @@ export const DRAFT_SCHEMA = {
                 reps: nullableString(40),
                 ladder: nullableString(40),
                 roundMatrix: {
-                  type: ["array", "null"], minItems: 2, maxItems: 6,
+                  type: ["array", "null"], minItems: 1, maxItems: 6,
                   items: {
                     type: "object", additionalProperties: false, required: ["name", "reps"],
                     properties: {
@@ -113,6 +113,9 @@ export function buildSystemPrompt(studioMovements: string[]): string {
     "You are a strength and kettlebell coach assistant for Drake Fitness in Charleston, SC.",
     "Convert the coach's plain-English request into structured blocks and steps. Use the studio's exact movement names when they match: " + library,
     "Choose the structure before choosing wording. Never hide a round schedule, progression or load sequence inside reps, cues, regression or stop.",
+    "The coach may paste Google Slides text: studio shorthand, one movement per line and rep tables whose columns are movements and rows are rounds. Read it faithfully, keep their numbers, and never invent movements.",
+    "Drake shorthand: 2H = two-hand swing; H2H = hand-to-hand swing; LH/RH = left/right hand; 2HR or (10) after a movement = reps per round; 5LR or L+R or 'each' = per side (sides='each'); DBL = double kettlebell; PDTT = press-down/tall-tall transition (keep as written); OS = original strength; '+' joins a complex; 'x 10' = reps; '/' separates sides or options. Keep unknown abbreviations exactly as written rather than guessing.",
+    "Slide layout: a 'Movement Prep' or 'Warmup' list becomes a primer block of simple steps (mode='sets', sets=1). Only create the blocks the pasted text contains; do not add empty or filler blocks.",
     "Structures:",
     "- Multi-movement round table: whenever two or more movements have their own targets per round, use mode='ladder' and roundMatrix. This includes ascending, descending, pyramid and back-up circuits, whether or not the coach calls it a complex. Put each movement in its own row and each round target in reps, in order. Set ladder=null and parts=null. Example: [{name:'Kettlebell Swing',reps:['10','9','10']},{name:'Goblet Squat',reps:['2','1','2']}].",
     "- Complex flow: for an unbroken chain with the same prescription each set, use parts in performance order, for example ['2 cleans','1 press','3 front squats']. If each movement's reps change by round, use roundMatrix instead of parts.",
@@ -170,4 +173,24 @@ export function validateAiDraft(draft: AiDraft): string[] {
     });
   });
   return issues;
+}
+
+/** Turn a one-row round table into a single-movement ladder, the structure the studio uses for one exercise. */
+export function repairAiDraft(draft: AiDraft): AiDraft {
+  for (const block of draft.blocks) {
+    for (const step of block.steps) {
+      const rows = step.roundMatrix;
+      if (!rows || rows.length !== 1) continue;
+      const nums = rows[0].reps.map(r => r.trim());
+      step.roundMatrix = null;
+      step.parts = null;
+      if (nums.length > 0 && nums.length <= 10 && nums.every(r => /^\d{1,2}$/.test(r))) {
+        step.mode = "ladder"; step.ladder = nums.join(", ");
+      } else {
+        step.mode = "sets"; step.ladder = null; step.sets = Math.max(1, nums.length); step.reps = (nums[0] ?? "").slice(0, 40) || null;
+      }
+      if (!step.name.trim()) step.name = rows[0].name;
+    }
+  }
+  return draft;
 }

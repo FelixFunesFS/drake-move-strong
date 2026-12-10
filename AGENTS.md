@@ -44,3 +44,4 @@
 - Coach emails come only from the `notify_staff_of_session_change` trigger (direct changes, not bulk linking or sync).
 - Retire columns/tables with a `DEPRECATED` comment; drops need owner permission.
 - Pre-launch, `app_settings.member_communications_locked` makes the outbox email only staff and test accounts; lifetime PunchPass counts live in admin-only `historical_attendance`, read via `prior_classes_internal`.
+- Empty workout blocks are skipped, not errors: `publish_workout_template` drops them and `validateProgram` ignores them; a workout needs one movement overall.

@@ -26,7 +26,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { cn } from '@/lib/utils';
 import {
-  BLOCK_PRESETS, defaultSkeleton, LIMITS, newId, stepFromMovement, validateProgram, VISIBILITY_LABELS,
+  BLOCK_PRESETS, defaultSkeleton, studioWarmupBlock, LIMITS, newId, stepFromMovement, validateProgram, VISIBILITY_LABELS,
   type BlockKind, type Movement, type ProgramBlock, type ProgramContent, type ProgramStep, type Visibility,
 } from '@/lib/workoutProgram';
 import { estimateSeconds } from '@/lib/workoutTimeline';
@@ -496,6 +496,9 @@ function Editor({ id }: { id: string }) {
                   <div className="rounded-xl border border-dashed bg-background/60 p-4">
                     <p className="text-sm font-medium">Add a block</p>
                     <div className="mt-2 flex flex-wrap gap-2">
+                      <Button size="sm" className="h-10" disabled={draft.content.blocks.length >= LIMITS.blocks} onClick={() => changeBlocks(blocks => [studioWarmupBlock(), ...blocks])}>
+                        <Plus className="mr-1.5 h-4 w-4" />Studio warm-up
+                      </Button>
                       {BLOCK_PRESETS.map(preset => (
                         <Button key={preset.kind} variant="outline" size="sm" className="h-10" disabled={draft.content.blocks.length >= LIMITS.blocks} onClick={() => addBlock(preset.kind, preset.title)}>
                           <Plus className="mr-1.5 h-4 w-4" />{preset.title}

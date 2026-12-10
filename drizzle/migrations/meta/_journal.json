@@ -470,6 +470,13 @@
       "when": 1796889427625,
       "tag": "0066_editorial_approvals",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796933736105,
+      "tag": "0067_publish_skips_empty_blocks",
+      "breakpoints": true
     }
   ]
 }

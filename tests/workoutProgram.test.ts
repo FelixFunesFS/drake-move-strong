@@ -20,11 +20,11 @@ describe('StrongFirst-friendly notation', () => {
 });
 
 describe('publish rules', () => {
-  test('a private draft may be unfinished, but publishing needs a movement in every block', () => {
-    const issues = validateProgram(defaultSkeleton());
-    expect(issues).toHaveLength(4);
-    expect(issues[0].message).toContain('has no movements yet');
-    expect(validateProgram({ blocks: [] })[0].message).toBe('Add at least one block before publishing.');
+  test('empty placeholder blocks never block publishing, but a workout needs one movement', () => {
+    expect(validateProgram(defaultSkeleton())).toEqual([{ message: 'Add at least one movement before publishing.' }]);
+    expect(validateProgram({ blocks: [] })[0].message).toBe('Add at least one movement before publishing.');
+    const filled = program(step({}));
+    expect(validateProgram({ blocks: [...filled.blocks, ...defaultSkeleton().blocks] })).toEqual([]);
   });
   test('a complex lists at most 6 movements of 1 to 40 characters', () => {
     const issues = (parts: string[]) => validateProgram(program(step({ parts }))).map(issue => issue.message);

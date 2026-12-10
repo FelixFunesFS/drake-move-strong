@@ -110,7 +110,7 @@ export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: Ai
     revision?: boolean;
   } | null>(null);
   const [keptSkippedIds, setKeptSkippedIds] = useState<Set<string>>(new Set());
-  const [intent, setIntent] = useState<'change' | 'new'>('change');
+  const [intent, setIntent] = useState<'change' | 'new'>('new');
 
   const hasExistingSteps = useMemo(
     () => existing.blocks.some(block => block.steps.length > 0),
@@ -143,7 +143,10 @@ export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: Ai
         body: { prompt: trimmed, studioMovements: studioMovements.slice(0, 120), ...(revising ? { current: existing } : {}) },
       });
       if (fnError) {
-        const msg = (data as { error?: string } | null)?.error || fnError.message || 'Could not draft the workout right now.';
+        // The gateway hides the function's friendly message inside the response body.
+        let body: { error?: string } | null = null;
+        try { body = await (fnError as { context?: Response }).context?.json(); } catch { /* not JSON */ }
+        const msg = body?.error || (data as { error?: string } | null)?.error || 'Could not draft the workout right now. Your text is still here; please try again.';
         setError(msg);
         return;
       }
@@ -232,7 +235,7 @@ export function AiWorkoutDrafter({ existing, studioMovements = [], onApply }: Ai
             value={prompt}
             onChange={e => { setPrompt(e.target.value); if (error) setError(null); }}
             rows={2}
-            maxLength={1500}
+            maxLength={4000}
             placeholder="Describe the session in your own words"
             aria-describedby="ai-workout-example"
             disabled={loading}
