@@ -4,11 +4,12 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { brandedEmail, emailButton } from '../_shared/emailDesign.ts';
-import { EDITORIAL_ANGLES, EDITORIAL_FEATURES, EDITORIAL_SCHEMA, EDITORIAL_INSTRUCTIONS, editorialHtml, editorialEmailModules, editorialEmailParagraph, finalizeEditorialDraft, normalizeEditorialPayload, parseEditorialJson, type EditorialDraft, type EditorialVisual } from './policy.ts';
+import { EDITORIAL_ANGLES, EDITORIAL_FEATURES, EDITORIAL_SCHEMA, EDITORIAL_INSTRUCTIONS, editorialHtml, editorialNewsletterHtml, finalizeEditorialDraft, normalizeEditorialPayload, parseEditorialJson, type EditorialDraft, type EditorialVisual } from './policy.ts';
 
 const httpsOrEmpty = z.string().max(2000).refine(value => !value || value.startsWith('https://'));
 const draftSchema = z.object({
   title: z.string().min(5).max(160), seoTitle: z.string().max(160), excerpt: z.string().min(10).max(600), angle: z.string().max(1000),
+  quickTakeaways: z.array(z.string().max(200)).max(2).optional(),
   sections: z.array(z.object({ heading: z.string().max(180), paragraphs: z.array(z.string().max(4000)).min(1).max(8) })).min(1).max(8),
   newsletter: z.object({ subject: z.string().max(160), preheader: z.string().max(250), heading: z.string().max(180), paragraphs: z.array(z.string().max(3000)).min(1).max(8) }),
   floorFact: z.object({ text: z.string().max(1200), source: z.string().max(500), sourceUrl: httpsOrEmpty }),
@@ -33,7 +34,7 @@ function renderEdition(draft: EditorialDraft, style: 'editorial' | 'personal', p
   const slug = draft.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const articleUrl = `https://www.drake.fitness/insights/${slug}`;
   const photoUrl = `${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/blog-images/${photo}`;
-  const contentHtml = draft.newsletter.paragraphs.map(editorialEmailParagraph).join('') + editorialEmailModules(draft, visual) + emailButton('Read the full article', articleUrl, 'personal');
+  const contentHtml = editorialNewsletterHtml(draft, visual) + emailButton('Read the full article', articleUrl, 'personal');
   const newsletterHtml = brandedEmail({
     title: draft.newsletter.subject, preheader: draft.newsletter.preheader, heading: draft.newsletter.heading, kind: style, eyebrow: 'From the studio',
     ...(style === 'editorial' ? { image: { url: photoUrl, alt: 'Training at Drake Fitness' } } : {}), contentHtml,

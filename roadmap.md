@@ -1,3 +1,10 @@
+# Current request: bite-sized visual editions
+- [x] Halve article and newsletter copy, enforce reading budgets, and replace repeated explanations with visual tidbits.
+- [x] Share colorful editorial layouts across preview, public articles and email; retain sources and optional authentic/supporting photos.
+- [x] Test length limits and source safety, deploy, and verify a real owner edition and mobile handoff without publishing or sending.
+
+Real owner generation returned 200 with a 259-word article, quick takeaways, a three-step visual explainer and linked research. Saved output verified in desktop/mobile previews and unpublished editor handoff; public rendering checked with a network fixture, not a published post. No overflow or browser errors. Supporting image creation remains an explicit owner action and was not rerun. Existing published articles were not rewritten.
+
 # Current request: resilient sourced editorial generation
 - [x] Normalize scholarly links and harmless model formatting, clamp oversized content, and log safe validation diagnostics without rejecting otherwise usable editions.
 - [x] Make omitted source modules explicit in owner review and verify real sourced generation without publishing or sending.

@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { editorialHtml, editorialEmailModules, finalizeEditorialDraft, normalizeEditorialPayload, normalizeEditorialSourceUrl, parseEditorialJson, type EditorialDraft, type EditorialVisual } from '../supabase/functions/generate-editorial/policy';
+import { EDITORIAL_LENGTH, editorialArticleWordCount, editorialWords, compactEditorialDraft, editorialNewsletterHtml, editorialHtml, editorialEmailModules, finalizeEditorialDraft, normalizeEditorialPayload, normalizeEditorialSourceUrl, parseEditorialJson, type EditorialDraft, type EditorialVisual } from '../supabase/functions/generate-editorial/policy';
 
 const draft = (overrides: Partial<EditorialDraft> = {}): EditorialDraft => ({
   title: 'A useful strength edition', seoTitle: 'A useful strength edition', excerpt: 'A practical edition.', angle: 'Educational',
@@ -15,6 +15,51 @@ const draft = (overrides: Partial<EditorialDraft> = {}): EditorialDraft => ({
 });
 
 describe('editorial draft safety', () => {
+  test('article reading budgets are reduced by exactly 50 percent', () => {
+    expect(EDITORIAL_LENGTH.article.min).toBe(450 / 2);
+    expect(EDITORIAL_LENGTH.article.max).toBe(700 / 2);
+    const sentence = 'Keep each movement controlled and choose a comfortable range today.';
+    const value = draft({ sections: Array.from({ length: 8 }, () => ({ heading: 'Practice', paragraphs: Array(8).fill(Array(10).fill(sentence).join(' ')) })) });
+    expect(editorialArticleWordCount(value)).toBeGreaterThan(350);
+    const shortened = compactEditorialDraft(value);
+    expect(editorialArticleWordCount(shortened)).toBeLessThanOrEqual(350);
+    expect(shortened.sections.length).toBeGreaterThan(0);
+  });
+
+  test('newsletter reading budgets are reduced by exactly 50 percent', () => {
+    expect(EDITORIAL_LENGTH.newsletter.min).toBe(150 / 2);
+    expect(EDITORIAL_LENGTH.newsletter.max).toBe(220 / 2);
+    const value = compactEditorialDraft(draft({ newsletter: { subject: 'Practice', heading: 'Practice', preheader: 'One cue', paragraphs: Array(8).fill('Keep each movement controlled. '.repeat(30)) } }));
+    expect(editorialWords(value.newsletter.paragraphs.join(' '))).toBeLessThanOrEqual(110);
+    expect(editorialWords(value.newsletter.paragraphs.join(' '))).toBeGreaterThan(0);
+  });
+
+  test('shortening preserves sourced research wording and supplied chart numbers', () => {
+    const value = draft({ research: { title: 'Practice', finding: 'Results apply only to the study population.', takeaway: 'Ask a coach about appropriate practice.', citation: 'Published source', sourceUrl: 'https://example.com/study' }, infographic: { kind: 'bars', title: 'Weekly visits', source: 'Owner figures', caption: '', items: [{ label: 'Studio', detail: 'Recorded visits.', value: 37, valueLabel: '37 visits' }] } });
+    const shortened = compactEditorialDraft(value);
+    expect(shortened.research.finding).toBe('Results apply only to the study population.');
+    expect(shortened.research.sourceUrl).toBe('https://example.com/study');
+    expect(shortened.infographic.items[0].value).toBe(37);
+    expect(shortened.infographic.items[0].valueLabel).toBe('37 visits');
+    expect(editorialNewsletterHtml(shortened)).toContain('37 visits');
+  });
+
+  test('newsletter visual explanation replaces prose within its 110 word budget', () => {
+    const value = draft({ newsletter: { subject: 'Practice', heading: 'Practice', preheader: 'One cue', paragraphs: Array(3).fill('Practice a controlled movement and ask a coach for feedback. '.repeat(8)) }, infographic: { kind: 'sequence', title: '', caption: '', source: '', items: [{ label: 'Set up', detail: 'Choose a comfortable stance.', value: -1, valueLabel: '' }, { label: 'Lower', detail: 'Move slowly and notice your position.', value: -1, valueLabel: '' }] }, mailbag: '' });
+    const html = editorialNewsletterHtml(value);
+    const visible = html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\b\d+\./g, '');
+    expect(editorialWords(visible)).toBeLessThanOrEqual(110);
+    expect(html).toContain('Choose a comfortable stance.');
+  });
+
+  test('infographic Markdown references become direct clickable source links', () => {
+    const value = draft({ infographic: { kind: 'sequence', title: 'Practice', caption: '', source: 'Coaching guide [Original source](https://example.com/guide)', items: [{ label: 'Set up', detail: 'Choose a comfortable stance.', value: -1, valueLabel: '' }] } });
+    for (const html of [editorialHtml(value), editorialEmailModules(value)]) {
+      expect(html).toContain('href="https://example.com/guide"');
+      expect(html).not.toContain('[Original source]');
+    }
+  });
+
   test('model content is escaped rather than executable article HTML', () => {
     const html = editorialHtml(draft({ sections: [{ heading: '<script>alert(1)</script>', paragraphs: ['<img src=x onerror=alert(1)>'] }] }));
     expect(html).not.toContain('<script>');
