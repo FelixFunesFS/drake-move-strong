@@ -442,6 +442,20 @@
       "when": 1796877999557,
       "tag": "0062_staff_roster_effective_occupancy",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796879606174,
+      "tag": "0063_punchpass_weekly_session_pulse",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796879707687,
+      "tag": "0064_verify_punchpass_session_metrics",
+      "breakpoints": true
     }
   ]
 }

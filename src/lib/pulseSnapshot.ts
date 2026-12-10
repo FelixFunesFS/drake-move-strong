@@ -2,12 +2,18 @@ import { parseCsv } from './csv';
 import { addDaysToKey, formatStudioDate } from './studioTime';
 
 export const SNAPSHOT_PERIODS = [
+  ['week', 'This week'], ['month', 'This month'],
   ['12m', 'Trailing 12 months'], ['90', 'Last 90 days'], ['28', 'Last 28 days'],
   ['year', 'Year to date'], ['all', 'All-time archive'],
 ] as const;
-export const DEFAULT_SNAPSHOT_PERIOD = '12m';
+export const DEFAULT_SNAPSHOT_PERIOD = 'week';
 /** Twelve calendar months through the export date, not thirteen partial bars. */
 export function snapshotPeriodStart(end: string, period: string) {
+  if (period === 'week') {
+    const weekday = new Date(`${end}T12:00:00Z`).getUTCDay();
+    return addDaysToKey(end, -((weekday + 6) % 7));
+  }
+  if (period === 'month') return `${end.slice(0, 7)}-01`;
   if (period === '12m') {
     const [year, month] = end.split('-').map(Number);
     const start = new Date(Date.UTC(year, month - 12, 1));
@@ -94,4 +100,14 @@ export interface SnapshotReport {
   memberships: { customer_id: string; name: string; email: string; plan: string; started: string | null; renews: string | null; status: string }[];
   passes: { id: string; name: string; email: string; pass: string; expires_on: string | null; punches: number | null; status: string; kind: string }[];
   pass_groups: { kind: string; passes: number; people: number; punches: number | null }[];
+  pulse?: {
+    week: SnapshotWindow; month: SnapshotWindow;
+    current: { memberships: number; packs: number; prepaid: number; intros: number; specials: number; unpaid: number; intro_starts: number; promo_starts: number };
+    sessions: SnapshotSessionGroup[];
+    trend: { key: string; attended: number }[];
+    excluded_session_rows: number;
+  };
 }
+
+export interface SnapshotWindow { visits: number; people: number; first_visits: number; sessions: number }
+export interface SnapshotSessionGroup { dimension: string; label: string; sessions: number; attended: number; average: number; studio: number; zoom: number; no_shows: number; late_cancels: number; first_day: string; last_day: string }

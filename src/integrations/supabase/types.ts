@@ -4128,6 +4128,11 @@ export type Database = {
         Args: { _template_id: string }
         Returns: string
       }
+      pulse_class_label_internal: { Args: { _name: string }; Returns: string }
+      pulse_snapshot_metrics_internal: {
+        Args: { _from: string; _payload: Json; _to: string }
+        Returns: Json
+      }
       record_admin_refund_internal: {
         Args: {
           _actor: string

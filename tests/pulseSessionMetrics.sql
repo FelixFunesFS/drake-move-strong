@@ -1,0 +1,14 @@
+-- Read-only regression checks for the database's snapshot session calculations.
+WITH fixture AS (
+ SELECT jsonb_build_object('as_of','2026-12-09','memberships','[{"customer_id":"m1","status":"PAID"},{"customer_id":"m2","status":"Latest Pass UNPAID"}]'::jsonb,'passes','[{"customer_id":"m1","pass":"GOLD MEMBERSHIP 2027","punches":3},{"customer_id":"p1","pass":"10-pack","punches":7},{"customer_id":"p2","pass":"10-pack","punches":0},{"customer_id":"i1","pass":"3-Class Intro Experience","active_on":"2026-12-08"},{"customer_id":"s1","pass":"One week special","active_on":"2026-12-08"}]'::jsonb,'attendance','[{"id":"1","customer_id":"a","day":"2026-12-07","time":"07:00 am","class":"KB STrong Group Fitness","no_show":false,"late_cancel":false},{"id":"2","customer_id":"b","day":"2026-12-07","time":"07:00 am","class":"ZOOM KB STrong   ","no_show":false,"late_cancel":false},{"id":"3","customer_id":"a","day":"2026-12-07","time":"07:00 am","class":"ZOOM KB STrong","no_show":false,"late_cancel":false},{"id":"4","customer_id":"c","day":"2026-12-09","time":"07:00 am","class":"KB STrong Group Fitness","no_show":true,"late_cancel":false}]'::jsonb) AS payload
+), metrics AS (SELECT public.pulse_snapshot_metrics_internal(payload,'2026-12-07','2026-12-10') AS r FROM fixture), class_group AS (SELECT x.* FROM metrics,jsonb_to_recordset(r->'sessions') AS x(dimension text,label text,sessions int,attended int,average numeric,studio int,zoom int) WHERE dimension='class')
+SELECT 'hybrid date/time counted once' AS rule, sessions=2 AS passed FROM class_group
+UNION ALL SELECT 'same person on both channels deduplicated',attended=2 FROM class_group
+UNION ALL SELECT 'recorded zero-attendance session included',average=1.0 FROM class_group
+UNION ALL SELECT 'unscheduled Tuesday not invented',NOT EXISTS (SELECT 1 FROM metrics,jsonb_array_elements(r->'sessions') x WHERE x->>'dimension'='weekday' AND x->>'label'='Tuesday')
+UNION ALL SELECT 'paid memberships exclude unpaid',(r#>>'{current,memberships}')::int=1 AND (r#>>'{current,unpaid}')::int=1 FROM metrics
+UNION ALL SELECT 'cycle passes and empty packs excluded',(r#>>'{current,packs}')::int=1 FROM metrics
+UNION ALL SELECT 'intro and promo starts separated',(r#>>'{current,intro_starts}')::int=1 AND (r#>>'{current,promo_starts}')::int=1 FROM metrics
+UNION ALL SELECT 'known mobility labels paired',public.pulse_class_label_internal('ZOOM INTRO TO MOBILITY AND STRENGTH WITH THE KB')=public.pulse_class_label_internal('Intro to Kettlebell Mobility and Strength!')
+UNION ALL SELECT 'unrelated classes stay separate',public.pulse_class_label_internal('Yoga with Misty')<>public.pulse_class_label_internal('Kettlebell Flow')
+UNION ALL SELECT 'internal calculations closed to members',NOT has_function_privilege('authenticated','public.pulse_snapshot_metrics_internal(jsonb,date,date)','EXECUTE');

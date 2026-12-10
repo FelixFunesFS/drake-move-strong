@@ -1,5 +1,11 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: intuitive weekly Studio Pulse
+- [x] Show this week alongside this month, separate memberships, packs and intro/promo passes without double-counting cycle passes; preserve legacy intro names instead of calling them new two-class signups.
+- [x] Consolidate known Studio/Zoom classes and compare averages per recorded session with counts and coverage dates; missing days do not add zeros and recorded no-show-only sessions remain included.
+- [x] Verified real owner data, low/high rankings, unpaid/intro drill-downs and CSV export at 1189/768/390/320px, without horizontal overflow or runtime errors; 21 focused tests and 10 database fixture checks pass, targeted lint and preview build clean. Communications locked; events 42/deliveries 32 unchanged.
+- [!] Historical scheduled/held-class counts and capacity fill rates require a schedule export; attendance alone cannot establish classes without booking rows. Current comparisons are explicitly labeled recorded-session averages.
+
 ## Current request: bespoke share cards only
 - [x] Replaced the repeated left-column compositions with seven distinct layouts using authentic studio photography, soft masks, overlapping type, lifted photo plates and restrained physical depth; removed the hard vertical editorial split and old raster logo from these cards.
 - [x] Created the selected kinetic DRAKE lettering as a crisp scalable signature for share cards only, with one restrained gold detail; site, app, portal, email and Social Graphics identity remain unchanged.

@@ -1,9 +1,15 @@
 import { describe, expect, test } from 'bun:test';
 import { DEFAULT_SNAPSHOT_PERIOD, parseSnapshotCsv, snapshotPassKind, snapshotMonthlySeries, snapshotPeriodStart } from '../src/lib/pulseSnapshot';
 describe('isolated PunchPass reporting', () => {
-  test('defaults to twelve calendar months through the snapshot, not device today', () => {
-    expect(DEFAULT_SNAPSHOT_PERIOD).toBe('12m');
-    expect(snapshotPeriodStart('2026-12-09', DEFAULT_SNAPSHOT_PERIOD)).toBe('2026-01-01');
+  test('defaults to the Monday-start week through the snapshot, not device today', () => {
+    expect(DEFAULT_SNAPSHOT_PERIOD).toBe('week');
+    expect(snapshotPeriodStart('2026-12-09', DEFAULT_SNAPSHOT_PERIOD)).toBe('2026-12-07');
+    expect(snapshotPeriodStart('2026-12-13', 'week')).toBe('2026-12-07');
+    expect(snapshotPeriodStart('2026-12-14', 'week')).toBe('2026-12-14');
+  });
+  test('month and trailing twelve months use calendar boundaries', () => {
+    expect(snapshotPeriodStart('2026-12-09', 'month')).toBe('2026-12-01');
+    expect(snapshotPeriodStart('2026-12-09', '12m')).toBe('2026-01-01');
     expect(snapshotPeriodStart('2026-03-09', '12m')).toBe('2025-04-01');
   });
   test('90-day and 28-day windows include the snapshot day', () => {
