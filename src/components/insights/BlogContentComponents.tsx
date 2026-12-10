@@ -547,7 +547,7 @@ export const MobilityVsFlexibilityContent = () => {
       <div className="bg-drake-gold/10 border-l-4 border-drake-gold p-8 rounded-r-2xl mb-16">
         <h3 className="font-hero text-xl font-bold text-foreground mb-4 uppercase">Why This Matters for Charleston Residents</h3>
         <p className="text-lg text-muted-foreground leading-relaxed">
-          Whether you spend your day at a desk in downtown Charleston, stand for long shifts in the service industry, or enjoy the active lifestyle our area offers—from paddleboarding to hiking—mobility is what determines how you feel afterward. Our <Link to="/west-ashley-fitness" className="text-primary font-semibold hover:underline">Avondale studio</Link> specializes in building the active control you need for pain-free movement in real life.
+          Whether you spend your day at a desk in downtown Charleston, stand for long shifts in the service industry, or enjoy the active lifestyle our area offers—from paddleboarding to hiking—mobility is what determines how you feel afterward. Our <Link to="/west-ashley-fitness" className="text-primary font-semibold hover:underline">West Ashley studio</Link> specializes in building the active control you need for pain-free movement in real life.
         </p>
       </div>
 
@@ -1202,7 +1202,7 @@ export const WhatMakesDrakeDifferentContent = () => {
     <>
       <div className="mb-16">
         <p className="text-xl text-foreground leading-relaxed mb-6 font-medium">
-          Charleston has no shortage of gyms. West Ashley alone has a dozen options within a few miles. So why do members drive past other gyms to train with us in Avondale? Here's an honest comparison.
+          Charleston has no shortage of gyms. West Ashley alone has a dozen options within a few miles. So why do members drive past other gyms to train with us in West Ashley? Here's an honest comparison.
         </p>
       </div>
 
@@ -1332,7 +1332,7 @@ export const HowMuchTimeContent = () => {
       {/* Charleston Lifestyle Reference */}
       <div className="bg-muted rounded-xl p-6 mb-16">
         <p className="text-lg text-muted-foreground leading-relaxed">
-          <strong className="text-foreground">For Charleston residents:</strong> Our Avondale location means most West Ashley members are 5-10 minutes away. Early morning classes mean you can train before downtown traffic, and evening sessions fit after a normal workday.
+          <strong className="text-foreground">For Charleston residents:</strong> Our studio at 95 Tall Oak Ave, Suite 102 serves West Ashley and the wider Charleston community. Early morning classes mean you can train before downtown traffic, and evening sessions fit after a normal workday.
         </p>
       </div>
 

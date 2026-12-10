@@ -146,7 +146,7 @@ const CommunityClass = () => {
       <SEO
         title="Free Kettlebell & Mobility Class in Charleston"
         seoTitle="Free Kettlebell & Mobility Class in Charleston — Drake Fitness Community Saturday"
-        description="Join Drake Fitness every 1st Saturday at 10 AM in Avondale for a free community class. Kettlebell strength + Original Strength mobility. Coached by David Drake. All levels welcome."
+        description="Join Drake Fitness every 1st Saturday at 10 AM in West Ashley for a free community class. Kettlebell strength + Original Strength mobility. Coached by David Drake. All levels welcome."
         canonical="https://www.drake.fitness/community-class"
         ogType="website"
       />
@@ -505,7 +505,7 @@ const CommunityClass = () => {
             <p className="text-drake-dark/80 text-base leading-relaxed mb-8">
               Small group. Real coaching. No judgment.
               <br />
-              Every first Saturday of the month at Drake Fitness in Avondale.
+              Every first Saturday of the month at Drake Fitness in West Ashley.
             </p>
             <a
               href={getReserveUrl("community-block-cta")}

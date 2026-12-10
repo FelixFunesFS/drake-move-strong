@@ -543,6 +543,6 @@ Email refresh verification: 47 current editable templates, 12 nurture emails, on
 - [!] Attendance writes and loading a new workout were not exercised: checked classes have no app reservations, and checks intentionally did not change real bookings/displays. Grouping does not duplicate workout history onto the Zoom session.
 
 # Current request: relocation SEO and status brief
-- [ ] Align public location copy, schema, maps and visible relocation answers without guessed coordinates or ranking guarantees.
-- [ ] Revise the status brief with completed website work, external listing actions, sources and measurement requirements.
-- [ ] Run focused tests and check public pages and every PDF page; preserve communication lock and billing.
+- [x] Align public location copy, schema, maps and visible relocation answers without guessed coordinates or ranking guarantees.
+- [x] Revise the status brief with completed website work, external listing actions, sources and measurement requirements.
+- [x] Run focused tests and check public pages and every PDF page; preserve communication lock and billing.

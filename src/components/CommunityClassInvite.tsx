@@ -28,7 +28,7 @@ const CommunityClassInvite = ({ image }: CommunityClassInviteProps) => {
             <div className="relative rounded-2xl overflow-hidden shadow-card aspect-[4/3] md:aspect-[5/4]">
               <OptimizedImage
                 src={image}
-                alt="Drake Fitness community kettlebell strength + mobility class in Avondale, Charleston"
+                alt="Drake Fitness community kettlebell strength + mobility class in Charleston"
                 className="w-full h-full"
                 aspectRatio="auto"
               />
