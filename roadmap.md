@@ -1,5 +1,9 @@
 # Drake Fitness member platform — PRD completion roadmap
 
+## Current request: flush desktop Today ribbon
+- [x] Move studio vitals above Today in an edge-to-edge desktop band, retaining source date, payment recovery and client/report links; keep smaller screens stacked below the date.
+- [x] Verified the real owner ribbon flush to the top and navigation edge at 1189/1682px and with the icon rail; 768/390/320px stack below Today without overflow. Studio Pulse navigation works, 14 summary tests and targeted lint pass, preview build is clean; payments and communications unchanged.
+
 ## Current request: compact Today summary
 - [x] Replace the side-by-side overview cards with a compact top-right desktop summary and a stacked mobile summary; keep verified client counts, source date and payment-review recovery.
 - [x] Make Today's classes full-width and place Full schedule and Member directory directly underneath.

@@ -45,14 +45,15 @@ export default function AdminDashboard() {
     <>
       <SEO title="Today" description="Today's classes, items needing attention and key numbers." />
       <div className="space-y-8">
-        <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <div className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="order-1 min-w-0 lg:order-2">
             <h1 className="font-hero text-3xl uppercase md:text-4xl">Today</h1>
             <p className="mt-1 text-muted-foreground">{formatStudio(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}{scope.environment === 'sandbox' ? ' · payment numbers are test mode' : ''}</p>
             {attention.ready && attention.total === 0 && <p role="status" className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-support-tide/12 px-2.5 py-1 text-xs font-medium text-tide"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-tide opacity-60 motion-reduce:hidden" /><span className="relative inline-flex h-2 w-2 rounded-full bg-tide" /></span>Studio all clear</p>}
           </div>
-          {data && <section aria-labelledby="studio-overview" className="min-w-0 border-y border-border/60 py-3 lg:border-y-0 lg:border-l lg:py-0 lg:pl-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          {data && <section aria-labelledby="studio-overview" className="order-2 min-w-0 border-y border-border/60 py-3 lg:order-1 lg:-mt-8 lg:ml-[calc((100%_-_var(--staff-page-width))/2)] lg:w-[var(--staff-page-width)] lg:border-t-0 lg:bg-surface-1/95 lg:px-8 lg:py-2">
+            <div className="flex min-w-0 flex-col gap-3 lg:min-h-14 lg:flex-row lg:items-center lg:gap-6">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:hidden">
               <div className="flex items-center gap-1.5"><h2 id="studio-overview" className="app-kicker">Studio overview</h2><InfoTip label="About client totals" tip="People can hold more than one pass type, so these groups should not be added together. Prepaid annual and other special passes remain in Current clients." /></div>
               <div className="flex flex-wrap items-center gap-1">
                 <Button asChild variant="ghost" size="sm"><Link to="/admin/reports">Studio Pulse<ChevronRight className="h-4 w-4" /></Link></Button>
@@ -60,15 +61,19 @@ export default function AdminDashboard() {
               </div>
             </div>
             {overviewMode === 'snapshot' && baseline?.current && <>
-              <dl aria-label="Studio summary" className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+              <dl aria-label="Studio summary" className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4 lg:flex-1 lg:gap-x-5">
                 {[
                   { label: 'Active memberships', value: baseline.current.memberships },
                   { label: 'Class-pack holders', value: baseline.current.packs },
                   { label: 'Intro pass holders', value: baseline.current.intros },
                   { label: 'Check-ins this week', value: baseline.week?.visits ?? '—' },
-                ].map(metric => <div key={metric.label} className="min-w-0"><dt className="text-xs leading-snug text-muted-foreground">{metric.label}</dt><dd className="mt-1 font-hero text-3xl leading-none tabular-nums">{metric.value}</dd></div>)}
+                ].map(metric => <div key={metric.label} className="min-w-0"><dt className="text-xs leading-snug text-muted-foreground">{metric.label}</dt><dd className="mt-1 font-hero text-3xl leading-none tabular-nums lg:text-2xl">{metric.value}</dd></div>)}
               </dl>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground lg:max-w-72 lg:flex-col lg:items-end lg:gap-0 lg:border-l lg:border-border/60 lg:pl-5">
+                <nav aria-label="Studio summary navigation" className="hidden items-center lg:flex">
+                  <Button asChild variant="ghost" size="sm"><Link to="/admin/reports">Studio Pulse<ChevronRight className="h-4 w-4" /></Link></Button>
+                  <Button asChild variant="ghost" size="sm"><Link to="/admin/members">Current clients<ChevronRight className="h-4 w-4" /></Link></Button>
+                </nav>
                 <p>As of {baseline.as_of ? formatStudioDate(baseline.as_of, { month: 'short', day: 'numeric' }) : 'export date'}{baseline.month ? ` · ${baseline.month.visits} check-ins this month` : ''}</p>
                 {baseline.current.unpaid > 0 && <Link to="/admin/reports" className="font-medium text-destructive underline underline-offset-4">{baseline.current.unpaid} needs payment review</Link>}
               </div>
@@ -78,6 +83,7 @@ export default function AdminDashboard() {
               <div className="min-w-0"><dt className="text-xs text-muted-foreground">Recurring subscriptions</dt><dd className="mt-1 font-hero text-3xl leading-none">{data.active_members}</dd></div>
               <div className="min-w-0"><dt className="text-xs text-muted-foreground">Recurring / 4 weeks</dt><dd className="mt-1 font-hero text-3xl leading-none">{centsToUsd(data.recurring_cents)}</dd></div>
             </dl>}
+            </div>
           </section>}
         </div>
         <ReportState query={query}>
