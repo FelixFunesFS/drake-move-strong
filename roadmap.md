@@ -1,3 +1,8 @@
+# Current request: Today restoration and editorial studio
+- [x] Restore header navigation and expanded studio overview above default-collapsed app activity.
+- [x] Add owner-only article/newsletter generation, authentic photo selection, previews, approval and unpublished blog handoff.
+- [x] Verified the signed-in owner dashboard at desktop/mobile, real article and distinct newsletter generation, photo loading and email download, unpublished editor handoff and anonymous 401 rejection; 15 focused tests and targeted lint passed. No article published or email sent.
+
 # Drake Fitness member platform — PRD completion roadmap
 
 ## Current request: flush desktop Today ribbon

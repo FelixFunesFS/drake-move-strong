@@ -186,7 +186,7 @@ export default function StaffLayout() {
         </div>
       </aside>
 
-      <main id="staff-content" className={cn('portal-content min-w-0 p-4 sm:p-6 md:p-8', rail ? 'md:ml-16 lg:[--staff-page-width:calc(100vw-4rem)]' : 'md:ml-64 lg:[--staff-page-width:calc(100vw-16rem)]')}>
+      <main id="staff-content" className={cn('portal-content min-w-0 p-4 sm:p-6 md:p-8', rail ? 'md:ml-16' : 'md:ml-64')}>
         {nav.offlineAction && <OfflineNotice action={nav.offlineAction} className="mx-auto mb-5 max-w-7xl" />}
         <div className="mx-auto max-w-7xl"><ActiveSessionLinks /></div>
         <PortalOutlet portal={mode} className="mx-auto max-w-7xl" />

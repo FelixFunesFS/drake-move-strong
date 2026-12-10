@@ -13,6 +13,8 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Pencil, Eye, EyeOff, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { EditorialGenerator, type EditorialPost } from '@/components/admin/EditorialGenerator';
+import { Sparkles } from 'lucide-react';
 
 interface BlogPost {
   id: string;
@@ -68,6 +70,14 @@ export default function BlogAdmin() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<typeof emptyPost & { id?: string }>(emptyPost);
   const [tagsInput, setTagsInput] = useState('');
+  const [generatorOpen, setGeneratorOpen] = useState(false);
+
+  const useEditorialDraft = (post: EditorialPost) => {
+    setEditingPost({ ...emptyPost, ...post, is_active: false });
+    setTagsInput('');
+    setGeneratorOpen(false);
+    setDialogOpen(true);
+  };
 
   const { data: posts = [], isLoading } = useQuery({
     queryKey: ['admin-blog-posts'],
@@ -156,14 +166,17 @@ export default function BlogAdmin() {
 
   return (
     <>
-      <div className="flex items-center justify-between mb-8">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-hero font-bold uppercase">Blog Posts</h1>
           <p className="text-muted-foreground mt-1">{posts.length} posts</p>
         </div>
-        <Button onClick={openCreate}>
+        <div className="flex flex-wrap gap-2">
+        <Button onClick={() => setGeneratorOpen(true)}><Sparkles className="mr-2 h-4 w-4" />Create edition</Button>
+        <Button variant="outline" onClick={openCreate}>
           <Plus className="w-4 h-4 mr-2" /> New Post
         </Button>
+        </div>
       </div>
 
       {isLoading ? (
@@ -222,6 +235,7 @@ export default function BlogAdmin() {
         </div>
       )}
 
+      <EditorialGenerator open={generatorOpen} onOpenChange={setGeneratorOpen} onUse={useEditorialDraft} />
       {/* Edit/Create Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
