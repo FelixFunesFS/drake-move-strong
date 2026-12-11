@@ -55,7 +55,7 @@ export function getFormatExtension(format: ExportFormat): string {
 
 export async function exportNodeToBlob(
   node: HTMLElement,
-  options: { sizeId: ExportSizeId; format: ExportFormat },
+  options: { sizeId: ExportSizeId; format: ExportFormat; preserveDimensions?: boolean },
 ): Promise<{ blob: Blob; sizeKb: number }> {
   await installGraphicFonts();
   await document.fonts.ready;
@@ -78,7 +78,7 @@ export async function exportNodeToBlob(
   }
 
   const budgetBytes = spec.budgetKb * 1024;
-  if (rawBlob.size <= budgetBytes) {
+  if (rawBlob.size <= budgetBytes || options.preserveDimensions) {
     return { blob: rawBlob, sizeKb: Math.round(rawBlob.size / 1024) };
   }
 

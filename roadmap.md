@@ -1,3 +1,10 @@
+# Current request: campaign kits
+- [x] Build the relocation campaign with editable copy, authentic graphics and tracked links.
+- [x] Build the evergreen two-class intro campaign using the same kit system.
+- [x] Verify downloads, editable handoff and phone/desktop usability; keep all sends and external publishing disabled.
+
+Verified signed-in edits, save/reload, both ZIPs with nine exact-size graphics plus channel copy, and Design handoff. Checked 1440/768/390/320px without overflow or page errors; 15 focused tests and targeted lint pass, preview build OK. External account connections, campaign scheduling and email-outbox sync are not enabled; kits are draft/download-only.
+
 # Current request: refreshed social graphics
 - [x] Add four curated style presets and Technical Spec / Editorial Cover layouts across all export sizes.
 - [x] Render complete generated package graphics with PNG and ZIP downloads and consistent editable handoff.
