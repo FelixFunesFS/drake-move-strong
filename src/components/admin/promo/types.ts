@@ -7,7 +7,9 @@ export type PromoTemplateId =
   | "offer-spotlight"
   | "quote-monolith"
   | "event-plate"
-  | "schedule-board";
+  | "schedule-board"
+  | "technical-spec"
+  | "editorial-cover";
 
 export type PhotoTreatmentId = "natural" | "cinematic" | "duotone" | "mono";
 
@@ -62,6 +64,18 @@ const focalPill: PromoFieldSpec = { key: "focal", label: "Focal badge", hint: "T
 const quietChip: PromoFieldSpec = { key: "focal", label: "Outline tag", hint: "A quiet tag: the big number is already the focal point of this layout.", max: 24 };
 
 export const PROMO_TEMPLATES: PromoTemplateMeta[] = [
+  {
+    id: "technical-spec", label: "Technical Spec", bestFor: "Movement cues, class details and challenge announcements.",
+    layers: "An inset studio photo meets a precise numbered index, fine rules and an oversized headline.", photos: 1,
+    fields: [kicker, headline, subtitle, focalPill, footer],
+    defaults: { presetId: "clean-studio", treatment: "natural", kicker: "STRENGTH / MOBILITY", headline: "BUILD YOUR FOUNDATION", subtitle: "Small-group coaching. Deliberate movement. Strength that lasts.", focal: "SIGN UP & SHOW UP", footer: "drake.fitness · Charleston, SC" },
+  },
+  {
+    id: "editorial-cover", label: "Editorial Cover", bestFor: "Coaching perspectives, studio news and community stories.",
+    layers: "A wide masthead, inset full-height photo and a crisp editorial caption on a solid ground.", photos: 1,
+    fields: [kicker, headline, subtitle, focalPill, footer],
+    defaults: { presetId: "raw-charcoal", treatment: "mono", kicker: "THE STUDIO EDIT", headline: "STRONGER TOGETHER", subtitle: "A closer look at the people and practice behind Drake Fitness.", focal: "INSIDE THE STUDIO", footer: "drake.fitness · Strength. Mobility. Longevity." },
+  },
   {
     id: "floating-card",
     label: "Floating Card",

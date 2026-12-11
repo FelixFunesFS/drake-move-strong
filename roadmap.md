@@ -1,3 +1,10 @@
+# Current request: refreshed social graphics
+- [x] Add four curated style presets and Technical Spec / Editorial Cover layouts across all export sizes.
+- [x] Render complete generated package graphics with PNG and ZIP downloads and consistent editable handoff.
+- [x] Verify exports, desktop/mobile layouts, tests and app health.
+
+Verified a real owner-generated 10-post educational package, a 1080×1350 PNG, and a ZIP with 10 graphics plus 10 caption files. Refresh preserved the copy and editor handoff preserved the design. Both new layouts inspected at all six sizes; phone package/editor widths remained 390px with no page errors using the same real captions replayed without another AI call. 33 focused tests, targeted lint and latest build passed. Nothing was published or sent. Refresh is on demand; automatic seasonal additions and external template integrations are not enabled.
+
 # Current request: bite-sized visual editions
 - [x] Halve article and newsletter copy, enforce reading budgets, and replace repeated explanations with visual tidbits.
 - [x] Share colorful editorial layouts across preview, public articles and email; retain sources and optional authentic/supporting photos.

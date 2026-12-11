@@ -10,7 +10,11 @@ export type PalettePresetId =
   | "field"
   | "classic-brand"
   | "daylight"
-  | "mineral";
+  | "mineral"
+  | "raw-charcoal"
+  | "clean-studio"
+  | "deep-teal"
+  | "voltage-gold";
 
 /**
  * One colour scheme for a generated graphic. Every layout reads colours by role, never by hue, so the eye path
@@ -41,7 +45,24 @@ export interface GraphicsPalettePreset {
 
 const { ground, neutrals, focal, support } = GRAPHICS_PALETTE;
 
+/** Curated refresh collection; existing schemes stay available for saved graphics. */
+export const REFRESH_PRESETS: GraphicsPalettePreset[] = [
+  { id: "raw-charcoal", name: "Raw Charcoal", description: "Monochrome studio photography, crisp white type and one gold focal.", isLight: false,
+    ground: ground.charcoal, surface: ground.ink, headline: neutrals.white, body: neutrals.mist, support: support.tideLight,
+    focal: focal.gold, focalText: ground.ink, tint: ground.ink, duotoneShadow: ground.ink, duotoneHighlight: neutrals.white },
+  { id: "clean-studio", name: "Clean Studio", description: "Cool white, deep teal type and a precise dark focal. Natural photography.", isLight: true,
+    ground: neutrals.white, surface: neutrals.mist, headline: ground.deepTeal, body: neutrals.graphite, support: ground.teal,
+    focal: ground.ink, focalText: neutrals.white, tint: support.tide, duotoneShadow: ground.deepTeal, duotoneHighlight: neutrals.white },
+  { id: "deep-teal", name: "Deep Teal", description: "Signature teal, bright type and gold emphasis. Rich cinematic photography.", isLight: false,
+    ground: ground.deepTeal, surface: ground.ink, headline: neutrals.white, body: neutrals.mist, support: support.tideLight,
+    focal: focal.gold, focalText: ground.ink, tint: ground.teal, duotoneShadow: ground.ink, duotoneHighlight: support.tide },
+  { id: "voltage-gold", name: "High-Voltage Gold", description: "Dark athletic ground and bold gold framing. For launches and promotions.", isLight: false,
+    ground: ground.ink, surface: ground.charcoal, headline: neutrals.white, body: neutrals.mist, support: support.tideLight,
+    focal: focal.gold, focalText: ground.ink, tint: ground.deepTeal, duotoneShadow: ground.ink, duotoneHighlight: focal.gold },
+];
+
 export const PALETTE_PRESETS: GraphicsPalettePreset[] = [
+  ...REFRESH_PRESETS,
   {
     id: "studio-night",
     name: "Studio Night",

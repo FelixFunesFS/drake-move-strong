@@ -16,6 +16,7 @@ import { readPhotoFiles } from "./photos";
 import { PromoCanvas } from "./PromoCanvas";
 import { ScheduleRows } from "./ScheduleRows";
 import { createSlide, getTemplate, MAX_SLIDES, PHOTO_TREATMENTS, PROMO_TEMPLATES } from "./types";
+import { STYLE_TREATMENTS } from "./packageDesign";
 
 const chip = (on: boolean) =>
   cn(
@@ -78,10 +79,10 @@ export function PromoStudio({ deck }: { deck: PromoDeck }) {
 
   const scale = Math.min((stageWidth - 24) / spec.width, 540 / spec.height, 1);
 
-  // Thumbnails depend only on the pictures, so typing in a field does not redraw all seven.
+  // Layout previews follow the selected style; typing does not redraw the gallery.
   const thumbnails = useMemo(
-    () => PROMO_TEMPLATES.map((item) => ({ item, sample: createSlide(item.id, slide.photo, slide.photo2) })),
-    [slide.photo, slide.photo2],
+    () => PROMO_TEMPLATES.map((item) => ({ item, sample: createSlide(item.id, slide.photo, slide.photo2, { presetId: slide.presetId, treatment: slide.treatment }) })),
+    [slide.photo, slide.photo2, slide.presetId, slide.treatment],
   );
 
   const fileName = (index: number, format: ExportFormat) =>
@@ -207,16 +208,16 @@ export function PromoStudio({ deck }: { deck: PromoDeck }) {
           </div>
         </Section>
 
-        <Section step={2} title="Colours" tip="Every set uses the same roles: one bright focal element, a headline colour, a quieter support colour and the ground. All sets are checked for readable contrast.">
+        <Section step={2} title="Style" tip="The four newest styles pair a colour set with a photo finish. Your words and layout stay unchanged; you can still adjust the photo finish below.">
           <div className="grid gap-2 sm:grid-cols-2">
             {PALETTE_PRESETS.map((option) => {
               const check = checkPresetContrast(option);
               return (
                 <WithTip key={option.id} tip={`${option.description} Headline contrast ${check.headlineRatio}:1.`}>
-                  <button
+                  <Button variant="outline"
                     type="button"
                     aria-pressed={slide.presetId === option.id}
-                    onClick={() => update({ presetId: option.id })}
+                    onClick={() => update({ presetId: option.id, ...(STYLE_TREATMENTS[option.id] ? { treatment: STYLE_TREATMENTS[option.id] } : {}) })}
                     className={cn(
                       "flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors",
                       slide.presetId === option.id ? "border-primary bg-highlight text-highlight-foreground ring-2 ring-primary/30" : "border-border bg-card hover:border-tide hover:bg-highlight/60",
@@ -226,7 +227,7 @@ export function PromoStudio({ deck }: { deck: PromoDeck }) {
                     <span aria-hidden className="flex shrink-0 overflow-hidden rounded-full border border-border">
                       {[option.ground, option.headline, option.support, option.focal].map((color, index) => <span key={index} className="h-4 w-4" style={{ backgroundColor: color }} />)}
                     </span>
-                  </button>
+                  </Button>
                 </WithTip>
               );
             })}

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { ExportSizeId } from "@/lib/graphics/export";
 import { STUDIO_PHOTOS, type PhotoItem } from "./photos";
 import { createSlide, getTemplate, MAX_SLIDES, type PromoSlide } from "./types";
+import { postToSlide, type IncomingPost } from "./packageDesign";
 
 const SWAPPABLE = ["kicker", "headline", "subtitle", "focal", "stat", "statLabel", "footer", "ghostWord", "presetId", "treatment"] as const;
 
@@ -18,14 +19,6 @@ export function switchTemplate(slide: PromoSlide, templateId: string): PromoSlid
     if (value && value !== (previous[key] ?? "")) kept[key] = value;
   }
   return { ...next, ...kept };
-}
-
-/** What an AI content package hands to the designer. */
-export interface IncomingPost {
-  suggested_template: string;
-  headline: string;
-  detail: string;
-  cta: string;
 }
 
 export function usePromoDeck() {
@@ -82,13 +75,7 @@ export function usePromoDeck() {
     if (imageUrl && !photos.some((photo) => photo.src === imageUrl)) {
       setPhotos((all) => [{ src: imageUrl, label: `AI: ${post.headline}`, isCustom: true }, ...all]);
     }
-    patchActive((current) => ({
-      ...switchTemplate(current, post.suggested_template),
-      headline: post.headline,
-      subtitle: post.detail,
-      focal: post.cta.replace(/\s*[→>]+\s*$/, "").slice(0, 24),
-      photo: imageUrl ?? current.photo,
-    }));
+    patchActive((current) => postToSlide(post, imageUrl ?? current.photo, current.photo2));
   }, [photos, patchActive]);
 
   return useMemo(

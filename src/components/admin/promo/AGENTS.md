@@ -4,3 +4,5 @@
 - Type comes from `src/lib/graphics/fonts.ts` (own font files under their own family names) so the preview and the exported file wrap identically; the exporter embeds the same files.
 - One focal element per graphic: layouts whose number or date is the focal render the badge text as an outline tag.
 - Read class times through `carousels.ts` (`fetchPublicSchedule`); rows are already studio time.
+
+- Social package graphics, exports and editor handoff share `packageDesign.ts` and `PromoCanvas`; curated refreshes change presentation only, so captions and real studio photos never drift or require another AI call. ZIP exports render sequentially to bound memory.

@@ -1,25 +1,25 @@
-import { useState } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Sparkles, Copy, ExternalLink, Loader2, ImageIcon, Wand2, Check } from 'lucide-react';
+import { Sparkles, Copy, ExternalLink, Download, RotateCcw, Archive } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { zipSync, strToU8 } from 'fflate';
+import { exportNodeToBlob } from '@/lib/graphics/export';
 import { STUDIO_PHOTOS } from './photos';
 import { getTemplate } from './types';
+import { PromoCanvas } from './PromoCanvas';
+import { packageDesign, postToSlide, type IncomingPost } from './packageDesign';
 
-export interface PackagePost {
+export interface PackagePost extends IncomingPost {
   number: number;
   caption_ig: string;
   caption_fb: string;
   caption_linkedin: string;
-  suggested_template: string;
-  headline: string;
-  detail: string;
-  cta: string;
   hashtags: string[];
   image_prompt: string;
   suggested_photo_tags: string[];
-  generatedImageUrl?: string;
   matchedPhotoIndex?: number;
+  designRevision?: number;
 }
 
 interface ContentPackageTabProps {
@@ -27,269 +27,173 @@ interface ContentPackageTabProps {
 }
 
 const CAMPAIGN_GOALS = [
-  { id: 'conversion', label: 'Conversion', desc: 'Drive bookings and sign-ups' },
-  { id: 'awareness', label: 'Brand Awareness', desc: 'Grow reach and recognition' },
-  { id: 'education', label: 'Education', desc: 'Share fitness knowledge' },
-  { id: 'community', label: 'Community', desc: 'Highlight member stories' },
-  { id: 'retention', label: 'Retention', desc: 'Keep members engaged' },
+  { id: 'conversion', label: 'Conversion' },
+  { id: 'awareness', label: 'Awareness' },
+  { id: 'education', label: 'Education' },
+  { id: 'community', label: 'Community' },
+  { id: 'retention', label: 'Retention' },
 ];
-
 const PACKAGE_SIZES = [10, 20, 30];
 
-const matchPhoto = (tags: string[]): number => {
-  if (!tags || tags.length === 0) return 0;
-  const scored = STUDIO_PHOTOS.map((p, idx) => ({
-    idx,
-    score: tags.filter(t =>
-      p.label.toLowerCase().includes(t.toLowerCase())
-    ).length,
-  }));
+const matchPhoto = (tags: string[], index: number): number => {
+  const scored = STUDIO_PHOTOS.map((photo, idx) => ({ idx, score: tags.filter(tag => photo.label.toLowerCase().includes(tag.toLowerCase())).length }));
   scored.sort((a, b) => b.score - a.score);
-  return scored[0]?.score > 0 ? scored[0].idx : Math.floor(Math.random() * STUDIO_PHOTOS.length);
+  return scored[0]?.score > 0 ? scored[0].idx : index % STUDIO_PHOTOS.length;
 };
+const photoFor = (post: PackagePost) => STUDIO_PHOTOS[post.matchedPhotoIndex ?? 0]?.src ?? STUDIO_PHOTOS[0].src;
+
+function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+const PackageGraphic = forwardRef<HTMLDivElement, { post: PackagePost }>(({ post }, ref) => {
+  const host = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(280);
+  useEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={host} className="w-full min-w-0 overflow-hidden">
+    <PromoCanvas ref={ref} slide={postToSlide(post, photoFor(post))} sizeId="ig-post" scale={Math.max(0.05, width / 1080)} />
+  </div>;
+});
+PackageGraphic.displayName = 'PackageGraphic';
 
 export default function ContentPackageTab({ onLoadPost }: ContentPackageTabProps) {
   const [goal, setGoal] = useState('conversion');
+  const [generatedGoal, setGeneratedGoal] = useState('conversion');
   const [packageSize, setPackageSize] = useState(10);
   const [posts, setPosts] = useState<PackagePost[]>([]);
   const [loading, setLoading] = useState(false);
-  const [generatingImage, setGeneratingImage] = useState<number | null>(null);
+  const [busy, setBusy] = useState<number | 'all' | null>(null);
+  const [progress, setProgress] = useState(0);
+  const nodes = useRef(new Map<number, HTMLDivElement>());
+  const pending = useRef(false);
 
   const generatePackage = async () => {
+    if (pending.current) return;
+    pending.current = true;
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke('generate-content-package', {
-        body: { goal, packageSize },
-      });
-
+      const { data, error } = await supabase.functions.invoke('generate-content-package', { body: { goal, packageSize } });
       if (error) throw error;
-
-      if (data?.posts) {
-        const enriched = data.posts.map((p: PackagePost) => ({
-          ...p,
-          matchedPhotoIndex: matchPhoto(p.suggested_photo_tags || []),
-        }));
-        setPosts(enriched);
-        toast.success(`Generated ${enriched.length} posts with visual direction!`);
-      } else {
-        throw new Error('No posts returned');
-      }
-    } catch (err) {
-      console.error('Package generation error:', err);
-      toast.error(err instanceof Error && err.message ? err.message : 'The package could not be generated. Try again.');
-    } finally {
-      setLoading(false);
-    }
+      if (!Array.isArray(data?.posts) || !data.posts.length) throw new Error('No posts returned. Try another campaign goal.');
+      const enriched = data.posts.slice(0, packageSize).map((post: PackagePost, index: number) => {
+        const design = packageDesign(goal, index);
+        return { ...post, number: index + 1, suggested_template: design.template, presetId: design.presetId, treatment: design.treatment,
+          matchedPhotoIndex: matchPhoto(post.suggested_photo_tags ?? [], index), designRevision: index };
+      });
+      setGeneratedGoal(goal);
+      setPosts(enriched);
+      toast.success(`${enriched.length} posts ready to review and download`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'The package could not be generated. Try again.');
+    } finally { setLoading(false); pending.current = false; }
   };
 
-  const generateAIImage = async (postIndex: number) => {
-    const post = posts[postIndex];
-    if (!post?.image_prompt) {
-      toast.error('No image prompt for this post');
-      return;
-    }
+  const renderPost = async (index: number) => {
+    const node = nodes.current.get(index);
+    if (!node) throw new Error('The graphic is not ready yet. Try again in a moment.');
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    await Promise.all(Array.from(node.querySelectorAll('img')).map(async image => {
+      await image.decode();
+      if (!image.naturalWidth) throw new Error('A studio photo could not be loaded. Try again.');
+    }));
+    return exportNodeToBlob(node, { sizeId: 'ig-post', format: 'image/png' });
+  };
 
-    setGeneratingImage(postIndex);
+  const download = async (index: number | 'all') => {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(index);
+    setProgress(0);
     try {
-      const { data, error } = await supabase.functions.invoke('generate-ad-image', {
-        body: { prompt: post.image_prompt, style: 'photorealistic' },
-      });
-
-      if (error) throw error;
-      if (!data?.imageUrl) throw new Error('No image returned');
-
-      setPosts(prev => prev.map((p, i) =>
-        i === postIndex ? { ...p, generatedImageUrl: data.imageUrl } : p
-      ));
-      toast.success('AI graphic generated!');
-    } catch (err) {
-      console.error('Image generation error:', err);
-      toast.error(err instanceof Error && err.message ? err.message : 'The image could not be generated. Try again.');
-    } finally {
-      setGeneratingImage(null);
-    }
+      if (index === 'all') {
+        const files: Record<string, Uint8Array> = {};
+        for (let at = 0; at < posts.length; at++) {
+          const { blob } = await renderPost(at);
+          const prefix = `drake-post-${String(at + 1).padStart(2, '0')}`;
+          files[`${prefix}.png`] = new Uint8Array(await blob.arrayBuffer());
+          const post = posts[at];
+          files[`${prefix}-captions.txt`] = strToU8(`${post.headline}\n\nInstagram\n${post.caption_ig}\n\nFacebook\n${post.caption_fb}\n\nLinkedIn\n${post.caption_linkedin}\n\n${(post.hashtags ?? []).map(tag => '#' + tag).join(' ')}`);
+          setProgress(at + 1);
+        }
+        const zipped = zipSync(files, { level: 0 });
+        saveBlob(new Blob([new Uint8Array(zipped).buffer], { type: 'application/zip' }), 'drake-content-package.zip');
+      } else {
+        const { blob } = await renderPost(index);
+        saveBlob(blob, `drake-post-${String(index + 1).padStart(2, '0')}.png`);
+      }
+      toast.success(index === 'all' ? 'Graphics and captions saved together' : 'Graphic saved to your downloads');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'The download could not be prepared. Try again.');
+    } finally { setBusy(null); pending.current = false; }
   };
 
-  const copyCaption = (text: string, platform: string) => {
-    navigator.clipboard.writeText(text);
-    toast.success(`${platform} caption copied!`);
+  const refreshDesign = (index: number) => {
+    setPosts(previous => previous.map((post, at) => {
+      if (at !== index) return post;
+      const revision = (post.designRevision ?? index) + 1;
+      const next = packageDesign(generatedGoal, revision);
+      return { ...post, designRevision: revision, suggested_template: next.template, presetId: next.presetId, treatment: next.treatment };
+    }));
   };
 
-  const getImageForPost = (post: PackagePost): string | undefined => {
-    if (post.generatedImageUrl) return post.generatedImageUrl;
-    if (post.matchedPhotoIndex !== undefined) return STUDIO_PHOTOS[post.matchedPhotoIndex]?.src;
-    return undefined;
+  const copyCaption = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); toast.success('Caption copied'); }
+    catch { toast.error('Your browser blocked copying. Select the caption and copy it.'); }
   };
 
-  return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Campaign Goal */}
-        <div>
-          <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2 block">Campaign Goal</label>
-          <div className="flex gap-2 flex-wrap">
-            {CAMPAIGN_GOALS.map(g => (
-              <button
-                key={g.id}
-                type="button"
-                aria-pressed={goal === g.id}
-                onClick={() => setGoal(g.id)}
-                className={`text-xs px-3 py-2 rounded-lg border transition-all ${goal === g.id ? 'bg-highlight text-highlight-foreground border-primary' : 'border-border text-muted-foreground hover:border-accent/50'}`}
-              >
-                <div className="font-medium">{g.label}</div>
-                <div className="text-[10px] opacity-70">{g.desc}</div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Package Size */}
-        <div>
-          <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2 block">Package Size</label>
-          <div className="flex gap-2">
-            {PACKAGE_SIZES.map(size => (
-              <button
-                key={size}
-                type="button"
-                aria-pressed={packageSize === size}
-                onClick={() => setPackageSize(size)}
-                className={`text-sm px-4 py-2 rounded-lg border font-semibold transition-all ${packageSize === size ? 'bg-highlight text-highlight-foreground border-primary' : 'border-border text-muted-foreground hover:border-accent/50'}`}
-              >
-                {size} Posts
-              </button>
-            ))}
-          </div>
-        </div>
+  return <div className="space-y-6">
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="space-y-2">
+        <span className="app-kicker">Campaign goal</span>
+        <div className="flex flex-wrap gap-2">{CAMPAIGN_GOALS.map(item => <Button key={item.id} variant="outline" size="sm" aria-pressed={goal === item.id} disabled={loading || busy !== null} onClick={() => setGoal(item.id)} className={goal === item.id ? 'border-primary bg-highlight text-highlight-foreground' : ''}>{item.label}</Button>)}</div>
       </div>
-
-      <Button loading={loading} loadingText="Generating…" onClick={generatePackage} disabled={loading} variant="gold" size="lg" className="w-full">
-        <Sparkles className="mr-2 h-5 w-5" />
-        {`Generate ${packageSize}-Post Package`}
-      </Button>
-
-      {/* Generated Posts */}
-      {posts.length > 0 && (
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold">Generated Content ({posts.length} posts)</h3>
-          <div className="grid gap-3 max-h-[600px] overflow-y-auto pr-1">
-            {posts.map((post, postIndex) => {
-              const matchedPhoto = post.matchedPhotoIndex !== undefined ? STUDIO_PHOTOS[post.matchedPhotoIndex] : null;
-              const isGenerating = generatingImage === postIndex;
-
-              return (
-                <div key={post.number} className="border border-border rounded-lg p-4 bg-card space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded">Post #{post.number}</span>
-                    <span className="text-[11px] text-muted-foreground">{getTemplate(post.suggested_template).label} layout</span>
-                  </div>
-
-                  <div>
-                    <div className="font-semibold text-sm">{post.headline}</div>
-                    <div className="text-xs text-muted-foreground">{post.detail}</div>
-                  </div>
-
-                  {/* Graphic Section */}
-                  <div className="border border-border rounded-lg p-3 bg-muted/50 space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                      <ImageIcon className="h-3.5 w-3.5" />
-                      Graphic
-                    </div>
-
-                    <div className="flex gap-3 items-start">
-                      {/* Matched Photo */}
-                      {matchedPhoto && (
-                        <div className="space-y-1.5">
-                          <div className="relative w-20 h-20 rounded-md overflow-hidden border border-border">
-                            <img src={matchedPhoto.src} alt={matchedPhoto.label} className="w-full h-full object-cover" />
-                            {!post.generatedImageUrl && (
-                              <div className="absolute top-0.5 right-0.5 bg-primary rounded-full p-0.5">
-                                <Check className="h-2.5 w-2.5 text-primary-foreground" />
-                              </div>
-                            )}
-                          </div>
-                          <div className="text-[10px] text-muted-foreground text-center truncate w-20">{matchedPhoto.label}</div>
-                        </div>
-                      )}
-
-                      {/* AI Generated Image */}
-                      {post.generatedImageUrl && (
-                        <div className="space-y-1.5">
-                          <div className="relative w-20 h-20 rounded-md overflow-hidden border-2 border-accent">
-                            <img src={post.generatedImageUrl} alt="AI Generated" className="w-full h-full object-cover" />
-                            <div className="absolute top-0.5 right-0.5 bg-primary rounded-full p-0.5">
-                              <Check className="h-2.5 w-2.5 text-primary-foreground" />
-                            </div>
-                          </div>
-                          <div className="text-[10px] text-focal-strong text-center">AI Generated</div>
-                        </div>
-                      )}
-
-                      {/* Generate AI button */}
-                      <div className="flex-1 flex flex-col gap-1.5">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="text-xs h-8"
-                          disabled={isGenerating}
-                          onClick={() => generateAIImage(postIndex)}
-                        >
-                          {isGenerating ? (
-                            <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                          ) : (
-                            <Wand2 className="h-3 w-3 mr-1" />
-                          )}
-                          {isGenerating ? 'Generating…' : post.generatedImageUrl ? 'Regenerate' : 'Generate AI Graphic'}
-                        </Button>
-                        {post.image_prompt && (
-                          <p className="text-[10px] text-muted-foreground line-clamp-2 italic">
-                            "{post.image_prompt}"
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Captions */}
-                  <div className="space-y-2">
-                    {[
-                      { label: 'IG', text: post.caption_ig },
-                      { label: 'FB', text: post.caption_fb },
-                      { label: 'LinkedIn', text: post.caption_linkedin },
-                    ].map(cap => (
-                      <div key={cap.label} className="text-xs bg-muted rounded p-2">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-semibold">{cap.label}</span>
-                          <button onClick={() => copyCaption(cap.text, cap.label)} className="text-focal-strong hover:underline flex items-center gap-1">
-                            <Copy className="h-3 w-3" /> Copy
-                          </button>
-                        </div>
-                        <p className="text-muted-foreground line-clamp-3">{cap.text}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  {post.hashtags?.length > 0 && (
-                    <div className="flex gap-1 flex-wrap">
-                      {post.hashtags.map(h => (
-                        <span key={h} className="text-[10px] text-link">#{h}</span>
-                      ))}
-                    </div>
-                  )}
-
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onLoadPost(post, getImageForPost(post))}
-                    className="text-xs"
-                  >
-                    <ExternalLink className="h-3 w-3 mr-1" /> Open in Design
-                  </Button>
-                </div>
-              );
-            })}
+      <div className="space-y-2">
+        <span className="app-kicker">Posts</span>
+        <div className="flex gap-2">{PACKAGE_SIZES.map(size => <Button key={size} variant="outline" size="sm" aria-pressed={packageSize === size} disabled={loading || busy !== null} onClick={() => setPackageSize(size)} className={packageSize === size ? 'border-primary bg-highlight text-highlight-foreground' : ''}>{size}</Button>)}</div>
+      </div>
+    </div>
+    <Button loading={loading} loadingText="Creating your package…" onClick={generatePackage} disabled={loading || busy !== null} variant="gold" className="w-full sm:w-auto"><Sparkles className="h-4 w-4" />Generate {packageSize} posts</Button>
+    {posts.length > 0 && <>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+        <h3 className="text-base font-semibold">Your package <span className="text-muted-foreground">· {posts.length} posts</span></h3>
+        <Button variant="outline" loading={busy === 'all'} loadingText={`Preparing ${progress}/${posts.length}…`} disabled={busy !== null || loading} onClick={() => download('all')}><Archive className="h-4 w-4" />Download package</Button>
+      </div>
+      <div aria-live="polite" className="sr-only">{busy === 'all' ? `${progress} of ${posts.length} graphics prepared` : ''}</div>
+      <div className="grid gap-5 xl:grid-cols-2">{posts.map((post, index) => <article key={post.number} className="min-w-0 overflow-hidden rounded-lg border bg-card text-foreground shadow-card">
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <span className="app-kicker">Post {post.number}</span>
+          <span className="text-xs text-muted-foreground">{getTemplate(post.suggested_template).label}</span>
+        </div>
+        <div className="grid min-w-0 gap-4 px-4 pb-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-3">
+            <PackageGraphic post={post} ref={node => { if (node) nodes.current.set(index, node); else nodes.current.delete(index); }} />
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" loading={busy === index} loadingText="Saving…" disabled={busy !== null || loading} onClick={() => download(index)}><Download className="h-4 w-4" />PNG</Button>
+              <Button size="sm" variant="ghost" disabled={busy !== null || loading} onClick={() => refreshDesign(index)} title="Try another layout and style; your words and photo stay unchanged"><RotateCcw className="h-4 w-4" />Refresh design</Button>
+            </div>
+            <Button size="sm" variant="outline" disabled={busy !== null || loading} onClick={() => onLoadPost(post, photoFor(post))}><ExternalLink className="h-4 w-4" />Edit graphic</Button>
+          </div>
+          <div className="min-w-0 space-y-4 break-words">{[
+            { label: 'Instagram', text: post.caption_ig }, { label: 'Facebook', text: post.caption_fb }, { label: 'LinkedIn', text: post.caption_linkedin },
+          ].map(caption => <div key={caption.label} className="space-y-1.5 border-b pb-3 last:border-0">
+            <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{caption.label}</span><Button variant="ghost" size="icon" aria-label={`Copy ${caption.label} caption for post ${post.number}`} onClick={() => copyCaption(caption.text)}><Copy className="h-3.5 w-3.5" /></Button></div>
+            <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">{caption.text}</p>
+          </div>)}
+          {post.hashtags?.length > 0 && <p className="text-xs leading-relaxed text-link">{post.hashtags.map(tag => '#' + tag).join(' ')}</p>}
           </div>
         </div>
-      )}
-    </div>
-  );
+      </article>)}</div>
+    </>}
+  </div>;
 }

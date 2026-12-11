@@ -18,7 +18,7 @@ const STEPS = ['Pick a layout and size', 'Choose colours and a studio photo', 'E
 
 const INTRO: Record<TabId, string> = {
   design: 'Branded images for posts, stories, carousels, emails and link previews.',
-  packages: 'Describe a campaign and get a week of posts, each with words and a suggested layout you can open in Design.',
+  packages: 'Your campaign graphics and captions, ready to review.',
   captions: 'Turn a blog post, a YouTube video or your own notes into captions written for each network.',
 };
 
@@ -67,7 +67,7 @@ export default function SocialGraphics() {
           <WithTip tip="Build the image: layout, colours, photo and words.">
             <TabsTrigger value="design">Design</TabsTrigger>
           </WithTip>
-          <WithTip tip="Plans several posts for one campaign. Each post can be opened in Design.">
+          <WithTip tip="Creates complete branded graphics and captions. Download PNGs or the full ZIP; refresh a design without regenerating the writing.">
             <TabsTrigger value="packages" className="gap-1.5"><Sparkles className="h-3.5 w-3.5" /><span className="sm:hidden">AI packages</span><span className="hidden sm:inline">AI content packages</span></TabsTrigger>
           </WithTip>
           <WithTip tip="Writes the caption text for Instagram, Facebook, LinkedIn and X from a blog post, a video or your notes.">

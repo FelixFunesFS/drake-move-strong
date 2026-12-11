@@ -41,6 +41,7 @@
     "embla-carousel-react": "^8.5.1",
     "fabric": "^6.0.2",
     "face-api.js": "^0.22.2",
+    "fflate": "^0.8.4",
     "framer-motion": "^11.18.2",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.462.0",
