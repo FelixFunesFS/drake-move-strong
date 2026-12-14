@@ -97,7 +97,7 @@ export const PROMO_TEMPLATES: PromoTemplateMeta[] = [
     id: "type-interlock",
     label: "Type Interlock",
     bestFor: "Brand moments and class names: one strong word and one strong photo.",
-    layers: "A giant word runs behind the arched photo and continues across it as an outline.",
+    layers: "A giant word runs behind the rectangular photo and continues across it as an outline.",
     photos: 1,
     fields: [
       { key: "ghostWord", label: "Giant background word", hint: "One short word, 4 to 8 letters, set huge behind the photo.", max: 9 },

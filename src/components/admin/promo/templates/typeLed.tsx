@@ -3,7 +3,7 @@ import { withAlpha } from "@/lib/graphics/palette";
 import { fitText, scheduleBoardLayout, type Rect, type TemplateProps } from "../frame";
 import { DISPLAY, Fade, Footer, Grain, Kicker, Logo, Photo, Pill, TEXT, TextStack } from "../parts";
 
-/** One giant word behind an arched photo, continuing across it as an outline. */
+/** One giant word behind a rectangular photo, continuing across it as an outline. */
 export function TypeInterlock({ frame: f, slide: s }: TemplateProps) {
   const { w, h, u, pad } = f;
   const p = f.preset;
@@ -16,8 +16,6 @@ export function TypeInterlock({ frame: f, slide: s }: TemplateProps) {
   const size = wide ? Math.min(h * 0.5, (w * 0.94) / (word.length * 0.5)) : Math.min(w * 0.36, (w * 1.02) / (word.length * 0.5));
   // The word crosses the lower part of the picture, below where faces usually are.
   const top = wide ? h * 0.6 - size * 0.5 : win.y + win.h - size * 0.62;
-  const shoulder = Math.min(win.w / 2, 240 * u);
-  const arch = `${shoulder}px ${shoulder}px ${16 * u}px ${16 * u}px`;
   // The same word is set twice at one position: filled behind the photo, outlined on top of it.
   const wordStyle: CSSProperties = {
     position: "absolute", top, fontFamily: DISPLAY, fontWeight: 700, fontSize: size, lineHeight: 1, letterSpacing: "0.01em", whiteSpace: "nowrap",
@@ -27,7 +25,7 @@ export function TypeInterlock({ frame: f, slide: s }: TemplateProps) {
     <>
       <Fade rect={{ x: 0, y: 0, w, h }} background={`radial-gradient(ellipse at ${wide ? "72% 40%" : "50% 34%"}, ${withAlpha(p.tint, p.isLight ? 0.22 : 0.5)} 0%, ${withAlpha(p.tint, 0)} 62%)`} />
       <div style={{ ...wordStyle, color: withAlpha(p.headline, 0.09) }}>{word}</div>
-      <Photo frame={f} src={s.photo} treatment={s.treatment} rect={win} radius={arch} style={{ boxShadow: `0 ${30 * u}px ${70 * u}px -${24 * u}px rgba(4, 12, 14, ${p.isLight ? 0.35 : 0.7})` }}>
+      <Photo frame={f} src={s.photo} treatment={s.treatment} rect={win} radius={16 * u} style={{ boxShadow: `0 ${30 * u}px ${70 * u}px -${24 * u}px rgba(4, 12, 14, ${p.isLight ? 0.35 : 0.7})` }}>
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg, rgba(4, 12, 14, 0.45) 0%, rgba(4, 12, 14, 0) 45%)" }} />
         <div style={{ ...wordStyle, top: top - win.y, left: (wide ? pad * 0.5 : 0) - win.x, color: "transparent", WebkitTextStroke: `${Math.max(1.2, 2.2 * u)}px rgba(255, 255, 255, 0.62)` }}>{word}</div>
       </Photo>
