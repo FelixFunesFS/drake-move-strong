@@ -20,7 +20,7 @@ import {
   DEFAULT_VIDEO_DESIGN, VIDEO_FORMATS, VIDEO_RECIPES, formatVideoTime, getVideoFormat,
   normalizeVideoDesign, pickRecipeCopy, preferredVideoMimeType,
   autoVideoCuts, montageSeconds, montagePosition, MAX_MONTAGE_CLIPS,
-  freshVideoCuts, actionVideoCuts, type VideoDesign, type VideoFormatId, type VideoRecipeId, type VideoCut,
+  CUT_DESIGN_KEYS, resolveCutDesign, editCutDesign, freshVideoCuts, actionVideoCuts, type CutDesign, type VideoDesign, type VideoFormatId, type VideoRecipeId, type VideoCut,
 } from "./videoTypes";
 
 const STORAGE_KEY = "drake-video-design-v1";
@@ -107,6 +107,8 @@ export default function VideoStudio() {
   const transitioningRef = useRef(false);
   const [cuts, setCuts] = useState<VideoCut[]>([]);
   const [cutLength, setCutLength] = useState(5);
+  const [editScope, setEditScope] = useState<"cut" | "all">("cut");
+  const [notifyAdded, setNotifyAdded] = useState(true);
   const [browsingId, setBrowsingId] = useState<string | null>(null);
   const [scanProgress, setScanProgress] = useState<number | null>(null);
   const sourceBrowserRef = useRef<HTMLVideoElement>(null);
@@ -120,7 +122,9 @@ export default function VideoStudio() {
   const activeCut = cuts[activeIndex];
   const totalSeconds = montageSeconds(cuts);
   const offset = montageSeconds(cuts.slice(0, activeIndex));
-  const renderDesign = { ...design, trimStart: 0, trimEnd: totalSeconds || 15 };
+  const editorDesign = editScope === "cut" ? resolveCutDesign(design, activeCut) : design;
+  const renderDesign = { ...resolveCutDesign(design, activeCut), trimStart: 0, trimEnd: totalSeconds || 15 };
+  const openingDesignKey = JSON.stringify([{ ...design, trimStart: 0, trimEnd: totalSeconds }, cuts.map(cut => [cut.cutId, cut.start, cut.end, cut.design])]);
   const [safeZones, setSafeZones] = useState(false);
   const [library, setLibrary] = useState<DriveVideo[]>([]);
   const [libraryState, setLibraryState] = useState<"loading" | "ready" | "error">("loading");
@@ -139,12 +143,15 @@ export default function VideoStudio() {
   const impactCueRef = useRef("");
   const browsing = clips.find(clip => clip.id === browsingId);
   const busy = exporting || scanProgress !== null;
-  const preset = getPreset(design.presetId);
+  const preset = getPreset(editorDesign.presetId);
   const format = getVideoFormat(design.format);
   const exportSupport = preferredVideoMimeType();
 
   const update = <K extends keyof VideoDesign>(key: K, value: VideoDesign[K]) => {
-    setDesign((current) => ({ ...current, [key]: value }));
+    if (CUT_DESIGN_KEYS.includes(key as (typeof CUT_DESIGN_KEYS)[number]) && cuts.length) {
+      setCuts(current => editCutDesign(current, activeIndex, { [key]: value } as Partial<CutDesign>, editScope === "all"));
+      if (editScope === "all") setDesign(current => ({ ...current, [key]: value }));
+    } else setDesign((current) => ({ ...current, [key]: value }));
     if ((key === "trimStart" || key === "trimEnd") && activeCut) {
       video?.pause(); setPlaying(false);
       setCuts((current) => current.map((cut, index) => index === activeIndex ? { ...cut, [key === "trimStart" ? "start" : "end"]: Number(value) } : cut));
@@ -212,6 +219,7 @@ export default function VideoStudio() {
     setClips((current) => [...current, clip]);
     setCuts((current) => [...current, { id: clip.id, cutId: crypto.randomUUID(), start: 0, end: Math.min(cutLength, clip.duration) }]);
     setSourceError("");
+    if (notifyAdded) toast.success(`Added “${clip.name}” to your reel.`);
   };
   const openDriveVideo = async (file: DriveVideo) => {
     if (exporting || loadingId) return;
@@ -258,13 +266,13 @@ export default function VideoStudio() {
     clips.forEach(item => item.video.pause()); setPlaying(false);
     setCuts(current => [...current.slice(0, index + 1), ...moments, ...current.slice(index + 1)]);
     setActiveIndex(index + 1);
-    toast.success(`${moments.length} fresh cut${moments.length === 1 ? "" : "s"} added. Review the suggested moments.`);
+    if (notifyAdded) toast.success(`${moments.length} cut${moments.length === 1 ? "" : "s"} added. Review the selected moments.`);
   };
   const shuffleReel = () => {
     const next = autoVideoCuts(cuts.map(cut => ({ id: cut.id, duration: clips.find(clip => clip.id === cut.id)!.duration })), cutLength, [...cuts, ...cutHistory.current]);
     if (next.length !== cuts.length) { toast.info("Not enough unused footage for a full shuffle. Browse a source or add more footage."); return; }
     cutHistory.current.push(...cuts, ...next);
-    clips.forEach(clip => clip.video.pause()); setPlaying(false); setActiveIndex(0); setCuts(next);
+    clips.forEach(clip => clip.video.pause()); setPlaying(false); setActiveIndex(0); setCuts(next.map((cut, index) => ({ ...cut, design: cuts[index]?.design })));
   };
   const scanSource = async () => {
     if (!browsing || busy) return;
@@ -301,10 +309,12 @@ export default function VideoStudio() {
   }, [library, query]);
 
   const chooseRecipe = (recipe: VideoRecipeId) => {
-    setDesign((current) => {
-      const hasStartingWords = VIDEO_RECIPES.some((item) => item.id === current.recipe && item.headline === current.headline && item.support === current.support && item.cta === current.cta);
-      return { ...current, recipe, ...(hasStartingWords ? pickRecipeCopy(recipe) : {}) };
-    });
+    update("recipe", recipe);
+    const hasStartingWords = VIDEO_RECIPES.some(item => item.id === editorDesign.recipe && item.headline === editorDesign.headline && item.support === editorDesign.support && item.cta === editorDesign.cta);
+    if (hasStartingWords) {
+      const copy = pickRecipeCopy(recipe);
+      update("headline", copy.headline); update("support", copy.support); update("kicker", copy.kicker);
+    }
   };
 
   const togglePlayback = async () => {
@@ -429,7 +439,7 @@ export default function VideoStudio() {
       <div className="min-w-0 space-y-4 xl:sticky xl:top-4">
         <div className="flex min-h-[24rem] items-center justify-center overflow-hidden rounded-xl border bg-surface-2 p-3 [background-image:radial-gradient(hsl(var(--border))_1px,transparent_1px)] [background-size:16px_16px] sm:min-h-[34rem]">
           <div className={cn("w-full overflow-hidden rounded-lg bg-drake-dark shadow-card", design.format === "vertical" ? "max-w-[310px]" : design.format === "square" ? "max-w-[480px]" : "max-w-[580px]")} style={{ aspectRatio: `${format.width} / ${format.height}` }}>
-            <VideoCanvas ref={canvasRef} video={video} design={renderDesign} timeOffset={offset - (activeCut?.start ?? 0)} safeZones={safeZones} cutStart={activeCut?.start ?? 0} cutEnd={activeCut?.end ?? 15} hasPrevious={activeIndex > 0} hasNext={activeIndex < cuts.length - 1} cutIndex={activeIndex} cutCount={cuts.length} />
+            <VideoCanvas ref={canvasRef} video={video} design={renderDesign} openingDesignKey={openingDesignKey} timeOffset={offset - (activeCut?.start ?? 0)} safeZones={safeZones} cutStart={activeCut?.start ?? 0} cutEnd={activeCut?.end ?? 15} hasPrevious={activeIndex > 0} hasNext={activeIndex < cuts.length - 1} cutIndex={activeIndex} cutCount={cuts.length} />
           </div>
         </div>
         <div className="min-w-0">
@@ -455,6 +465,7 @@ export default function VideoStudio() {
             <Button type="button" size="sm" variant="outline" disabled={exporting || loadingId !== null} onClick={() => uploadRef.current?.click()}><Upload />Upload clips</Button>
             <Button type="button" size="sm" variant="ghost" loading={libraryState === "loading"} loadingText="Finding clips…" disabled={exporting} onClick={() => void loadLibrary()}><RefreshCw />Refresh Drive</Button>
           </div>
+          <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={notifyAdded} onChange={event => setNotifyAdded(event.target.checked)} className="h-4 w-4 accent-primary" />Show confirmation when a clip is added</label>
           <div className="space-y-2"><Label htmlFor="cut-length">Suggested cut length</Label><Input id="cut-length" type="number" min={2} max={30} value={cutLength} onChange={event => setCutLength(Math.min(30, Math.max(2, Number(event.target.value) || 2)))} /><p className="text-xs text-muted-foreground">Suggested: 5 seconds. Fresh cuts vary around this length; trim any cut up to 60 seconds.</p></div>
           <div className="relative"><Search aria-hidden className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search footage" aria-label="Search Drive footage" className="pl-9" /></div>
           {libraryState === "error" && <div role="alert" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm"><p>{libraryError}</p><Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => void loadLibrary()}>Try Drive again</Button></div>}
@@ -486,22 +497,29 @@ export default function VideoStudio() {
           <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />Owner-only access. The design is remembered on this device; private footage and Drive identifiers are not saved.</p>
         </Section>
 
+        <div className="space-y-2 rounded-lg border border-primary/30 bg-highlight/40 p-3">
+          <Label>Apply words and motion to</Label>
+          <Select value={editScope} onValueChange={value => setEditScope(value as "cut" | "all")}><SelectTrigger aria-label="Apply words and motion to"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cut">Selected cut</SelectItem><SelectItem value="all">Entire reel</SelectItem></SelectContent></Select>
+          <p role="status" className="text-xs leading-5 text-muted-foreground">{editScope === "cut" && activeCut ? `Editing Cut ${activeIndex + 1}. Select another cut above to give it different words and motion.` : "Changes apply across every cut, replacing that setting’s individual edits."} Text entrances replay at each cut; the closing and audio stay reel-wide.</p>
+          {editScope === "cut" && activeCut?.design && Object.keys(activeCut.design).length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => setCuts(current => current.map((cut, index) => index === activeIndex ? { ...cut, design: undefined } : cut))}>Reset this cut to reel defaults</Button>}
+        </div>
+
         <Section step={2} title="Motion recipe" description="Focused compositions, plus a saved-workout showcase. No endless template library.">
-          <div className="grid gap-2 sm:grid-cols-2">{VIDEO_RECIPES.map((recipe) => <button key={recipe.id} type="button" aria-pressed={design.recipe === recipe.id} onClick={() => chooseRecipe(recipe.id)} className={cn("rounded-lg border p-3 text-left transition-colors", design.recipe === recipe.id ? "border-primary bg-highlight ring-1 ring-primary/30" : "hover:border-tide hover:bg-highlight/60")}><span className="flex items-center justify-between gap-2 text-xs font-semibold">{recipe.name}{design.recipe === recipe.id && <Check className="h-4 w-4 text-primary" />}</span><span className="mt-1 block text-[11px] leading-4 text-muted-foreground">{recipe.description}</span></button>)}</div>
-          <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label>Between cuts</Label><Select value={design.transition} onValueChange={value => update("transition", value as VideoDesign["transition"])} disabled={exporting}><SelectTrigger aria-label="Between cuts"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cut">Clean cut</SelectItem><SelectItem value="dip">Ink dip</SelectItem><SelectItem value="push">Whip slide</SelectItem><SelectItem value="zoom">Zoom punch</SelectItem><SelectItem value="wipe">Colour sweep</SelectItem><SelectItem value="shutter">Athletic shutter</SelectItem></SelectContent></Select></div><div className="flex items-center justify-between gap-3"><Label htmlFor="video-motion">Animated graphics</Label><Switch id="video-motion" checked={design.motion} disabled={exporting} onCheckedChange={checked => update("motion", checked)} /></div></div>
+          <div className="grid gap-2 sm:grid-cols-2">{VIDEO_RECIPES.map((recipe) => <button key={recipe.id} type="button" aria-pressed={editorDesign.recipe === recipe.id} onClick={() => chooseRecipe(recipe.id)} className={cn("rounded-lg border p-3 text-left transition-colors", editorDesign.recipe === recipe.id ? "border-primary bg-highlight ring-1 ring-primary/30" : "hover:border-tide hover:bg-highlight/60")}><span className="flex items-center justify-between gap-2 text-xs font-semibold">{recipe.name}{editorDesign.recipe === recipe.id && <Check className="h-4 w-4 text-primary" />}</span><span className="mt-1 block text-[11px] leading-4 text-muted-foreground">{recipe.description}</span></button>)}</div>
+          <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label>Between cuts</Label><Select value={editorDesign.transition} onValueChange={value => update("transition", value as VideoDesign["transition"])} disabled={exporting}><SelectTrigger aria-label="Between cuts"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cut">Clean cut</SelectItem><SelectItem value="dip">Ink dip</SelectItem><SelectItem value="push">Whip slide</SelectItem><SelectItem value="zoom">Zoom punch</SelectItem><SelectItem value="wipe">Colour sweep</SelectItem><SelectItem value="shutter">Athletic shutter</SelectItem></SelectContent></Select></div><div className="flex items-center justify-between gap-3"><Label htmlFor="video-motion">Animated graphics</Label><Switch id="video-motion" checked={editorDesign.motion} disabled={exporting} onCheckedChange={checked => update("motion", checked)} /></div></div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-2"><Label>Headline motion</Label><Select value={design.textEffect} onValueChange={value => update("textEffect", value as VideoDesign["textEffect"])}><SelectTrigger aria-label="Headline motion"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="stagger">Word-by-word impact</SelectItem><SelectItem value="snap">Snap and settle</SelectItem><SelectItem value="wipe">Masked reveal</SelectItem></SelectContent></Select></div>
-            <div className="space-y-2"><Label>Graphic layers</Label><Select value={design.overlay} onValueChange={value => update("overlay", value as VideoDesign["overlay"])}><SelectTrigger aria-label="Graphic layers"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="glass">Glass and depth</SelectItem><SelectItem value="outline">Athletic outline</SelectItem><SelectItem value="clean">Clean focus</SelectItem></SelectContent></Select></div>
+            <div className="space-y-2"><Label>Headline motion</Label><Select value={editorDesign.textEffect} onValueChange={value => update("textEffect", value as VideoDesign["textEffect"])}><SelectTrigger aria-label="Headline motion"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="stagger">Word-by-word impact</SelectItem><SelectItem value="snap">Snap and settle</SelectItem><SelectItem value="wipe">Masked reveal</SelectItem></SelectContent></Select></div>
+            <div className="space-y-2"><Label>Graphic layers</Label><Select value={editorDesign.overlay} onValueChange={value => update("overlay", value as VideoDesign["overlay"])}><SelectTrigger aria-label="Graphic layers"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="glass">Glass and depth</SelectItem><SelectItem value="outline">Athletic outline</SelectItem><SelectItem value="clean">Clean focus</SelectItem></SelectContent></Select></div>
           </div>
           <div className="flex items-center justify-between gap-3"><Label htmlFor="video-impact-audio">Impact sound accents <span className="block text-xs font-normal text-muted-foreground">Quiet hits on cuts and closing. No music license needed.</span></Label><Switch id="video-impact-audio" checked={design.impactAudio} onCheckedChange={checked => update("impactAudio", checked)} /></div>
           <p className="text-xs leading-5 text-muted-foreground">Opening zoom, kinetic words, moving outline type and staggered cue cards. Highlights follow the story—not measured reps. Motion off also disables transitions. Sound is optional and respects mute.</p>
           <div role="radiogroup" aria-label="Video format" className="flex flex-wrap gap-2">{VIDEO_FORMATS.map((item) => <WithTip key={item.id} tip={`${item.width}×${item.height}. ${item.use}`}><button type="button" role="radio" aria-checked={design.format === item.id} onClick={() => update("format", item.id as VideoFormatId)} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold", design.format === item.id ? "border-primary bg-primary text-primary-foreground" : "hover:border-tide hover:bg-highlight")}>{item.label}</button></WithTip>)}</div>
         </Section>
 
-        <VideoWorkoutImport disabled={exporting} onImport={(copy) => { setDesign(current => ({ ...current, ...copy, recipe: "workout-spec" })); toast.success("Workout added to your story. All words are editable; programming is unchanged."); }} />
+        <VideoWorkoutImport disabled={exporting} onImport={(copy) => { update("recipe", "workout-spec"); update("headline", copy.headline); update("support", copy.support); update("kicker", copy.kicker); update("specs", copy.specs); toast.success("Workout added to your story. All words are editable; programming is unchanged."); }} />
 
         <Section step={3} title="Colour story" description="The complete generated-media palette: white and near-black, signature teal and gold, plus restrained complementary tones.">
-          <Select value={design.presetId} onValueChange={(value) => update("presetId", value as PalettePresetId)}>
+          <Select value={editorDesign.presetId} onValueChange={(value) => update("presetId", value as PalettePresetId)}>
             <SelectTrigger aria-label="Video colour story"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectGroup><SelectLabel>Light and neutral</SelectLabel>{PALETTE_PRESETS.filter((item) => item.isLight || item.id === "raw-charcoal").map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectGroup>
@@ -511,14 +529,14 @@ export default function VideoStudio() {
           <div className="flex items-center gap-3"><span aria-hidden className="flex overflow-hidden rounded-full border border-border">{[preset.ground, preset.headline, preset.support, preset.focal].map((color, index) => <span key={`${color}-${index}`} className="h-6 w-8" style={{ backgroundColor: color }} />)}</span><p className="text-xs leading-5 text-muted-foreground">{preset.description}</p></div>
         </Section>
 
-        <Section step={4} title="Words and timing" description="Trim the selected clip. Your words and branded end card run across the entire reel, not once per clip.">
+        <Section step={4} title="Words and timing" description="Trim the selected cut and edit its words, or choose Entire reel above. The branded closing appears once.">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2"><Label htmlFor="video-kicker">Small label</Label><Input id="video-kicker" value={design.kicker} maxLength={52} onChange={(event) => update("kicker", event.target.value)} placeholder="Small label" /></div>
+            <div className="space-y-2"><Label htmlFor="video-kicker">Small label</Label><Input id="video-kicker" value={editorDesign.kicker} maxLength={52} onChange={(event) => update("kicker", event.target.value)} placeholder="Small label" /></div>
             <div className="space-y-2"><Label htmlFor="video-cta">End-card action</Label><Input id="video-cta" value={design.cta} maxLength={30} onChange={(event) => update("cta", event.target.value)} placeholder="Call to action" /></div>
-            <div className="space-y-2 sm:col-span-2"><Label htmlFor="video-headline">Headline</Label><Textarea id="video-headline" rows={2} value={design.headline} maxLength={90} onChange={(event) => update("headline", event.target.value)} placeholder="Headline" /><p className="text-right text-[11px] text-muted-foreground">{design.headline.length}/90</p></div>
-            <div className="space-y-2 sm:col-span-2"><Label htmlFor="video-support">Supporting line {design.recipe === "coach-cue" && <span className="font-normal text-muted-foreground">— separate up to 3 cues with ·</span>}</Label><Textarea id="video-support" rows={2} value={design.support} maxLength={150} onChange={(event) => update("support", event.target.value)} placeholder="Supporting line" /></div>
+            <div className="space-y-2 sm:col-span-2"><Label htmlFor="video-headline">Headline</Label><Textarea id="video-headline" rows={2} value={editorDesign.headline} maxLength={90} onChange={(event) => update("headline", event.target.value)} placeholder="Headline" /><p className="text-right text-[11px] text-muted-foreground">{editorDesign.headline.length}/90</p></div>
+            <div className="space-y-2 sm:col-span-2"><Label htmlFor="video-support">Supporting line {editorDesign.recipe === "coach-cue" && <span className="font-normal text-muted-foreground">— separate up to 3 cues with ·</span>}</Label><Textarea id="video-support" rows={2} value={editorDesign.support} maxLength={150} onChange={(event) => update("support", event.target.value)} placeholder="Supporting line" /></div>
           </div>
-          {design.recipe === "workout-spec" && <div className="space-y-2"><Label htmlFor="video-specs">Workout cards — one per line, up to 3</Label><Textarea id="video-specs" rows={3} maxLength={240} value={design.specs} onChange={event => update("specs", event.target.value)} placeholder="Workout details" /><p className="text-xs text-muted-foreground">Programmed targets, not a live timer or an athlete’s measured reps.</p></div>}
+          {editorDesign.recipe === "workout-spec" && <div className="space-y-2"><Label htmlFor="video-specs">Workout cards — one per line, up to 3</Label><Textarea id="video-specs" rows={3} maxLength={240} value={editorDesign.specs} onChange={event => update("specs", event.target.value)} placeholder="Workout details" /><p className="text-xs text-muted-foreground">Programmed targets, not a live timer or an athlete’s measured reps.</p></div>}
           <div className="grid gap-4 rounded-lg bg-muted/60 p-3 sm:grid-cols-2">
             <div><div className="flex justify-between gap-2"><Label htmlFor="trim-start">Trim start</Label><span className="text-xs tabular-nums text-muted-foreground">{formatVideoTime(design.trimStart)}</span></div><input id="trim-start" type="range" min={0} max={Math.max(0, duration - Math.min(2, duration))} step={0.1} value={design.trimStart} disabled={!duration || exporting} onChange={(event) => { const start = Math.min(Number(event.target.value), design.trimEnd - Math.min(2, duration)); update("trimStart", Math.max(0, start)); if (video) video.currentTime = Math.max(0, start); }} className="mt-2 h-8 w-full accent-primary" /></div>
             <div><div className="flex justify-between gap-2"><Label htmlFor="trim-end">Trim end</Label><span className="text-xs tabular-nums text-muted-foreground">{formatVideoTime(design.trimEnd)}</span></div><input id="trim-end" type="range" min={Math.min(duration, design.trimStart + Math.min(2, duration))} max={Math.min(duration, design.trimStart + 60)} step={0.1} value={design.trimEnd} disabled={!duration || exporting} onChange={(event) => update("trimEnd", Math.min(duration, Math.max(design.trimStart + Math.min(2, duration), Number(event.target.value))))} className="mt-2 h-8 w-full accent-primary" /></div>

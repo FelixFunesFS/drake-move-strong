@@ -132,7 +132,27 @@ export function preferredVideoMimeType(): { mimeType: string; extension: "mp4" |
   return match ? { mimeType: match[0], extension: match[1] } : null;
 }
 
-export interface VideoCut { id: string; start: number; end: number; cutId?: string }
+export const CUT_DESIGN_KEYS = ["recipe", "kicker", "headline", "support", "specs", "textEffect", "overlay", "transition", "motion", "presetId"] as const;
+export type CutDesign = Pick<VideoDesign, (typeof CUT_DESIGN_KEYS)[number]>;
+export interface VideoCut { id: string; start: number; end: number; cutId?: string; design?: Partial<CutDesign> }
+
+/** Cut overrides never change the reel clock, audio or single closing. */
+export function resolveCutDesign(design: VideoDesign, cut?: VideoCut): VideoDesign {
+  return { ...design, ...cut?.design };
+}
+
+export function editCutDesign(cuts: VideoCut[], index: number, patch: Partial<CutDesign>, all = false): VideoCut[] {
+  return cuts.map((cut, i) => {
+    if (!all) return i === index ? { ...cut, design: { ...cut.design, ...patch } } : cut;
+    const overrides = { ...cut.design };
+    for (const key of Object.keys(patch)) delete overrides[key];
+    return { ...cut, design: overrides };
+  });
+}
+
+export function cutMotionTime(globalTime: number, localTime?: number) {
+  return Math.max(0, localTime ?? globalTime);
+}
 
 /** Random windows never overlap the supplied selections. Exhaustion returns fewer cuts, not duplicates. */
 export function freshVideoCuts(id: string, duration: number, count = 3, preferredLength = 5, used: VideoCut[] = [], random = Math.random): VideoCut[] {

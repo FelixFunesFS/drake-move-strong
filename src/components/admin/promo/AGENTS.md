@@ -10,10 +10,11 @@
 - Campaign kits prepare canonical tracked links, public-copy device drafts and sequential export bundles only; they never enqueue messages or publish ads, so preparing marketing cannot bypass consent or cutover.
 - Video Studio reuses `videoTypes.ts` recipes and the complete generated-media palette; `videoRenderer.ts` is the only preview/export compositor. Footage stays authentic and owner-only through `drive-video-assets`, design choices persist without Drive IDs or media, and exports never publish or message.
 
-- Video montages keep per-clip trims and a shared global clock; one renderer and recorder compose the sequence, so overlays and end cards never restart at each cut.
+- Video montages keep per-clip trims and a shared global clock; one renderer and recorder compose the sequence, so the closing stays reel-wide; kinetic entrances use cut-local time.
 - Reused video sources share one loaded resource but have independent cut IDs; release footage only after its last cut is removed and seek every occurrence before export, preventing skipped repeated moments.
 - Workout video imports read immutable published versions or the day's display-session copy, format doses through workoutProgram, and copy public programming only; imported words are editable and never write back to workouts.
 
 - Fresh cut selection excludes session-used windows and reports exhaustion; activity scanning reads bounded low-resolution frame samples locally, never claims semantic recognition, and source browsing remains an explicit manual reuse path.
 - Transition and closing options render through the same video compositor for preview and export; avoid strobe effects and keep the Kamikaze wordmark on all closings.
+- Per-cut words, palette and motion are explicit overrides resolved by `resolveCutDesign`; entire-reel edits clear that setting’s overrides, and shuffle/reorder preserve them. Addition confirmations are optional and only follow successfully loaded footage or inserted cuts.
 - Kinetic poses and chapter highlights come from deterministic `videoMotion.ts` media time; chapter progress never represents measured athlete reps. Loop closings use the actual opening composite, not invented footage; optional procedural sound accents mix into the same recorded audio track and respect mute.

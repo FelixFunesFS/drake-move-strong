@@ -1,7 +1,7 @@
 import { getPreset, withAlpha } from "@/lib/graphics/palette";
 import { GRAPHIC_FONTS } from "@/lib/graphics/fonts";
 import { chapterPosition, kineticPose, expoOut, loopBlend } from "./videoMotion";
-import { videoTransitionAmount, selectedVideoSeconds, type VideoDesign } from "./videoTypes";
+import { cutMotionTime, videoTransitionAmount, selectedVideoSeconds, type VideoDesign } from "./videoTypes";
 
 const easeOut = (value: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, value)), 3);
 
@@ -176,6 +176,7 @@ export function drawVideoFrame(
   const duration = Math.max(1, selectedVideoSeconds(design));
   const time = Math.min(duration, Math.max(0, absoluteTime - design.trimStart));
   const progress = time / duration;
+  const motionTime = cutMotionTime(time, cut?.localTime);
   const unit = Math.min(width, height) / 1080;
   const margin = Math.max(48 * unit, width * 0.075);
   const top = design.format === "vertical" ? 150 * unit : 64 * unit;
@@ -187,7 +188,7 @@ export function drawVideoFrame(
   ctx.save();
   if (design.transition === "push") ctx.translate(transition * width * 0.65 * (cut && cut.localTime < cut.length / 2 ? -1 : 1), 0);
   if (design.transition === "zoom") { ctx.translate(width / 2, height / 2); ctx.scale(1 + transition * 0.2, 1 + transition * 0.2); ctx.translate(-width / 2, -height / 2); }
-  drawSource(ctx, video, design, width, height, preset.ground, progress, design.motion ? 1 - expoOut(time / 0.5) : 0);
+  drawSource(ctx, video, design, width, height, preset.ground, progress, design.motion ? 1 - expoOut(motionTime / 0.5) : 0);
   ctx.restore();
   if (transition && design.transition === "shutter") {
     ctx.fillStyle = preset.ground; ctx.fillRect(0, 0, width, height * 0.5 * transition); ctx.fillRect(0, height * (1 - 0.5 * transition), width, height * 0.5 * transition);
@@ -220,8 +221,8 @@ export function drawVideoFrame(
 
   // A paused opening frame still communicates the design; playback retains a short kinetic settle.
   const exit = design.motion && inEndCard ? 1 - easeOut((time - (duration - endSeconds)) / 0.3) : 1;
-  const enter = (design.motion ? easeOut((time + 0.12) / 0.8) : 1) * exit;
-  const bodyEnter = (design.motion ? easeOut(time / 0.9) : 1) * exit;
+  const enter = (design.motion ? easeOut((motionTime + 0.12) / 0.8) : 1) * exit;
+  const bodyEnter = (design.motion ? easeOut(motionTime / 0.9) : 1) * exit;
   ctx.save();
   ctx.globalAlpha = enter;
   ctx.fillStyle = preset.focal;
@@ -246,7 +247,7 @@ export function drawVideoFrame(
 
   ctx.save();
   if (design.motion) ctx.translate(0, -(1 - exit) * 70 * unit);
-  const afterHeadline = drawHeadline(ctx, design.headline, margin, baseY, width - margin * 2, preset.headline, unit, exit, time, design, design.recipe === "workout-spec");
+  const afterHeadline = drawHeadline(ctx, design.headline, margin, baseY, width - margin * 2, preset.headline, unit, exit, motionTime, design, design.recipe === "workout-spec");
   ctx.save();
   ctx.globalAlpha = bodyEnter;
   ctx.fillStyle = preset.body;
@@ -261,7 +262,7 @@ export function drawVideoFrame(
     const cardHeight = 65 * unit;
     specs.forEach((line, index) => {
       const active = design.motion && index === chapter.index;
-      const reveal = kineticPose(time, 0.25 + index * 0.15, design.motion).reveal * exit;
+      const reveal = kineticPose(motionTime, 0.25 + index * 0.15, design.motion).reveal * exit;
       const y = cardY + index * (cardHeight + 10 * unit);
       ctx.save(); ctx.globalAlpha = reveal; ctx.translate((1 - reveal) * 80 * unit, 0);
       drawGlass(ctx, video, design, width, height, margin, y, width - margin * 2, cardHeight, unit, active);
@@ -279,7 +280,7 @@ export function drawVideoFrame(
   } else {
     const lines = wrapVideoText(ctx, design.support, width - margin * 2, 3);
     lines.forEach((line, index) => {
-      const pose = kineticPose(time, 0.4 + index * 0.12, design.motion);
+      const pose = kineticPose(motionTime, 0.4 + index * 0.12, design.motion);
       ctx.save(); ctx.globalAlpha = pose.reveal * exit; ctx.fillText(line, margin + (1 - pose.reveal) * 40 * unit, afterHeadline + 26 * unit + index * 38 * unit); ctx.restore();
     });
   }
