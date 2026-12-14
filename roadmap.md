@@ -1,4 +1,9 @@
-# Current request: campaign kits
+# Current request: authentic brand video studio
+- [~] Add owner-only Drive footage and local upload to Social Graphics, with three focused motion recipes and the full existing colour palette including white and near-black.
+- [ ] Add shared preview/export rendering, trim/audio controls, safe areas, local design persistence and downloadable video.
+- [ ] Verify authorization, a real Drive clip, exported playback, responsive layouts and focused tests; do not publish, message or generate synthetic footage.
+
+# Previous request: campaign kits
 - [x] Build the relocation campaign with editable copy, authentic graphics and tracked links.
 - [x] Build the evergreen two-class intro campaign using the same kit system.
 - [x] Verify downloads, editable handoff and phone/desktop usability; keep all sends and external publishing disabled.
