@@ -32,7 +32,8 @@ export interface VideoDesign {
   framing: VideoFraming;
   endCard: boolean;
   texture: boolean;
-  transition: "cut" | "dip" | "push";
+  transition: "cut" | "dip" | "push" | "zoom" | "wipe";
+  closing: "minimal" | "stamp" | "split" | "plaque";
   motion: boolean;
   specs: string;
 }
@@ -50,6 +51,7 @@ export const DEFAULT_VIDEO_DESIGN: VideoDesign = {
   endCard: true,
   texture: true,
   transition: "dip",
+  closing: "stamp",
   motion: true,
   specs: "",
 };
@@ -86,8 +88,9 @@ export function normalizeVideoDesign(input: unknown): VideoDesign {
     framing: oneOf(value.framing, ["fill", "fit"] as const, "fill"),
     endCard: typeof value.endCard === "boolean" ? value.endCard : true,
     texture: typeof value.texture === "boolean" ? value.texture : true,
-    transition: oneOf(value.transition, ["cut", "dip", "push"] as const, "dip"),
+    transition: oneOf(value.transition, ["cut", "dip", "push", "zoom", "wipe"] as const, "dip"),
     motion: typeof value.motion === "boolean" ? value.motion : true,
+    closing: oneOf(value.closing, ["minimal", "stamp", "split", "plaque"] as const, "stamp"),
     specs: text(value.specs, "", 240),
   };
 }
@@ -122,15 +125,52 @@ export function preferredVideoMimeType(): { mimeType: string; extension: "mp4" |
 
 export interface VideoCut { id: string; start: number; end: number; cutId?: string }
 
-/** Independent moments share a source ID, never a trim or resource lifecycle. */
+/** Random windows never overlap the supplied selections. Exhaustion returns fewer cuts, not duplicates. */
+export function freshVideoCuts(id: string, duration: number, count = 3, preferredLength = 5, used: VideoCut[] = [], random = Math.random): VideoCut[] {
+  const safe = Math.max(0, duration);
+  const minimum = Math.min(2, safe);
+  if (!safe) return [];
+  let gaps = [{ start: 0, end: safe }];
+  for (const cut of used.filter(cut => cut.id === id).sort((a, b) => a.start - b.start)) {
+    gaps = gaps.flatMap(gap => cut.end <= gap.start || cut.start >= gap.end ? [gap] : [
+      { start: gap.start, end: Math.max(gap.start, cut.start) },
+      { start: Math.min(gap.end, cut.end), end: gap.end },
+    ]).filter(gap => gap.end - gap.start >= minimum);
+  }
+  const result: VideoCut[] = [];
+  for (let i = 0; i < Math.min(MAX_MONTAGE_CLIPS, count); i++) {
+    const available = gaps.filter(gap => gap.end - gap.start >= minimum);
+    if (!available.length) break;
+    // Prefer roomy gaps, but vary both the start and duration on every refresh.
+    const weight = available.reduce((sum, gap) => sum + gap.end - gap.start, 0);
+    let choice = random() * weight;
+    const gap = available.find(gap => { choice -= gap.end - gap.start; return choice <= 0; }) ?? available[available.length - 1];
+    const length = Math.min(gap.end - gap.start, Math.max(minimum, preferredLength * (0.75 + random() * 0.5)));
+    const start = gap.start + random() * Math.max(0, gap.end - gap.start - length);
+    const cut = { id, cutId: crypto.randomUUID(), start, end: start + length };
+    result.push(cut);
+    gaps = gaps.flatMap(item => item !== gap ? [item] : [{ start: gap.start, end: start }, { start: cut.end, end: gap.end }]);
+  }
+  return result;
+}
+
 export function sliceVideoSource(id: string, duration: number, count = 3): VideoCut[] {
-  const safe = Math.max(0.1, duration);
-  const total = Math.min(MAX_MONTAGE_CLIPS, Math.max(1, Math.floor(count)));
-  const length = Math.min(3, safe / total);
-  return Array.from({ length: total }, (_, i) => {
-    const start = total === 1 ? 0 : (safe - length) * i / (total - 1);
-    return { id, cutId: crypto.randomUUID(), start, end: start + length };
-  });
+  return freshVideoCuts(id, duration, count, Math.min(5, duration / Math.max(1, count)));
+}
+
+/** Ranked visual activity is a suggestion, not exercise recognition or a consent check. */
+export function actionVideoCuts(id: string, duration: number, samples: { time: number; score: number }[], count: number, length: number, used: VideoCut[]): VideoCut[] {
+  const result: VideoCut[] = [];
+  if (count <= 0 || duration <= 0) return result;
+  for (const sample of [...samples].sort((a, b) => b.score - a.score)) {
+    const span = Math.min(duration, length);
+    const start = Math.max(0, Math.min(duration - span, sample.time - span / 2));
+    const cut = { id, cutId: crypto.randomUUID(), start, end: start + span };
+    if ([...used, ...result].some(other => other.id === id && cut.start < other.end && cut.end > other.start)) continue;
+    result.push(cut);
+    if (result.length >= count) break;
+  }
+  return result;
 }
 
 /** Brief ground-colour transitions, not flashing white or overlapping audio. */
@@ -139,13 +179,14 @@ export function videoTransitionAmount(localTime: number, length: number, hasPrev
   return Math.max(hasPrevious ? Math.max(0, 1 - localTime / span) : 0, hasNext ? Math.max(0, 1 - (length - localTime) / span) : 0);
 }
 export const MAX_MONTAGE_CLIPS = 8;
-/** Evenly sample short sections of long footage; editing always retains the original source. */
-export function autoVideoCuts(sources: { id: string; duration: number }[], secondsPerClip = 3): VideoCut[] {
-  return sources.slice(0, MAX_MONTAGE_CLIPS).map(({ id, duration }, index, all) => {
-    const length = Math.min(Math.max(0.1, duration), Math.max(1, secondsPerClip));
-    const start = Math.max(0, duration - length) * (all.length > 1 ? index / (all.length - 1) : 0.35);
-    return { id, start, end: start + length };
-  });
+/** Refresh all occurrences of a source together, avoiding its previous reel windows. */
+export function autoVideoCuts(sources: { id: string; duration: number }[], secondsPerClip = 5, used: VideoCut[] = []): VideoCut[] {
+  const result: VideoCut[] = [];
+  for (const source of sources.slice(0, MAX_MONTAGE_CLIPS)) {
+    const next = freshVideoCuts(source.id, source.duration, 1, secondsPerClip, [...used, ...result]);
+    if (next[0]) result.push(next[0]);
+  }
+  return result;
 }
 export function montageSeconds(cuts: VideoCut[]) { return cuts.reduce((sum, cut) => sum + Math.max(0, cut.end - cut.start), 0); }
 export function montagePosition(cuts: VideoCut[], seconds: number) {

@@ -3,7 +3,7 @@ import { PALETTE_PRESETS } from "../src/lib/graphics/palette";
 import { wrapVideoText } from "../src/components/admin/promo/videoRenderer";
 import {
   DEFAULT_VIDEO_DESIGN, VIDEO_FORMATS, VIDEO_RECIPES, clampVideoTrim, normalizeVideoDesign,
-  sliceVideoSource, videoTransitionAmount, autoVideoCuts, montageSeconds, montagePosition, pickRecipeCopy, preferredVideoMimeType, selectedVideoSeconds,
+  freshVideoCuts, actionVideoCuts, sliceVideoSource, videoTransitionAmount, autoVideoCuts, montageSeconds, montagePosition, pickRecipeCopy, preferredVideoMimeType, selectedVideoSeconds,
 } from "../src/components/admin/promo/videoTypes";
 
 
@@ -61,10 +61,12 @@ describe("Video Studio brand and editing rules", () => {
 });
 
  describe("Multi-clip reel cuts", () => {
-  it("cuts long clips to three-second moments without exceeding the original", () => {
+  it("varies cut length and position while keeping sources intact", () => {
     const cuts = autoVideoCuts([{ id: "a", duration: 120 }, { id: "b", duration: 240 }, { id: "c", duration: 1 }]);
-    expect(cuts).toEqual([{ id: "a", start: 0, end: 3 }, { id: "b", start: 118.5, end: 121.5 }, { id: "c", start: 0, end: 1 }]);
-    expect(montageSeconds(cuts)).toBe(7);
+    expect(cuts).toHaveLength(3);
+    expect(cuts[0].end - cuts[0].start).toBeGreaterThanOrEqual(3.75);
+    expect(cuts[1].end - cuts[1].start).toBeLessThanOrEqual(6.25);
+    expect(cuts[2]).toMatchObject({ id: "c", start: 0, end: 1 });
   });
   it("maps the continuous clock to the correct cut, including boundaries", () => {
     const cuts = [{ id: "a", start: 5, end: 8 }, { id: "b", start: 20, end: 23 }];
@@ -83,9 +85,10 @@ describe("Video Studio brand and editing rules", () => {
 describe("Independent moments and restrained transitions", () => {
   it("samples three distinct moments from one long source without changing it", () => {
     const cuts = sliceVideoSource("one", 120);
-    expect(cuts.map(cut => [cut.id, cut.start, cut.end])).toEqual([["one", 0, 3], ["one", 58.5, 61.5], ["one", 117, 120]]);
+    for (const cut of cuts) { expect(cut.start).toBeGreaterThanOrEqual(0); expect(cut.end).toBeLessThanOrEqual(120); }
+    for (let i = 0; i < cuts.length; i++) for (let j = i + 1; j < cuts.length; j++) expect(cuts[i].end <= cuts[j].start || cuts[j].end <= cuts[i].start).toBe(true);
     expect(new Set(cuts.map(cut => cut.cutId)).size).toBe(3);
-    expect(montagePosition(cuts, 3)?.sourceTime).toBe(58.5);
+    expect(cuts).toHaveLength(3);
   });
   it("keeps three moments inside short footage", () => {
     for (const cut of sliceVideoSource("short", 2)) {
@@ -101,5 +104,34 @@ describe("Independent moments and restrained transitions", () => {
   it("restores motion choices and defaults safely for older designs", () => {
     expect(normalizeVideoDesign({})).toMatchObject({ motion: true, transition: "dip", specs: "" });
     expect(normalizeVideoDesign({ motion: false, transition: "cut", specs: "3 × 5" })).toMatchObject({ motion: false, transition: "cut", specs: "3 × 5" });
+  });
+});
+
+
+describe("Fresh source selection", () => {
+  it("skips all used windows and does not clone a cut", () => {
+    const used = [{ id: "a", start: 0, end: 10 }, { id: "a", start: 20, end: 30 }];
+    const cuts = freshVideoCuts("a", 40, 2, 5, used, () => 0.5);
+    expect(cuts).toHaveLength(2);
+    for (const cut of cuts) for (const other of used) expect(cut.end <= other.start || cut.start >= other.end).toBe(true);
+    expect(cuts[0].start).not.toBe(cuts[1].start);
+  });
+  it("does not reproduce windows after another shuffle", () => {
+    const sources = [{ id: "a", duration: 120 }, { id: "a", duration: 120 }];
+    const first = autoVideoCuts(sources);
+    const next = autoVideoCuts(sources, 5, first);
+    expect(next).toHaveLength(2);
+    for (const cut of next) for (const other of first) expect(cut.end <= other.start || cut.start >= other.end).toBe(true);
+  });
+  it("reports exhaustion instead of repeating footage", () => {
+    expect(freshVideoCuts("a", 10, 3, 5, [{ id: "a", start: 0, end: 10 }])).toEqual([]);
+  });
+  it("ranks real-frame activity and excludes previous selections", () => {
+    const cuts = actionVideoCuts("a", 60, [{ time: 10, score: 50 }, { time: 30, score: 100 }, { time: 50, score: 20 }], 2, 6, [{ id: "a", start: 27, end: 33 }]);
+    expect(cuts.map(cut => [cut.start, cut.end])).toEqual([[7, 13], [47, 53]]);
+    expect(actionVideoCuts("a", 60, [{ time: 10, score: 5 }], 0, 5, [])).toEqual([]);
+  });
+  it("preserves distinct transitions and closings in restored designs", () => {
+    for (const transition of ["zoom", "wipe", "push", "dip", "cut"]) for (const closing of ["stamp", "split", "plaque", "minimal"]) expect(normalizeVideoDesign({ transition, closing })).toMatchObject({ transition, closing });
   });
 });

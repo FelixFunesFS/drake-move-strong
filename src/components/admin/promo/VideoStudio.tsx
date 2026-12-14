@@ -18,7 +18,7 @@ import {
   DEFAULT_VIDEO_DESIGN, VIDEO_FORMATS, VIDEO_RECIPES, formatVideoTime, getVideoFormat,
   normalizeVideoDesign, pickRecipeCopy, preferredVideoMimeType,
   autoVideoCuts, montageSeconds, montagePosition, MAX_MONTAGE_CLIPS,
-  sliceVideoSource, type VideoDesign, type VideoFormatId, type VideoRecipeId, type VideoCut,
+  freshVideoCuts, actionVideoCuts, type VideoDesign, type VideoFormatId, type VideoRecipeId, type VideoCut,
 } from "./videoTypes";
 
 const STORAGE_KEY = "drake-video-design-v1";
@@ -48,6 +48,12 @@ function seek(video: HTMLVideoElement, time: number) {
       resolve();
     }
   });
+}
+
+async function scanSeek(video: HTMLVideoElement, time: number) {
+  let timer: number;
+  try { await Promise.race([seek(video, time), new Promise<never>((_, reject) => { timer = window.setTimeout(() => reject(new Error("Scanning stalled. Browse this source to select a moment manually.")), 8000); })]); }
+  finally { window.clearTimeout(timer); }
 }
 
 interface LoadedClip { id: string; url: string; name: string; kind: "drive" | "device"; video: HTMLVideoElement; duration: number }
@@ -98,6 +104,11 @@ export default function VideoStudio() {
   const clipsRef = useRef<LoadedClip[]>([]);
   const transitioningRef = useRef(false);
   const [cuts, setCuts] = useState<VideoCut[]>([]);
+  const [cutLength, setCutLength] = useState(5);
+  const [browsingId, setBrowsingId] = useState<string | null>(null);
+  const [scanProgress, setScanProgress] = useState<number | null>(null);
+  const sourceBrowserRef = useRef<HTMLVideoElement>(null);
+  const cutHistory = useRef<VideoCut[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -122,6 +133,8 @@ export default function VideoStudio() {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const cancelExportRef = useRef(false);
   const audioRef = useRef<{ context: AudioContext; nodes: Map<HTMLVideoElement, MediaElementAudioSourceNode> } | null>(null);
+  const browsing = clips.find(clip => clip.id === browsingId);
+  const busy = exporting || scanProgress !== null;
   const preset = getPreset(design.presetId);
   const format = getVideoFormat(design.format);
   const exportSupport = preferredVideoMimeType();
@@ -186,12 +199,12 @@ export default function VideoStudio() {
 
   const addClip = (clip: LoadedClip) => {
     setClips((current) => [...current, clip]);
-    setCuts((current) => [...current, { id: clip.id, cutId: crypto.randomUUID(), start: 0, end: Math.min(3, clip.duration) }]);
+    setCuts((current) => [...current, { id: clip.id, cutId: crypto.randomUUID(), start: 0, end: Math.min(cutLength, clip.duration) }]);
     setSourceError("");
   };
   const openDriveVideo = async (file: DriveVideo) => {
     if (exporting || loadingId) return;
-    if (clips.some((clip) => clip.id === file.id)) { toast.info("Already in your reel. Edit its cut below."); return; }
+    if (clips.some((clip) => clip.id === file.id)) { setBrowsingId(file.id); clips.forEach(clip => clip.video.pause()); setPlaying(false); return; }
     if (cuts.length >= MAX_MONTAGE_CLIPS) { toast.info("Use up to 8 clips per reel. Remove one to add another."); return; }
     setLoadingId(file.id); setSourceError("");
     try { addClip(await prepareClip(await fetchDriveVideo(file.id, file.mimeType), file.id, file.name, "drive")); }
@@ -213,6 +226,7 @@ export default function VideoStudio() {
   const removeClip = (index: number) => {
     const removed = clips.find((clip) => clip.id === cuts[index]?.id);
     clips.forEach((clip) => clip.video.pause()); setPlaying(false);
+    cutHistory.current.push(...cuts);
     setCuts((current) => current.filter((_, i) => i !== index));
     const stillUsed = cuts.some((cut, i) => i !== index && cut.id === removed?.id);
     if (!stillUsed) setClips((current) => current.filter((clip) => clip !== removed)); setActiveIndex(0);
@@ -224,9 +238,46 @@ export default function VideoStudio() {
     const room = MAX_MONTAGE_CLIPS - cuts.length;
     if (!room) { toast.info("Use up to 8 cuts per reel. Remove a cut to make room."); return; }
     clips.forEach(item => item.video.pause()); setPlaying(false);
-    const moments = count === 1 ? [{ ...sourceCut, cutId: crypto.randomUUID() }] : sliceVideoSource(clip.id, clip.duration, Math.min(room, count));
+    const moments = freshVideoCuts(clip.id, clip.duration, Math.min(room, count), cutLength, [...cuts, ...cutHistory.current]);
+    insertMoments(index, moments);
+  };
+  const insertMoments = (index: number, moments: VideoCut[]) => {
+    if (!moments.length) { toast.info("No unused stretch fits. Browse the source to choose or reuse a moment yourself."); return; }
+    cutHistory.current.push(...cuts, ...moments);
+    clips.forEach(item => item.video.pause()); setPlaying(false);
     setCuts(current => [...current.slice(0, index + 1), ...moments, ...current.slice(index + 1)]);
     setActiveIndex(index + 1);
+    toast.success(`${moments.length} fresh cut${moments.length === 1 ? "" : "s"} added. Review the suggested moments.`);
+  };
+  const shuffleReel = () => {
+    const next = autoVideoCuts(cuts.map(cut => ({ id: cut.id, duration: clips.find(clip => clip.id === cut.id)!.duration })), cutLength, [...cuts, ...cutHistory.current]);
+    if (next.length !== cuts.length) { toast.info("Not enough unused footage for a full shuffle. Browse a source or add more footage."); return; }
+    cutHistory.current.push(...cuts, ...next);
+    clips.forEach(clip => clip.video.pause()); setPlaying(false); setActiveIndex(0); setCuts(next);
+  };
+  const scanSource = async () => {
+    if (!browsing || busy) return;
+    const scout = document.createElement("video"); scout.src = browsing.url; scout.muted = true; scout.preload = "auto";
+    setScanProgress(0);
+    const canvas = document.createElement("canvas"); canvas.width = 48; canvas.height = 27;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    try {
+      await new Promise<void>((resolve, reject) => { const timer = window.setTimeout(() => reject(new Error("Scanning could not load this footage. Try browsing it manually.")), 15000); scout.onloadeddata = () => { window.clearTimeout(timer); resolve(); }; scout.onerror = () => { window.clearTimeout(timer); reject(new Error("This footage could not be scanned.")); }; scout.load(); });
+      const samples: { time: number; score: number }[] = [];
+      const count = Math.min(80, Math.max(6, Math.ceil(browsing.duration / 2)));
+      for (let i = 0; i < count; i++) {
+        const time = Math.min(browsing.duration - 0.3, browsing.duration * (i + 0.5) / count);
+        await scanSeek(scout, Math.max(0, time - 0.2)); ctx!.drawImage(scout, 0, 0, 48, 27);
+        const before = ctx!.getImageData(0, 0, 48, 27).data;
+        await scanSeek(scout, Math.max(0, time)); ctx!.drawImage(scout, 0, 0, 48, 27);
+        const after = ctx!.getImageData(0, 0, 48, 27).data;
+        let score = 0; for (let pixel = 0; pixel < before.length; pixel += 4) score += Math.abs(before[pixel] - after[pixel]) + Math.abs(before[pixel + 1] - after[pixel + 1]) + Math.abs(before[pixel + 2] - after[pixel + 2]);
+        samples.push({ time, score }); setScanProgress(Math.round((i + 1) / count * 100));
+      }
+      const moments = actionVideoCuts(browsing.id, browsing.duration, samples, Math.min(3, MAX_MONTAGE_CLIPS - cuts.length), cutLength, [...cuts, ...cutHistory.current]);
+      insertMoments(activeIndex, moments);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Try browsing this footage manually."); }
+    finally { scout.pause(); scout.removeAttribute("src"); scout.load(); setScanProgress(null); }
   };
   const moveClip = (index: number, direction: number) => {
     clips.forEach((clip) => clip.video.pause()); setPlaying(false); setActiveIndex(0);
@@ -350,17 +401,18 @@ export default function VideoStudio() {
           <span className="min-w-20 text-right text-xs tabular-nums text-muted-foreground">{formatVideoTime(currentTime)} / {formatVideoTime(selectedSeconds)}</span>
         </div>
         {exporting && <div className="space-y-2" role="status" aria-live="polite"><div className="flex items-center justify-between gap-3 text-xs"><span>Rendering in real time—keep this tab open.</span><span className="font-semibold tabular-nums">{exportProgress}%</span></div><Progress value={exportProgress} className="h-2" /><Button type="button" size="sm" variant="ghost" onClick={cancelExport}><X />Cancel export</Button></div>}
-        <Button type="button" variant="gold" size="lg" className="w-full" disabled={!source || !duration || exporting || !!loadingId || !exportSupport} loading={exporting} loadingText={`Exporting ${exportProgress}%`} onClick={() => void exportVideo()}><Download />{exporting ? "Rendering video" : `Download ${exportSupport?.extension.toUpperCase() ?? "video"}`}</Button>
+        <Button type="button" variant="gold" size="lg" className="w-full" disabled={!source || !duration || busy || !!loadingId || !exportSupport} loading={exporting} loadingText={`Exporting ${exportProgress}%`} onClick={() => void exportVideo()}><Download />{exporting ? "Rendering video" : `Download ${exportSupport?.extension.toUpperCase() ?? "video"}`}</Button>
         <p className="text-xs leading-5 text-muted-foreground">Exports include your words, motion and original clip audio when allowed. Downloads run on this device and use no Lovable chat credits.</p>
       </div>
 
-      <fieldset disabled={exporting} className="min-w-0 space-y-5 rounded-xl border bg-card p-4 text-foreground shadow-card sm:p-5">
-        <Section step={1} title="Footage" description="Add up to 8 clips. Each starts with a short 3-second cut; originals are never changed.">
+      <fieldset disabled={busy} className="min-w-0 space-y-5 rounded-xl border bg-card p-4 text-foreground shadow-card sm:p-5">
+        <Section step={1} title="Footage" description="Build up to 8 cuts from any combination of sources. Choose the pace; originals stay unchanged.">
           <input ref={uploadRef} type="file" multiple aria-label="Upload video clips" accept="video/mp4,video/quicktime,video/webm,video/x-m4v,.mov,.m4v" className="hidden" onChange={(event) => { void upload(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" disabled={exporting || loadingId !== null} onClick={() => uploadRef.current?.click()}><Upload />Upload clips</Button>
             <Button type="button" size="sm" variant="ghost" loading={libraryState === "loading"} loadingText="Finding clips…" disabled={exporting} onClick={() => void loadLibrary()}><RefreshCw />Refresh Drive</Button>
           </div>
+          <div className="space-y-2"><Label htmlFor="cut-length">Suggested cut length</Label><Input id="cut-length" type="number" min={2} max={30} value={cutLength} onChange={event => setCutLength(Math.min(30, Math.max(2, Number(event.target.value) || 2)))} /><p className="text-xs text-muted-foreground">Suggested: 5 seconds. Fresh cuts vary around this length; trim any cut up to 60 seconds.</p></div>
           <div className="relative"><Search aria-hidden className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search footage" aria-label="Search Drive footage" className="pl-9" /></div>
           {libraryState === "error" && <div role="alert" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm"><p>{libraryError}</p><Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => void loadLibrary()}>Try Drive again</Button></div>}
           {libraryState === "ready" && !filteredLibrary.length && <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">No videos match this search. Upload a clip or try another name.</p>}
@@ -372,23 +424,29 @@ export default function VideoStudio() {
             </button>)}
           </div>}
           {!!cuts.length && <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Your reel · {cuts.length} clips · {formatVideoTime(totalSeconds)}</h3><Button type="button" size="sm" variant="outline" disabled={exporting} onClick={() => { clips.forEach((clip) => clip.video.pause()); setPlaying(false); setActiveIndex(0); setCuts(autoVideoCuts(cuts.map((cut) => ({ id: cut.id, duration: clips.find((clip) => clip.id === cut.id)!.duration }))).map((cut, index) => ({ ...cut, cutId: cuts[index].cutId ?? crypto.randomUUID() }))); }}>Auto-cut reel</Button></div>
-            <p className="text-xs leading-5 text-muted-foreground">Select a cut to trim it. Add another cut reuses its footage; Find 3 moments samples the beginning, middle and end—not AI highlight detection.</p>
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Your reel · {cuts.length} clips · {formatVideoTime(totalSeconds)}</h3><Button type="button" size="sm" variant="outline" disabled={busy} onClick={shuffleReel}>Shuffle fresh cuts</Button></div>
+            <p className="text-xs leading-5 text-muted-foreground">Fresh suggestions skip cuts already used during this editing session. Browse a source to watch any point or intentionally reuse footage.</p>
             {cuts.map((cut, index) => { const clip = clips.find((item) => item.id === cut.id)!; return <div key={cut.cutId ?? index} className={cn("flex min-w-0 flex-wrap items-center gap-1 rounded-lg border p-2", activeIndex === index && "border-primary bg-highlight")}>
               <button type="button" aria-pressed={activeIndex === index} disabled={exporting} onClick={() => void activate(index).catch(() => toast.error("This cut could not open. Try another moment."))} className="min-h-11 min-w-0 flex-1 basis-24 text-left"><span className="block truncate text-xs font-semibold">{index + 1}. {clip.name}</span><span className="text-xs text-muted-foreground">{formatVideoTime(cut.start)}–{formatVideoTime(cut.end)} · {formatVideoTime(cut.end - cut.start)} cut</span></button>
               <Button type="button" variant="ghost" size="icon" aria-label={`Move clip ${index + 1} earlier`} disabled={!index || exporting} onClick={() => moveClip(index, -1)}><ArrowUp className="h-4 w-4" /></Button>
               <Button type="button" variant="ghost" size="icon" aria-label={`Move clip ${index + 1} later`} disabled={index === cuts.length - 1 || exporting} onClick={() => moveClip(index, 1)}><ArrowDown className="h-4 w-4" /></Button>
               <Button type="button" variant="ghost" size="icon" aria-label={`Remove clip ${index + 1}`} disabled={exporting} onClick={() => removeClip(index)}><Trash2 className="h-4 w-4" /></Button>
-              <div className="flex w-full flex-wrap gap-2 border-t border-border/60 pt-2"><Button type="button" size="sm" variant="outline" disabled={exporting || cuts.length >= MAX_MONTAGE_CLIPS} onClick={() => addSourceCuts(index, 1)}>Add another cut</Button><Button type="button" size="sm" variant="ghost" disabled={exporting || cuts.length > MAX_MONTAGE_CLIPS - 3} onClick={() => addSourceCuts(index, 3)}>Find 3 moments</Button></div>
+              <div className="flex w-full flex-wrap gap-2 border-t border-border/60 pt-2"><Button type="button" size="sm" variant="outline" disabled={exporting || cuts.length >= MAX_MONTAGE_CLIPS} onClick={() => addSourceCuts(index, 1)}>Add another cut</Button><Button type="button" size="sm" variant="ghost" disabled={exporting || cuts.length > MAX_MONTAGE_CLIPS - 3} onClick={() => addSourceCuts(index, 3)}>Find 3 moments</Button><Button type="button" size="sm" variant="ghost" onClick={() => { clips.forEach(item => item.video.pause()); setPlaying(false); setBrowsingId(clip.id); }}>Browse source</Button></div>
             </div>; })}
+          </div>}
+          {browsing && <div className="space-y-3 rounded-lg border border-primary/40 bg-highlight/40 p-3">
+            <div className="flex items-center justify-between gap-2"><h3 className="min-w-0 truncate text-sm font-semibold">Browse original · {browsing.name}</h3><Button type="button" size="icon" variant="ghost" aria-label="Close source browser" onClick={() => setBrowsingId(null)}><X /></Button></div>
+            <video key={browsing.id} ref={sourceBrowserRef} src={browsing.url} controls muted playsInline preload="auto" aria-label="Original footage browser" className="max-h-72 w-full rounded-lg bg-drake-dark" />
+            <p className="text-xs leading-5 text-muted-foreground">Watch and scrub the entire original, then add the moment you want. Scan looks for visual movement—not named exercises or guaranteed best reps. Camera movement can also score highly.</p>
+            <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" disabled={cuts.length >= MAX_MONTAGE_CLIPS} onClick={() => { const start = Math.max(0, Math.min(browsing.duration - Math.min(2, browsing.duration), sourceBrowserRef.current?.currentTime ?? 0)); sourceBrowserRef.current?.pause(); insertMoments(activeIndex, [{ id: browsing.id, cutId: crypto.randomUUID(), start, end: Math.min(browsing.duration, start + cutLength) }]); }}>Add cut at playhead</Button><Button type="button" size="sm" variant="outline" loading={scanProgress !== null} loadingText={`Scanning ${scanProgress}%`} disabled={cuts.length >= MAX_MONTAGE_CLIPS} onClick={() => void scanSource()}>Find action moments</Button></div>
           </div>}
           <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />Owner-only access. The design is remembered on this device; private footage and Drive identifiers are not saved.</p>
         </Section>
 
         <Section step={2} title="Motion recipe" description="Focused compositions, plus a saved-workout showcase. No endless template library.">
           <div className="grid gap-2 sm:grid-cols-2">{VIDEO_RECIPES.map((recipe) => <button key={recipe.id} type="button" aria-pressed={design.recipe === recipe.id} onClick={() => chooseRecipe(recipe.id)} className={cn("rounded-lg border p-3 text-left transition-colors", design.recipe === recipe.id ? "border-primary bg-highlight ring-1 ring-primary/30" : "hover:border-tide hover:bg-highlight/60")}><span className="flex items-center justify-between gap-2 text-xs font-semibold">{recipe.name}{design.recipe === recipe.id && <Check className="h-4 w-4 text-primary" />}</span><span className="mt-1 block text-[11px] leading-4 text-muted-foreground">{recipe.description}</span></button>)}</div>
-          <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label>Between cuts</Label><Select value={design.transition} onValueChange={value => update("transition", value as VideoDesign["transition"])} disabled={exporting}><SelectTrigger aria-label="Between cuts"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cut">Clean cut</SelectItem><SelectItem value="dip">Ink dip</SelectItem><SelectItem value="push">Quick push</SelectItem></SelectContent></Select></div><div className="flex items-center justify-between gap-3"><Label htmlFor="video-motion">Animated graphics</Label><Switch id="video-motion" checked={design.motion} disabled={exporting} onCheckedChange={checked => update("motion", checked)} /></div></div>
-          <p className="text-xs leading-5 text-muted-foreground">Staggered fly-ins, moving accent rules, a gentle footage push and an exit into your end card. Turn motion off for a quieter story.</p>
+          <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label>Between cuts</Label><Select value={design.transition} onValueChange={value => update("transition", value as VideoDesign["transition"])} disabled={exporting}><SelectTrigger aria-label="Between cuts"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cut">Clean cut</SelectItem><SelectItem value="dip">Ink dip</SelectItem><SelectItem value="push">Whip slide</SelectItem><SelectItem value="zoom">Zoom punch</SelectItem><SelectItem value="wipe">Colour sweep</SelectItem></SelectContent></Select></div><div className="flex items-center justify-between gap-3"><Label htmlFor="video-motion">Animated graphics</Label><Switch id="video-motion" checked={design.motion} disabled={exporting} onCheckedChange={checked => update("motion", checked)} /></div></div>
+          <p className="text-xs leading-5 text-muted-foreground">Staggered fly-ins, whip slides, zoom punches and colour sweeps—without strobe flashes. Choose a distinct closing below. Turn motion off for a quieter story.</p>
           <div role="radiogroup" aria-label="Video format" className="flex flex-wrap gap-2">{VIDEO_FORMATS.map((item) => <WithTip key={item.id} tip={`${item.width}×${item.height}. ${item.use}`}><button type="button" role="radio" aria-checked={design.format === item.id} onClick={() => update("format", item.id as VideoFormatId)} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold", design.format === item.id ? "border-primary bg-primary text-primary-foreground" : "hover:border-tide hover:bg-highlight")}>{item.label}</button></WithTip>)}</div>
         </Section>
 
@@ -417,6 +475,7 @@ export default function VideoStudio() {
             <div><div className="flex justify-between gap-2"><Label htmlFor="trim-start">Trim start</Label><span className="text-xs tabular-nums text-muted-foreground">{formatVideoTime(design.trimStart)}</span></div><input id="trim-start" type="range" min={0} max={Math.max(0, duration - Math.min(2, duration))} step={0.1} value={design.trimStart} disabled={!duration || exporting} onChange={(event) => { const start = Math.min(Number(event.target.value), design.trimEnd - Math.min(2, duration)); update("trimStart", Math.max(0, start)); if (video) video.currentTime = Math.max(0, start); }} className="mt-2 h-8 w-full accent-primary" /></div>
             <div><div className="flex justify-between gap-2"><Label htmlFor="trim-end">Trim end</Label><span className="text-xs tabular-nums text-muted-foreground">{formatVideoTime(design.trimEnd)}</span></div><input id="trim-end" type="range" min={Math.min(duration, design.trimStart + Math.min(2, duration))} max={Math.min(duration, design.trimStart + 60)} step={0.1} value={design.trimEnd} disabled={!duration || exporting} onChange={(event) => update("trimEnd", Math.min(duration, Math.max(design.trimStart + Math.min(2, duration), Number(event.target.value))))} className="mt-2 h-8 w-full accent-primary" /></div>
           </div>
+          <div className="space-y-2"><Label>Closing style</Label><Select value={design.closing} onValueChange={value => update("closing", value as VideoDesign["closing"])}><SelectTrigger aria-label="Closing style"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="stamp">Action stamp</SelectItem><SelectItem value="split">Kinetic split</SelectItem><SelectItem value="plaque">Editorial plaque</SelectItem><SelectItem value="minimal">Classic minimal</SelectItem></SelectContent></Select><p className="text-xs text-muted-foreground">Appears once at the end of your reel when Branded end card is on.</p></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex items-center justify-between gap-3"><Label htmlFor="video-framing">Fill the frame</Label><Switch id="video-framing" checked={design.framing === "fill"} onCheckedChange={(checked) => update("framing", checked ? "fill" : "fit")} /></div>
             <div className="flex items-center justify-between gap-3"><Label htmlFor="video-end-card">Branded end card</Label><Switch id="video-end-card" checked={design.endCard} onCheckedChange={(checked) => update("endCard", checked)} /></div>

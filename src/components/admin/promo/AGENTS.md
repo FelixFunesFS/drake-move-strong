@@ -12,3 +12,6 @@
 - Video montages keep per-clip trims and a shared global clock; one renderer and recorder compose the sequence, so overlays and end cards never restart at each cut.
 - Reused video sources share one loaded resource but have independent cut IDs; release footage only after its last cut is removed and seek every occurrence before export, preventing skipped repeated moments.
 - Workout video imports read immutable published versions or the day's display-session copy, format doses through workoutProgram, and copy public programming only; imported words are editable and never write back to workouts.
+
+- Fresh cut selection excludes session-used windows and reports exhaustion; activity scanning reads bounded low-resolution frame samples locally, never claims semantic recognition, and source browsing remains an explicit manual reuse path.
+- Transition and closing options render through the same video compositor for preview and export; avoid strobe effects and keep the Kamikaze wordmark on all closings.

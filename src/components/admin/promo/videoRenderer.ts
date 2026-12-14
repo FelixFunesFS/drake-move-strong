@@ -78,12 +78,32 @@ function drawHeadline(ctx: CanvasRenderingContext2D, text: string, x: number, y:
   return y + offset + lines.length * size * 0.98;
 }
 
-function drawEndCard(ctx: CanvasRenderingContext2D, design: VideoDesign, width: number, height: number, unit: number, enter: number) {
+function drawEndCard(ctx: CanvasRenderingContext2D, design: VideoDesign, width: number, height: number, unit: number, enter: number, video: HTMLVideoElement | null) {
   const preset = getPreset(design.presetId);
   ctx.save();
   ctx.globalAlpha = enter;
-  ctx.fillStyle = preset.ground;
-  ctx.fillRect(0, 0, width, height);
+  const stamp = design.closing === "stamp";
+  const split = design.closing === "split";
+  const plaque = design.closing === "plaque";
+  if (stamp) {
+    ctx.fillStyle = withAlpha(preset.ground, 0.82); ctx.fillRect(0, 0, width, height);
+    ctx.translate(width / 2, height / 2);
+    const scale = design.motion ? 1 + (1 - enter) * 0.22 : 1;
+    ctx.scale(scale, scale); ctx.translate(-width / 2, -height / 2);
+    ctx.strokeStyle = preset.focal; ctx.lineWidth = 3 * unit;
+    ctx.strokeRect(width * 0.08, height * 0.32, width * 0.84, height * 0.34);
+  } else if (split) {
+    drawSource(ctx, video, design, width, height * 0.42, preset.ground, 0);
+    ctx.translate(0, design.motion ? (1 - enter) * height * 0.18 : 0);
+    ctx.fillStyle = preset.ground; ctx.fillRect(0, height * 0.42, width, height * 0.58);
+    ctx.translate(0, height * 0.11);
+  } else {
+    ctx.fillStyle = preset.ground; ctx.fillRect(0, 0, width, height);
+    if (plaque) {
+      ctx.fillStyle = preset.surface; roundedRect(ctx, width * 0.07, height * 0.29, width * 0.86, height * 0.42, 16 * unit); ctx.fill();
+      ctx.fillStyle = preset.focal; ctx.fillRect(width * 0.07, height * 0.29, 8 * unit, height * 0.42);
+    }
+  }
   ctx.fillStyle = preset.focal;
   ctx.fillRect(width * 0.12, height * 0.39 - 12 * unit, 56 * unit * enter, 5 * unit);
   ctx.fillStyle = preset.headline;
@@ -105,7 +125,8 @@ function drawEndCard(ctx: CanvasRenderingContext2D, design: VideoDesign, width: 
   }
   ctx.font = `400 ${22 * unit}px ${GRAPHIC_FONTS.text}`;
   ctx.fillStyle = preset.body;
-  ctx.fillText("drake.fitness  ·  Sign up and show up", width / 2, height * 0.61);
+  ctx.fillText(split ? "@drakefitnesschs · drake.fitness" : "drake.fitness  ·  Sign up and show up", width / 2, height * 0.61);
+  if (plaque) { ctx.font = `400 ${18 * unit}px ${GRAPHIC_FONTS.text}`; ctx.fillText("95 Tall Oak Ave · Charleston, SC", width / 2, height * 0.66); }
   ctx.restore();
 }
 
@@ -133,10 +154,14 @@ export function drawVideoFrame(
   ctx.clearRect(0, 0, width, height);
   const transition = cut && design.transition !== "cut" ? videoTransitionAmount(cut.localTime, cut.length, cut.hasPrevious, cut.hasNext) : 0;
   ctx.save();
-  if (design.transition === "push") ctx.translate(transition * width * 0.055, 0);
+  if (design.transition === "push") ctx.translate(transition * width * 0.22 * (cut && cut.localTime < cut.length / 2 ? -1 : 1), 0);
+  if (design.transition === "zoom") { ctx.translate(width / 2, height / 2); ctx.scale(1 + transition * 0.2, 1 + transition * 0.2); ctx.translate(-width / 2, -height / 2); }
   drawSource(ctx, video, design, width, height, preset.ground, progress);
   ctx.restore();
-  if (transition) { ctx.fillStyle = withAlpha(preset.ground, transition * 0.92); ctx.fillRect(0, 0, width, height); }
+  if (transition && design.transition === "wipe") {
+    ctx.fillStyle = preset.focal; const sweep = width * transition;
+    ctx.fillRect(cut && cut.localTime < cut.length / 2 ? width - sweep : 0, 0, sweep, height);
+  } else if (transition) { ctx.fillStyle = withAlpha(preset.ground, transition * (design.transition === "dip" ? 0.92 : 0.3)); ctx.fillRect(0, 0, width, height); }
   drawGroundFade(ctx, width, height, preset.ground);
 
   if (design.texture && !inEndCard) {
@@ -223,7 +248,7 @@ export function drawVideoFrame(
     ctx.fillStyle = preset.focal;
     ctx.fillRect(0, height - 7 * unit, width * progress, 7 * unit);
   }
-  if (design.endCard) drawEndCard(ctx, design, width, height, unit, inEndCard ? (design.motion ? easeOut((time - (duration - endSeconds)) / 0.35) : 1) : 0);
+  if (design.endCard) drawEndCard(ctx, design, width, height, unit, inEndCard ? (design.motion ? easeOut((time - (duration - endSeconds)) / 0.35) : 1) : 0, video);
 
   if (showSafeZones && design.format === "vertical") {
     ctx.save();
