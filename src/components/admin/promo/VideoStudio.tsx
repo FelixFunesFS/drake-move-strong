@@ -13,6 +13,7 @@ import { PALETTE_PRESETS, getPreset, type PalettePresetId } from "@/lib/graphics
 import { cn } from "@/lib/utils";
 import { fetchDriveVideo, listDriveVideos, type DriveVideo } from "./driveVideoClient";
 import { installGraphicFonts } from "@/lib/graphics/fonts";
+import { DRIVE_SIZE_MESSAGE, exceedsDriveVideoLimit, MAX_LOCAL_VIDEO_BYTES } from "./videoLimits";
 import { VideoImpactAudio } from "./videoImpactAudio";
 import { VideoCanvas } from "./VideoCanvas";
 import { VideoWorkoutImport } from "./VideoWorkoutImport";
@@ -24,7 +25,7 @@ import {
 } from "./videoTypes";
 
 const STORAGE_KEY = "drake-video-design-v1";
-const MAX_LOCAL_BYTES = 250 * 1024 * 1024;
+const MAX_LOCAL_BYTES = MAX_LOCAL_VIDEO_BYTES;
 
 function savedDesign(): VideoDesign {
   try { return normalizeVideoDesign(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") ?? DEFAULT_VIDEO_DESIGN); }
@@ -132,6 +133,7 @@ export default function VideoStudio() {
   const [query, setQuery] = useState("");
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [sourceError, setSourceError] = useState("");
+  const [oversizedDriveId, setOversizedDriveId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -219,15 +221,18 @@ export default function VideoStudio() {
     setClips((current) => [...current, clip]);
     setCuts((current) => [...current, { id: clip.id, cutId: crypto.randomUUID(), start: 0, end: Math.min(cutLength, clip.duration) }]);
     setSourceError("");
+    setOversizedDriveId(null);
     if (notifyAdded) toast.success(`Added “${clip.name}” to your reel.`);
   };
   const openDriveVideo = async (file: DriveVideo) => {
     if (exporting || loadingId) return;
     if (clips.some((clip) => clip.id === file.id)) { setBrowsingId(file.id); clips.forEach(clip => clip.video.pause()); setPlaying(false); return; }
     if (cuts.length >= MAX_MONTAGE_CLIPS) { toast.info("Use up to 8 clips per reel. Remove one to add another."); return; }
+    if (exceedsDriveVideoLimit(file.size)) { setSourceError(DRIVE_SIZE_MESSAGE); setOversizedDriveId(file.id); return; }
+    setOversizedDriveId(null);
     setLoadingId(file.id); setSourceError("");
     try { addClip(await prepareClip(await fetchDriveVideo(file.id, file.mimeType), file.id, file.name, "drive")); }
-    catch (error) { const message = error instanceof Error ? error.message : "The clip could not be loaded."; setSourceError(message); toast.error(message); }
+    catch (error) { const message = error instanceof Error ? error.message : "The clip could not be loaded."; setSourceError(message); if (/over 200 MB/i.test(message)) setOversizedDriveId(file.id); toast.error(message); }
     finally { setLoadingId(null); }
   };
   const upload = async (files: File[]) => {
@@ -446,7 +451,7 @@ export default function VideoStudio() {
           <p className="truncate text-sm font-semibold" title={sourceLabel}>{sourceLabel}</p>
           <p className="mt-1 text-xs text-muted-foreground">{source ? `${format.width}×${format.height} · ${formatVideoTime(selectedSeconds)} selected · ${exportSupport ? `${exportSupport.extension.toUpperCase()} export on this browser` : "Export not supported"}` : "Choose Drive footage or upload a short clip to begin."}</p>
         </div>
-        {sourceError && <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-foreground">{sourceError}</p>}
+        {sourceError && <div role="alert" className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-foreground"><p>{oversizedDriveId ? DRIVE_SIZE_MESSAGE : sourceError}</p>{oversizedDriveId && <div className="flex flex-wrap gap-2"><Button asChild variant="outline" size="sm"><a href={`https://drive.google.com/file/d/${encodeURIComponent(oversizedDriveId)}/view`} target="_blank" rel="noopener noreferrer">Open original in Google Drive</a></Button><Button type="button" variant="outline" size="sm" disabled={busy || loadingId !== null} onClick={() => uploadRef.current?.click()}>Upload smaller copy</Button></div>}</div>}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="icon" aria-label={playing ? "Pause preview" : "Play preview"} disabled={!source || !duration || exporting} onClick={() => void togglePlayback()}>{playing ? <Pause /> : <Play />}</Button>
           <Button type="button" variant="ghost" size="icon" aria-label={design.muted ? "Unmute clip audio" : "Mute clip audio"} disabled={!source || exporting} onClick={() => update("muted", !design.muted)}>{design.muted ? <VolumeX /> : <Volume2 />}</Button>
@@ -467,6 +472,7 @@ export default function VideoStudio() {
           </div>
           <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={notifyAdded} onChange={event => setNotifyAdded(event.target.checked)} className="h-4 w-4 accent-primary" />Show confirmation when a clip is added</label>
           <div className="space-y-2"><Label htmlFor="cut-length">Suggested cut length</Label><Input id="cut-length" type="number" min={2} max={30} value={cutLength} onChange={event => setCutLength(Math.min(30, Math.max(2, Number(event.target.value) || 2)))} /><p className="text-xs text-muted-foreground">Suggested: 5 seconds. Fresh cuts vary around this length; trim any cut up to 60 seconds.</p></div>
+          <p className="text-xs leading-5 text-muted-foreground">Drive imports: up to 200 MB per original. Device uploads: up to 250 MB. Larger originals need a compressed copy before editing.</p>
           <div className="relative"><Search aria-hidden className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search footage" aria-label="Search Drive footage" className="pl-9" /></div>
           {libraryState === "error" && <div role="alert" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm"><p>{libraryError}</p><Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => void loadLibrary()}>Try Drive again</Button></div>}
           {libraryState === "ready" && !filteredLibrary.length && <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">No videos match this search. Upload a clip or try another name.</p>}
@@ -474,7 +480,7 @@ export default function VideoStudio() {
           {!!filteredLibrary.length && <div className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
             {filteredLibrary.map((file) => <button key={file.id} type="button" aria-pressed={clips.some((clip) => clip.id === file.id)} disabled={exporting || loadingId !== null} onClick={() => void openDriveVideo(file)} className={cn("group flex min-w-0 items-center gap-3 rounded-lg border p-2 text-left transition-colors hover:border-tide hover:bg-highlight", clips.some((clip) => clip.id === file.id) && "border-primary bg-highlight")}>
               <span className="relative h-20 w-16 shrink-0 overflow-hidden rounded-md bg-muted"><Film className="absolute inset-0 m-auto h-6 w-6 text-muted-foreground" />{file.thumbnailLink && <img src={file.thumbnailLink} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} />}<span className="absolute bottom-1 right-1 rounded bg-drake-dark/85 px-1 text-[10px] text-drake-light">{formatVideoTime(file.durationMs / 1000)}</span></span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold" title={file.name}>{loadingId === file.id ? "Loading clip…" : file.name}</span><span className="mt-1 block truncate text-[11px] text-muted-foreground" title={file.folderPath}>{file.folderPath}</span><span className="mt-1 block text-[11px] text-muted-foreground">{file.width && file.height ? `${file.width}×${file.height} · ` : ""}{(file.size / 1024 / 1024).toFixed(1)} MB</span></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold" title={file.name}>{loadingId === file.id ? "Loading clip…" : file.name}</span><span className="mt-1 block truncate text-[11px] text-muted-foreground" title={file.folderPath}>{file.folderPath}</span><span className="mt-1 block text-[11px] text-muted-foreground">{file.width && file.height ? `${file.width}×${file.height} · ` : ""}{(file.size / 1024 / 1024).toFixed(1)} MB</span>{exceedsDriveVideoLimit(file.size) && <span className="mt-1 block text-[11px] font-semibold text-foreground">Over Drive limit · view upload options</span>}</span>
             </button>)}
           </div>}
           {!!cuts.length && <div className="space-y-2">
