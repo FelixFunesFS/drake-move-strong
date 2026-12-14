@@ -1,24 +1,26 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Megaphone, PenLine, Sparkles } from 'lucide-react';
+import { Clapperboard, Megaphone, PenLine, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { WithTip } from '@/components/ui/info-tip';
 import { usePromoDeck } from '@/components/admin/promo/deck';
 import { PromoStudio } from '@/components/admin/promo/PromoStudio';
 
-// The two writing tools load only when opened, so the design studio opens quickly.
+// Creation tools load only when opened, so the design studio opens quickly.
 const ContentPackageTab = lazy(() => import('@/components/admin/promo/ContentPackageTab'));
 const CaptionWriterTab = lazy(() => import('@/components/admin/promo/CaptionWriterTab'));
 const CampaignKitsTab = lazy(() => import('@/components/admin/promo/CampaignKitsTab'));
+const VideoStudio = lazy(() => import('@/components/admin/promo/VideoStudio'));
 
-const TABS = ['design', 'campaigns', 'packages', 'captions'] as const;
+const TABS = ['design', 'video', 'campaigns', 'packages', 'captions'] as const;
 type TabId = (typeof TABS)[number];
 
 const STEPS = ['Pick a layout and size', 'Choose colours and a studio photo', 'Edit the words, then download or get a link'];
 
 const INTRO: Record<TabId, string> = {
   design: 'Branded images for posts, stories, carousels, emails and link previews.',
+  video: 'Turn real studio footage into branded Reels, Stories and posts.',
   campaigns: 'Move announcement and free-intro campaigns, ready for review.',
   packages: 'Your campaign graphics and captions, ready to review.',
   captions: 'Turn a blog post, a YouTube video or your own notes into captions written for each network.',
@@ -40,7 +42,7 @@ export default function SocialGraphics() {
   // The design lives here so it survives a visit to the other tabs and back.
   const deck = usePromoDeck();
   // A writing tab stays in place once opened, so generated posts are still there after a look at Design.
-  const [opened, setOpened] = useState<Record<TabId, boolean>>({ design: true, campaigns: tab === 'campaigns', packages: tab === 'packages', captions: tab === 'captions' });
+  const [opened, setOpened] = useState<Record<TabId, boolean>>({ design: true, video: tab === 'video', campaigns: tab === 'campaigns', packages: tab === 'packages', captions: tab === 'captions' });
   useEffect(() => {
     setOpened((current) => (current[tab] ? current : { ...current, [tab]: true }));
   }, [tab]);
@@ -69,6 +71,9 @@ export default function SocialGraphics() {
           <WithTip tip="Build the image: layout, colours, photo and words.">
             <TabsTrigger value="design">Design</TabsTrigger>
           </WithTip>
+          <WithTip tip="Create a branded Reel, Story or post from real Drive footage. Trim, add motion and words, then download.">
+            <TabsTrigger value="video" className="gap-1.5"><Clapperboard className="h-3.5 w-3.5" />Video</TabsTrigger>
+          </WithTip>
           <WithTip tip="Two complete draft campaigns with graphics, captions and tracked links.">
             <TabsTrigger value="campaigns" className="gap-1.5"><Megaphone className="h-3.5 w-3.5" />Campaign kits</TabsTrigger>
           </WithTip>
@@ -82,6 +87,13 @@ export default function SocialGraphics() {
         <TabsContent value="design" className="mt-4">
           <PromoStudio deck={deck} />
         </TabsContent>
+        {opened.video && (
+          <TabsContent value="video" className="mt-4">
+            <Suspense fallback={<TabLoading />}>
+              <VideoStudio />
+            </Suspense>
+          </TabsContent>
+        )}
         {opened.campaigns && (
           <TabsContent value="campaigns" forceMount className="mt-4 data-[state=inactive]:hidden">
             <Suspense fallback={<TabLoading />}>

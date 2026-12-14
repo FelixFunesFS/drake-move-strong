@@ -1,7 +1,8 @@
 # Current request: authentic brand video studio
-- [~] Add owner-only Drive footage and local upload to Social Graphics, with three focused motion recipes and the full existing colour palette including white and near-black.
-- [ ] Add shared preview/export rendering, trim/audio controls, safe areas, local design persistence and downloadable video.
-- [ ] Verify authorization, a real Drive clip, exported playback, responsive layouts and focused tests; do not publish, message or generate synthetic footage.
+- [x] Added the supplied Drive folder recursively (50 real clips found) and local upload to Social Graphics, with three focused motion recipes and every existing colour story including white and near-black.
+- [x] Added one shared preview/export renderer, kinetic overlays, trim/audio controls, safe areas, local design persistence and branded end cards; no synthetic footage or automatic publishing.
+- [x] Verified anonymous 401 rejection, signed-in owner list/media, real 1080×1920 exports with original audio, exact 3-second trim, local upload, persisted copy and 320/390/768/desktop layouts without overflow; 15 focused tests, targeted lint, types and preview build pass.
+- [!] Chromium downloads valid VP9/Opus WebM because its claimed MP4 output actually contained WebM codecs. Safari selects H.264/AAC MP4 first, but Safari export still needs a physical/browser check. No social account publishing or messaging is enabled.
 
 # Previous request: campaign kits
 - [x] Build the relocation campaign with editable copy, authentic graphics and tracked links.

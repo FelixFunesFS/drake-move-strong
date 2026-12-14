@@ -7,3 +7,4 @@
 
 - Social package graphics, exports and editor handoff share `packageDesign.ts` and `PromoCanvas`; curated refreshes change presentation only, so captions and real studio photos never drift or require another AI call. ZIP exports render sequentially to bound memory.
 - Campaign kits prepare canonical tracked links, public-copy device drafts and sequential export bundles only; they never enqueue messages or publish ads, so preparing marketing cannot bypass consent or cutover.
+- Video Studio reuses `videoTypes.ts` recipes and the complete generated-media palette; `videoRenderer.ts` is the only preview/export compositor. Footage stays authentic and owner-only through `drive-video-assets`, design choices persist without Drive IDs or media, and exports never publish or message.
