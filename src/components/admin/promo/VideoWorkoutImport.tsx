@@ -11,7 +11,7 @@ import { workoutVideoCopy } from "./workoutVideo";
 
 type Option = { id: string; label: string; today: boolean; content: ProgramContent };
 
-export function VideoWorkoutImport({ disabled, onImport }: { disabled: boolean; onImport: (copy: ReturnType<typeof workoutVideoCopy>) => void }) {
+export function VideoWorkoutImport({ disabled, activeWorkout, onRemove, onImport }: { disabled: boolean; activeWorkout?: string; onRemove: () => void; onImport: (copy: ReturnType<typeof workoutVideoCopy>) => void }) {
   const today = studioDateKey(new Date());
   const [selected, setSelected] = useState("");
   const [stepId, setStepId] = useState("");
@@ -62,13 +62,14 @@ export function VideoWorkoutImport({ disabled, onImport }: { disabled: boolean; 
   const chosen = steps.find(item => item.step.id === stepId)?.step;
   return <section className="space-y-3 border-b border-border pb-5">
     <div className="flex items-start gap-3"><Dumbbell className="mt-1 h-5 w-5 shrink-0 text-primary" /><div><h2 className="text-sm font-semibold">Showcase a workout</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Today’s class programming or a saved published workout. Choose the movement that matches your footage.</p></div></div>
+    {activeWorkout && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-highlight/50 p-3"><p className="min-w-0 break-words text-xs font-semibold">Active workout: {activeWorkout}</p><Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => { setSelected(""); setStepId(""); onRemove(); }}>Remove workout</Button></div>}
     {workouts.isPending ? <p role="status" className="text-xs text-muted-foreground">Finding saved workouts…</p> : workouts.isError ? <div role="alert"><p className="text-xs text-muted-foreground">{workouts.error.message}</p><Button type="button" variant="ghost" size="sm" onClick={() => void workouts.refetch()}><RefreshCw />Try workouts again</Button></div> : !workouts.data?.length ? <p className="text-xs text-muted-foreground">No published workouts are available yet. Publish one in Workouts, then refresh here.</p> : <>
       {!workouts.data.some(item => item.today) && <p className="text-xs text-muted-foreground">No workout is linked to today’s classes yet. You can use a saved workout below.</p>}
       <div className="space-y-2"><Label>Saved workout</Label><Select value={selected} disabled={disabled} onValueChange={value => { setSelected(value); setStepId(""); }}><SelectTrigger aria-label="Saved workout"><SelectValue placeholder="Choose a workout" /></SelectTrigger><SelectContent>{workouts.data.map(item => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}</SelectContent></Select></div>
       {!!steps.length && <div className="space-y-2"><Label>Movement or complex</Label><Select value={stepId} disabled={disabled} onValueChange={setStepId}><SelectTrigger aria-label="Movement or complex"><SelectValue placeholder="Choose what to showcase" /></SelectTrigger><SelectContent>{steps.map(({ step, block }) => <SelectItem key={step.id} value={step.id}>{block} · {step.name}</SelectItem>)}</SelectContent></Select></div>}
       <Button type="button" size="sm" variant="outline" disabled={!chosen || disabled} onClick={() => chosen && onImport(workoutVideoCopy(chosen))}>Use workout in video</Button>
     </>}
-    <p className="text-xs leading-5 text-muted-foreground">Import replaces the headline and workout cards only. Review them before posting; no member details or coach notes are copied.</p>
+    <p className="text-xs leading-5 text-muted-foreground">Import replaces the workout words. Remove workout restores your previous words. Review them before posting; no member details or coach notes are copied.</p>
     <Button type="button" variant="ghost" size="sm" disabled={disabled || workouts.isFetching} onClick={() => void workouts.refetch()}>Refresh workouts</Button>
   </section>;
 }

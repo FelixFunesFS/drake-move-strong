@@ -19,7 +19,7 @@ import { VideoCanvas } from "./VideoCanvas";
 import { VideoWorkoutImport } from "./VideoWorkoutImport";
 import {
   DEFAULT_VIDEO_DESIGN, VIDEO_FORMATS, VIDEO_RECIPES, formatVideoTime, getVideoFormat,
-  normalizeVideoDesign, pickRecipeCopy, preferredVideoMimeType, randomizeVideoEffects,
+  normalizeVideoDesign, importVideoWorkout, removeVideoWorkout, pickRecipeCopy, preferredVideoMimeType, randomizeVideoEffects,
   autoVideoCuts, montageSeconds, montagePosition, MAX_MONTAGE_CLIPS,
   CUT_DESIGN_KEYS, resolveCutDesign, editCutDesign, freshVideoCuts, actionVideoCuts, type CutDesign, type VideoDesign, type VideoFormatId, type VideoRecipeId, type VideoCut,
 } from "./videoTypes";
@@ -158,6 +158,23 @@ export default function VideoStudio() {
       video?.pause(); setPlaying(false);
       setCuts((current) => current.map((cut, index) => index === activeIndex ? { ...cut, [key === "trimStart" ? "start" : "end"]: Number(value) } : cut));
     }
+  };
+
+  const patchWords = (patch: Partial<CutDesign>) => {
+    if (cuts.length) setCuts(current => editCutDesign(current, activeIndex, patch, editScope === "all"));
+    if (!cuts.length || editScope === "all") setDesign(current => ({ ...current, ...patch }));
+  };
+  const removeWorkout = () => {
+    const previousDesign = design; const previousCuts = cuts;
+    // Each cut restores its own pre-import words when the whole reel is selected.
+    if (editScope === "all" && cuts.length) {
+      setCuts(current => current.map(cut => {
+        const resolved = resolveCutDesign(design, cut);
+        return resolved.recipe === "workout-spec" || resolved.workoutBase ? { ...cut, design: { ...cut.design, ...removeVideoWorkout(resolved) } } : cut;
+      }));
+      setDesign(current => current.recipe === "workout-spec" || current.workoutBase ? { ...current, ...removeVideoWorkout(current) } : current);
+    } else patchWords(removeVideoWorkout(editorDesign));
+    toast.success("Workout removed. Clips, trims and effects are unchanged.", { duration: 8000, action: { label: "Undo", onClick: () => { setDesign(previousDesign); setCuts(previousCuts); } } });
   };
 
   const loadLibrary = useCallback(async () => {
@@ -527,12 +544,22 @@ export default function VideoStudio() {
             <div className="space-y-2"><Label>Headline motion</Label><Select value={editorDesign.textEffect} onValueChange={value => update("textEffect", value as VideoDesign["textEffect"])}><SelectTrigger aria-label="Headline motion"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="stagger">Word-by-word impact</SelectItem><SelectItem value="snap">Snap and settle</SelectItem><SelectItem value="wipe">Masked reveal</SelectItem></SelectContent></Select></div>
             <div className="space-y-2"><Label>Graphic layers</Label><Select value={editorDesign.overlay} onValueChange={value => update("overlay", value as VideoDesign["overlay"])}><SelectTrigger aria-label="Graphic layers"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="glass">Glass and depth</SelectItem><SelectItem value="outline">Athletic outline</SelectItem><SelectItem value="clean">Clean focus</SelectItem></SelectContent></Select></div>
           </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex items-center justify-between gap-3"><Label htmlFor="video-drift">Camera drift<span className="block text-xs font-normal text-muted-foreground">Slow push-in on each cut. Fill framing only.</span></Label><Switch id="video-drift" checked={editorDesign.cameraDrift} disabled={exporting} onCheckedChange={value => update("cameraDrift", value)} /></div>
+            <div className="flex items-center justify-between gap-3"><Label htmlFor="video-hud">Studio technical overlay<span className="block text-xs font-normal text-muted-foreground">Brand, city and cut number. No invented stats.</span></Label><Switch id="video-hud" checked={editorDesign.technicalHud} disabled={exporting} onCheckedChange={value => update("technicalHud", value)} /></div>
+          </div>
           <div className="flex items-center justify-between gap-3"><Label htmlFor="video-impact-audio">Impact sound accents <span className="block text-xs font-normal text-muted-foreground">Quiet hits on cuts and closing. No music license needed.</span></Label><Switch id="video-impact-audio" checked={design.impactAudio} onCheckedChange={checked => update("impactAudio", checked)} /></div>
           <p className="text-xs leading-5 text-muted-foreground">Opening zoom, kinetic words, moving outline type and staggered cue cards. Highlights follow the story—not measured reps. Motion off also disables transitions. Sound is optional and respects mute.</p>
           <div role="radiogroup" aria-label="Video format" className="flex flex-wrap gap-2">{VIDEO_FORMATS.map((item) => <WithTip key={item.id} tip={`${item.width}×${item.height}. ${item.use}`}><button type="button" role="radio" aria-checked={design.format === item.id} onClick={() => update("format", item.id as VideoFormatId)} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold", design.format === item.id ? "border-primary bg-primary text-primary-foreground" : "hover:border-tide hover:bg-highlight")}>{item.label}</button></WithTip>)}</div>
         </Section>
 
-        <VideoWorkoutImport disabled={exporting} onImport={(copy) => { update("recipe", "workout-spec"); update("headline", copy.headline); update("support", copy.support); update("kicker", copy.kicker); update("specs", copy.specs); toast.success("Workout added to your story. All words are editable; programming is unchanged."); }} />
+        <VideoWorkoutImport disabled={exporting} activeWorkout={editorDesign.recipe === "workout-spec" || editorDesign.workoutBase ? editorDesign.headline || "Workout cards" : undefined} onRemove={removeWorkout} onImport={(copy) => {
+          if (editScope === "all" && cuts.length) {
+            setCuts(current => current.map(cut => ({ ...cut, design: { ...cut.design, ...importVideoWorkout(resolveCutDesign(design, cut), copy) } })));
+            setDesign(current => ({ ...current, ...importVideoWorkout(current, copy) }));
+          } else patchWords(importVideoWorkout(editorDesign, copy));
+          toast.success("Workout added to your story. All words are editable; programming is unchanged.");
+        }} />
 
         <Section step={3} title="Colour story" description="The complete generated-media palette: white and near-black, signature teal and gold, plus restrained complementary tones.">
           <Select value={editorDesign.presetId} onValueChange={(value) => update("presetId", value as PalettePresetId)}>
@@ -552,7 +579,7 @@ export default function VideoStudio() {
             <div className="space-y-2 sm:col-span-2"><Label htmlFor="video-headline">Headline</Label><Textarea id="video-headline" rows={2} value={editorDesign.headline} maxLength={90} onChange={(event) => update("headline", event.target.value)} placeholder="Headline" /><p className="text-right text-[11px] text-muted-foreground">{editorDesign.headline.length}/90</p></div>
             <div className="space-y-2 sm:col-span-2"><Label htmlFor="video-support">Supporting line {editorDesign.recipe === "coach-cue" && <span className="font-normal text-muted-foreground">— separate up to 3 cues with ·</span>}</Label><Textarea id="video-support" rows={2} value={editorDesign.support} maxLength={150} onChange={(event) => update("support", event.target.value)} placeholder="Supporting line" /></div>
           </div>
-          {editorDesign.recipe === "workout-spec" && <div className="space-y-2"><Label htmlFor="video-specs">Workout cards — one per line, up to 3</Label><Textarea id="video-specs" rows={3} maxLength={240} value={editorDesign.specs} onChange={event => update("specs", event.target.value)} placeholder="Workout details" /><p className="text-xs text-muted-foreground">Programmed targets, not a live timer or an athlete’s measured reps.</p></div>}
+          {editorDesign.recipe === "workout-spec" && <div className="space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><Label htmlFor="video-specs">Workout cards — one per line, up to 3</Label><Button type="button" variant="ghost" size="sm" disabled={exporting} onClick={removeWorkout}>Clear workout cards</Button></div><Textarea id="video-specs" rows={3} maxLength={240} value={editorDesign.specs} onChange={event => update("specs", event.target.value)} placeholder="Workout details" /><p className="text-xs text-muted-foreground">Programmed targets, not a live timer or an athlete’s measured reps.</p></div>}
           <div className="grid gap-4 rounded-lg bg-muted/60 p-3 sm:grid-cols-2">
             <div><div className="flex justify-between gap-2"><Label htmlFor="trim-start">Trim start</Label><span className="text-xs tabular-nums text-muted-foreground">{formatVideoTime(design.trimStart)}</span></div><input id="trim-start" type="range" min={0} max={Math.max(0, duration - Math.min(2, duration))} step={0.1} value={design.trimStart} disabled={!duration || exporting} onChange={(event) => { const start = Math.min(Number(event.target.value), design.trimEnd - Math.min(2, duration)); update("trimStart", Math.max(0, start)); if (video) video.currentTime = Math.max(0, start); }} className="mt-2 h-8 w-full accent-primary" /></div>
             <div><div className="flex justify-between gap-2"><Label htmlFor="trim-end">Trim end</Label><span className="text-xs tabular-nums text-muted-foreground">{formatVideoTime(design.trimEnd)}</span></div><input id="trim-end" type="range" min={Math.min(duration, design.trimStart + Math.min(2, duration))} max={Math.min(duration, design.trimStart + 60)} step={0.1} value={design.trimEnd} disabled={!duration || exporting} onChange={(event) => update("trimEnd", Math.min(duration, Math.max(design.trimStart + Math.min(2, duration), Number(event.target.value))))} className="mt-2 h-8 w-full accent-primary" /></div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { chapterPosition, kineticPose, loopBlend } from "../src/components/admin/promo/videoMotion";
+import { cameraDriftScale, chapterPosition, kineticPose, loopBlend } from "../src/components/admin/promo/videoMotion";
 describe("Media-clock effects", () => {
   it("staggered words reveal separately and settle at their final pose", () => {
     expect(kineticPose(0.05, 0).reveal).toBeGreaterThan(0);
@@ -22,5 +22,18 @@ describe("Media-clock effects", () => {
     expect(loopBlend(9.8, 10, true)).toBeGreaterThan(0);
     expect(loopBlend(10, 10, true)).toBe(1);
     expect(loopBlend(10, 10, false)).toBe(0);
+  });
+});
+
+describe("Per-cut camera drift", () => {
+  it("pushes from original framing to six percent, bounded at either end", () => {
+    expect(cameraDriftScale(0, 10, true)).toBe(1);
+    expect(cameraDriftScale(5, 10, true)).toBe(1.03);
+    expect(cameraDriftScale(10, 10, true)).toBe(1.06);
+    expect(cameraDriftScale(50, 10, true)).toBe(1.06);
+    expect(cameraDriftScale(-5, 10, true)).toBe(1);
+  });
+  it("disabled drift preserves framing at every timestamp", () => {
+    expect(cameraDriftScale(7, 10, false)).toBe(1);
   });
 });

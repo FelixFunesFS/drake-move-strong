@@ -17,3 +17,8 @@ export function chapterPosition(time: number, duration: number, count: number) {
 export function loopBlend(time: number, duration: number, enabled: boolean) {
   return enabled ? clamp01((time - (duration - 0.55)) / 0.5) : 0;
 }
+
+/** A bounded per-cut camera move; motion-off and fit framing retain the original framing. */
+export function cameraDriftScale(time: number, length: number, enabled: boolean) {
+  return enabled ? 1 + clamp01(time / Math.max(0.1, length)) * 0.06 : 1;
+}

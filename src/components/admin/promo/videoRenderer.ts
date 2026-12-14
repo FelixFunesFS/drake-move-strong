@@ -1,6 +1,6 @@
 import { getPreset, withAlpha } from "@/lib/graphics/palette";
 import { GRAPHIC_FONTS } from "@/lib/graphics/fonts";
-import { chapterPosition, kineticPose, expoOut, loopBlend } from "./videoMotion";
+import { chapterPosition, kineticPose, expoOut, loopBlend, cameraDriftScale } from "./videoMotion";
 import { cutMotionTime, videoTransitionAmount, selectedVideoSeconds, type VideoDesign } from "./videoTypes";
 
 const easeOut = (value: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, value)), 3);
@@ -37,7 +37,7 @@ function drawSource(ctx: CanvasRenderingContext2D, video: HTMLVideoElement | nul
   if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
   const fill = design.framing === "fill";
   const scale = fill ? Math.max(width / video.videoWidth, height / video.videoHeight) : Math.min(width / video.videoWidth, height / video.videoHeight);
-  const push = design.motion && design.framing === "fill" ? 1 + progress * 0.035 + hook * 0.09 : 1;
+  const push = design.motion && design.framing === "fill" ? cameraDriftScale(progress, 1, design.cameraDrift) + hook * 0.09 : 1;
   const drawWidth = video.videoWidth * scale * push;
   const drawHeight = video.videoHeight * scale * push;
   ctx.drawImage(video, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
@@ -188,7 +188,7 @@ export function drawVideoFrame(
   ctx.save();
   if (design.transition === "push") ctx.translate(transition * width * 0.65 * (cut && cut.localTime < cut.length / 2 ? -1 : 1), 0);
   if (design.transition === "zoom") { ctx.translate(width / 2, height / 2); ctx.scale(1 + transition * 0.2, 1 + transition * 0.2); ctx.translate(-width / 2, -height / 2); }
-  drawSource(ctx, video, design, width, height, preset.ground, progress, design.motion ? 1 - expoOut(motionTime / 0.5) : 0);
+  drawSource(ctx, video, design, width, height, preset.ground, cut ? Math.max(0, cut.localTime) / Math.max(0.1, cut.length) : progress, design.motion ? 1 - expoOut(motionTime / 0.5) : 0);
   ctx.restore();
   if (transition && design.transition === "shutter") {
     ctx.fillStyle = preset.ground; ctx.fillRect(0, 0, width, height * 0.5 * transition); ctx.fillRect(0, height * (1 - 0.5 * transition), width, height * 0.5 * transition);
@@ -308,6 +308,21 @@ export function drawVideoFrame(
   if (!inEndCard && cut && (cut.count ?? 0) > 1) {
     ctx.save(); ctx.font = `600 ${18 * unit}px ${GRAPHIC_FONTS.text}`; ctx.fillStyle = preset.support; ctx.textAlign = "right";
     ctx.fillText(`CUT ${String((cut.index ?? 0) + 1).padStart(2, "0")} / ${String(cut.count).padStart(2, "0")}`, width - margin, top + 38 * unit); ctx.restore();
+  }
+  if (design.technicalHud && !inEndCard) {
+    ctx.save();
+    const y = top + 76 * unit;
+    const reveal = design.motion ? expoOut((motionTime + 0.1) / 0.6) * exit : 1;
+    ctx.globalAlpha = reveal;
+    ctx.fillStyle = withAlpha(preset.ground, 0.8);
+    ctx.fillRect(margin, y, Math.min(width - margin * 2, 385 * unit), 66 * unit);
+    ctx.fillStyle = preset.focal; ctx.fillRect(margin, y, 3 * unit, 66 * unit);
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.font = `600 ${16 * unit}px monospace`; ctx.fillStyle = preset.headline;
+    ctx.fillText("DRAKE FITNESS / CHARLESTON", margin + 16 * unit, y + 12 * unit);
+    ctx.font = `400 ${14 * unit}px monospace`; ctx.fillStyle = preset.body;
+    ctx.fillText(`STUDIO STORY · CUT ${String((cut?.index ?? 0) + 1).padStart(2, "0")}`, margin + 16 * unit, y + 38 * unit);
+    ctx.restore();
   }
   if (design.endCard) drawEndCard(ctx, design, width, height, unit, inEndCard ? (design.motion ? easeOut((time - (duration - endSeconds)) / 0.35) : 1) : 0, video);
 

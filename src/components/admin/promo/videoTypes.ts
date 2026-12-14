@@ -17,6 +17,8 @@ export type VideoFormatId = (typeof VIDEO_FORMATS)[number]["id"];
 export type VideoRecipeId = (typeof VIDEO_RECIPES)[number]["id"];
 export type VideoFraming = "fill" | "fit";
 
+export type WorkoutWords = { recipe: VideoRecipeId; headline: string; support: string; kicker: string; specs: string };
+
 export interface VideoDesign {
   format: VideoFormatId;
   recipe: VideoRecipeId;
@@ -39,6 +41,9 @@ export interface VideoDesign {
   textEffect: "snap" | "stagger" | "wipe";
   overlay: "glass" | "outline" | "clean";
   impactAudio: boolean;
+  cameraDrift: boolean;
+  technicalHud: boolean;
+  workoutBase?: WorkoutWords | null;
 }
 
 export const DEFAULT_VIDEO_DESIGN: VideoDesign = {
@@ -60,6 +65,8 @@ export const DEFAULT_VIDEO_DESIGN: VideoDesign = {
   textEffect: "stagger",
   overlay: "glass",
   impactAudio: false,
+  cameraDrift: true,
+  technicalHud: false,
 };
 
 export function pickRecipeCopy(recipe: VideoRecipeId) {
@@ -101,6 +108,13 @@ export function normalizeVideoDesign(input: unknown): VideoDesign {
     textEffect: oneOf(value.textEffect, ["snap", "stagger", "wipe"] as const, "stagger"),
     overlay: oneOf(value.overlay, ["glass", "outline", "clean"] as const, "glass"),
     impactAudio: typeof value.impactAudio === "boolean" ? value.impactAudio : false,
+    cameraDrift: typeof value.cameraDrift === "boolean" ? value.cameraDrift : true,
+    technicalHud: typeof value.technicalHud === "boolean" ? value.technicalHud : false,
+    workoutBase: value.workoutBase && typeof value.workoutBase === "object" ? {
+      recipe: oneOf(value.workoutBase.recipe, VIDEO_RECIPES.map(item => item.id), "floor-pulse"),
+      headline: text(value.workoutBase.headline, "", 90), support: text(value.workoutBase.support, "", 150),
+      kicker: text(value.workoutBase.kicker, "", 52), specs: text(value.workoutBase.specs, "", 240),
+    } : null,
   };
 }
 
@@ -132,7 +146,7 @@ export function preferredVideoMimeType(): { mimeType: string; extension: "mp4" |
   return match ? { mimeType: match[0], extension: match[1] } : null;
 }
 
-export const CUT_DESIGN_KEYS = ["recipe", "kicker", "headline", "support", "specs", "textEffect", "overlay", "transition", "motion", "presetId"] as const;
+export const CUT_DESIGN_KEYS = ["recipe", "kicker", "headline", "support", "specs", "textEffect", "overlay", "transition", "motion", "presetId", "cameraDrift", "technicalHud", "workoutBase"] as const;
 export type CutDesign = Pick<VideoDesign, (typeof CUT_DESIGN_KEYS)[number]>;
 export interface VideoCut { id: string; start: number; end: number; cutId?: string; design?: Partial<CutDesign> }
 
@@ -248,4 +262,14 @@ export function montagePosition(cuts: VideoCut[], seconds: number) {
     offset += length;
   }
   return null;
+}
+
+/** Capture pre-import words once; removal never changes trims, effects or source workouts. */
+export function importVideoWorkout(design: VideoDesign, copy: Omit<WorkoutWords, "recipe">): Partial<CutDesign> {
+  const { recipe, headline, support, kicker, specs } = design;
+  return { ...copy, recipe: "workout-spec", workoutBase: design.workoutBase ?? { recipe, headline, support, kicker, specs } };
+}
+export function removeVideoWorkout(design: VideoDesign): Partial<CutDesign> {
+  const base = design.workoutBase;
+  return { ...(base ?? { ...pickRecipeCopy("floor-pulse"), recipe: "floor-pulse" as const }), specs: "", workoutBase: null };
 }

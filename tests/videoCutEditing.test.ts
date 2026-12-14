@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { DEFAULT_VIDEO_DESIGN, resolveCutDesign, editCutDesign, cutMotionTime, randomizeVideoEffects, type VideoCut } from "../src/components/admin/promo/videoTypes";
+import { DEFAULT_VIDEO_DESIGN, importVideoWorkout, removeVideoWorkout, resolveCutDesign, editCutDesign, cutMotionTime, randomizeVideoEffects, type VideoCut } from "../src/components/admin/promo/videoTypes";
 import { kineticPose } from "../src/components/admin/promo/videoMotion";
 describe("Independent cut editing", () => {
   const cuts: VideoCut[] = [{ id: "same", cutId: "a", start: 0, end: 5 }, { id: "same", cutId: "b", start: 7, end: 12 }];
@@ -39,5 +39,28 @@ describe("Independent cut editing", () => {
       next.forEach((cut, i) => expect(rerolled[i].design?.[key]).not.toBe(cut.design?.[key]));
     }
     expect(randomizeVideoEffects([], DEFAULT_VIDEO_DESIGN, 0)).toEqual([]);
+  });
+});
+
+describe("Workout detachment", () => {
+  it("restores pre-import words without losing trims, effects or closing", () => {
+    const original = { ...DEFAULT_VIDEO_DESIGN, headline: "MY STUDIO STORY", support: "MY CUE", trimStart: 7, trimEnd: 21, technicalHud: true };
+    const imported = { ...original, ...importVideoWorkout(original, { headline: "SWINGS", support: "EMOM", kicker: "ON THE FLOOR", specs: "10 swings" }) };
+    const removed = { ...imported, ...removeVideoWorkout(imported) };
+    expect(removed).toMatchObject({ recipe: "floor-pulse", headline: "MY STUDIO STORY", support: "MY CUE", specs: "", workoutBase: null, trimStart: 7, trimEnd: 21, technicalHud: true, closing: "stamp" });
+    expect(original.headline).toBe("MY STUDIO STORY");
+  });
+  it("re-importing preserves the original baseline and legacy workout cards can clear", () => {
+    const first = { ...DEFAULT_VIDEO_DESIGN, ...importVideoWorkout(DEFAULT_VIDEO_DESIGN, { headline: "FIRST", support: "", kicker: "", specs: "10 swings" }) };
+    const second = { ...first, ...importVideoWorkout(first, { headline: "SECOND", support: "", kicker: "", specs: "5 cleans" }) };
+    expect(removeVideoWorkout(second).headline).toBe(DEFAULT_VIDEO_DESIGN.headline);
+    expect(removeVideoWorkout({ ...DEFAULT_VIDEO_DESIGN, recipe: "workout-spec", specs: "10 swings" })).toMatchObject({ recipe: "floor-pulse", specs: "", workoutBase: null });
+  });
+  it("detaching a selected cut preserves another cut's workout and source windows", () => {
+    const imported = [{ id: "same", start: 2, end: 8 }, { id: "same", start: 12, end: 18 }].map(cut => ({ ...cut, design: importVideoWorkout(DEFAULT_VIDEO_DESIGN, { headline: "SWINGS", kicker: "", support: "", specs: "10 swings" }) }));
+    const removed = editCutDesign(imported, 0, removeVideoWorkout(resolveCutDesign(DEFAULT_VIDEO_DESIGN, imported[0])));
+    expect(resolveCutDesign(DEFAULT_VIDEO_DESIGN, removed[0]).recipe).toBe("floor-pulse");
+    expect(resolveCutDesign(DEFAULT_VIDEO_DESIGN, removed[1]).specs).toBe("10 swings");
+    expect(removed.map(({ id, start, end }) => ({ id, start, end }))).toEqual(imported.map(({ id, start, end }) => ({ id, start, end })));
   });
 });

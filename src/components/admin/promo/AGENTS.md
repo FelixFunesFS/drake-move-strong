@@ -22,3 +22,5 @@
 - Kinetic poses and chapter highlights come from deterministic `videoMotion.ts` media time; chapter progress never represents measured athlete reps. Loop closings use the actual opening composite, not invented footage; optional procedural sound accents mix into the same recorded audio track and respect mute.
 
 - Preflight Drive originals against the protected function’s 200 MB limit via `videoLimits.ts`; local uploads use its separate device cap, and oversized selections show a safe Drive/download/upload recovery without requesting media or clearing the reel.
+
+- Workout detachment restores captured pre-import words per cut with Undo, never footage or source programming; camera drift is bounded per-cut media time and the optional HUD shows real brand/city/cut labels, never fabricated performance telemetry.
