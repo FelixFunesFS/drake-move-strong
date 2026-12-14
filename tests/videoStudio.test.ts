@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { PALETTE_PRESETS } from "../src/lib/graphics/palette";
 import { wrapVideoText } from "../src/components/admin/promo/videoRenderer";
 import {
   DEFAULT_VIDEO_DESIGN, VIDEO_FORMATS, VIDEO_RECIPES, clampVideoTrim, normalizeVideoDesign,
-  autoVideoCuts, montageSeconds, montagePosition, pickRecipeCopy, preferredVideoMimeType, selectedVideoSeconds,
+  sliceVideoSource, videoTransitionAmount, autoVideoCuts, montageSeconds, montagePosition, pickRecipeCopy, preferredVideoMimeType, selectedVideoSeconds,
 } from "../src/components/admin/promo/videoTypes";
 
 
@@ -15,8 +15,8 @@ describe("Video Studio brand and editing rules", () => {
     for (const preset of PALETTE_PRESETS) expect(normalizeVideoDesign({ presetId: preset.id }).presetId).toBe(preset.id);
   });
 
-  it("keeps three focused motion recipes and three practical aspect ratios", () => {
-    expect(VIDEO_RECIPES.map((recipe) => recipe.id)).toEqual(["coach-cue", "floor-pulse", "client-win"]);
+  it("keeps focused motion recipes and three practical aspect ratios", () => {
+    expect(VIDEO_RECIPES.map((recipe) => recipe.id)).toEqual(["coach-cue", "floor-pulse", "workout-spec", "client-win"]);
     expect(VIDEO_FORMATS.map((format) => [format.width, format.height])).toEqual([[1080, 1920], [1080, 1080], [1920, 1080]]);
   });
 
@@ -78,3 +78,28 @@ describe("Video Studio brand and editing rules", () => {
     expect(autoVideoCuts(sources).map((cut) => cut.id)).toEqual(["0", "1", "2", "3", "4", "5", "6", "7"]);
   });
  });
+
+
+describe("Independent moments and restrained transitions", () => {
+  it("samples three distinct moments from one long source without changing it", () => {
+    const cuts = sliceVideoSource("one", 120);
+    expect(cuts.map(cut => [cut.id, cut.start, cut.end])).toEqual([["one", 0, 3], ["one", 58.5, 61.5], ["one", 117, 120]]);
+    expect(new Set(cuts.map(cut => cut.cutId)).size).toBe(3);
+    expect(montagePosition(cuts, 3)?.sourceTime).toBe(58.5);
+  });
+  it("keeps three moments inside short footage", () => {
+    for (const cut of sliceVideoSource("short", 2)) {
+      expect(cut.start).toBeGreaterThanOrEqual(0); expect(cut.end).toBeLessThanOrEqual(2);
+    }
+  });
+  it("transitions only at internal boundaries, not the opening or final frame", () => {
+    expect(videoTransitionAmount(0, 3, false, true)).toBe(0);
+    expect(videoTransitionAmount(0, 3, true, true)).toBe(1);
+    expect(videoTransitionAmount(1.5, 3, true, true)).toBe(0);
+    expect(videoTransitionAmount(3, 3, true, false)).toBe(0);
+  });
+  it("restores motion choices and defaults safely for older designs", () => {
+    expect(normalizeVideoDesign({})).toMatchObject({ motion: true, transition: "dip", specs: "" });
+    expect(normalizeVideoDesign({ motion: false, transition: "cut", specs: "3 × 5" })).toMatchObject({ motion: false, transition: "cut", specs: "3 × 5" });
+  });
+});

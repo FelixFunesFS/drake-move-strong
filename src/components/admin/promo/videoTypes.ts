@@ -9,6 +9,7 @@ export const VIDEO_FORMATS = [
 export const VIDEO_RECIPES = [
   { id: "coach-cue", name: "Coach Cue", description: "A movement title with concise teaching cues.", kicker: "COACH’S CUE", headline: "OWN THE\nHIP HINGE", support: "Snap the hips · Keep the bell close · Stand tall", cta: "TRAIN WITH US" },
   { id: "floor-pulse", name: "Floor Pulse", description: "A bold studio story with kinetic type.", kicker: "DRAKE FITNESS · AVONDALE", headline: "MOVE BETTER.\nLIVE STRONGER.", support: "Coached strength. Small classes. Real community.", cta: "2 FREE CLASSES" },
+  { id: "workout-spec", name: "On the Floor", description: "An editable workout showcase with movement and rep cards.", kicker: "ON THE FLOOR", headline: "TODAY’S WORKOUT", support: "", cta: "2 FREE CLASSES" },
   { id: "client-win", name: "Client Win", description: "A quieter quote or milestone treatment.", kicker: "STRONGER, TOGETHER", headline: "PROGRESS YOU\nCAN FEEL", support: "Celebrate the consistency behind the milestone.", cta: "JOIN THE COMMUNITY" },
 ] as const;
 
@@ -31,6 +32,9 @@ export interface VideoDesign {
   framing: VideoFraming;
   endCard: boolean;
   texture: boolean;
+  transition: "cut" | "dip" | "push";
+  motion: boolean;
+  specs: string;
 }
 
 export const DEFAULT_VIDEO_DESIGN: VideoDesign = {
@@ -45,6 +49,9 @@ export const DEFAULT_VIDEO_DESIGN: VideoDesign = {
   framing: "fill",
   endCard: true,
   texture: true,
+  transition: "dip",
+  motion: true,
+  specs: "",
 };
 
 export function pickRecipeCopy(recipe: VideoRecipeId) {
@@ -79,6 +86,9 @@ export function normalizeVideoDesign(input: unknown): VideoDesign {
     framing: oneOf(value.framing, ["fill", "fit"] as const, "fill"),
     endCard: typeof value.endCard === "boolean" ? value.endCard : true,
     texture: typeof value.texture === "boolean" ? value.texture : true,
+    transition: oneOf(value.transition, ["cut", "dip", "push"] as const, "dip"),
+    motion: typeof value.motion === "boolean" ? value.motion : true,
+    specs: text(value.specs, "", 240),
   };
 }
 
@@ -110,7 +120,24 @@ export function preferredVideoMimeType(): { mimeType: string; extension: "mp4" |
   return match ? { mimeType: match[0], extension: match[1] } : null;
 }
 
-export interface VideoCut { id: string; start: number; end: number }
+export interface VideoCut { id: string; start: number; end: number; cutId?: string }
+
+/** Independent moments share a source ID, never a trim or resource lifecycle. */
+export function sliceVideoSource(id: string, duration: number, count = 3): VideoCut[] {
+  const safe = Math.max(0.1, duration);
+  const total = Math.min(MAX_MONTAGE_CLIPS, Math.max(1, Math.floor(count)));
+  const length = Math.min(3, safe / total);
+  return Array.from({ length: total }, (_, i) => {
+    const start = total === 1 ? 0 : (safe - length) * i / (total - 1);
+    return { id, cutId: crypto.randomUUID(), start, end: start + length };
+  });
+}
+
+/** Brief ground-colour transitions, not flashing white or overlapping audio. */
+export function videoTransitionAmount(localTime: number, length: number, hasPrevious: boolean, hasNext: boolean) {
+  const span = Math.min(0.18, length / 4);
+  return Math.max(hasPrevious ? Math.max(0, 1 - localTime / span) : 0, hasNext ? Math.max(0, 1 - (length - localTime) / span) : 0);
+}
 export const MAX_MONTAGE_CLIPS = 8;
 /** Evenly sample short sections of long footage; editing always retains the original source. */
 export function autoVideoCuts(sources: { id: string; duration: number }[], secondsPerClip = 3): VideoCut[] {

@@ -1,6 +1,6 @@
 import { getPreset, withAlpha } from "@/lib/graphics/palette";
 import { GRAPHIC_FONTS } from "@/lib/graphics/fonts";
-import { selectedVideoSeconds, type VideoDesign } from "./videoTypes";
+import { videoTransitionAmount, selectedVideoSeconds, type VideoDesign } from "./videoTypes";
 
 const easeOut = (value: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, value)), 3);
 
@@ -36,7 +36,7 @@ function drawSource(ctx: CanvasRenderingContext2D, video: HTMLVideoElement | nul
   if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
   const fill = design.framing === "fill";
   const scale = fill ? Math.max(width / video.videoWidth, height / video.videoHeight) : Math.min(width / video.videoWidth, height / video.videoHeight);
-  const push = design.framing === "fill" ? 1 + progress * 0.025 : 1;
+  const push = design.motion && design.framing === "fill" ? 1 + progress * 0.025 : 1;
   const drawWidth = video.videoWidth * scale * push;
   const drawHeight = video.videoHeight * scale * push;
   ctx.drawImage(video, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
@@ -56,8 +56,8 @@ function drawGroundFade(ctx: CanvasRenderingContext2D, width: number, height: nu
   ctx.fillRect(0, 0, width, height * 0.24);
 }
 
-function drawHeadline(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, color: string, unit: number, alpha: number, offset: number) {
-  let size = 92 * unit;
+function drawHeadline(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, color: string, unit: number, alpha: number, offset: number, compact = false) {
+  let size = (compact ? 68 : 92) * unit;
   let lines: string[] = [];
   while (size >= 48 * unit) {
     ctx.font = `700 ${size}px ${GRAPHIC_FONTS.display}`;
@@ -118,6 +118,7 @@ export function drawVideoFrame(
   height: number,
   absoluteTime: number,
   showSafeZones = false,
+  cut?: { localTime: number; length: number; hasPrevious: boolean; hasNext: boolean },
 ) {
   const preset = getPreset(design.presetId);
   const duration = Math.max(1, selectedVideoSeconds(design));
@@ -130,7 +131,12 @@ export function drawVideoFrame(
   const inEndCard = design.endCard && duration - time <= endSeconds;
 
   ctx.clearRect(0, 0, width, height);
+  const transition = cut && design.transition !== "cut" ? videoTransitionAmount(cut.localTime, cut.length, cut.hasPrevious, cut.hasNext) : 0;
+  ctx.save();
+  if (design.transition === "push") ctx.translate(transition * width * 0.055, 0);
   drawSource(ctx, video, design, width, height, preset.ground, progress);
+  ctx.restore();
+  if (transition) { ctx.fillStyle = withAlpha(preset.ground, transition * 0.92); ctx.fillRect(0, 0, width, height); }
   drawGroundFade(ctx, width, height, preset.ground);
 
   if (design.texture && !inEndCard) {
@@ -147,12 +153,13 @@ export function drawVideoFrame(
   }
 
   // A paused opening frame still communicates the design; playback retains a short kinetic settle.
-  const enter = easeOut((time + 0.35) / 0.75);
-  const bodyEnter = easeOut((time + 0.15) / 0.75);
+  const exit = design.motion && inEndCard ? 1 - easeOut((time - (duration - endSeconds)) / 0.3) : 1;
+  const enter = (design.motion ? easeOut((time + 0.12) / 0.8) : 1) * exit;
+  const bodyEnter = (design.motion ? easeOut(time / 0.9) : 1) * exit;
   ctx.save();
   ctx.globalAlpha = enter;
   ctx.fillStyle = preset.focal;
-  ctx.fillRect(margin, top + 3 * unit, 34 * unit, 4 * unit);
+  ctx.fillRect(margin, top + 3 * unit, 34 * unit * enter, 4 * unit);
   ctx.fillStyle = preset.support;
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
@@ -160,7 +167,7 @@ export function drawVideoFrame(
   ctx.fillText(design.kicker.toUpperCase(), margin + 48 * unit, top - 7 * unit, width - margin * 2 - 48 * unit);
   ctx.restore();
 
-  const baseY = design.format === "vertical" ? height * 0.57 : height * 0.48;
+  const baseY = design.format === "vertical" ? height * (design.recipe === "workout-spec" ? 0.47 : 0.57) : height * (design.recipe === "workout-spec" ? 0.37 : 0.48);
   if (design.recipe === "client-win") {
     const plateY = baseY - 46 * unit;
     ctx.fillStyle = withAlpha(preset.surface, 0.82);
@@ -171,14 +178,30 @@ export function drawVideoFrame(
     ctx.fillText("“", margin, plateY - 16 * unit);
   }
 
-  const afterHeadline = drawHeadline(ctx, design.headline, margin, baseY, width - margin * 2, preset.headline, unit, enter, (1 - enter) * 34 * unit);
+  const afterHeadline = drawHeadline(ctx, design.headline, margin, baseY, width - margin * 2, preset.headline, unit, enter, (1 - enter) * 34 * unit, design.recipe === "workout-spec");
   ctx.save();
   ctx.globalAlpha = bodyEnter;
   ctx.fillStyle = preset.body;
   ctx.font = `400 ${27 * unit}px ${GRAPHIC_FONTS.text}`;
   ctx.textBaseline = "top";
   const supportItems = design.recipe === "coach-cue" ? design.support.split(/[·|]/).map((item) => item.trim()).filter(Boolean).slice(0, 3) : [];
-  if (supportItems.length) {
+  if (design.recipe === "workout-spec") {
+    const specs = design.specs.split("\n").map(line => line.trim()).filter(Boolean).slice(0, 3);
+    const cardY = afterHeadline + 24 * unit;
+    const cardHeight = 65 * unit;
+    specs.forEach((line, index) => {
+      const reveal = (design.motion ? easeOut((time - index * 0.12) / 0.65) : 1) * exit;
+      const y = cardY + index * (cardHeight + 10 * unit);
+      ctx.save(); ctx.globalAlpha = reveal; ctx.translate((1 - reveal) * 26 * unit, 0);
+      ctx.fillStyle = withAlpha(preset.surface, 0.94);
+      roundedRect(ctx, margin, y, width - margin * 2, cardHeight, 9 * unit); ctx.fill();
+      ctx.fillStyle = preset.focal; ctx.fillRect(margin, y + 14 * unit, 4 * unit, cardHeight - 28 * unit);
+      ctx.fillStyle = preset.body; ctx.font = `600 ${24 * unit}px ${GRAPHIC_FONTS.text}`;
+      ctx.fillText(line, margin + 20 * unit, y + 21 * unit, width - margin * 2 - 40 * unit); ctx.restore();
+    });
+    ctx.font = `400 ${22 * unit}px ${GRAPHIC_FONTS.text}`;
+    wrapVideoText(ctx, design.support, width - margin * 2, 2).forEach((line, index) => ctx.fillText(line, margin, cardY + specs.length * (cardHeight + 10 * unit) + 12 * unit + index * 30 * unit));
+  } else if (supportItems.length) {
     supportItems.forEach((item, index) => {
       const y = afterHeadline + 30 * unit + index * 50 * unit;
       ctx.fillStyle = preset.focal;
@@ -200,7 +223,7 @@ export function drawVideoFrame(
     ctx.fillStyle = preset.focal;
     ctx.fillRect(0, height - 7 * unit, width * progress, 7 * unit);
   }
-  if (design.endCard) drawEndCard(ctx, design, width, height, unit, inEndCard ? easeOut((time - (duration - endSeconds)) / 0.35) : 0);
+  if (design.endCard) drawEndCard(ctx, design, width, height, unit, inEndCard ? (design.motion ? easeOut((time - (duration - endSeconds)) / 0.35) : 1) : 0);
 
   if (showSafeZones && design.format === "vertical") {
     ctx.save();

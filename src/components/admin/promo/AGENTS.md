@@ -10,3 +10,5 @@
 - Video Studio reuses `videoTypes.ts` recipes and the complete generated-media palette; `videoRenderer.ts` is the only preview/export compositor. Footage stays authentic and owner-only through `drive-video-assets`, design choices persist without Drive IDs or media, and exports never publish or message.
 
 - Video montages keep per-clip trims and a shared global clock; one renderer and recorder compose the sequence, so overlays and end cards never restart at each cut.
+- Reused video sources share one loaded resource but have independent cut IDs; release footage only after its last cut is removed and seek every occurrence before export, preventing skipped repeated moments.
+- Workout video imports read immutable published versions or the day's display-session copy, format doses through workoutProgram, and copy public programming only; imported words are editable and never write back to workouts.
