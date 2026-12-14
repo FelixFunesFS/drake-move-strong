@@ -8,12 +8,16 @@ interface VideoCanvasProps {
   design: VideoDesign;
   safeZones: boolean;
   timeOffset?: number;
-  cutStart?: number; cutEnd?: number; hasPrevious?: boolean; hasNext?: boolean;
+  cutStart?: number; cutEnd?: number; hasPrevious?: boolean; hasNext?: boolean; cutIndex?: number; cutCount?: number;
 }
 
-export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(function VideoCanvas({ video, design, safeZones, timeOffset = 0, cutStart = 0, cutEnd = 15, hasPrevious = false, hasNext = false }, ref) {
+export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(function VideoCanvas({ video, design, safeZones, timeOffset = 0, cutStart = 0, cutEnd = 15, hasPrevious = false, hasNext = false, cutIndex = 0, cutCount = 1 }, ref) {
   const localRef = useRef<HTMLCanvasElement | null>(null);
+  const openingRef = useRef<HTMLCanvasElement | null>(null);
+  const openingKey = useRef("");
   const format = getVideoFormat(design.format);
+
+  useEffect(() => { void installGraphicFonts().then(() => { openingRef.current = null; }).catch(() => undefined); }, []);
 
   useEffect(() => {
     let active = true;
@@ -22,13 +26,23 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(funct
       if (!active) return;
       const canvas = localRef.current;
       const ctx = canvas?.getContext("2d");
-      if (canvas && ctx) drawVideoFrame(ctx, video, design, canvas.width, canvas.height, (video?.currentTime ?? design.trimStart) + timeOffset, safeZones, { localTime: (video?.currentTime ?? cutStart) - cutStart, length: cutEnd - cutStart, hasPrevious, hasNext });
+      if (canvas && ctx) {
+        const time = (video?.currentTime ?? design.trimStart) + timeOffset;
+        const key = JSON.stringify(design);
+        if (openingKey.current !== key) { openingKey.current = key; openingRef.current = null; }
+        drawVideoFrame(ctx, video, design, canvas.width, canvas.height, time, false, { localTime: (video?.currentTime ?? cutStart) - cutStart, length: cutEnd - cutStart, hasPrevious, hasNext, index: cutIndex, count: cutCount }, openingRef.current);
+        canvas.dataset.renderTime = String(time);
+        if (video?.readyState >= 2 && !video.seeking && cutIndex === 0 && time < 0.1 && !openingRef.current) {
+          const opening = document.createElement("canvas"); opening.width = canvas.width; opening.height = canvas.height;
+          opening.getContext("2d")?.drawImage(canvas, 0, 0); openingRef.current = opening;
+        }
+        if (safeZones) drawVideoFrame(ctx, video, design, canvas.width, canvas.height, time, true, { localTime: (video?.currentTime ?? cutStart) - cutStart, length: cutEnd - cutStart, hasPrevious, hasNext, index: cutIndex, count: cutCount }, openingRef.current);
+      }
       frame = requestAnimationFrame(render);
     };
     render();
-    void installGraphicFonts().catch(() => undefined);
     return () => { active = false; cancelAnimationFrame(frame); };
-  }, [video, design, safeZones, timeOffset, format.width, format.height, cutStart, cutEnd, hasPrevious, hasNext]);
+  }, [video, design, safeZones, timeOffset, format.width, format.height, cutStart, cutEnd, hasPrevious, hasNext, cutIndex, cutCount]);
 
   return (
     <canvas

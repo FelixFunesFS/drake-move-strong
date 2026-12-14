@@ -1,8 +1,8 @@
-# Video Studio: fresh footage and distinctive motion
-- [x] Replace fixed three-second suggestions with adjustable, varied cuts that avoid previously used windows.
-- [x] Browse full source footage and add cuts at the playhead; scan real frames for visual activity.
-- [x] Finish modern non-strobing transitions and four distinct closing styles.
-- [x] Verify selection rules, real browsing/scanning/playback/export and phone layouts.
-- [!] Safari MP4 output remains unverified; nothing publishes or sends automatically.
+# Video Studio: kinetic storytelling
+- [x] Add word-by-word impact, snap-and-settle and masked headlines; layered graphics and animated educational/workout cards.
+- [x] Add athletic shutter, stronger whip transitions, animated CTA/brand exits and actual-opening loop closing.
+- [x] Add optional procedural impact sound accents, mixed with source audio in one export track and respecting mute.
+- [x] Verify deterministic timing, original Drive footage playback/download, all closing choices and 320/390/768px layouts.
+- [!] Safari MP4 remains unverified; publishing and member communications stay unchanged.
 
-22 focused tests and targeted lint passed. Real source browsing, playhead selection, visual-activity scanning, repeated-source playback and WebM download passed. All four closing previews and 320/390/768/1280px layouts checked without page errors. Fresh selection history is in-memory for the current editing session; original footage is unchanged.
+27 focused tests and targeted lint passed. Original Drive footage playback/export and exact opening-frame loop passed with no page errors. Recorded output has 1080×1920 VP9 video and audible Opus audio. Highlights follow story chapters, not automatically measured reps, exercise recognition or music beats.

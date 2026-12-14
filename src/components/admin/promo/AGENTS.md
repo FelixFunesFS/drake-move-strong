@@ -16,3 +16,4 @@
 
 - Fresh cut selection excludes session-used windows and reports exhaustion; activity scanning reads bounded low-resolution frame samples locally, never claims semantic recognition, and source browsing remains an explicit manual reuse path.
 - Transition and closing options render through the same video compositor for preview and export; avoid strobe effects and keep the Kamikaze wordmark on all closings.
+- Kinetic poses and chapter highlights come from deterministic `videoMotion.ts` media time; chapter progress never represents measured athlete reps. Loop closings use the actual opening composite, not invented footage; optional procedural sound accents mix into the same recorded audio track and respect mute.

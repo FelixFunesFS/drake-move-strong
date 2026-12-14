@@ -12,6 +12,8 @@ import { WithTip } from "@/components/ui/info-tip";
 import { PALETTE_PRESETS, getPreset, type PalettePresetId } from "@/lib/graphics/palette";
 import { cn } from "@/lib/utils";
 import { fetchDriveVideo, listDriveVideos, type DriveVideo } from "./driveVideoClient";
+import { installGraphicFonts } from "@/lib/graphics/fonts";
+import { VideoImpactAudio } from "./videoImpactAudio";
 import { VideoCanvas } from "./VideoCanvas";
 import { VideoWorkoutImport } from "./VideoWorkoutImport";
 import {
@@ -133,6 +135,8 @@ export default function VideoStudio() {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const cancelExportRef = useRef(false);
   const audioRef = useRef<{ context: AudioContext; nodes: Map<HTMLVideoElement, MediaElementAudioSourceNode> } | null>(null);
+  const impactRef = useRef<VideoImpactAudio | null>(null);
+  const impactCueRef = useRef("");
   const browsing = clips.find(clip => clip.id === browsingId);
   const busy = exporting || scanProgress !== null;
   const preset = getPreset(design.presetId);
@@ -164,7 +168,7 @@ export default function VideoStudio() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(design)); } catch { /* Design persistence is optional in private browsing. */ }
   }, [design]);
   useEffect(() => { clipsRef.current = clips; }, [clips]);
-  useEffect(() => () => { clipsRef.current.forEach((clip) => { clip.video.pause(); clip.video.removeAttribute("src"); clip.video.load(); URL.revokeObjectURL(clip.url); }); void audioRef.current?.context.close(); }, []);
+  useEffect(() => () => { clipsRef.current.forEach((clip) => { clip.video.pause(); clip.video.removeAttribute("src"); clip.video.load(); URL.revokeObjectURL(clip.url); }); void audioRef.current?.context.close(); impactRef.current?.close(); }, []);
   useEffect(() => { clips.forEach((clip) => { clip.video.volume = design.volume; clip.video.muted = design.muted; }); }, [clips, design.volume, design.muted]);
   useEffect(() => {
     if (!activeCut || !video) return;
@@ -196,6 +200,13 @@ export default function VideoStudio() {
     video.addEventListener("timeupdate", tick);
     return () => video.removeEventListener("timeupdate", tick);
   }, [video, activeCut, offset, exporting, activeIndex, cuts, activate, playing]);
+
+  useEffect(() => {
+    if (!playing || exporting || !design.impactAudio || design.muted) return;
+    const closing = design.endCard && currentTime >= totalSeconds - Math.min(1.8, totalSeconds * 0.24);
+    const cue = closing ? "closing" : `cut-${activeIndex}`;
+    if (impactCueRef.current !== cue) { impactCueRef.current = cue; impactRef.current?.hit(closing); }
+  }, [playing, exporting, design.impactAudio, design.muted, design.endCard, currentTime, totalSeconds, activeIndex]);
 
   const addClip = (clip: LoadedClip) => {
     setClips((current) => [...current, clip]);
@@ -300,6 +311,10 @@ export default function VideoStudio() {
     if (!video || exporting) return;
     if (playing) { video.pause(); setPlaying(false); return; }
     try {
+      if (design.impactAudio && !design.muted) {
+        if (!impactRef.current) impactRef.current = new VideoImpactAudio();
+        await impactRef.current.resume(); impactCueRef.current = "";
+      }
       if (currentTime >= totalSeconds - 0.1) await activate(0, true);
       else { if (video.currentTime < activeCut.start || video.currentTime >= activeCut.end) await seek(video, activeCut.start); await video.play(); setPlaying(true); }
     } catch { toast.error("Tap Play again or try an MP4/WebM clip."); }
@@ -313,8 +328,19 @@ export default function VideoStudio() {
     let stream: MediaStream | null = null;
     let destination: MediaStreamAudioDestinationNode | null = null;
     const connected: MediaElementAudioSourceNode[] = [];
+    let impactDestination: MediaStreamAudioDestinationNode | null = null;
+    let connectedMix: MediaStreamAudioSourceNode | null = null;
     try {
+      await installGraphicFonts();
+      setSafeZones(false);
       stream = canvas.captureStream(30);
+      if (design.impactAudio && !design.muted) {
+        try {
+          if (!impactRef.current) impactRef.current = new VideoImpactAudio();
+          await impactRef.current.resume();
+          impactDestination = impactRef.current.context.createMediaStreamDestination(); impactRef.current.connect(impactDestination);
+        } catch { toast.warning("Impact audio is unavailable; your visual effects will still export."); }
+      }
       if (!design.muted && design.volume > 0) {
         try {
           if (!audioRef.current) audioRef.current = { context: new AudioContext(), nodes: new Map() };
@@ -328,6 +354,19 @@ export default function VideoStudio() {
           destination.stream.getAudioTracks().forEach((track) => stream!.addTrack(track));
         } catch { toast.warning("Your reel will export without audio on this browser."); }
       }
+      if (impactDestination) {
+        const originalTrack = stream.getAudioTracks()[0];
+        if (originalTrack) {
+          const mixed = impactRef.current!.context.createMediaStreamDestination();
+          const original = impactRef.current!.context.createMediaStreamSource(new MediaStream([originalTrack]));
+          original.connect(mixed); impactRef.current!.connect(mixed);
+          impactRef.current!.disconnect(impactDestination); impactDestination = mixed;
+          stream.removeTrack(originalTrack);
+          // Releasing the source destination in finally releases this temporary audio graph.
+          connectedMix = original;
+        }
+        impactDestination.stream.getAudioTracks().forEach(track => stream!.addTrack(track));
+      }
       const recorder = new MediaRecorder(stream, { mimeType: mime.mimeType, videoBitsPerSecond: 8_000_000 });
       recorderRef.current = recorder; const chunks: Blob[] = [];
       recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
@@ -336,7 +375,7 @@ export default function VideoStudio() {
         recorder.onerror = () => reject(new Error("Video export stopped unexpectedly."));
       });
       // Sources are already decoded. Seek each occurrence independently, including reused footage.
-      let elapsed = 0;
+      let elapsed = 0; let closingHit = false;
       for (let index = 0; index < cuts.length && !cancelExportRef.current; index++) {
         const cut = cuts[index]; const clip = clips.find((item) => item.id === cut.id)!;
         await seek(clip.video, cut.start);
@@ -344,11 +383,13 @@ export default function VideoStudio() {
         await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
         if (index === 0) recorder.start(250);
         await clip.video.play(); setPlaying(true);
+        if (impactDestination) impactRef.current?.hit(index === 0);
         await new Promise<void>((resolve, reject) => {
           let frame = 0; const deadline = performance.now() + (cut.end - cut.start + 15) * 1000;
           const tick = () => {
             const time = Math.min(cut.end - cut.start, Math.max(0, clip.video.currentTime - cut.start));
             setExportProgress(Math.round((elapsed + time) / totalSeconds * 100));
+            if (!closingHit && design.endCard && elapsed + time >= totalSeconds - Math.min(1.8, totalSeconds * 0.24)) { closingHit = true; if (impactDestination) impactRef.current?.hit(true); }
             if (cancelExportRef.current || clip.video.currentTime >= cut.end - 0.04 || clip.video.ended) { clip.video.pause(); cancelAnimationFrame(frame); resolve(); }
             else if (performance.now() > deadline) { clip.video.pause(); reject(new Error("Footage playback stalled. Try a shorter cut or another clip.")); }
             else frame = requestAnimationFrame(tick);
@@ -366,6 +407,8 @@ export default function VideoStudio() {
     finally {
       clips.forEach((clip) => clip.video.pause()); setPlaying(false);
       if (recorderRef.current?.state !== "inactive") recorderRef.current?.stop(); recorderRef.current = null;
+      connectedMix?.disconnect();
+      if (impactDestination) { impactRef.current?.disconnect(impactDestination); impactDestination.stream.getTracks().forEach(track => track.stop()); }
       stream?.getTracks().forEach((track) => track.stop());
       for (const node of connected) { try { node.disconnect(destination!); } catch { /* Already disconnected. */ } }
       setExporting(false); await activate(0).catch(() => undefined);
@@ -386,7 +429,7 @@ export default function VideoStudio() {
       <div className="min-w-0 space-y-4 xl:sticky xl:top-4">
         <div className="flex min-h-[24rem] items-center justify-center overflow-hidden rounded-xl border bg-surface-2 p-3 [background-image:radial-gradient(hsl(var(--border))_1px,transparent_1px)] [background-size:16px_16px] sm:min-h-[34rem]">
           <div className={cn("w-full overflow-hidden rounded-lg bg-drake-dark shadow-card", design.format === "vertical" ? "max-w-[310px]" : design.format === "square" ? "max-w-[480px]" : "max-w-[580px]")} style={{ aspectRatio: `${format.width} / ${format.height}` }}>
-            <VideoCanvas ref={canvasRef} video={video} design={renderDesign} timeOffset={offset - (activeCut?.start ?? 0)} safeZones={safeZones} cutStart={activeCut?.start ?? 0} cutEnd={activeCut?.end ?? 15} hasPrevious={activeIndex > 0} hasNext={activeIndex < cuts.length - 1} />
+            <VideoCanvas ref={canvasRef} video={video} design={renderDesign} timeOffset={offset - (activeCut?.start ?? 0)} safeZones={safeZones} cutStart={activeCut?.start ?? 0} cutEnd={activeCut?.end ?? 15} hasPrevious={activeIndex > 0} hasNext={activeIndex < cuts.length - 1} cutIndex={activeIndex} cutCount={cuts.length} />
           </div>
         </div>
         <div className="min-w-0">
@@ -445,8 +488,13 @@ export default function VideoStudio() {
 
         <Section step={2} title="Motion recipe" description="Focused compositions, plus a saved-workout showcase. No endless template library.">
           <div className="grid gap-2 sm:grid-cols-2">{VIDEO_RECIPES.map((recipe) => <button key={recipe.id} type="button" aria-pressed={design.recipe === recipe.id} onClick={() => chooseRecipe(recipe.id)} className={cn("rounded-lg border p-3 text-left transition-colors", design.recipe === recipe.id ? "border-primary bg-highlight ring-1 ring-primary/30" : "hover:border-tide hover:bg-highlight/60")}><span className="flex items-center justify-between gap-2 text-xs font-semibold">{recipe.name}{design.recipe === recipe.id && <Check className="h-4 w-4 text-primary" />}</span><span className="mt-1 block text-[11px] leading-4 text-muted-foreground">{recipe.description}</span></button>)}</div>
-          <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label>Between cuts</Label><Select value={design.transition} onValueChange={value => update("transition", value as VideoDesign["transition"])} disabled={exporting}><SelectTrigger aria-label="Between cuts"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cut">Clean cut</SelectItem><SelectItem value="dip">Ink dip</SelectItem><SelectItem value="push">Whip slide</SelectItem><SelectItem value="zoom">Zoom punch</SelectItem><SelectItem value="wipe">Colour sweep</SelectItem></SelectContent></Select></div><div className="flex items-center justify-between gap-3"><Label htmlFor="video-motion">Animated graphics</Label><Switch id="video-motion" checked={design.motion} disabled={exporting} onCheckedChange={checked => update("motion", checked)} /></div></div>
-          <p className="text-xs leading-5 text-muted-foreground">Staggered fly-ins, whip slides, zoom punches and colour sweeps—without strobe flashes. Choose a distinct closing below. Turn motion off for a quieter story.</p>
+          <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label>Between cuts</Label><Select value={design.transition} onValueChange={value => update("transition", value as VideoDesign["transition"])} disabled={exporting}><SelectTrigger aria-label="Between cuts"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cut">Clean cut</SelectItem><SelectItem value="dip">Ink dip</SelectItem><SelectItem value="push">Whip slide</SelectItem><SelectItem value="zoom">Zoom punch</SelectItem><SelectItem value="wipe">Colour sweep</SelectItem><SelectItem value="shutter">Athletic shutter</SelectItem></SelectContent></Select></div><div className="flex items-center justify-between gap-3"><Label htmlFor="video-motion">Animated graphics</Label><Switch id="video-motion" checked={design.motion} disabled={exporting} onCheckedChange={checked => update("motion", checked)} /></div></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-2"><Label>Headline motion</Label><Select value={design.textEffect} onValueChange={value => update("textEffect", value as VideoDesign["textEffect"])}><SelectTrigger aria-label="Headline motion"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="stagger">Word-by-word impact</SelectItem><SelectItem value="snap">Snap and settle</SelectItem><SelectItem value="wipe">Masked reveal</SelectItem></SelectContent></Select></div>
+            <div className="space-y-2"><Label>Graphic layers</Label><Select value={design.overlay} onValueChange={value => update("overlay", value as VideoDesign["overlay"])}><SelectTrigger aria-label="Graphic layers"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="glass">Glass and depth</SelectItem><SelectItem value="outline">Athletic outline</SelectItem><SelectItem value="clean">Clean focus</SelectItem></SelectContent></Select></div>
+          </div>
+          <div className="flex items-center justify-between gap-3"><Label htmlFor="video-impact-audio">Impact sound accents <span className="block text-xs font-normal text-muted-foreground">Quiet hits on cuts and closing. No music license needed.</span></Label><Switch id="video-impact-audio" checked={design.impactAudio} onCheckedChange={checked => update("impactAudio", checked)} /></div>
+          <p className="text-xs leading-5 text-muted-foreground">Opening zoom, kinetic words, moving outline type and staggered cue cards. Highlights follow the story—not measured reps. Motion off also disables transitions. Sound is optional and respects mute.</p>
           <div role="radiogroup" aria-label="Video format" className="flex flex-wrap gap-2">{VIDEO_FORMATS.map((item) => <WithTip key={item.id} tip={`${item.width}×${item.height}. ${item.use}`}><button type="button" role="radio" aria-checked={design.format === item.id} onClick={() => update("format", item.id as VideoFormatId)} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold", design.format === item.id ? "border-primary bg-primary text-primary-foreground" : "hover:border-tide hover:bg-highlight")}>{item.label}</button></WithTip>)}</div>
         </Section>
 
@@ -475,7 +523,7 @@ export default function VideoStudio() {
             <div><div className="flex justify-between gap-2"><Label htmlFor="trim-start">Trim start</Label><span className="text-xs tabular-nums text-muted-foreground">{formatVideoTime(design.trimStart)}</span></div><input id="trim-start" type="range" min={0} max={Math.max(0, duration - Math.min(2, duration))} step={0.1} value={design.trimStart} disabled={!duration || exporting} onChange={(event) => { const start = Math.min(Number(event.target.value), design.trimEnd - Math.min(2, duration)); update("trimStart", Math.max(0, start)); if (video) video.currentTime = Math.max(0, start); }} className="mt-2 h-8 w-full accent-primary" /></div>
             <div><div className="flex justify-between gap-2"><Label htmlFor="trim-end">Trim end</Label><span className="text-xs tabular-nums text-muted-foreground">{formatVideoTime(design.trimEnd)}</span></div><input id="trim-end" type="range" min={Math.min(duration, design.trimStart + Math.min(2, duration))} max={Math.min(duration, design.trimStart + 60)} step={0.1} value={design.trimEnd} disabled={!duration || exporting} onChange={(event) => update("trimEnd", Math.min(duration, Math.max(design.trimStart + Math.min(2, duration), Number(event.target.value))))} className="mt-2 h-8 w-full accent-primary" /></div>
           </div>
-          <div className="space-y-2"><Label>Closing style</Label><Select value={design.closing} onValueChange={value => update("closing", value as VideoDesign["closing"])}><SelectTrigger aria-label="Closing style"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="stamp">Action stamp</SelectItem><SelectItem value="split">Kinetic split</SelectItem><SelectItem value="plaque">Editorial plaque</SelectItem><SelectItem value="minimal">Classic minimal</SelectItem></SelectContent></Select><p className="text-xs text-muted-foreground">Appears once at the end of your reel when Branded end card is on.</p></div>
+          <div className="space-y-2"><Label>Closing style</Label><Select value={design.closing} onValueChange={value => update("closing", value as VideoDesign["closing"])}><SelectTrigger aria-label="Closing style"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="stamp">Action stamp</SelectItem><SelectItem value="split">Kinetic split</SelectItem><SelectItem value="plaque">Editorial plaque</SelectItem><SelectItem value="minimal">Classic minimal</SelectItem><SelectItem value="loop">Loop back to opening</SelectItem></SelectContent></Select><p className="text-xs text-muted-foreground">Animated brand slam, split, plaque or a return to your actual opening frame. Appears once when Branded end card is on.</p></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex items-center justify-between gap-3"><Label htmlFor="video-framing">Fill the frame</Label><Switch id="video-framing" checked={design.framing === "fill"} onCheckedChange={(checked) => update("framing", checked ? "fill" : "fit")} /></div>
             <div className="flex items-center justify-between gap-3"><Label htmlFor="video-end-card">Branded end card</Label><Switch id="video-end-card" checked={design.endCard} onCheckedChange={(checked) => update("endCard", checked)} /></div>

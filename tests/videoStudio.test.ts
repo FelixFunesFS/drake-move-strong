@@ -135,3 +135,11 @@ describe("Fresh source selection", () => {
     for (const transition of ["zoom", "wipe", "push", "dip", "cut"]) for (const closing of ["stamp", "split", "plaque", "minimal"]) expect(normalizeVideoDesign({ transition, closing })).toMatchObject({ transition, closing });
   });
 });
+
+
+describe("Kinetic storytelling controls", () => {
+  it("restores safe motion defaults without changing edited workout facts", () => {
+    expect(normalizeVideoDesign({ specs: "10 Swings · 24kg", textEffect: "bad", overlay: "bad" })).toMatchObject({ specs: "10 Swings · 24kg", textEffect: "stagger", overlay: "glass", impactAudio: false });
+    expect(normalizeVideoDesign({ motion: false, transition: "shutter", closing: "loop", textEffect: "wipe", overlay: "clean", impactAudio: true })).toMatchObject({ motion: false, transition: "shutter", closing: "loop", textEffect: "wipe", overlay: "clean", impactAudio: true });
+  });
+});

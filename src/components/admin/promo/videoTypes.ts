@@ -32,10 +32,13 @@ export interface VideoDesign {
   framing: VideoFraming;
   endCard: boolean;
   texture: boolean;
-  transition: "cut" | "dip" | "push" | "zoom" | "wipe";
-  closing: "minimal" | "stamp" | "split" | "plaque";
+  transition: "cut" | "dip" | "push" | "zoom" | "wipe" | "shutter";
+  closing: "minimal" | "stamp" | "split" | "plaque" | "loop";
   motion: boolean;
   specs: string;
+  textEffect: "snap" | "stagger" | "wipe";
+  overlay: "glass" | "outline" | "clean";
+  impactAudio: boolean;
 }
 
 export const DEFAULT_VIDEO_DESIGN: VideoDesign = {
@@ -54,6 +57,9 @@ export const DEFAULT_VIDEO_DESIGN: VideoDesign = {
   closing: "stamp",
   motion: true,
   specs: "",
+  textEffect: "stagger",
+  overlay: "glass",
+  impactAudio: false,
 };
 
 export function pickRecipeCopy(recipe: VideoRecipeId) {
@@ -88,10 +94,13 @@ export function normalizeVideoDesign(input: unknown): VideoDesign {
     framing: oneOf(value.framing, ["fill", "fit"] as const, "fill"),
     endCard: typeof value.endCard === "boolean" ? value.endCard : true,
     texture: typeof value.texture === "boolean" ? value.texture : true,
-    transition: oneOf(value.transition, ["cut", "dip", "push", "zoom", "wipe"] as const, "dip"),
+    transition: oneOf(value.transition, ["cut", "dip", "push", "zoom", "wipe", "shutter"] as const, "dip"),
     motion: typeof value.motion === "boolean" ? value.motion : true,
-    closing: oneOf(value.closing, ["minimal", "stamp", "split", "plaque"] as const, "stamp"),
+    closing: oneOf(value.closing, ["minimal", "stamp", "split", "plaque", "loop"] as const, "stamp"),
     specs: text(value.specs, "", 240),
+    textEffect: oneOf(value.textEffect, ["snap", "stagger", "wipe"] as const, "stagger"),
+    overlay: oneOf(value.overlay, ["glass", "outline", "clean"] as const, "glass"),
+    impactAudio: typeof value.impactAudio === "boolean" ? value.impactAudio : false,
   };
 }
 
