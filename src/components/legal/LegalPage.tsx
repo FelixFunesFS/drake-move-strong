@@ -19,7 +19,7 @@ export default function LegalPage({ title, description, path, children }: LegalP
             <header className="mb-10 border-b pb-8">
               <p className="section-eyebrow text-primary">DRAKE FITNESS</p>
               <h1 className="mt-2 font-hero text-4xl uppercase leading-tight md:text-5xl">{title}</h1>
-              <p className="mt-4 text-sm text-muted-foreground">Last updated: December 8, 2026</p>
+              <p className="mt-4 text-sm text-muted-foreground">Last updated: December 14, 2026</p>
             </header>
             <div className="prose max-w-none space-y-8 leading-relaxed text-foreground prose-headings:font-heading prose-headings:text-foreground prose-a:text-primary prose-strong:text-foreground">
               {children}

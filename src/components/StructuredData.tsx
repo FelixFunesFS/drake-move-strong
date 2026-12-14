@@ -26,7 +26,7 @@ export const localBusinessSchema = {
   "image": "https://www.drake.fitness/og/home.jpg",
   "url": "https://www.drake.fitness",
   "telephone": "(843) 817-5420",
-  "email": "ddrake311@gmail.com",
+  "email": "david@drake.fitness",
   "priceRange": "$$",
   "address": { "@type": "PostalAddress", ...STUDIO_LOCATION },
   "hasMap": STUDIO_MAP_URL,
@@ -115,7 +115,7 @@ export const organizationSchema = {
   "logo": "https://www.drake.fitness/images/drake-wordmark-black.png",
   "image": "https://www.drake.fitness/og/home.jpg",
   "telephone": "(843) 817-5420",
-  "email": "ddrake311@gmail.com",
+  "email": "david@drake.fitness",
   "founder": {
     "@type": "Person",
     "name": "David Drake",

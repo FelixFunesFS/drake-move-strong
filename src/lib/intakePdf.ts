@@ -77,7 +77,7 @@ export function buildIntakePdf(answers: IntakeAnswers): jsPDF {
     size: 9,
     color: MUTED,
   });
-  text('95 Tall Oak Ave, Suite 102, Charleston, SC 29407  •  (843) 817-5420  •  ddrake311@gmail.com', {
+  text('95 Tall Oak Ave, Suite 102, Charleston, SC 29407  •  (843) 817-5420  •  david@drake.fitness', {
     size: 9,
     color: MUTED,
   });

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import LegalPage from '@/components/legal/LegalPage';
 import { STUDIO_POLICY } from '../../supabase/functions/_shared/studioPolicy';
 
@@ -75,7 +76,9 @@ export default function Terms() {
 
       <section className={section}>
         <h2 className={heading}>Text messages</h2>
-        <p>Automated class and account text messages require a separate opt-in. Consent is not a condition of purchase. Message frequency varies and message and data rates may apply. Reply STOP to cancel or HELP for help. Marketing text messages are not sent through the member messaging system.</p>
+        <p>Automated class and account text messages require a separate opt-in. Consent is not a condition of purchase. Message frequency varies and message and data rates may apply. Marketing text messages are not sent through the member messaging system.</p>
+        <p>Reply <strong>STOP</strong> to opt out of text messages or <strong>HELP</strong> for help. For support, call <a href="tel:8438175420">(843) 817-5420</a> or email <a href="mailto:david@drake.fitness">david@drake.fitness</a>.</p>
+        <p>Carriers are not liable for any delayed or undelivered messages. See our <Link to="/privacy">Privacy Policy</Link> for how we handle mobile information and messaging consent.</p>
       </section>
 
       <section className={section}>
@@ -83,7 +86,7 @@ export default function Terms() {
         <p><strong>Please read this section carefully. It affects how disputes are resolved and includes a jury-trial and class-action waiver.</strong></p>
         <p>Before starting a formal proceeding, contact Drake Fitness with a written description of the dispute and allow 30 days for an informal resolution effort. Except for an individual claim properly brought in small-claims court or a request for temporary injunctive relief to protect intellectual property or confidential information, any dispute arising from or relating to these terms or the services will be resolved by binding individual arbitration under the American Arbitration Association's Consumer Arbitration Rules. The arbitration will take place in Charleston County, South Carolina, or remotely where permitted. The arbitrator may award the same individual relief as a court but may not award relief to other people.</p>
         <p><strong>You and Drake Fitness agree that claims may be brought only individually, not as a plaintiff or class member in a class, collective, consolidated or representative proceeding. You and Drake Fitness waive any right to a jury trial for a dispute subject to arbitration.</strong></p>
-        <p>You may opt out of arbitration within 30 days after first accepting these terms by emailing <a href="mailto:ddrake311@gmail.com?subject=Arbitration%20opt-out">ddrake311@gmail.com</a> with the subject “Arbitration opt-out,” your full name and the email address on your account. Opting out does not affect the rest of these terms. If the class-action waiver is found unenforceable as to a claim, that claim must proceed in court rather than arbitration.</p>
+        <p>You may opt out of arbitration within 30 days after first accepting these terms by emailing <a href="mailto:david@drake.fitness?subject=Arbitration%20opt-out">david@drake.fitness</a> with the subject “Arbitration opt-out,” your full name and the email address on your account. Opting out does not affect the rest of these terms. If the class-action waiver is found unenforceable as to a claim, that claim must proceed in court rather than arbitration.</p>
       </section>
 
       <section className={section}>
@@ -94,7 +97,7 @@ export default function Terms() {
       <section className={section}>
         <h2 className={heading}>Changes and contact</h2>
         <p>We may revise these terms for future use and will post a new fixed revision date. Material changes will be presented when required; a revision does not retroactively change a signed document or an already authorized charge.</p>
-        <p>Questions or cancellation notices may be directed to Drake Fitness, 95 Tall Oak Ave, Suite 102, Charleston, SC 29407; <a href="tel:8438175420">(843) 817-5420</a>; or <a href="mailto:ddrake311@gmail.com">ddrake311@gmail.com</a>. Statutory three-business-day cancellation notices must use the certified-mail method described above.</p>
+        <p>Questions or cancellation notices may be directed to Drake Fitness, 95 Tall Oak Ave, Suite 102, Charleston, SC 29407; <a href="tel:8438175420">(843) 817-5420</a>; or <a href="mailto:david@drake.fitness">david@drake.fitness</a>. Statutory three-business-day cancellation notices must use the certified-mail method described above.</p>
       </section>
     </LegalPage>
   );

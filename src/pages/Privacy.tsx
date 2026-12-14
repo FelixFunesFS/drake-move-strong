@@ -35,6 +35,7 @@ export default function Privacy() {
       <section className={section}>
         <h2 className={heading}>Service providers and information sharing</h2>
         <p>We share information with providers only as needed to operate the services, or when required by law, to protect rights and safety, or in a business transfer. We do not sell member health or account information.</p>
+        <p>We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes. SMS consent is not shared with affiliates for their marketing or promotional purposes. Service providers may process mobile information only as needed to deliver and support messages.</p>
         <ul>
           <li><strong>Lovable Cloud</strong> provides application hosting, database, authentication, file storage and server functions. Intake PDFs and signed records are stored privately with access controls.</li>
           <li><strong>Stripe</strong> processes cards, memberships, invoices, refunds and payment-method updates. Stripe receives the payment and billing information needed for those services.</li>
@@ -84,7 +85,7 @@ export default function Privacy() {
 
       <section className={section}>
         <h2 className={heading}>Changes and contact</h2>
-        <p>We may update this policy and will post a new fixed revision date. Material changes will be communicated when required. Questions and privacy requests may be sent to Drake Fitness, 95 Tall Oak Ave, Suite 102, Charleston, SC 29407; <a href="tel:8438175420">(843) 817-5420</a>; or <a href="mailto:ddrake311@gmail.com">ddrake311@gmail.com</a>.</p>
+        <p>We may update this policy and will post a new fixed revision date. Material changes will be communicated when required. Questions and privacy requests may be sent to Drake Fitness, 95 Tall Oak Ave, Suite 102, Charleston, SC 29407; <a href="tel:8438175420">(843) 817-5420</a>; or <a href="mailto:david@drake.fitness">david@drake.fitness</a>.</p>
       </section>
     </LegalPage>
   );

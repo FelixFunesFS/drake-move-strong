@@ -19,7 +19,7 @@ export default function Accessibility() {
         <p>If any part of the website, app, booking process, waiver or studio service is difficult to use, contact us. Tell us the page or task and the format or assistance you need. We can provide information, help with booking or membership tasks, and discuss a reasonable alternative.</p>
         <ul>
           <li>Call or text <a href="tel:8438175420">(843) 817-5420</a>.</li>
-          <li>Email <a href="mailto:ddrake311@gmail.com?subject=Accessibility%20assistance">ddrake311@gmail.com</a> with “Accessibility assistance” in the subject.</li>
+          <li>Email <a href="mailto:david@drake.fitness?subject=Accessibility%20assistance">david@drake.fitness</a> with “Accessibility assistance” in the subject.</li>
           <li>Write to Drake Fitness, 95 Tall Oak Ave, Suite 102, Charleston, SC 29407.</li>
         </ul>
       </section>
