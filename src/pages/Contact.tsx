@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MapPin, Mail, Phone, Instagram, Facebook, Youtube, Clock, Car, Navigation, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { SEO } from "@/components/SEO";
 import { PUNCHPASS_URLS } from "@/data/pricing";
@@ -215,6 +216,13 @@ const Contact = () => {
                         <Label htmlFor="smsMarketingConsent" className="text-sm font-normal leading-relaxed">Separately, I agree to receive marketing texts from Drake Fitness. Consent is not a condition of purchase. Message frequency varies; message and data rates may apply. Reply STOP to cancel or HELP for help.</Label>
                       </div>
                       {!formData.phone.trim() && <p className="text-xs text-muted-foreground">Enter a mobile number above to choose text messages.</p>}
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        Read our{" "}
+                        <Link to="/privacy" className="font-medium text-foreground underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">Privacy Policy</Link>
+                        {" "}and{" "}
+                        <Link to="/terms" className="font-medium text-foreground underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">Terms &amp; Conditions</Link>
+                        {" "}for details about text messages.
+                      </p>
                     </fieldset>
 
                     <div>
