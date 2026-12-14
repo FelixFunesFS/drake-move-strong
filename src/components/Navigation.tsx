@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, X, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import drakeLogo from "@/assets/drake-fitness-logo2.png?format=webp&w=268";
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { INTRO_URL, buildPunchPassUrl } from "@/data/pricing";
 import { trackPunchPassClick } from "@/hooks/useMetaPixel";
 
@@ -51,7 +51,7 @@ const Navigation = ({ transparent = false, isScrolled = false }: NavigationProps
       <div className="container mx-auto px-4">
         <div className={cn("flex items-center justify-between transition-all duration-300", isScrolled ? "h-14" : "h-16")}>
           <Link to="/" className="flex-shrink-0">
-            <img src={drakeLogo} alt="Drake Fitness" width={134} height={64} className={cn("w-auto transition-all duration-300", isScrolled ? "h-10 md:h-11" : "h-[52px] md:h-14")} style={{ aspectRatio: '134/64' }} />
+            <BrandWordmark alt="Drake Fitness"  tone={transparent && !isScrolled ? "white" : "auto"} className="h-auto w-36 md:w-44"  />
           </Link>
 
           <div className="hidden lg:flex items-center space-x-1">

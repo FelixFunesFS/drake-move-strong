@@ -109,3 +109,24 @@ export function preferredVideoMimeType(): { mimeType: string; extension: "mp4" |
   const match = choices.find(([mimeType]) => MediaRecorder.isTypeSupported(mimeType));
   return match ? { mimeType: match[0], extension: match[1] } : null;
 }
+
+export interface VideoCut { id: string; start: number; end: number }
+export const MAX_MONTAGE_CLIPS = 8;
+/** Evenly sample short sections of long footage; editing always retains the original source. */
+export function autoVideoCuts(sources: { id: string; duration: number }[], secondsPerClip = 3): VideoCut[] {
+  return sources.slice(0, MAX_MONTAGE_CLIPS).map(({ id, duration }, index, all) => {
+    const length = Math.min(Math.max(0.1, duration), Math.max(1, secondsPerClip));
+    const start = Math.max(0, duration - length) * (all.length > 1 ? index / (all.length - 1) : 0.35);
+    return { id, start, end: start + length };
+  });
+}
+export function montageSeconds(cuts: VideoCut[]) { return cuts.reduce((sum, cut) => sum + Math.max(0, cut.end - cut.start), 0); }
+export function montagePosition(cuts: VideoCut[], seconds: number) {
+  let offset = 0;
+  for (let index = 0; index < cuts.length; index++) {
+    const cut = cuts[index]; const length = Math.max(0, cut.end - cut.start);
+    if (seconds < offset + length || index === cuts.length - 1) return { index, offset, sourceTime: cut.start + Math.min(length, Math.max(0, seconds - offset)) };
+    offset += length;
+  }
+  return null;
+}

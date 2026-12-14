@@ -46,9 +46,7 @@ export function brandedEmail(parts: EmailParts): string {
     ? `<tr><td class="email-pad" style="padding:0 32px 28px"><img src="${htmlEscape(parts.image.url)}" width="536" alt="${htmlEscape(parts.image.alt)}" style="display:block;border:0;width:100%;height:auto"></td></tr>` : '';
   const mark = personal
     ? `<span style="font-size:14px;color:${s.muted}">David Drake &nbsp;/&nbsp; Drake Fitness</span>`
-    : kind === 'system' || kind === 'digest'
-      ? `<a href="https://www.drake.fitness" style="font-family:${s.font};font-size:18px;line-height:24px;font-weight:700;color:${s.teal};text-decoration:none">DRAKE FITNESS</a>`
-      : `<a href="https://www.drake.fitness"><img src="https://www.drake.fitness/images/drake-fitness-logo2.png" width="164" height="58" alt="Drake Fitness" style="display:block;border:0;width:164px;height:58px"></a>`;
+    : `<a href="https://www.drake.fitness"><img src="https://www.drake.fitness/images/drake-wordmark-black.png" width="200" alt="Drake Fitness" style="display:block;border:0;width:200px;height:auto;background:#FFFFFF;padding:8px"></a>`;
   const titleSize = kind === 'promotion' ? 38 : kind === 'editorial' ? 34 : kind === 'digest' ? 30 : 26;
   const heading = `<tr><td class="email-pad" style="padding:0 32px ${personal ? 12 : 26}px">
 ${!personal ? `<p style="margin:0 0 14px;font-family:${s.font};font-size:12px;line-height:18px;color:${s.muted};text-transform:uppercase">${htmlEscape(parts.eyebrow ?? (kind === 'system' ? 'Your account & classes' : 'From the studio'))}</p>` : ''}

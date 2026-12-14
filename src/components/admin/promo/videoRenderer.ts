@@ -89,7 +89,9 @@ function drawEndCard(ctx: CanvasRenderingContext2D, design: VideoDesign, width: 
   ctx.fillStyle = preset.headline;
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
-  ctx.font = `700 ${72 * unit}px ${GRAPHIC_FONTS.display}`;
+  ctx.font = `400 ${72 * unit}px ${GRAPHIC_FONTS.wordmark}`;
+  const wordmarkWidth = ctx.measureText("DRAKE FITNESS").width;
+  if (wordmarkWidth > width * 0.82) ctx.font = `400 ${72 * unit * width * 0.82 / wordmarkWidth}px ${GRAPHIC_FONTS.wordmark}`;
   ctx.fillText("DRAKE FITNESS", width / 2, height * 0.43);
   if (design.cta.trim()) {
     ctx.font = `600 ${24 * unit}px ${GRAPHIC_FONTS.text}`;

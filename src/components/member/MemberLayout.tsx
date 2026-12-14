@@ -19,7 +19,7 @@ import { formatStudio, studioDateKey } from '@/lib/studioTime';
 import { PortalDock } from '@/components/portal/PortalDock';
 import { PortalOutlet } from '@/components/portal/PortalOutlet';
 import { AppearanceControl } from '@/components/theme/AppearanceControl';
-import logo from '@/assets/drake-fitness-logo2.png';
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 const navItems = [
   { href: '/member/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -82,7 +82,7 @@ export default function MemberLayout() {
       <div className="member-shell app-canvas min-h-dvh text-foreground">
         <a href="#member-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-accent focus:text-accent-foreground focus:p-3">Skip to content</a>
         <header className="sticky top-0 z-40 flex min-h-20 items-center justify-between gap-3 border-b bg-surface-1/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
-          <Link to="/member/dashboard" aria-label="Drake Fitness member home"><img src={logo} alt="Drake Fitness" className="w-36" /></Link>
+          <Link to="/member/dashboard" aria-label="Drake Fitness member home"><BrandWordmark alt="Drake Fitness" className="w-36" /></Link>
           <Drawer shouldScaleBackground={false}>
             <DrawerTrigger asChild><Button variant="ghost" size="icon" aria-label="More member options" title="Challenges, videos, contracts, profile and appearance" className="h-12 w-12 text-foreground"><MoreHorizontal /></Button></DrawerTrigger>
             <DrawerContent className="pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -103,7 +103,7 @@ export default function MemberLayout() {
         </header>
         <div className="flex min-h-dvh">
           <aside className="sticky top-0 z-30 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r bg-surface-1 p-5 shadow-[8px_0_24px_-16px_hsl(187_40%_12%/0.18)] md:flex lg:w-64 lg:p-6">
-            <Link to="/member/dashboard" aria-label="Drake Fitness member home" className="mb-2 block py-4"><img src={logo} alt="Drake Fitness" className="w-44" /></Link>
+            <Link to="/member/dashboard" aria-label="Drake Fitness member home" className="mb-2 block py-4"><BrandWordmark alt="Drake Fitness" className="w-44" /></Link>
             <p className="app-kicker mb-8">Member portal</p>
             <nav aria-label="Member navigation" className="space-y-1.5">
               {navItems.map((item) => {

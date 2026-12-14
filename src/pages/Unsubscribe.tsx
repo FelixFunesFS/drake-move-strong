@@ -4,7 +4,7 @@ import { CheckCircle2, Loader2, MailX } from 'lucide-react';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
-import logo from '@/assets/drake-fitness-logo2.png';
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 type Scope = 'marketing' | 'all' | 'resubscribe';
 type State = { step: 'loading' } | { step: 'invalid'; message: string } | { step: 'ready'; email: string } | { step: 'done'; email: string; scope: Scope };
@@ -44,7 +44,7 @@ export default function Unsubscribe() {
       <SEO title="Email Preferences | Drake Fitness" description="Manage the emails you receive from Drake Fitness." noindex />
       <main className="flex min-h-dvh items-center justify-center bg-drake-dark px-4 py-12">
         <div className="w-full max-w-md rounded-2xl bg-card p-8 text-center shadow-card" aria-live="polite">
-          <img src={logo} alt="Drake Fitness" className="mx-auto mb-6 w-40 rounded-lg bg-drake-dark p-3" />
+          <BrandWordmark tone="white" alt="Drake Fitness" className="mx-auto mb-6 w-40 rounded-lg bg-drake-dark p-3" />
           {state.step === 'loading' && <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" aria-label="Checking your link" />}
           {state.step === 'invalid' && (
             <>

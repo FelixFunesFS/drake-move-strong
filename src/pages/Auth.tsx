@@ -1,3 +1,4 @@
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/LazyAuthContext';
@@ -214,7 +215,7 @@ export default function Auth() {
           <section className="auth-form-area min-w-0" aria-labelledby="auth-title">
             <div className="mb-6">
               <p className="app-kicker mb-2">{returningToRemote ? 'Studio Remote' : 'Member Portal'}</p>
-              <h1 id="auth-title" className="font-hero text-4xl uppercase leading-tight sm:text-5xl">Drake Fitness</h1>
+              <h1 id="auth-title"><BrandWordmark className="w-full max-w-80" /></h1>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 {returningToRemote ? 'Sign in with your staff account to return to this workout.' : activeTab === 'login' ? 'Welcome back. Your next strong day starts here.' : 'Your next chapter starts here.'}
               </p>

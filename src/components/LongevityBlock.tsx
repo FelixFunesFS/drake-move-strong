@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { BRAND_QUOTES } from "@/data/trustStats";
-import drakeLogo from "@/assets/drake-logo-new.png?format=webp&w=176";
+import { BrandWordmark } from "@/components/BrandWordmark";
 interface LongevityBlockProps {
   className?: string;
   variant?: 'default' | 'card' | 'minimal';
@@ -21,7 +21,7 @@ export function LongevityBlock({
     return <div className={cn("rounded-xl border border-drake-gold/30 bg-gradient-to-br from-drake-teal/5 to-transparent p-6 md:p-8", className)}>
         <div className="flex items-start gap-4">
           <div className="flex-shrink-0 w-10 h-10 rounded-full bg-drake-gold/20 flex items-center justify-center p-1.5">
-            <img src={drakeLogo} alt="Drake Fitness" className="w-full h-full object-contain" />
+            <BrandWordmark alt="Drake Fitness" className="w-full h-full object-contain" />
           </div>
           <div>
             <p className="text-foreground font-medium leading-relaxed">
@@ -52,10 +52,9 @@ export function LongevityBlock({
       <div className="container mx-auto px-4 relative z-10">
         <div className="max-w-3xl mx-auto text-center">
           {/* Logo */}
-          <img
-          src={drakeLogo}
+          <BrandWordmark
           alt="Drake Fitness"
-          className="w-auto h-auto max-w-full mb-8 mx-auto" />
+          tone="white" className="w-64 h-auto max-w-full mb-8 mx-auto" />
 
           
           {/* Bold metric display */}

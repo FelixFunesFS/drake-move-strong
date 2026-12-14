@@ -112,7 +112,7 @@ export const organizationSchema = {
   "@id": "https://www.drake.fitness#organization",
   "name": "Drake Fitness",
   "url": "https://www.drake.fitness",
-  "logo": "https://www.drake.fitness/images/drake-fitness-logo2.png",
+  "logo": "https://www.drake.fitness/images/drake-wordmark-black.png",
   "image": "https://www.drake.fitness/og/home.jpg",
   "telephone": "(843) 817-5420",
   "email": "ddrake311@gmail.com",
@@ -174,7 +174,7 @@ export const buildArticleSchema = (article: {
     "name": "Drake Fitness",
     "logo": {
       "@type": "ImageObject",
-      "url": "https://www.drake.fitness/images/drake-fitness-logo2.png"
+      "url": "https://www.drake.fitness/images/drake-wordmark-black.png"
     }
   },
   "datePublished": article.publishedAt,

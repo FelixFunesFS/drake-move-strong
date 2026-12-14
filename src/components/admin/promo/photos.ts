@@ -20,8 +20,8 @@ import outdoorTraining from "@/assets/outdoor-training.jpg";
 import davidDoubleKb from "@/assets/david-double-kb-storefront-new.jpg";
 
 /** Logo for dark grounds and for light grounds. */
-export { default as logoOnDark } from "@/assets/drake-fitness-logo-social.png";
-export { default as logoOnLight } from "@/assets/drake-fitness-logo2.png";
+export { default as logoOnDark } from "@/assets/drake-wordmark-white.svg";
+export { default as logoOnLight } from "@/assets/drake-wordmark-black.svg";
 
 export interface PhotoItem {
   src: string;

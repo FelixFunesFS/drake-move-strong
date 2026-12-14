@@ -7,9 +7,10 @@ interface VideoCanvasProps {
   video: HTMLVideoElement | null;
   design: VideoDesign;
   safeZones: boolean;
+  timeOffset?: number;
 }
 
-export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(function VideoCanvas({ video, design, safeZones }, ref) {
+export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(function VideoCanvas({ video, design, safeZones, timeOffset = 0 }, ref) {
   const localRef = useRef<HTMLCanvasElement | null>(null);
   const format = getVideoFormat(design.format);
 
@@ -20,13 +21,13 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(funct
       if (!active) return;
       const canvas = localRef.current;
       const ctx = canvas?.getContext("2d");
-      if (canvas && ctx) drawVideoFrame(ctx, video, design, canvas.width, canvas.height, video?.currentTime ?? design.trimStart, safeZones);
+      if (canvas && ctx) drawVideoFrame(ctx, video, design, canvas.width, canvas.height, (video?.currentTime ?? design.trimStart) + timeOffset, safeZones);
       frame = requestAnimationFrame(render);
     };
     render();
     void installGraphicFonts().catch(() => undefined);
     return () => { active = false; cancelAnimationFrame(frame); };
-  }, [video, design, safeZones, format.width, format.height]);
+  }, [video, design, safeZones, timeOffset, format.width, format.height]);
 
   return (
     <canvas

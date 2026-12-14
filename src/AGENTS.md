@@ -23,3 +23,5 @@ Rules for application code. Project-wide rules are in the root AGENTS.md.
 - Share cards: `public/og` + `src/data/editorial-og.json` (from `scripts/render_og.py`) are the only source; build meta and `og-redirect` always emit absolute `https://www.drake.fitness` image URLs. `page_og_images` is retired.
 
 - Public location facts and address-based map URLs come from `src/data/studioLocation.ts`; omit geo coordinates until the relocated entrance pin is verified, so copy and machine-readable location signals cannot drift.
+
+- Brand identity uses the owner-supplied Kamikaze uppercase wordmark everywhere, with outlined SVG for UI and PNG for email; adapt colour to background and keep non-logo typography unchanged.

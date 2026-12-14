@@ -30,7 +30,7 @@ import { trackPunchPassClick } from "@/hooks/useMetaPixel";
 import heroImage from "@/assets/hero-kettlebell-training.jpg";
 import groupTrainingImage from "@/assets/group-kettlebell-training.jpg";
 import ctaBgImage from "@/assets/cta-group-turkish-getup.jpg";
-import drakeLogo from "@/assets/drake-fitness-logo-kettlebell.png?format=webp&w=268";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 const audienceCards = [
   {
@@ -156,12 +156,10 @@ const ResetWeekAlt = () => {
         <div className="container mx-auto px-4">
           <div className="flex justify-between items-center h-20">
             <Link to="/" className="flex items-center gap-3">
-              <img
-                src={drakeLogo}
+              <BrandWordmark
                 alt="Drake Fitness"
-                className="h-12 md:h-14 w-auto"
-                width={134}
-                height={64}
+                className="h-auto w-32 md:w-44"
+
               />
             </Link>
             <Button asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
@@ -426,7 +424,7 @@ const ResetWeekAlt = () => {
                     </div>
                     <h3 className="font-hero text-2xl md:text-3xl font-bold uppercase text-foreground">If It Feels Right</h3>
                   </div>
-                  
+  
                   <ul className="space-y-5">
                     {ifItFeelsRight.map((item) => (
                       <li key={item.title} className="flex items-start gap-4">
@@ -453,11 +451,11 @@ const ResetWeekAlt = () => {
                     </div>
                     <h3 className="font-hero text-2xl md:text-3xl font-bold uppercase text-foreground">If It's Not For You</h3>
                   </div>
-                  
+  
                   <p className="text-lg text-muted-foreground mb-8">
                     No hard feelings. Seriously. We want you to find what works for you.
                   </p>
-                  
+  
                   <ul className="space-y-4">
                     {ifNotForYou.map((item) => (
                       <li key={item.text} className="flex items-center gap-3 text-lg">

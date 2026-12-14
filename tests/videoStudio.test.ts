@@ -3,7 +3,7 @@ import { PALETTE_PRESETS } from "../src/lib/graphics/palette";
 import { wrapVideoText } from "../src/components/admin/promo/videoRenderer";
 import {
   DEFAULT_VIDEO_DESIGN, VIDEO_FORMATS, VIDEO_RECIPES, clampVideoTrim, normalizeVideoDesign,
-  pickRecipeCopy, preferredVideoMimeType, selectedVideoSeconds,
+  autoVideoCuts, montageSeconds, montagePosition, pickRecipeCopy, preferredVideoMimeType, selectedVideoSeconds,
 } from "../src/components/admin/promo/videoTypes";
 
 
@@ -59,3 +59,22 @@ describe("Video Studio brand and editing rules", () => {
     expect(lines[2].endsWith("…")).toBe(true);
   });
 });
+
+ describe("Multi-clip reel cuts", () => {
+  it("cuts long clips to three-second moments without exceeding the original", () => {
+    const cuts = autoVideoCuts([{ id: "a", duration: 120 }, { id: "b", duration: 240 }, { id: "c", duration: 1 }]);
+    expect(cuts).toEqual([{ id: "a", start: 0, end: 3 }, { id: "b", start: 118.5, end: 121.5 }, { id: "c", start: 0, end: 1 }]);
+    expect(montageSeconds(cuts)).toBe(7);
+  });
+  it("maps the continuous clock to the correct cut, including boundaries", () => {
+    const cuts = [{ id: "a", start: 5, end: 8 }, { id: "b", start: 20, end: 23 }];
+    expect(montagePosition(cuts, 2)).toEqual({ index: 0, offset: 0, sourceTime: 7 });
+    expect(montagePosition(cuts, 3)).toEqual({ index: 1, offset: 3, sourceTime: 20 });
+    expect(montagePosition(cuts, 8)).toEqual({ index: 1, offset: 3, sourceTime: 23 });
+    expect(montagePosition([], 0)).toBeNull();
+  });
+  it("bounds a reel to eight sources and retains ordering", () => {
+    const sources = Array.from({ length: 10 }, (_, i) => ({ id: String(i), duration: 60 }));
+    expect(autoVideoCuts(sources).map((cut) => cut.id)).toEqual(["0", "1", "2", "3", "4", "5", "6", "7"]);
+  });
+ });

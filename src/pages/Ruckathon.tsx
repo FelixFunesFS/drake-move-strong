@@ -20,7 +20,7 @@ import { SEO } from "@/components/SEO";
 
 import heroImage from "@/assets/ruckathon-hero-group.jpg?format=webp&w=1920";
 import ruckathonImage from "@/assets/ruckathon-sandbag-lunge.jpg?format=webp&w=768";
-import drakeLogo from "@/assets/drake-fitness-logo-kettlebell.png?format=webp&w=268";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 const RALLYUP_URL = "https://warriorsurf.rallyup.com/ruckathon2026/Campaign/Details";
 
@@ -122,12 +122,10 @@ const Ruckathon = () => {
         <div className="container mx-auto px-4">
           <div className="flex justify-between items-center h-16 md:h-20">
             <Link to="/" className="flex items-center gap-3">
-              <img
-                src={drakeLogo}
+              <BrandWordmark
                 alt="Drake Fitness"
-                className="h-10 md:h-14 w-auto"
-                width={134}
-                height={64}
+                className="h-auto w-32 md:w-44"
+
               />
             </Link>
             <Button asChild className="bg-primary hover:bg-primary/90 text-primary-foreground text-sm md:text-base">

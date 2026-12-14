@@ -10,7 +10,7 @@ import { useAuth } from '@/contexts/LazyAuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import { formatClassTime, formatStudio } from '@/lib/studioTime';
-import logo from '@/assets/drake-fitness-logo2.png';
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 interface KioskRow {
   schedule_id: string; class_name: string; start_time: string; end_time: string; is_online: boolean;
@@ -62,7 +62,7 @@ export default function Kiosk() {
       <div className="member-shell min-h-dvh bg-background text-foreground">
         <header className="sticky top-0 z-30 border-b bg-background/95 px-4 py-3 backdrop-blur-xl sm:px-8">
           <div className="mx-auto flex max-w-5xl items-center gap-4">
-            <img src={logo} alt="Drake Fitness" className="w-32 sm:w-40" />
+            <BrandWordmark alt="Drake Fitness" className="w-32 sm:w-40" />
             <div className="ml-auto text-right">
               <p className="font-hero text-2xl leading-none">{formatClassTime(clock)}</p>
               <p className="text-xs text-muted-foreground">{formatStudio(clock, { weekday: 'long', month: 'short', day: 'numeric' })}</p>

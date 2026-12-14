@@ -34,7 +34,7 @@ import {
 
 import heroImage from "@/assets/community-class-kettlebell-group.jpg?format=webp&w=1920";
 import coachImage from "@/assets/david-double-kb-storefront-new.jpg?format=webp&w=768";
-import drakeLogo from "@/assets/drake-fitness-logo2.png?format=webp&w=268";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 const COMMUNITY_CLASS_URL = PUNCHPASS_URLS.communityClass;
 
@@ -154,10 +154,9 @@ const CommunityClass = () => {
       {/* ── White Header ── */}
       <header className="fixed top-0 inset-x-0 z-50 bg-white shadow-sm">
         <div className="max-w-6xl mx-auto flex items-center justify-between px-4 py-3">
-          <img
-            src={drakeLogo}
+          <BrandWordmark
             alt="Drake Fitness"
-            className="h-10"
+            tone="black" className="h-auto w-32 sm:w-44"
             loading="eager"
           />
           <a

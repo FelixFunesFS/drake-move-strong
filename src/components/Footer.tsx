@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Instagram, Facebook, Youtube } from "lucide-react";
-import drakeLogo from "@/assets/drake-fitness-logo2.png?format=webp&w=268";
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { GoogleReviewsBadge } from "@/components/GoogleReviewsBadge";
 import MicroTrustBadges from "@/components/MicroTrustBadges";
 import { trackMetaEvent } from "@/hooks/useMetaPixel";
@@ -10,7 +10,7 @@ const Footer = () => {
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           <div>
-            <img src={drakeLogo} alt="Drake Fitness" width={134} height={64} className="h-12 md:h-16 w-auto mb-4 brightness-200" style={{ aspectRatio: '134/64' }} />
+            <BrandWordmark alt="Drake Fitness" tone="white" className="h-auto w-44 mb-4 "  />
             <p className="text-sm text-gray-300 mb-4">
               Mobility-first functional strength training in Charleston. Move better, live stronger.
             </p>

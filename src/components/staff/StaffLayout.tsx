@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUpRight, Dumbbell, Eye, HelpCircle, LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ArrowUpRight, Eye, HelpCircle, LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/LazyAuthContext';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,7 @@ import { PortalOutlet } from '@/components/portal/PortalOutlet';
 import { AppearanceControl } from '@/components/theme/AppearanceControl';
 import { WithTip } from '@/components/ui/info-tip';
 import type { StaffMode } from '@/lib/staffMode';
-import logo from '@/assets/drake-fitness-logo2.png';
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { StaffGuideDialog } from './StaffGuideDialog';
 import { StaffModeSwitcher } from './StaffModeSwitcher';
 import { STAFF_NAV } from './staffNav';
@@ -50,7 +50,7 @@ export default function StaffLayout() {
       <header className="sticky top-0 z-40 border-b bg-surface-1/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
         <div className="flex min-h-16 items-center justify-between gap-2 px-4 py-2">
           <Link to={nav.home} aria-label={`Drake Fitness ${nav.name.toLowerCase()} home`} className="shrink-0">
-            <img src={logo} alt="Drake Fitness" className="w-28" />
+            <BrandWordmark alt="Drake Fitness" className="w-28" />
           </Link>
           <StaffModeSwitcher currentMode={mode} compact />
           <WithTip tip={`All ${nav.name.toLowerCase()} screens, appearance and sign out`} side="bottom">
@@ -137,9 +137,9 @@ export default function StaffLayout() {
               {rail ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
             </Button>
           </WithTip>
-          {rail ? <WithTip tip="Drake Fitness home" side="right"><Link to={nav.home} aria-label="Drake Fitness home" className="flex h-12 w-12 items-center justify-center rounded-lg text-primary hover:bg-highlight"><Dumbbell className="h-6 w-6" /></Link></WithTip> : <>
+          {rail ? <WithTip tip="Drake Fitness home" side="right"><Link to={nav.home} aria-label="Drake Fitness home" className="flex h-12 w-12 items-center justify-center rounded-lg text-primary hover:bg-highlight"><BrandWordmark className="w-11" /></Link></WithTip> : <>
           <Link to={nav.home} aria-label={`Drake Fitness ${nav.name.toLowerCase()} home`} className="block">
-            <img src={logo} alt="Drake Fitness" className="w-40" />
+            <BrandWordmark alt="Drake Fitness" className="w-40" />
           </Link>
           <p className="text-sm text-muted-foreground">{profile?.first_name || nav.fallbackName}</p>
           <StaffModeSwitcher currentMode={mode} onOpenGuide={() => setGuideOpen(true)} />

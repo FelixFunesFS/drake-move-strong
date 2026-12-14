@@ -9,7 +9,7 @@ import OptimizedImage from '@/components/OptimizedImage';
 import { SEO } from '@/components/SEO';
 import AnimatedSection from '@/components/AnimatedSection';
 
-import drakeLogo from '@/assets/drake-logo.png?format=webp&w=176';
+import { BrandWordmark } from "@/components/BrandWordmark";
 import heroImage from '@/assets/group-training.jpg?format=webp&w=1920';
 import davidImage from '@/assets/david-outside.jpg?format=webp&w=768';
 import mistyImage from '@/assets/coach-misty-lister.png?format=webp&w=768';
@@ -120,7 +120,7 @@ const NewYearChallenge = () => {
       {/* Minimal Header */}
       <header className="absolute top-0 left-0 right-0 z-50 p-4 md:p-6">
         <Link to="/">
-          <img src={drakeLogo} alt="Drake Fitness" className="h-10 md:h-12 w-auto" />
+          <BrandWordmark alt="Drake Fitness" className="h-auto w-44" />
         </Link>
       </header>
 
@@ -485,7 +485,7 @@ const NewYearChallenge = () => {
         <div className="container mx-auto px-4">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-primary-foreground/60 text-sm">
             <Link to="/">
-              <img src={drakeLogo} alt="Drake Fitness" className="h-8 w-auto" />
+              <BrandWordmark alt="Drake Fitness" className="h-auto w-44" />
             </Link>
             <div className="flex gap-6">
               <Link to="/privacy" className="hover:text-primary-foreground transition-colors">Privacy</Link>
