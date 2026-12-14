@@ -11,7 +11,7 @@ export interface IncomingPost {
 }
 
 export const STYLE_TREATMENTS: Partial<Record<PalettePresetId, PhotoTreatmentId>> = {
-  "raw-charcoal": "mono", "clean-studio": "natural", "deep-teal": "cinematic", "voltage-gold": "duotone",
+  "raw-charcoal": "natural", "clean-studio": "natural", "deep-teal": "cinematic", "voltage-gold": "cinematic",
 };
 
 /** One selection policy for the generated preview, download and editable handoff. */

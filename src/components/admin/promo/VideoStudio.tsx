@@ -19,7 +19,7 @@ import { VideoCanvas } from "./VideoCanvas";
 import { VideoWorkoutImport } from "./VideoWorkoutImport";
 import {
   DEFAULT_VIDEO_DESIGN, VIDEO_FORMATS, VIDEO_RECIPES, formatVideoTime, getVideoFormat,
-  normalizeVideoDesign, pickRecipeCopy, preferredVideoMimeType,
+  normalizeVideoDesign, pickRecipeCopy, preferredVideoMimeType, randomizeVideoEffects,
   autoVideoCuts, montageSeconds, montagePosition, MAX_MONTAGE_CLIPS,
   CUT_DESIGN_KEYS, resolveCutDesign, editCutDesign, freshVideoCuts, actionVideoCuts, type CutDesign, type VideoDesign, type VideoFormatId, type VideoRecipeId, type VideoCut,
 } from "./videoTypes";
@@ -171,6 +171,15 @@ export default function VideoStudio() {
       setLibraryState("error");
     }
   }, []);
+
+  const randomizeEffects = () => {
+    const previous = cuts;
+    setCuts(randomizeVideoEffects(cuts, design, activeIndex, editScope === "all"));
+    toast.success(editScope === "all" ? "Fresh effects applied across your reel." : `Fresh effects applied to Cut ${activeIndex + 1}.`, {
+      description: "Words, footage and trims are unchanged.",
+      action: { label: "Undo", onClick: () => setCuts(previous) },
+    });
+  };
 
   useEffect(() => { void loadLibrary(); }, [loadLibrary]);
   useEffect(() => {
@@ -511,6 +520,7 @@ export default function VideoStudio() {
         </div>
 
         <Section step={2} title="Motion recipe" description="Focused compositions, plus a saved-workout showcase. No endless template library.">
+          <div className="space-y-2"><Button type="button" variant="outline" disabled={!cuts.length || busy || loadingId !== null} onClick={randomizeEffects}><RefreshCw className="h-4 w-4" />Randomize effects</Button><p className="text-xs leading-5 text-muted-foreground">Mix transitions, headline motion and graphic layers for {editScope === "all" ? "every cut" : "the selected cut"}. Enables animation; keeps your words, colours and trims. Choices stay fixed for playback and download. Click again for a fresh mix or fine-tune below.</p></div>
           <div className="grid gap-2 sm:grid-cols-2">{VIDEO_RECIPES.map((recipe) => <button key={recipe.id} type="button" aria-pressed={editorDesign.recipe === recipe.id} onClick={() => chooseRecipe(recipe.id)} className={cn("rounded-lg border p-3 text-left transition-colors", editorDesign.recipe === recipe.id ? "border-primary bg-highlight ring-1 ring-primary/30" : "hover:border-tide hover:bg-highlight/60")}><span className="flex items-center justify-between gap-2 text-xs font-semibold">{recipe.name}{editorDesign.recipe === recipe.id && <Check className="h-4 w-4 text-primary" />}</span><span className="mt-1 block text-[11px] leading-4 text-muted-foreground">{recipe.description}</span></button>)}</div>
           <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label>Between cuts</Label><Select value={editorDesign.transition} onValueChange={value => update("transition", value as VideoDesign["transition"])} disabled={exporting}><SelectTrigger aria-label="Between cuts"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cut">Clean cut</SelectItem><SelectItem value="dip">Ink dip</SelectItem><SelectItem value="push">Whip slide</SelectItem><SelectItem value="zoom">Zoom punch</SelectItem><SelectItem value="wipe">Colour sweep</SelectItem><SelectItem value="shutter">Athletic shutter</SelectItem></SelectContent></Select></div><div className="flex items-center justify-between gap-3"><Label htmlFor="video-motion">Animated graphics</Label><Switch id="video-motion" checked={editorDesign.motion} disabled={exporting} onCheckedChange={checked => update("motion", checked)} /></div></div>
           <div className="grid gap-3 sm:grid-cols-2">

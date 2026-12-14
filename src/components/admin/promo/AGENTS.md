@@ -17,6 +17,8 @@
 - Fresh cut selection excludes session-used windows and reports exhaustion; activity scanning reads bounded low-resolution frame samples locally, never claims semantic recognition, and source browsing remains an explicit manual reuse path.
 - Transition and closing options render through the same video compositor for preview and export; avoid strobe effects and keep the Kamikaze wordmark on all closings.
 - Per-cut words, palette and motion are explicit overrides resolved by `resolveCutDesign`; entire-reel edits clear that setting’s overrides, and shuffle/reorder preserve them. Addition confirmations are optional and only follow successfully loaded footage or inserted cuts.
+- Randomize effects commits per-cut transition, text and overlay choices once, preserving copy, footage and trims; never randomize in the renderer, so exports match previews. Respect selected-cut/entire-reel scope and keep manual controls available.
+- Social photo finishes are Natural/Cinematic only, including package and layout defaults; normalize retired draft treatments without removing neutral palette backgrounds.
 - Kinetic poses and chapter highlights come from deterministic `videoMotion.ts` media time; chapter progress never represents measured athlete reps. Loop closings use the actual opening composite, not invented footage; optional procedural sound accents mix into the same recorded audio track and respect mute.
 
 - Preflight Drive originals against the protected function’s 200 MB limit via `videoLimits.ts`; local uploads use its separate device cap, and oversized selections show a safe Drive/download/upload recovery without requesting media or clearing the reel.

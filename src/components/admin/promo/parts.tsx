@@ -10,11 +10,9 @@ export const TEXT = GRAPHIC_FONTS.text;
 
 export const abs = (rect: Rect): CSSProperties => ({ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h });
 
-function photoFilter(treatment: PhotoTreatmentId, frame: Frame): string {
+function photoFilter(treatment: PhotoTreatmentId): string {
   switch (treatment) {
     case "natural": return "contrast(1.04) saturate(1.04)";
-    case "duotone": return `${frame.fx.duotone} contrast(1.06)`;
-    case "mono": return "grayscale(1) contrast(1.18) brightness(0.96)";
     default: return "contrast(1.12) saturate(0.84) brightness(0.92)";
   }
 }
@@ -35,7 +33,7 @@ interface PhotoProps {
 export function Photo({ frame, src, treatment, rect, radius = 0, style, children }: PhotoProps) {
   return (
     <div style={{ ...abs(rect), overflow: "hidden", borderRadius: radius, ...style }}>
-      <img src={src} alt="" crossOrigin="anonymous" draggable={false} style={{ ...cover, filter: photoFilter(treatment, frame) }} />
+      <img src={src} alt="" crossOrigin="anonymous" draggable={false} style={{ ...cover, filter: photoFilter(treatment) }} />
       {treatment === "cinematic" && <div style={{ position: "absolute", inset: 0, background: frame.preset.tint, opacity: 0.2, mixBlendMode: "color" }} />}
       {children}
     </div>
@@ -112,7 +110,7 @@ export function Glass({ frame, rect, radius, photo, tone = 0.76, grow = false, s
             height: photo.rect.h,
             maxWidth: "none",
             objectFit: "cover",
-            filter: `${photoFilter(photo.treatment, frame)} blur(${Math.max(8, 26 * u)}px)`,
+            filter: `${photoFilter(photo.treatment)} blur(${Math.max(8, 26 * u)}px)`,
             transform: "scale(1.08)",
           }}
         />

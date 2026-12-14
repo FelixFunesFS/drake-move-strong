@@ -21,8 +21,8 @@ describe("Curated content-package designs", () => {
     expect([second.headline, second.subtitle, second.focal, second.photo]).toEqual(["STRONGER TOGETHER", "Practice with your coach.", "JOIN US", "studio.jpg"]);
   });
   it("keeps preview and editor presentation values on the same slide", () => {
-    const slide = postToSlide({ suggested_template: "editorial-cover", headline: "STUDIO NEWS", detail: "A new chapter.", cta: "READ MORE", presetId: "raw-charcoal", treatment: "mono" }, "actual-studio.jpg");
-    expect(slide).toMatchObject({ template: "editorial-cover", presetId: "raw-charcoal", treatment: "mono", headline: "STUDIO NEWS", subtitle: "A new chapter.", focal: "READ MORE", photo: "actual-studio.jpg" });
+    const slide = postToSlide({ suggested_template: "editorial-cover", headline: "STUDIO NEWS", detail: "A new chapter.", cta: "READ MORE", presetId: "raw-charcoal", treatment: "natural" }, "actual-studio.jpg");
+    expect(slide).toMatchObject({ template: "editorial-cover", presetId: "raw-charcoal", treatment: "natural", headline: "STUDIO NEWS", subtitle: "A new chapter.", focal: "READ MORE", photo: "actual-studio.jpg" });
     expect(slide.footer).toContain("drake.fitness");
   });
 });

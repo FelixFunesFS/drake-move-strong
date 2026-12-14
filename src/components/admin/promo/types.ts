@@ -11,7 +11,12 @@ export type PromoTemplateId =
   | "technical-spec"
   | "editorial-cover";
 
-export type PhotoTreatmentId = "natural" | "cinematic" | "duotone" | "mono";
+export type PhotoTreatmentId = "natural" | "cinematic";
+
+/** Older package drafts keep their content, but retired finishes never reappear. */
+export function normalizePhotoTreatment(value: unknown): PhotoTreatmentId {
+  return value === "natural" || value === "mono" ? "natural" : "cinematic";
+}
 
 export interface ScheduleRow {
   day: string;
@@ -74,7 +79,7 @@ export const PROMO_TEMPLATES: PromoTemplateMeta[] = [
     id: "editorial-cover", label: "Editorial Cover", bestFor: "Coaching perspectives, studio news and community stories.",
     layers: "A wide masthead, inset full-height photo and a crisp editorial caption on a solid ground.", photos: 1,
     fields: [kicker, headline, subtitle, focalPill, footer],
-    defaults: { presetId: "raw-charcoal", treatment: "mono", kicker: "THE STUDIO EDIT", headline: "STRONGER TOGETHER", subtitle: "A closer look at the people and practice behind Drake Fitness.", focal: "INSIDE THE STUDIO", footer: "drake.fitness · Strength. Mobility. Longevity." },
+    defaults: { presetId: "raw-charcoal", treatment: "natural", kicker: "THE STUDIO EDIT", headline: "STRONGER TOGETHER", subtitle: "A closer look at the people and practice behind Drake Fitness.", focal: "INSIDE THE STUDIO", footer: "drake.fitness · Strength. Mobility. Longevity." },
   },
   {
     id: "floating-card",
@@ -144,7 +149,7 @@ export const PROMO_TEMPLATES: PromoTemplateMeta[] = [
     ],
     defaults: {
       presetId: "ember-offer",
-      treatment: "duotone",
+      treatment: "cinematic",
       stat: "$125",
       statLabel: "FIRST MONTH",
       kicker: "AFTER YOUR INTRO",
@@ -171,7 +176,7 @@ export const PROMO_TEMPLATES: PromoTemplateMeta[] = [
     ],
     defaults: {
       presetId: "field",
-      treatment: "duotone",
+      treatment: "cinematic",
       kicker: "MEMBER STORY",
       headline: "“I have had 3 lower back surgeries… they helped me get back to working out consistently.”",
       focal: "CAITLIN P.",
@@ -214,7 +219,7 @@ export const PROMO_TEMPLATES: PromoTemplateMeta[] = [
     fields: [kicker, { ...headline, max: 22 }, subtitle, focalPill, footer],
     defaults: {
       presetId: "classic-brand",
-      treatment: "duotone",
+      treatment: "cinematic",
       kicker: "WEST ASHLEY · CHARLESTON",
       headline: "THIS WEEK",
       subtitle: "Studio and Zoom classes. Sign up and show up.",
@@ -227,8 +232,6 @@ export const PROMO_TEMPLATES: PromoTemplateMeta[] = [
 export const PHOTO_TREATMENTS: { id: PhotoTreatmentId; label: string; use: string }[] = [
   { id: "cinematic", label: "Cinematic", use: "Deeper contrast and a soft colour wash. Makes phone photos look shot on purpose." },
   { id: "natural", label: "Natural", use: "The photo as taken, lightly balanced. Best for bright, well-lit pictures." },
-  { id: "duotone", label: "Duotone", use: "Two brand colours only. Unifies mismatched photos and keeps text readable." },
-  { id: "mono", label: "Black & white", use: "Strong black and white, so the one coloured element stands out." },
 ];
 
 /** Typical week, used until the live schedule is loaded. */
@@ -256,12 +259,12 @@ export function createSlide(templateId: string, photo: string, photo2: string, o
     ...EMPTY_TEXT,
     template: template.id,
     presetId: "studio-night",
-    treatment: "cinematic",
     photo,
     photo2,
     rows: SAMPLE_ROWS,
     ...template.defaults,
     ...overrides,
+    treatment: normalizePhotoTreatment(overrides.treatment ?? template.defaults.treatment),
   };
 }
 

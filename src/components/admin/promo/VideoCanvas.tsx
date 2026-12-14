@@ -37,6 +37,7 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(funct
         canvas.dataset.headline = design.headline;
         canvas.dataset.textEffect = design.textEffect;
         canvas.dataset.overlay = design.overlay;
+        canvas.dataset.transition = design.transition;
         if (video?.readyState >= 2 && !video.seeking && cutIndex === 0 && time < 0.1 && !openingRef.current) {
           const opening = document.createElement("canvas"); opening.width = canvas.width; opening.height = canvas.height;
           opening.getContext("2d")?.drawImage(canvas, 0, 0); openingRef.current = opening;

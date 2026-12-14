@@ -1,5 +1,5 @@
-# Video Studio editing feedback
-- [x] Add selected-cut words/motion with explicit entire-reel scope and per-cut entrance replay.
-- [x] Confirm successfully loaded footage and inserted cuts with an optional checkbox.
-- [x] Verify independent cut edits, playback/export and 320/390/768px layouts with real Drive footage.
+# Social Graphics and video effects
+- [x] Remove duotone and black-and-white photo finishes, including layout/package defaults.
+- [x] Add stable randomized transitions, text motion and graphic layers with scope and Undo.
+- [x] Verify finish defaults, randomization, Undo, real-footage playback/export and 390/768/1280px layouts; 33 regression tests passed.
 - [!] Safari MP4 remains unverified; publishing and member communications stay unchanged.

@@ -141,6 +141,28 @@ export function resolveCutDesign(design: VideoDesign, cut?: VideoCut): VideoDesi
   return { ...design, ...cut?.design };
 }
 
+/** Choose once on click, never during rendering, so preview and export stay identical. */
+export function randomizeVideoEffects(cuts: VideoCut[], design: VideoDesign, index: number, all = false, random = Math.random): VideoCut[] {
+  const choose = <T extends string>(options: readonly T[], current: T, previous?: T): T => {
+    const candidates = options.filter(value => value !== current && value !== previous);
+    const pool = candidates.length ? candidates : options.filter(value => value !== current);
+    return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
+  };
+  let previous: VideoDesign | undefined;
+  return cuts.map((cut, i) => {
+    const current = resolveCutDesign(design, cut);
+    if (!all && i !== index) { previous = current; return cut; }
+    const effects = {
+      transition: choose(["dip", "push", "zoom", "wipe", "shutter"] as const, current.transition, previous?.transition),
+      textEffect: choose(["stagger", "snap", "wipe"] as const, current.textEffect, previous?.textEffect),
+      overlay: choose(["glass", "outline", "clean"] as const, current.overlay, previous?.overlay),
+      motion: true,
+    };
+    previous = { ...current, ...effects };
+    return { ...cut, design: { ...cut.design, ...effects } };
+  });
+}
+
 export function editCutDesign(cuts: VideoCut[], index: number, patch: Partial<CutDesign>, all = false): VideoCut[] {
   return cuts.map((cut, i) => {
     if (!all) return i === index ? { ...cut, design: { ...cut.design, ...patch } } : cut;
