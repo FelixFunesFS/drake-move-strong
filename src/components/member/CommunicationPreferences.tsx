@@ -34,7 +34,7 @@ export default function CommunicationPreferences() {
     if (!user) return;
     const digits = phone.replace(/\D/g, '');
     const normalized = digits.length === 10 ? `+1${digits}` : digits.length === 11 && digits.startsWith('1') ? `+${digits}` : '';
-    if (sms && !normalized) { toast.error('Enter a valid US mobile number to get text reminders.'); return; }
+    if (sms && !normalized) { toast.error('Enter a valid US mobile number to get text alerts.'); return; }
     setSaving(true);
     try {
       const result = await supabase.from('communication_preferences').upsert({
@@ -69,7 +69,7 @@ export default function CommunicationPreferences() {
       ))}
       <div className="space-y-2"><Label htmlFor="sms-phone">Mobile number</Label><Input id="sms-phone" type="tel" autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value)} /></div>
       <div className="flex items-center justify-between gap-4">
-        <div><Label htmlFor="sms-messages">Text reminders</Label><p className="text-sm text-muted-foreground">Class reminders, waitlist and class-change alerts, and payment problems.</p></div>
+        <div><Label htmlFor="sms-messages">Text alerts</Label><p className="text-sm text-muted-foreground">Waitlist spots, class changes or weather closures, payment problems, and one check-in after your first class. No routine class reminders.</p></div>
         <Switch id="sms-messages" checked={sms} onCheckedChange={setSms} disabled={disabled} />
       </div>
       <p className="text-sm text-muted-foreground">By turning on texts, you agree to receive automated class and billing messages from Drake Fitness at this number. Consent is not required to purchase. Message frequency varies; message and data rates may apply. Reply STOP to unsubscribe or HELP for help. No texts are sent between 9 PM and 8 AM Eastern.</p>

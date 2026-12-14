@@ -95,3 +95,9 @@ export function parseInboundSmsKeyword(body: string | null | undefined): "opt_ou
   if (["HELP", "INFO"].includes(normalized)) return "help";
   return "unknown";
 }
+
+/** Non-essential texts (first-class check-ins) are limited to one per member per rolling week; essential texts (waitlist spots, class changes, billing) are never capped. */
+export const NON_ESSENTIAL_SMS_WINDOW_DAYS = 7;
+export function smsFrequencyCapReached(category: MessageCategory, nonEssentialTextsInWindow: number): boolean {
+  return category !== "essential" && nonEssentialTextsInWindow >= 1;
+}

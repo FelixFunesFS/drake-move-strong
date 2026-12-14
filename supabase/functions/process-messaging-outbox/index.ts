@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import { authenticateCronRequest } from "../_shared/cron-auth.ts";
-import { canSendMessage, marketingCapReached, nextQuietHoursEnd, studioDayStart } from "../_shared/messagingPolicy.ts";
+import { canSendMessage, marketingCapReached, nextQuietHoursEnd, studioDayStart, NON_ESSENTIAL_SMS_WINDOW_DAYS, smsFrequencyCapReached } from "../_shared/messagingPolicy.ts";
 import {
   APP_URL, SAMPLE_VARS, STUDIO_ADDRESS, buildClassIcs, formatStudio, formatUsd, renderEmail, renderSms, transferVars,
   type MessageTemplate, type TemplateVars,
@@ -356,7 +356,15 @@ Deno.serve(async (req) => {
       // Text message, only for templates that have one and members who opted in.
       const smsText = renderSms(template, context.vars);
       const smsDecision = smsText ? canSendMessage({ channel: "sms", category: template.category, preferences: prefs, smsSendingEnabled: Boolean(settings?.sms_sending_enabled), recipient: prefs?.sms_phone, now }) : { allowed: false };
-      if (smsText && smsDecision.allowed && settings?.sms_sender_number && prefs?.sms_phone) {
+      let smsCapped = false;
+      if (smsText && smsDecision.allowed && template.category !== "essential") {
+        const { count } = await db.from("message_deliveries").select("id", { count: "exact", head: true })
+          .eq("user_id", event.user_id).eq("channel", "sms").neq("category", "essential").eq("status", "sent")
+          .gte("created_at", new Date(now.getTime() - NON_ESSENTIAL_SMS_WINDOW_DAYS * 86_400_000).toISOString());
+        smsCapped = smsFrequencyCapReached(template.category, count ?? 0);
+        if (smsCapped) await db.from("message_deliveries").insert({ domain_event_id: event.id, user_id: event.user_id, channel: "sms", template_key: activeKey, recipient: prefs?.sms_phone, provider: "system", status: "suppressed", suppression_reason: "sms_weekly_cap", category: template.category });
+      }
+      if (smsText && smsDecision.allowed && !smsCapped && settings?.sms_sender_number && prefs?.sms_phone) {
         try {
           const sid = await sendSms(prefs.sms_phone, settings.sms_sender_number, smsText);
           await db.from("message_deliveries").insert({ domain_event_id: event.id, user_id: event.user_id, channel: "sms", template_key: activeKey, recipient: prefs.sms_phone, provider: "twilio", provider_message_id: sid, status: "sent", category: template.category });
