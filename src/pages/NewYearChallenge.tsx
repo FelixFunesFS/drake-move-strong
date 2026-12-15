@@ -15,8 +15,8 @@ import davidImage from '@/assets/david-outside.jpg?format=webp&w=768';
 import mistyImage from '@/assets/coach-misty-lister.png?format=webp&w=768';
 import studioImage from '@/assets/studio-full-view.jpg?format=webp&w=768';
 
-// January 31, 2026 at midnight EST
-const OFFER_END_DATE = new Date('2026-01-31T23:59:59-05:00');
+// January 31, 2027 at midnight EST
+const OFFER_END_DATE = new Date('2027-01-31T23:59:59-05:00');
 
 const painPoints = [
   "Tired of starting over every January?",
@@ -27,7 +27,7 @@ const painPoints = [
 
 const offerIncludes = [
   "Unlimited classes for 30 days",
-  "Free mobility consultation ($75 value)",
+  "Coaching adjusted to your joints and fitness level",
   "Access to all class types",
   "Progress tracking included",
   "Expert coaching every session",
@@ -52,7 +52,7 @@ const benefits = [
 ];
 
 const steps = [
-  { number: "01", title: "Book", description: "Schedule your free mobility consultation" },
+  { number: "01", title: "Book", description: "Claim your 50% off first month" },
   { number: "02", title: "Train", description: "Join unlimited classes with expert coaches" },
   { number: "03", title: "Transform", description: "Move better, feel stronger, live fully" },
 ];
@@ -113,7 +113,7 @@ const NewYearChallenge = () => {
     <>
       <SEO
         title="New Year Challenge - 50% Off First Month | Drake Fitness Charleston"
-        description="Start 2026 stronger with our January Challenge. Get 50% off your first month of unlimited classes at Drake Fitness Charleston. Expert coaching, mobility-first training."
+        description="Start 2027 stronger with our January Challenge. Get 50% off your first month of unlimited classes at Drake Fitness Charleston. Expert coaching, mobility-first training."
         canonical="https://www.drake.fitness/new-year"
       />
 
@@ -153,7 +153,7 @@ const NewYearChallenge = () => {
             </h1>
             
             <p className="text-lg md:text-xl text-primary-foreground/80 mb-8 max-w-2xl mx-auto">
-              Start 2026 stronger with our January Challenge — unlimited classes for just <span className="text-drake-gold font-bold">$125</span> your first month
+              Start 2027 stronger with our January Challenge — unlimited classes for just <span className="text-drake-gold font-bold">$125</span> your first month
             </p>
 
             <div className="mb-8">
@@ -250,7 +250,7 @@ const NewYearChallenge = () => {
 
                 <div className="text-center mb-8">
                   <h2 className="font-hero text-3xl md:text-4xl uppercase text-drake-dark mb-4">
-                    Your 2025 Transformation Starts Here
+                    Your 2027 Transformation Starts Here
                   </h2>
                   <div className="flex items-center justify-center gap-4 mb-4">
                     <span className="text-drake-slate-gray line-through text-2xl">$250</span>
@@ -446,7 +446,7 @@ const NewYearChallenge = () => {
         <div className="container mx-auto px-4 text-center">
           <AnimatedSection>
             <h2 className="font-hero text-3xl md:text-4xl lg:text-5xl uppercase text-drake-dark mb-6">
-              Your 2025 Transformation Starts Now
+              Your 2027 Transformation Starts Now
             </h2>
             
             <div className="mb-8">

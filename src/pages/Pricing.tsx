@@ -34,7 +34,7 @@ const Pricing = () => {
   return (
     <>
       <SEO
-        title="Gym Membership Charleston | Try Free | Simple Plans 2026"
+        title="Gym Membership Charleston | Try Free | Simple Plans 2027"
         description="Simple, transparent membership options. Try 2 classes free. Foundation $225/mo, Longevity Unlimited $250/mo. No contracts, real results at Drake Fitness Charleston."
         canonical="https://www.drake.fitness/pricing"
         

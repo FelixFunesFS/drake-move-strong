@@ -246,7 +246,7 @@ export default function EmailSequences() {
 
   const handlePushToResend = async () => {
     const ok = window.confirm(
-      'Push 37 cleaned win-back contacts + 4 broadcast drafts to Resend?\n\nThis will create or update the "Drake Fitness — Winback 2026" audience and generate 4 draft broadcasts (Day 0, 4, 7, 12). You\'ll review and schedule send times in the Resend dashboard.'
+      'Push 37 cleaned win-back contacts + 4 broadcast drafts to Resend?\n\nThis will create or update the "Drake Fitness — Winback 2027" audience and generate 4 draft broadcasts (Day 0, 4, 7, 12). You\'ll review and schedule send times in the Resend dashboard.'
     );
     if (!ok) return;
     setPushing(true);
