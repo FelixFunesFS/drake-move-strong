@@ -129,6 +129,18 @@
     <changefreq>yearly</changefreq>
   </url>
   <url>
+    <loc>https://www.drake.fitness/insights/the-power-of-pressing-reset</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://www.drake.fitness/community-class</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://www.drake.fitness/accessibility</loc>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
     <loc>https://www.drake.fitness/terms</loc>
     <priority>0.3</priority>
     <changefreq>yearly</changefreq>

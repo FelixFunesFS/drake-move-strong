@@ -1,6 +1,7 @@
 export interface StaticOgEntry {
   path: string;
   title: string;
+  seoTitle?: string;
   description: string;
   imageUrl: string;
   noindex?: boolean;
@@ -35,7 +36,7 @@ export function buildRouteMetaHtml(
 ): string {
   const normalizedPath = entry.path.startsWith("/") ? entry.path : `/${entry.path}`;
   const canonicalUrl = `${siteOrigin.replace(/\/+$/, "")}${normalizedPath === "/" ? "/" : normalizedPath.replace(/\/+$/, "")}`;
-  const title = escapeHtml(formatPageTitle(entry.title));
+  const title = escapeHtml(formatPageTitle(entry.seoTitle || entry.title));
   const description = escapeHtml(entry.description.trim());
   const rawImage = entry.imageUrl.trim();
   // Crawlers discard relative image URLs, so always publish an absolute one.

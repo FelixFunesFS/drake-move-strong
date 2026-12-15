@@ -102,8 +102,8 @@ Deno.serve(async (req) => {
     const staticMeta = STATIC_PAGES[pagePath] || (editorial && !pagePath.startsWith('/insights/') ? editorial : undefined);
     if (staticMeta) {
       return buildHtmlResponse(
-        staticMeta.title,
-        staticMeta.description,
+        editorial?.seoTitle || staticMeta.title,
+        editorial?.description || staticMeta.description,
         `${SITE_URL}${pagePath === '/' ? '' : pagePath}`,
         absolute(editorial?.imageUrl) || DEFAULT_OG_IMAGE,
         undefined,

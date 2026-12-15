@@ -58,3 +58,10 @@ test("escapes HTML special characters in titles and descriptions", () => {
   expect(html).toContain("<title>Strength &amp; &quot;Mobility&quot; &lt;Guide&gt; | Drake Fitness</title>");
   expect(html).toContain(`content="Train &#39;smart&#39; &amp; stay pain-free."`);
 });
+test('search metadata uses the page SEO title without replacing the artwork headline', () => {
+  const entry = (manifest as StaticOgEntry[]).find(item => item.path === '/try-free-charleston');
+  if (!entry) throw new Error('Missing intro card');
+  const html = buildRouteMetaHtml(templateHtml, entry);
+  expect(html).toContain('<title>Try 2 Classes Free — Beginner Strength &amp; Mobility | West Ashley, Charleston | Drake Fitness</title>');
+  expect(html).not.toContain('Explore Drake Fitness classes and manage your member bookings');
+});

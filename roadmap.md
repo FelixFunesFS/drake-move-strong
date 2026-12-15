@@ -14,3 +14,8 @@
 # Messaging campaign directory
 - [x] Remove failed-payment SMS while keeping its email sequence active; confirm four SMS templates remain.
 - [x] Deliver complete 58-template catalog, nine sequence maps and clearly labeled recommendations; all 43 PDF pages visually checked.
+
+# Search consistency and current status
+- [x] Synchronize route search metadata and deploy share fallback, correct chatbot email and sitemap omissions; eight targeted tests and Chromium title/canonical/location checks passed.
+- [x] Deliver corrected five-page master status with Google pin/photos complete and evidence-based launch status; all pages visually checked and collection updated.
+- [!] Operating-hour alignment waits for David's confirmed weekday/weekend hours; external directories and current review count remain unverified.

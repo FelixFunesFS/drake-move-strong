@@ -1,7 +1,6 @@
 import { STUDIO_LOCATION, STUDIO_MAP_URL } from '@/data/studioLocation';
 import { Helmet } from 'react-helmet';
 import { PRICING } from '@/data/pricing';
-import { FEATURED_REVIEWS, LONGEVITY_REVIEWS } from '@/data/reviews';
 
 interface StructuredDataProps {
   data: object;
@@ -40,29 +39,6 @@ export const localBusinessSchema = {
     "https://www.facebook.com/profile.php?id=100063722011333",
     "https://www.youtube.com/@Drakefitness"
   ],
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": "5.0",
-    "reviewCount": "31",
-    "bestRating": "5",
-    "worstRating": "1"
-  },
-  "review": [
-    ...FEATURED_REVIEWS.slice(0, 2),
-    ...LONGEVITY_REVIEWS.slice(0, 3)
-  ].map(r => ({
-    "@type": "Review",
-    "reviewRating": {
-      "@type": "Rating",
-      "ratingValue": "5",
-      "bestRating": "5"
-    },
-    "author": {
-      "@type": "Person",
-      "name": r.name
-    },
-    "reviewBody": r.quote
-  })),
   "hasOfferCatalog": {
     "@type": "OfferCatalog",
     "name": "Membership Plans",
