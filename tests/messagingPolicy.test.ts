@@ -78,6 +78,13 @@ describe("message rendering", () => {
     expect(renderEmail({ ...template, category: "marketing" }, {}, { unsubscribeUrl }).html).toContain(`href="${unsubscribeUrl}"`);
   });
 
+  test("failed-payment copy without an SMS body remains email-only", () => {
+    const billing: MessageTemplate = { ...template, key: "billing.failed_day0", subject: "Action needed: update your card", heading: "Your payment did not go through", body: "Please update your card.", cta_label: "Update my card", cta_path: "/member/billing", sms_body: null };
+    expect(renderSms(billing, {})).toBeNull();
+    expect(renderEmail(billing, {}).text).toContain("Please update your card.");
+    expect(renderEmail(billing, {}).text).toContain("https://www.drake.fitness/member/billing");
+  });
+
   test("texts end with STOP instructions and invites carry the class time", () => {
     expect(renderSms(template, { class_name: "KB Strong", class_time: "9:00 AM" })).toBe("Drake Fitness: KB Strong at 9:00 AM. Reply STOP to opt out.");
     expect(renderSms({ ...template, sms_body: null }, {})).toBeNull();

@@ -10,3 +10,7 @@
 - [x] Use the official email for public legal contacts, structured data and intake PDF contact details; retain private Gmail delivery copies.
 - [x] Add SMS privacy non-sharing language and terms support, STOP/HELP, privacy link and carrier disclosure.
 - [x] Desktop Privacy/Terms/Accessibility email links, Terms → Privacy navigation and phone Terms display passed; build OK.
+
+# Messaging campaign directory
+- [x] Remove failed-payment SMS while keeping its email sequence active; confirm four SMS templates remain.
+- [x] Deliver complete 58-template catalog, nine sequence maps and clearly labeled recommendations; all 43 PDF pages visually checked.
