@@ -170,7 +170,7 @@ export default function StrengthTrainingCharleston() {
 
                 <div className="bg-primary text-primary-foreground p-5 md:p-8 rounded-2xl">
                   <h3 className="font-hero text-xl md:text-2xl font-bold mb-3 uppercase">This Program Was Built for You</h3>
-                  <p className="text-primary-foreground/80 leading-relaxed text-sm md:text-base">Most of our members come to us after years of pushing through workouts that stopped helping. Our 2-Class Intro exists to change that — safely and intentionally.</p>
+                  <p className="text-primary-foreground/80 leading-relaxed text-sm md:text-base">Most of our members come to us after years of pushing through workouts that stopped helping. Our <Link to="/try-free-charleston" className="text-accent underline underline-offset-2 hover:text-accent/80">free 2-Class Intro Experience</Link> is the recommended first step — safe, guided and intentional.</p>
                 </div>
               </div>
             </AnimatedSection>

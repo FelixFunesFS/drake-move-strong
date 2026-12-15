@@ -8,6 +8,7 @@ import { Check, ArrowRight, User, Dumbbell, Heart } from "lucide-react";
 import { INTRO_URL, buildPunchPassUrl } from "@/data/pricing";
 import { trackPunchPassClick } from "@/hooks/useMetaPixel";
 import { TRUST_STATS } from "@/data/trustStats";
+import { STUDIO_ADDRESS, STUDIO_LOCATION } from "@/data/studioLocation";
 
 import heroGroupClass from "@/assets/group-turkish-getup-class.jpg?format=webp&w=1920";
 import groupKettlebellTraining from "@/assets/group-kettlebell-training.jpg?format=webp&w=768";
@@ -20,18 +21,19 @@ import proofStrip4 from "@/assets/members-kettlebell-rack-hold.jpg?format=webp&w
 const serviceSchema = {
   "@context": "https://schema.org",
   "@type": "Service",
-  "name": "2-Class Intro Experience - Charleston Strength Training",
-  "description": "Try Drake Fitness free with 2 classes over 30 days. A smarter way to start strength training in Charleston, SC.",
+  "name": "2-Class Intro Experience — Beginner Strength & Mobility in West Ashley",
+  "description": "Try 2 coach-led strength and mobility classes free over 30 days at Drake Fitness in West Ashley, Charleston, SC. Small classes, joint-friendly coaching, no card required.",
   "provider": localBusinessSchema,
-  "areaServed": {
-    "@type": "City",
-    "name": "Charleston",
-    "containedInPlace": {
-      "@type": "State",
-      "name": "South Carolina"
-    }
+  "areaServed": [
+    { "@type": "Place", "name": "West Ashley, Charleston, SC" },
+    { "@type": "Place", "name": "Avondale, Charleston, SC" },
+    { "@type": "City", "name": "Charleston", "containedInPlace": { "@type": "State", "name": "South Carolina" } }
+  ],
+  "availableAtOrFrom": {
+    "@type": "Place",
+    "address": { "@type": "PostalAddress", ...STUDIO_LOCATION }
   },
-  "serviceType": "Fitness Training",
+  "serviceType": ["Strength & Mobility Training", "Small Group Coaching"],
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -66,12 +68,19 @@ const whatsIncluded = [
   "No pressure to \"keep up\""
 ];
 
+const firstVisitFaqs = [
+  { q: "What if I haven't worked out in months — or years?", a: "That's who we built this for. Every movement is coached and scaled to your current strength and mobility, so nobody is left behind." },
+  { q: "What should I wear and bring?", a: "Comfortable athletic clothes, flat sneakers and a water bottle. We provide all the equipment and the coaching." },
+  { q: "Where is the studio?", a: `${STUDIO_ADDRESS} — in West Ashley, near Avondale.` },
+  { q: "Is there any obligation after 2 classes?", a: "None. No card, no contract, no automatic charges. If you love it, your first month of unlimited classes is $125 (50% off)." },
+];
+
 export default function ResetWeekCharleston() {
   return (
     <>
       <SEO
-        title="2-Class Intro Experience — Try Strength Training Free | Charleston, SC"
-        description="Strength & mobility training — scaled to your level. Try 2 free classes at Drake Fitness in Charleston. No card required."
+        title="Try 2 Classes Free — Beginner Strength & Mobility | West Ashley, Charleston"
+        description="Start strength training without intimidation or joint pain. Try 2 coach-led strength & mobility classes free at Drake Fitness in West Ashley. No card required."
         canonical="https://www.drake.fitness/try-free-charleston"
       />
       <StructuredData data={serviceSchema} />
@@ -92,12 +101,13 @@ export default function ResetWeekCharleston() {
         <div className="container mx-auto px-4 relative z-10 py-20 md:py-28 text-center">
           <AnimatedSection animation="fadeInUp">
             <div className="max-w-4xl mx-auto">
+              <p className="text-accent text-xs sm:text-sm font-bold uppercase tracking-[0.2em] mb-4 drop-shadow-[0_1px_3px_rgba(0,0,0,0.7)]">West Ashley · Charleston, SC</p>
               <h1 className="font-hero text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight text-primary-foreground uppercase tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
                 Try 2 Classes Free<br className="hidden sm:block" />
-                <span className="text-accent drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">Charleston Strength Training</span>
+                <span className="text-accent drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">Smarter Strength & Mobility</span>
               </h1>
               <p className="text-lg md:text-xl lg:text-2xl text-primary-foreground/90 mb-8 md:mb-10 leading-relaxed max-w-3xl mx-auto drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]">
-                Strength & mobility training — scaled to your level. No card required. Just show up.
+                For anyone restarting after time off, working around stiff joints or past injuries, or wanting a coach who actually watches your form — not a crowded gym.
               </p>
               <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90 px-6 md:px-12 py-4 md:py-6 text-base md:text-xl font-bold uppercase tracking-wide whitespace-normal text-center">
                  <a href={buildPunchPassUrl(INTRO_URL, 'reset-week-hero')} target="_blank" rel="noopener noreferrer" onClick={() => trackPunchPassClick('reset-week-hero')}>
@@ -105,7 +115,7 @@ export default function ResetWeekCharleston() {
                   <ArrowRight className="ml-2 h-5 w-5 flex-shrink-0" />
                 </a>
               </Button>
-              <p className="text-white/80 text-sm mt-4 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">All levels welcome · West Ashley</p>
+              <p className="text-white/80 text-sm mt-4 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">No credit card required · Small classes (8–12 people) · {STUDIO_LOCATION.streetAddress}</p>
             </div>
           </AnimatedSection>
         </div>
@@ -279,6 +289,28 @@ export default function ResetWeekCharleston() {
               ))}
             </div>
           </AnimatedSection>
+        </div>
+      </section>
+
+      {/* First Visit Questions */}
+      <section className="py-12 md:py-16 lg:py-20 bg-muted border-t border-border">
+        <div className="container mx-auto px-4">
+          <AnimatedSection animation="fadeInUp">
+            <div className="text-center mb-8 md:mb-12">
+              <span className="section-eyebrow text-primary">BEFORE YOUR FIRST CLASS</span>
+              <h2 className="font-hero text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold uppercase leading-tight">First Visit Questions</h2>
+            </div>
+          </AnimatedSection>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 max-w-5xl mx-auto">
+            {firstVisitFaqs.map((faq, i) => (
+              <AnimatedSection key={faq.q} animation="fadeInUp" delay={i * 0.05}>
+                <div className="h-full bg-card text-card-foreground rounded-xl p-5 md:p-6 shadow-card border border-border">
+                  <h3 className="font-heading font-bold text-base md:text-lg mb-2">{faq.q}</h3>
+                  <p className="text-muted-foreground text-sm md:text-base leading-relaxed">{faq.a}</p>
+                </div>
+              </AnimatedSection>
+            ))}
+          </div>
         </div>
       </section>
 

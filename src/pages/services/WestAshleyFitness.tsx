@@ -129,6 +129,10 @@ export default function WestAshleyFitness() {
                     </li>
                   )}
                 </ul>
+                <Link to="/try-free-charleston" className="group flex items-center justify-between gap-3 mb-6 md:mb-8 p-4 md:p-5 rounded-xl border border-border bg-card text-card-foreground shadow-card transition-colors hover:border-primary">
+                  <span><span className="block font-bold text-base md:text-lg">New to Drake Fitness?</span><span className="text-muted-foreground text-sm md:text-base">Start with the free 2-Class Intro Experience.</span></span>
+                  <ArrowRight className="h-5 w-5 text-primary flex-shrink-0 transition-transform group-hover:translate-x-1" />
+                </Link>
                 <div className="bg-secondary border-l-4 border-accent p-4 md:p-6 rounded-r-lg">
                   <p className="font-semibold text-base md:text-lg">Drake Fitness is in West Ashley — and the 2-Class Intro Experience is the best place to start.</p>
                 </div>
