@@ -477,6 +477,13 @@
       "when": 1796933736105,
       "tag": "0067_publish_skips_empty_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797570861951,
+      "tag": "0068_pin_email_queue_search_path_and_scope_schedule_reads",
+      "breakpoints": true
     }
   ]
 }
