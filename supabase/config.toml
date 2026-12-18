@@ -1,67 +1,52 @@
 project_id = "ktktwcbvambkcrpfflxi"
 
-[functions.generate-social-content]
-verify_jwt = false
+[functions]
+  [functions.auth-email-hook]
+    verify_jwt = false
+  [functions.billing-actions]
+    verify_jwt = false
+  [functions.billing-session]
+    verify_jwt = false
+  [functions.chat-assistant]
+    verify_jwt = false
+  [functions.create-checkout]
+    verify_jwt = false
+  [functions.customer-portal]
+    verify_jwt = false
+  [functions.editorial-approval]
+    verify_jwt = false
+  [functions.email-unsubscribe]
+    verify_jwt = false
+  [functions.enqueue-class-reminders]
+    verify_jwt = false
+  [functions.fetch-youtube-transcript]
+    verify_jwt = false
+  [functions.generate-ad-image]
+    verify_jwt = false
+  [functions.generate-content-package]
+    verify_jwt = false
+  [functions.generate-social-content]
+    verify_jwt = false
+  [functions.manage-promotions]
+    verify_jwt = false
+  [functions.og-redirect]
+    verify_jwt = false
+  [functions.payments-webhook]
+    verify_jwt = false
+  [functions.privacy-actions]
+    verify_jwt = false
+  [functions.process-messaging-outbox]
+    verify_jwt = false
+  [functions.send-contact-form]
+    verify_jwt = false
+  [functions.send-nurture-previews]
+    verify_jwt = false
+  [functions.sync-punchpass-schedule]
+    verify_jwt = false
+  [functions.twilio-inbound-sms]
+    verify_jwt = false
+  [functions.weekly-owner-digest]
+    verify_jwt = false
 
-[functions.fetch-youtube-transcript]
-verify_jwt = false
-
-[functions.generate-ad-image]
-verify_jwt = false
-
-[functions.manage-promotions]
-verify_jwt = false
-
-[functions.chat-assistant]
-verify_jwt = false
-
-[functions.sync-punchpass-schedule]
-verify_jwt = false
-
-[functions.send-contact-form]
-verify_jwt = false
-
-[functions.send-nurture-previews]
-verify_jwt = false
-
-[functions.og-redirect]
-verify_jwt = false
-
-[functions.generate-content-package]
-verify_jwt = false
-
-[functions.create-checkout]
-verify_jwt = false
-
-[functions.customer-portal]
-verify_jwt = false
-
-[functions.billing-session]
-verify_jwt = false
-
-[functions.payments-webhook]
-verify_jwt = false
-
-[functions.process-messaging-outbox]
-verify_jwt = false
-
-[functions.enqueue-class-reminders]
-verify_jwt = false
-
-[functions.email-unsubscribe]
-verify_jwt = false
-
-[functions.twilio-inbound-sms]
-verify_jwt = false
-
-[functions.billing-actions]
-verify_jwt = false
-
-[functions.weekly-owner-digest]
-verify_jwt = false
-
-[functions.privacy-actions]
-verify_jwt = false
-
-[functions.editorial-approval]
-verify_jwt = false
+[functions.process-email-queue]
+verify_jwt = true

@@ -65,3 +65,30 @@ ${kind === 'editorial' ? photo + heading : heading + photo}
 <tr><td class="email-pad email-muted" style="padding:20px 32px 24px;border-top:1px solid ${s.line};font-family:${s.font};font-size:12px;line-height:20px;color:${s.muted}">Drake Fitness &middot; Charleston, SC<br>95 Tall Oak Ave, Suite 102 &middot; Charleston, SC 29407<br><a href="tel:+18438175420" style="color:${s.muted}">(843) 817-5420</a> &middot; <a href="mailto:ddrake311@gmail.com" style="color:${s.muted}">Email David</a>${parts.footerHtml ? `<br>${parts.footerHtml}` : ''}</td></tr></table>
 <!--[if mso]></td></tr></table><![endif]--></td></tr></table></body></html>`;
 }
+
+/** Auth-only composition: quiet white canvas, outlined brand identity, one secure action. */
+export interface AuthenticationEmailParts {
+  eyebrow: string; heading: string; message: string; note: string;
+  action?: { label: string; url: string }; detail?: { label: string; value: string };
+  token?: string;
+}
+export function authenticationEmailContent(parts: AuthenticationEmailParts): string {
+  const s = EMAIL_STYLE;
+  const detail = parts.detail ? `<p style="margin:24px 0 6px;font-size:12px;line-height:18px;letter-spacing:1px;text-transform:uppercase;color:${s.muted}">${htmlEscape(parts.detail.label)}</p><p style="margin:0 0 24px;font-size:16px;line-height:26px;color:${s.teal};overflow-wrap:anywhere;word-break:break-word">${htmlEscape(parts.detail.value)}</p>` : '';
+  const code = parts.token ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:28px 0"><tr><td bgcolor="${s.inset}" style="padding:22px 20px;border-left:3px solid ${s.teal}"><p style="margin:0 0 8px;font-size:12px;line-height:18px;letter-spacing:1px;color:${s.muted}">YOUR VERIFICATION CODE</p><p class="auth-code" style="margin:0;font-family:Consolas,Courier,monospace;font-size:32px;line-height:44px;letter-spacing:6px;font-weight:700;color:${s.teal};overflow-wrap:anywhere">${htmlEscape(parts.token)}</p></td></tr></table>` : '';
+  const action = parts.action ? `${emailButton(parts.action.label, parts.action.url, 'system')}<p style="margin:18px 0 0;font-size:13px;line-height:21px;color:${s.muted}">Button not opening? Copy this link into your browser:<br><a href="${htmlEscape(parts.action.url)}" style="color:${s.teal};text-decoration:underline;overflow-wrap:anywhere;word-break:break-all">${htmlEscape(parts.action.url)}</a></p>` : '';
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${s.white}"><tr><td align="center" style="padding:20px 0">
+  <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%">
+  <tr><td class="auth-pad" style="padding:24px 32px 32px"><a href="https://www.drake.fitness" style="text-decoration:none"><img src="${EMAIL_ASSETS['auth-wordmark']}" width="224" height="22" alt="DRAKE FITNESS" style="display:block;width:224px;max-width:100%;height:auto;border:0;opacity:0.88"></a></td></tr>
+  <tr><td class="auth-pad" style="padding:0 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td height="1" bgcolor="${s.line}"></td></tr></table></td></tr>
+  <tr><td class="auth-pad" style="padding:34px 32px 32px;font-family:${s.font}">
+  <p style="margin:0 0 16px;font-size:12px;line-height:18px;letter-spacing:1.5px;text-transform:uppercase;color:${s.teal};font-weight:700">${htmlEscape(parts.eyebrow)}</p>
+  <h1 class="auth-title" style="margin:0 0 22px;font-family:${s.display};font-size:34px;line-height:42px;letter-spacing:-0.7px;font-weight:700;color:${s.ink}">${htmlEscape(parts.heading)}</h1>
+  <p style="margin:0;font-size:16px;line-height:27px;color:${s.muted}">${htmlEscape(parts.message)}</p>
+  ${detail}${code}${action}
+  <p style="margin:30px 0 0;padding-top:22px;border-top:1px solid ${s.line};font-size:14px;line-height:23px;color:${s.muted}">${htmlEscape(parts.note)}</p>
+  </td></tr>
+  <tr><td class="auth-pad" style="padding:0 32px 24px;font-family:${s.font}"><p style="margin:0 0 6px;font-size:14px;line-height:22px;color:${s.ink};font-weight:700">Drake Fitness <span style="color:${s.muted};font-weight:400">/ Charleston, SC</span></p><p style="margin:0;font-size:12px;line-height:20px;color:${s.muted}">95 Tall Oak Ave, Suite 102<br>Charleston, SC 29407</p><p style="margin:12px 0 0;font-size:13px;line-height:22px"><a href="mailto:david@drake.fitness" style="color:${s.teal};text-decoration:underline">Need a hand? Email David</a></p></td></tr>
+  </table><!--[if mso]></td></tr></table><![endif]--></td></tr></table>`;
+}

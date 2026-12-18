@@ -19,3 +19,9 @@
 - [x] Synchronize route search metadata and deploy share fallback, correct chatbot email and sitemap omissions; eight targeted tests and Chromium title/canonical/location checks passed.
 - [x] Deliver corrected five-page master status with Google pin/photos complete and evidence-based launch status; all pages visually checked and collection updated.
 - [!] Operating-hour alignment waits for David's confirmed weekday/weekend hours; external directories and current review count remain unverified.
+
+# Bespoke authentication emails
+- [x] Scaffold six security-focused templates with the Drake wordmark and shared white-canvas email frame.
+- [x] Verify all six HTML/plain-text emails, 390px/1280px layouts, secure links and logo loading; deploy authentication and queue delivery.
+- [!] Lovable is completing automatic activation; More → Emails shows progress.
+- [!] Real inbox delivery requires an owner-requested test; do not email members as part of setup.
