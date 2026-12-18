@@ -2,13 +2,14 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import { flushOwnerAlerts } from "../_shared/ownerInquiry.ts";
+import { classifyInquiry } from "../_shared/inquirySpam.ts";
 
 const ContactSchema = z.object({
   firstName: z.string().trim().min(1).max(120), lastName: z.string().trim().min(1).max(120),
   email: z.string().trim().email().max(254), phone: z.string().trim().max(40).optional(),
   interest: z.string().trim().max(200).optional(), message: z.string().trim().min(1).max(6000),
   smsInquiryConsent: z.boolean().optional(), smsMarketingConsent: z.boolean().optional(),
-  website: z.string().max(500).optional(),
+  website: z.string().max(500).optional(), elapsedMs: z.number().finite().optional(),
 });
 
 const handler = async (req: Request): Promise<Response> => {
@@ -36,6 +37,10 @@ const handler = async (req: Request): Promise<Response> => {
       marketingConsent ? 'Marketing texts: I separately agree to receive marketing text messages from Drake Fitness. Consent is not a condition of purchase. Message frequency varies; message and data rates may apply. Reply STOP to cancel or HELP for help.' : null,
     ].filter(Boolean).join('\n') || null;
 
+    // Sales pitches and bots are kept as spam for the owner to review, but never raise an alert.
+    const verdict = classifyInquiry({ message: formData.message, email: formData.email, firstName: formData.firstName, lastName: formData.lastName, elapsedMs: formData.elapsedMs });
+    if (verdict.spam) console.log("Inquiry quarantined:", verdict.reasons.join(","));
+
     // Save submission to database
     const { data, error: dbError } = await supabase
       .from("contact_submissions")
@@ -46,7 +51,7 @@ const handler = async (req: Request): Promise<Response> => {
         phone: formData.phone || null,
         interest: formData.interest || null,
         message: formData.message,
-        status: "new",
+        status: verdict.spam ? "spam" : "new",
         sms_inquiry_consent: inquiryConsent,
         sms_marketing_consent: marketingConsent,
         sms_consent_text: consentText,
@@ -64,13 +69,13 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     // The insert trigger has already queued an idempotent owner event in the same transaction.
-    await flushOwnerAlerts(supabaseUrl, supabaseServiceKey);
+    if (!verdict.spam) await flushOwnerAlerts(supabaseUrl, supabaseServiceKey);
 
     return new Response(
       JSON.stringify({ 
         success: true, 
         id: data.id,
-        notificationQueued: true
+        notificationQueued: true // same reply for quarantined messages, so senders do not retry
       }),
       { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );

@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MapPin, Mail, Phone, Instagram, Facebook, Youtube, Clock, Car, Navigation, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { SEO } from "@/components/SEO";
@@ -31,6 +31,7 @@ const Contact = () => {
     smsMarketingConsent: false,
   });
   const [honeypot, setHoneypot] = useState("");
+  const formOpenedAt = useRef(Date.now());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -65,13 +66,14 @@ const Contact = () => {
     
     try {
       const { data, error } = await supabase.functions.invoke('send-contact-form', {
-        body: formData
+        body: { ...formData, elapsedMs: Date.now() - formOpenedAt.current }
       });
       
       if (error) throw error;
       
       trackMetaEvent("Lead", { content_name: "Contact Form", content_category: formData.interest || "general" });
       toast.success("Message sent! We'll get back to you within 24 hours.");
+      formOpenedAt.current = Date.now();
       setFormData({
         firstName: "",
         lastName: "",
