@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, ExternalLink, Mail, MessageCircleQuestion } from 'lucide-react';
+import { Check, Copy, ExternalLink, Mail, MessageCircleQuestion, Phone, MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { SEO } from '@/components/SEO';
@@ -11,12 +11,12 @@ import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { OTHER, type ChecklistAnswer, type ChecklistItem } from '../../supabase/functions/_shared/ownerChecklist';
+import { HELP_CONTACT, OTHER, type ChecklistAnswer, type ChecklistItem } from '../../supabase/functions/_shared/ownerChecklist';
 
 interface ChecklistView {
   sections: { name: string; intro: string }[];
   items: ChecklistItem[];
-  contact: { name: string; email: string };
+  contact: { name: string; email: string; phone?: string; phoneDisplay?: string };
   answers: ChecklistAnswer[];
   questions: { id: string; item_key: string | null; question: string; resolved_at: string | null; created_at: string }[];
   progress: { done: number; total: number; complete: boolean };
@@ -74,8 +74,13 @@ export default function OwnerChecklist() {
           })}
           <section className="mt-10 rounded-lg border border-border bg-card p-5 text-card-foreground">
             <h2 className="font-heading text-lg">Stuck, or something looks wrong?</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Use “Ask a question” on any item, or write to {data.contact.name} directly. She is told the moment you ask.</p>
-            <Button asChild variant="outline" className="mt-4 min-h-11"><a href={`mailto:${data.contact.email}?subject=Drake%20Fitness%20launch%20checklist`}><Mail className="h-4 w-4" />Email {data.contact.name}</a></Button>
+            <p className="mt-1 text-sm text-muted-foreground">Use “Ask a question” on any item, or call, text or email {data.contact.name} directly. She is told the moment you ask.</p>
+            <p className="mt-2 text-sm text-muted-foreground">{data.contact.phoneDisplay ?? HELP_CONTACT.phoneDisplay}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button asChild variant="outline" className="min-h-11"><a href={`tel:${data.contact.phone ?? HELP_CONTACT.phone}`}><Phone className="h-4 w-4" />Call {data.contact.name}</a></Button>
+              <Button asChild variant="outline" className="min-h-11"><a href={`sms:${data.contact.phone ?? HELP_CONTACT.phone}`}><MessageSquare className="h-4 w-4" />Text {data.contact.name}</a></Button>
+              <Button asChild variant="outline" className="min-h-11"><a href={`mailto:${data.contact.email}?subject=Drake%20Fitness%20launch%20checklist`}><Mail className="h-4 w-4" />Email {data.contact.name}</a></Button>
+            </div>
             {data.questions.length > 0 && <div className="mt-5 border-t border-border pt-4">
               <h3 className="text-sm font-medium">Questions you’ve sent</h3>
               <ul className="mt-2 space-y-2 text-sm text-muted-foreground">{data.questions.map(q => <li key={q.id} className="break-words">“{q.question}” <span className="whitespace-nowrap">— {q.resolved_at ? 'answered' : 'sent'}</span></li>)}</ul>

@@ -7,7 +7,7 @@ export const STUDIO_FACTS = {
   website: 'https://www.drake.fitness',
   email: 'david@drake.fitness',
 };
-export const HELP_CONTACT = { name: 'Margery', email: 'envision@mkqconsulting.com' };
+export const HELP_CONTACT = { name: 'Margery', email: 'envision@mkqconsulting.com', phone: '+18438703550', phoneDisplay: '(843) 870-3550' };
 
 export type ChecklistKind = 'task' | 'choice' | 'text';
 export interface ChecklistItem {
