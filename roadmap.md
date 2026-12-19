@@ -31,3 +31,10 @@
 - [x] Refresh first-class check-in, recovery resources and email-only booking nudge; preserve consent and launch lock.
 - [x] Verify 17-item checklist and three email renderings at phone/desktop widths; 18 tests passed. Send requested SMS and three email previews only to Margery.
 - [!] Recipient inbox placement remains unconfirmed; provider acceptance/delivery is not proof of inbox arrival.
+
+# Phased owner checklist
+- [x] Split David's checklist into three steps that open in order; Margery's Google/Facebook/website follow-through moved to the status page and no longer blocks him.
+- [x] Confirmed hours feed every listing's copy block; message previews read the saved templates; one notice per finished step.
+- [x] First-class wording updated to "text me back" / "just reply"; member text replies are filed with inquiries and alert David; Twilio number now points at the app.
+- [x] Verified at 440px: locked steps, hours copied to listings, step 2 previews, approval save, server refusal to answer ahead; 8 tests passed.
+- [!] Not exercised live: the step-finished email to Margery and a real incoming text reply (no member number is on file yet).

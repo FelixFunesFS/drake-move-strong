@@ -2855,6 +2855,7 @@ export type Database = {
           last_opened_at: string | null
           link_created_at: string | null
           link_sent_at: string | null
+          notified_phase: number
           recipient_email: string | null
           slug: string
           token_expires_at: string | null
@@ -2871,6 +2872,7 @@ export type Database = {
           last_opened_at?: string | null
           link_created_at?: string | null
           link_sent_at?: string | null
+          notified_phase?: number
           recipient_email?: string | null
           slug: string
           token_expires_at?: string | null
@@ -2886,6 +2888,7 @@ export type Database = {
           last_opened_at?: string | null
           link_created_at?: string | null
           link_sent_at?: string | null
+          notified_phase?: number
           recipient_email?: string | null
           slug?: string
           token_expires_at?: string | null

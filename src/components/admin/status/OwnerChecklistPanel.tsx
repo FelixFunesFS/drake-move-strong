@@ -8,10 +8,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
-import { STUDIO_FACTS, answerSummary, type ChecklistAnswer, type ChecklistItem } from '../../../../supabase/functions/_shared/ownerChecklist';
+import { STUDIO_FACTS, answerSummary, currentPhase, type ChecklistAnswer, type ChecklistItem, type PhaseState } from '../../../../supabase/functions/_shared/ownerChecklist';
 
 interface AdminView {
-  sections: { name: string }[];
+  phases: PhaseState[];
+  sections: { name: string; phase: number }[];
   items: ChecklistItem[];
   checklist: { recipient_email: string | null; link_created_at: string | null; link_sent_at: string | null; token_expires_at: string | null; last_opened_at: string | null; completed_at: string | null } | null;
   answers: ChecklistAnswer[];
@@ -45,9 +46,17 @@ export function OwnerChecklistPanel() {
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
     onError: (error: Error) => toast.error(error.message),
   });
+  const tick = useMutation({
+    mutationFn: (input: { itemKey: string; done: boolean }) => call<AdminView>({ action: 'admin_save', ...input }),
+    onSuccess: view => client.setQueryData(key, view),
+    onError: (error: Error) => toast.error(error.message),
+  });
   const confirmReplace = () => !query.data?.checklist?.link_created_at || window.confirm('This replaces the link David already has. His saved answers stay. Continue?');
   const data = query.data;
   const open = data?.questions.filter(q => !q.resolved_at) ?? [];
+  const phase = data ? currentPhase(data.phases) : null;
+  const mine = data?.items.filter(item => data.sections.find(s => s.name === item.section)?.phase === 0) ?? [];
+  const facts = mine.find(item => item.facts)?.copy ?? [];
 
   return <ReportState query={query}>
     {data && <div className="space-y-5 rounded-xl border bg-card p-4 text-foreground sm:p-6">
@@ -57,13 +66,17 @@ export function OwnerChecklistPanel() {
           {data.progress.complete ? <Badge>Complete</Badge> : open.length > 0 ? <Badge variant="destructive">{open.length} open question{open.length > 1 ? 's' : ''}</Badge> : null}
         </div>
         <Progress value={(data.progress.done / data.progress.total) * 100} className="mt-3 h-2" aria-label="David's checklist progress" />
+        <ol className="mt-3 grid gap-2 sm:grid-cols-3" aria-label="David's steps">{data.phases.map(p => <li key={p.id} className={`rounded-lg border px-3 py-2 text-sm ${p.id === phase!.id && !p.complete ? 'border-primary' : ''}`}>
+          <span className="font-medium">Step {p.id} · {p.name}</span>
+          <span className="block text-muted-foreground">{p.complete ? 'Done' : p.unlocked ? `${p.done} of ${p.total} done` : 'Opens after the step before it'}</span>
+        </li>)}</ol>
         <p className="mt-3 text-sm text-muted-foreground">
           {!data.checklist?.link_created_at ? 'No link yet. Create one to give David his checklist.'
             : [data.checklist.link_sent_at ? `Emailed to ${data.checklist.recipient_email} ${when(data.checklist.link_sent_at)}` : `Link created ${when(data.checklist.link_created_at)}, not emailed from here`,
               data.checklist.last_opened_at ? `last opened ${when(data.checklist.last_opened_at)}` : 'not opened yet',
               `works until ${when(data.checklist.token_expires_at)}`].join(' · ')}
         </p>
-        <p className="mt-1 text-sm text-muted-foreground">You get an email at envision@mkqconsulting.com when he asks a question and when every item is done.</p>
+        <p className="mt-1 text-sm text-muted-foreground">You get an email at envision@mkqconsulting.com when he asks a question and each time he finishes a step.</p>
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -89,12 +102,26 @@ export function OwnerChecklistPanel() {
         </li>)}</ul>
       </div>}
 
+      {mine.length > 0 && <div>
+        <h3 className="font-heading text-base font-semibold">Your follow-through</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Not shown to David and never holds up his steps. Use the facts he confirmed; hours stay blank until he answers.</p>
+        <dl className="mt-2 grid gap-x-4 gap-y-1 rounded-lg border p-3 text-sm sm:grid-cols-2">{facts.map(f => <div key={f.label} className="min-w-0"><dt className="text-xs text-muted-foreground">{f.label}</dt><dd className="break-words font-medium">{f.value || 'Waiting on David'}</dd></div>)}</dl>
+        <ul className="mt-2 divide-y rounded-lg border">{mine.map(item => {
+          const done = data.answers.find(a => a.item_key === item.key)?.done ?? false;
+          const disabled = !data.checklist || (tick.isPending && tick.variables?.itemKey === item.key);
+          return <li key={item.key} className="p-3 text-sm">
+            <label className="flex min-h-11 cursor-pointer items-start gap-3"><input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[hsl(var(--primary))]" checked={done} disabled={disabled} onChange={e => tick.mutate({ itemKey: item.key, done: e.target.checked })} /><span className="min-w-0"><span className={done ? 'font-medium text-muted-foreground line-through' : 'font-medium'}>{item.title}</span><span className="block text-muted-foreground">{item.why}</span></span></label>
+            {!done && item.link && <Button asChild variant="outline" size="sm" className="ml-8 mt-2"><a href={item.link.url} target="_blank" rel="noopener noreferrer">{item.link.label}</a></Button>}
+          </li>;
+        })}</ul>
+      </div>}
+
       <Accordion type="multiple">
         <AccordionItem value="answers" className="border-b-0">
-          <AccordionTrigger className="py-2 text-left text-sm">See every item and his answers</AccordionTrigger>
+          <AccordionTrigger className="py-2 text-left text-sm">See David’s answers</AccordionTrigger>
           <AccordionContent>
-            {data.sections.map(section => <div key={section.name} className="mt-3 first:mt-0">
-              <p className="app-kicker">{section.name}</p>
+            {data.sections.filter(section => section.phase > 0).map(section => <div key={section.name} className="mt-3 first:mt-0">
+              <p className="app-kicker">Step {section.phase} · {section.name}</p>
               <ul className="mt-1 divide-y">{data.items.filter(i => i.section === section.name).map(item => {
                 const answer = data.answers.find(a => a.item_key === item.key);
                 return <li key={item.key} className="flex gap-2 py-2 text-sm">

@@ -1,5 +1,7 @@
 // David's launch checklist: the one list of items, shared by the private-link page, the owner status page and the tests.
 // Only facts the studio has confirmed appear here; anything David must decide is offered as a choice, never pre-answered.
+// It runs in three steps: a step opens when the one before it is finished, and what David confirms in step 1 (hours)
+// becomes the reference copied onto every listing, so no fact is typed twice.
 
 export const STUDIO_FACTS = {
   address: '95 Tall Oak Ave, Suite 102, Charleston, SC 29407',
@@ -21,10 +23,18 @@ export interface ChecklistItem {
   copy?: { label: string; value: string }[];
   options?: string[];
   prompt?: string;
+  /** Label for the detail box when "Something else" is picked. */
+  otherPrompt?: string;
+  /** Show the confirmed studio facts (address, phone, hours) to copy; the server fills `copy` from David's answers. */
+  facts?: boolean;
+  /** A saved member message to approve; the server fills `sms` and `email` from the live template, so the preview is what will send. */
+  preview?: { templateKey: string; when: string; sms?: string | null; email?: { subject: string; heading: string; body: string; cta: string | null } };
 }
 export interface ChecklistAnswer { item_key: string; done: boolean; choice: string | null; note: string | null; updated_at?: string }
 
 export const OTHER = 'Something else';
+const APPROVE = ['Approved as written', OTHER];
+const TEAM_SECTION = 'Margery’s follow-through';
 const listingCopy = [
   { label: 'Business name', value: 'Drake Fitness' },
   { label: 'Address', value: STUDIO_FACTS.address },
@@ -33,11 +43,20 @@ const listingCopy = [
   { label: 'Public email', value: STUDIO_FACTS.email },
 ];
 
+/** The three steps David works through in order. */
+export const CHECKLIST_PHASES = [
+  { id: 1, name: 'Studio basics', summary: 'Hours, policies, payments and your listings.' },
+  { id: 2, name: 'First-class messages', summary: 'Approve what a new person receives after their first class.' },
+  { id: 3, name: 'Try it and launch', summary: 'A studio run-through and your first test group.' },
+];
+/** `phase: 0` is the owner team's own follow-through; it never appears on David's page or holds up his steps. */
 export const CHECKLIST_SECTIONS = [
-  { name: 'Listings', intro: 'Check the same business facts on each listing. Google’s corrected pin and new photos are complete; do not redo them. Margery handles Google and Facebook; David handles the other accounts.' },
-  { name: 'Payments', intro: 'One invitation lets the new app take payments through your existing Stripe account.' },
-  { name: 'Decisions', intro: 'Pick the answer that is true today. The website and the app will be matched to what you choose.' },
-  { name: 'Try it in the studio', intro: 'A quick hands-on check before members see anything.' },
+  { name: 'Hours and policies', phase: 1, intro: 'Start here: five quick taps. Your answers become the one reference used for every listing, the website and the app.' },
+  { name: 'Payments', phase: 1, intro: 'One invitation lets the new app take payments through your existing Stripe account.' },
+  { name: 'Listings', phase: 1, intro: 'Check the same facts on each listing you manage. The hours you confirmed above appear under each one, ready to copy. Margery handles Google, Facebook and Instagram.' },
+  { name: 'First-class messages', phase: 2, intro: 'Exactly what a new person receives after their first class, in order. Approving here sends nothing; members hear nothing until launch.' },
+  { name: 'Try it in the studio', phase: 3, intro: 'A quick hands-on check before members see anything.' },
+  { name: TEAM_SECTION, phase: 0, intro: 'Done by the owner team once David has confirmed his hours.' },
 ];
 
 export const CHECKLIST_ITEMS: ChecklistItem[] = [
@@ -46,46 +65,46 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     why: 'Confirm what visitors see before changing anything; the current listing has not been independently verified.',
     link: { label: 'Open Yelp for Business', url: 'https://biz.yelp.com' },
     steps: ['Sign in with the account that manages Drake Fitness.', 'Open Business information.', 'Match the name, full address including Suite 102, public phone, website and email where supported.', 'Use David’s confirmed hours, including split hours or appointment-only periods where appropriate. Add holiday exceptions.', 'Check the entrance pin, category, current photos and any old duplicate listing.', 'Save. Yelp may take a day or two to approve the change.'],
-    copy: listingCopy,
+    facts: true,
   },
   {
     key: 'listing_bing', section: 'Listings', kind: 'task', title: 'Check business details on Bing',
     why: 'Bing also feeds some voice assistants and in-car maps.',
     link: { label: 'Open Bing Places', url: 'https://www.bingplaces.com' },
     steps: ['Sign in, or choose “Import from Google Business Profile” if it is offered — that copies the corrected Google listing.', 'Otherwise open the Drake Fitness listing and edit the address.', 'Match the business name, Suite 102 address, phone, website and public email where available.', 'Match confirmed regular and holiday hours, check the entrance pin and current photos, then submit.'],
-    copy: listingCopy,
+    facts: true,
   },
   {
     key: 'listing_apple', section: 'Listings', kind: 'task', title: 'Check business details and pin on Apple Maps',
     why: 'iPhone users get directions from Apple Maps, not Google.',
     link: { label: 'Open Apple Business Connect', url: 'https://businessconnect.apple.com' },
     steps: ['Sign in with your Apple ID and claim or open Drake Fitness.', 'Edit the address and drag the pin to the Suite 102 entrance.', 'Match the business name, phone, website, public email and confirmed regular/holiday hours where supported.', 'Check current photos and duplicate locations, then submit for review.'],
-    copy: listingCopy,
+    facts: true,
   },
   {
     key: 'listing_classpass', section: 'Listings', kind: 'task', title: 'Check business details on ClassPass',
     why: 'ClassPass visitors follow the address shown in their app.',
     link: { label: 'Open ClassPass for partners', url: 'https://partners.classpass.com' },
     steps: ['Sign in to the partner dashboard.', 'Open your venue or location details.', 'Match the name, full address, entrance directions, phone and website where supported.', 'Keep actual class times accurate; ClassPass class schedules are not the same as studio opening hours.', 'Check current venue photos and save.'],
-    copy: listingCopy,
+    facts: true,
   },
   {
-    key: 'listing_google', section: 'Listings', kind: 'task', title: 'Margery: confirm Google business details',
+    key: 'listing_google', section: TEAM_SECTION, kind: 'task', title: 'Margery: confirm Google business details',
     why: 'The corrected Google pin and new studio photos are already complete. This is a consistency check, not a relocation task.',
     link: { label: 'Open Google Business Profile', url: 'https://business.google.com' },
-    steps: ['Margery: keep the verified pin and photos.', 'Check name, Suite 102 address, phone, website and David’s confirmed regular and holiday hours.', 'Check the class/appointment link and category; remove old-address references only if found.'], copy: listingCopy,
+    steps: ['Margery: keep the verified pin and photos.', 'Check name, Suite 102 address, phone, website and David’s confirmed regular and holiday hours.', 'Check the class/appointment link and category; remove old-address references only if found.'], facts: true,
   },
   {
-    key: 'listing_facebook', section: 'Listings', kind: 'task', title: 'Margery: check Facebook and Instagram',
+    key: 'listing_facebook', section: TEAM_SECTION, kind: 'task', title: 'Margery: check Facebook and Instagram',
     why: 'Margery has Facebook access. Visitors should see the same studio details in page information and profile links.',
     link: { label: 'Open Facebook page', url: 'https://www.facebook.com/profile.php?id=100063722011333' },
-    steps: ['Margery: match the page name, address, phone, website, public email and confirmed hours where supported.', 'Check Instagram @drakefitnesschs for an old address or outdated booking link.', 'Use authentic current studio photos and accurate class descriptions.'], copy: listingCopy,
+    steps: ['Margery: match the page name, address, phone, website, public email and confirmed hours where supported.', 'Check Instagram @drakefitnesschs for an old address or outdated booking link.', 'Use authentic current studio photos and accurate class descriptions.'], facts: true,
   },
   {
-    key: 'listing_alignment', section: 'Listings', kind: 'task', title: 'Confirm the final facts match everywhere',
+    key: 'listing_alignment', section: TEAM_SECTION, kind: 'task', title: 'Confirm the final facts match everywhere',
     why: 'One accurate reference avoids visitors reaching an old entrance or expecting walk-in access between classes.',
     link: { label: 'Review the public website', url: 'https://www.drake.fitness/contact' },
-    steps: ['Use the same business name, full Suite 102 address, public phone, canonical website and public email where each service supports them.', 'Give Margery confirmed hours for each weekday, Saturday and Sunday, plus split/appointment-only periods and holiday exceptions. Do not publish guessed hours.', 'Margery: match the website, search descriptions/structured business information, chatbot, email footers and booking links to those confirmed facts.', 'Review Google, Facebook/Instagram, Yelp, Bing, Apple Maps and ClassPass after changes are approved. Class schedules may differ from opening hours.', 'Use the closest truthful category offered by each service; descriptions and photos need not be word-for-word identical.'], copy: listingCopy,
+    steps: ['Use the same business name, full Suite 102 address, public phone, canonical website and public email where each service supports them.', 'Give Margery confirmed hours for each weekday, Saturday and Sunday, plus split/appointment-only periods and holiday exceptions. Do not publish guessed hours.', 'Margery: match the website, search descriptions/structured business information, chatbot, email footers and booking links to those confirmed facts.', 'Review Google, Facebook/Instagram, Yelp, Bing, Apple Maps and ClassPass after changes are approved. Class schedules may differ from opening hours.', 'Use the closest truthful category offered by each service; descriptions and photos need not be word-for-word identical.'], facts: true,
   },
   {
     key: 'stripe_invite', section: 'Payments', kind: 'task', title: 'Invite Margery to Stripe as a Developer',
@@ -95,42 +114,47 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     copy: [{ label: 'Email to invite', value: HELP_CONTACT.email }],
   },
   {
-    key: 'hours_weekday', section: 'Decisions', kind: 'choice', title: 'Weekday hours',
+    key: 'hours_weekday', section: 'Hours and policies', kind: 'choice', title: 'Weekday hours',
     why: 'Confirm actual staffed hours, not just the first and last class. Choose Something else to give different hours by weekday or split opening periods.',
     options: ['5:30 AM – 7:00 PM', '6:00 AM – 7:00 PM', '6:00 AM – 8:00 PM', OTHER],
   },
   {
-    key: 'hours_saturday', section: 'Decisions', kind: 'choice', title: 'Saturday hours',
+    key: 'hours_saturday', section: 'Hours and policies', kind: 'choice', title: 'Saturday hours',
     why: 'Confirm Saturday’s actual opening window or appointment-only availability; do not copy an estimate.',
     options: ['8:00 AM – 12:00 PM', '8:00 AM – 11:00 AM', OTHER],
   },
   {
-    key: 'hours_sunday', section: 'Decisions', kind: 'choice', title: 'Sunday',
+    key: 'hours_sunday', section: 'Hours and policies', kind: 'choice', title: 'Sunday',
     why: 'Confirm Sunday’s actual availability, including appointment-only sessions if applicable.',
     options: ['Closed', 'Private sessions by appointment', OTHER],
   },
   {
-    key: 'cancel_window', section: 'Decisions', kind: 'choice', title: 'How late can a member cancel a class?',
+    key: 'cancel_window', section: 'Hours and policies', kind: 'choice', title: 'How late can a member cancel a class?',
     why: 'Today a member can cancel up to 15 minutes before class and keeps the credit.',
     options: ['15 minutes before class', '2 hours before class', '12 hours before class', OTHER],
   },
   {
-    key: 'cancel_penalty', section: 'Decisions', kind: 'choice', title: 'What happens after a late cancel or no-show?',
+    key: 'cancel_penalty', section: 'Hours and policies', kind: 'choice', title: 'What happens after a late cancel or no-show?',
     why: 'Nothing happens today; the credit is returned.',
     options: ['Nothing — keep it friendly', 'The class credit is used', OTHER],
   },
   {
-    key: 'first_class_text', section: 'Decisions', kind: 'choice', title: 'Text after someone’s first class',
-    why: 'About 2 hours after the first class, only with text consent and outside quiet hours: “Drake Fitness: Hi (first name), David here. Great work in your first class! How are you feeling? Call the studio or email david@drake.fitness with questions. Reply STOP to opt out.” Replies are not promised to reach David’s personal phone.',
-    options: ['Approved as written', OTHER],
+    key: 'msg_checkin', section: 'First-class messages', kind: 'choice', title: 'Same day: a personal check-in',
+    why: 'The text goes only to people who agreed to texts, and never during quiet hours; everyone gets the email. When someone texts back, you get an alert in the app and by email with their name and number. A reply to the email lands in your inbox.',
+    preview: { templateKey: 'intro.class1_followup', when: 'About 2 hours after class' }, options: APPROVE, otherPrompt: 'What should change?',
   },
   {
-    key: 'first_class_email', section: 'Decisions', kind: 'choice', title: 'Approve the first-class email follow-ups',
-    why: 'A short check-in at about 2 hours; a recovery email at about 36 hours with David’s Pressing Reset and Spidey videos; an email-only booking invitation at about 72 hours. No guessed Friday/Saturday, no assumption soreness has cleared. The sequence stops when they book again or become a paying member. Preview tests use Margery’s name, not real attendance.',
-    options: ['Approved as written', OTHER],
+    key: 'msg_recovery', section: 'First-class messages', kind: 'choice', title: 'Next day: two practice videos',
+    why: 'Email only, with your Pressing Reset and Spidey videos. It does not assume they are sore, and it makes no health promises.',
+    preview: { templateKey: 'intro.class1_recovery', when: 'About 36 hours after class' }, options: APPROVE, otherPrompt: 'What should change?',
   },
   {
-    key: 'pilot_members', section: 'Decisions', kind: 'text', title: 'Name 5–10 members to try the app first',
+    key: 'msg_rebook', section: 'First-class messages', kind: 'choice', title: 'Day three: an invitation back',
+    why: 'Email only, with no fixed weekday. It is skipped if they have already booked again or become a paying member.',
+    preview: { templateKey: 'intro.class1_nudge', when: 'About 72 hours after class' }, options: APPROVE, otherPrompt: 'What should change?',
+  },
+  {
+    key: 'pilot_members', section: 'Try it in the studio', kind: 'text', title: 'Name 5–10 members to try the app first',
     why: 'A small, friendly group across morning and evening classes finds problems before everyone moves over.',
     prompt: 'Names, with an email for each if you have it',
   },
@@ -159,9 +183,50 @@ export function resolveAnswer(item: ChecklistItem, input: AnswerInput): AnswerRe
   return { ok: true, value: { done, choice, note } };
 }
 
-export function checklistProgress(answers: Pick<ChecklistAnswer, 'item_key' | 'done'>[]) {
-  const doneKeys = new Set(answers.filter(a => a.done && ITEM_BY_KEY.has(a.item_key)).map(a => a.item_key));
-  return { done: doneKeys.size, total: CHECKLIST_ITEMS.length, complete: doneKeys.size === CHECKLIST_ITEMS.length };
+const SECTION_BY_NAME = new Map(CHECKLIST_SECTIONS.map(section => [section.name, section]));
+/** 1–3 for David's steps, 0 for the owner team's follow-through. */
+export const itemPhase = (item: ChecklistItem) => SECTION_BY_NAME.get(item.section)?.phase ?? 0;
+export const DAVID_ITEMS = CHECKLIST_ITEMS.filter(item => itemPhase(item) > 0);
+type DoneAnswer = Pick<ChecklistAnswer, 'item_key' | 'done'>;
+export interface PhaseState { id: number; name: string; summary: string; done: number; total: number; complete: boolean; unlocked: boolean }
+
+/** Where David is. A step opens when the one before it is finished; `reached` (the last step already announced) keeps
+ * an opened step open if he later changes an earlier answer. */
+export function phaseStates(answers: DoneAnswer[], reached = 0): PhaseState[] {
+  const doneKeys = new Set(answers.filter(a => a.done).map(a => a.item_key));
+  let open = true;
+  return CHECKLIST_PHASES.map(phase => {
+    const items = DAVID_ITEMS.filter(item => itemPhase(item) === phase.id);
+    const done = items.filter(item => doneKeys.has(item.key)).length;
+    const state = { ...phase, done, total: items.length, complete: done === items.length, unlocked: open || phase.id <= reached + 1 };
+    open = open && state.complete;
+    return state;
+  });
+}
+/** The step to work on now: the first open one that is not finished. */
+export const currentPhase = (phases: PhaseState[]) => phases.find(p => p.unlocked && !p.complete) ?? phases[phases.length - 1];
+/** The last step finished with every step before it also finished (0 when step 1 is still open). */
+export function finishedThrough(phases: PhaseState[]) { let through = 0; for (const p of phases) { if (!p.complete) break; through = p.id; } return through; }
+/** David answers only items in a step that is open; the owner team answers only its own follow-through. */
+export function canAnswer(item: ChecklistItem, phases: PhaseState[], actor: 'david' | 'team') {
+  const phase = itemPhase(item);
+  return actor === 'team' ? phase === 0 : phase > 0 && Boolean(phases[phase - 1]?.unlocked);
+}
+
+export function checklistProgress(answers: DoneAnswer[]) {
+  const phases = phaseStates(answers);
+  const done = phases.reduce((sum, p) => sum + p.done, 0);
+  return { done, total: DAVID_ITEMS.length, complete: done === DAVID_ITEMS.length };
+}
+
+const HOURS: [string, string][] = [['hours_weekday', 'Weekday hours'], ['hours_saturday', 'Saturday hours'], ['hours_sunday', 'Sunday']];
+/** The one reference copied onto every listing: fixed studio facts plus the hours David confirmed (blank until he answers). */
+export function studioFacts(answers: Pick<ChecklistAnswer, 'item_key' | 'done' | 'choice' | 'note'>[]) {
+  const byKey = new Map(answers.map(a => [a.item_key, a]));
+  return [...listingCopy, ...HOURS.map(([key, label]) => {
+    const answer = byKey.get(key);
+    return { label, value: answer?.done ? (answer.choice === OTHER ? answer.note ?? '' : answer.choice ?? '') : '' };
+  })];
 }
 
 /** A one-line, plain-text version of an answer for emails and the owner status page. */

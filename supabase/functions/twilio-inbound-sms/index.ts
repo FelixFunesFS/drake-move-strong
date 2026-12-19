@@ -1,7 +1,8 @@
-// Twilio webhook for replies to (854) 220-0587. The webhook body cannot be trusted on its own, so the message is
+// Twilio webhook for replies to the studio's text number. The webhook body cannot be trusted on its own, so the message is
 // re-read from Twilio by its id before any consent change is applied.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseInboundSmsKeyword } from "../_shared/messagingPolicy.ts";
+import { TEXT_REPLY, flushOwnerAlerts } from "../_shared/ownerInquiry.ts";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/twilio";
 const escapeXml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -27,7 +28,22 @@ Deno.serve(async (req) => {
   if (message.direction !== "inbound" || !message.from || message.to !== settings?.sms_sender_number) return new Response("Forbidden", { status: 403 });
 
   const action = parseInboundSmsKeyword(message.body);
-  if (action === "unknown") return twiml();
+  if (action === "unknown") {
+    // A real reply (for example to David's first-class check-in). File it with inquiries so David is alerted; only
+    // numbers that belong to a member are kept, and a Twilio retry of the same text is not filed twice.
+    const text = (message.body ?? "").trim().slice(0, 2000);
+    const { data: pref } = await db.from("communication_preferences").select("user_id").eq("sms_phone", message.from).limit(1).maybeSingle();
+    if (!text || !pref) return twiml();
+    const { data: person } = await db.from("profiles").select("first_name,last_name,email").eq("id", pref.user_id).maybeSingle();
+    if (!person?.email) return twiml();
+    const { count } = await db.from("contact_submissions").select("id", { count: "exact", head: true }).eq("interest", TEXT_REPLY).eq("phone", message.from).eq("message", text).gte("created_at", new Date(Date.now() - 600_000).toISOString());
+    if (!count) {
+      const { error } = await db.from("contact_submissions").insert({ first_name: person.first_name || "Member", last_name: person.last_name || "", email: person.email, phone: message.from, interest: TEXT_REPLY, message: text, status: "new" });
+      if (error) { console.error("Text reply could not be saved:", error.message); return new Response("Try again", { status: 500 }); }
+      await flushOwnerAlerts(supabaseUrl, serviceKey);
+    }
+    return twiml();
+  }
   if (action === "help") return twiml("Drake Fitness class reminders. Reply STOP to unsubscribe or call (843) 817-5420 for help. Msg & data rates may apply.");
 
   if (action === "opt_out") {

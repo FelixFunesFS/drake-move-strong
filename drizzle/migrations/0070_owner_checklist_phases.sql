@@ -1,0 +1,2 @@
+ALTER TABLE public.owner_checklists ADD COLUMN IF NOT EXISTS notified_phase smallint NOT NULL DEFAULT 0;
+COMMENT ON COLUMN public.owner_checklists.notified_phase IS 'Highest checklist step whose completion notice was sent to the owner team; claimed atomically so each step emails once.';

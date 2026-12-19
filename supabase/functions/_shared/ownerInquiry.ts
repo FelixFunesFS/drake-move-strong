@@ -17,6 +17,9 @@ export function inquiryReplyTo(email?: string | null): string | undefined {
   return address && /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(address) && !/[\r\n]/.test(email ?? '') ? address : undefined;
 }
 
+/** Topic given to a member's text reply, which is filed with website inquiries so it reaches the owner the same way. */
+export const TEXT_REPLY = 'Text reply';
+
 export interface InquiryRow {
   id: string; first_name?: string; last_name?: string; name?: string | null; email?: string | null;
   phone?: string | null; interest?: string | null; message?: string; conversation_summary?: string | null;
@@ -27,7 +30,7 @@ export function inquiryVars(row: InquiryRow, source: 'website' | 'chat') {
   return {
     client_name: source === 'website' ? `${row.first_name ?? ''} ${row.last_name ?? ''}`.trim() : row.name || row.email || 'Website visitor',
     recipient_email: row.email || 'Not provided', client_phone: row.phone || 'Not provided',
-    interest: row.interest || 'General inquiry', inquiry_source: source === 'website' ? 'Website contact form' : 'Website chatbot',
+    interest: row.interest || 'General inquiry', inquiry_source: source === 'chat' ? 'Website chatbot' : row.interest === TEXT_REPLY ? 'Reply to a Drake Fitness text' : 'Website contact form',
     submitted_at: new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(row.created_at)),
     inquiry_message: (source === 'website' ? row.message : row.conversation_summary) || 'No message provided',
   };

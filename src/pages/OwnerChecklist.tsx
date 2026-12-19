@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, ExternalLink, Mail, MessageCircleQuestion, Phone, MessageSquare } from 'lucide-react';
+import { Check, Clock, Copy, ExternalLink, Lock, Mail, MessageCircleQuestion, Phone, MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { SEO } from '@/components/SEO';
@@ -11,10 +11,11 @@ import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { HELP_CONTACT, OTHER, type ChecklistAnswer, type ChecklistItem } from '../../supabase/functions/_shared/ownerChecklist';
+import { HELP_CONTACT, OTHER, currentPhase, type ChecklistAnswer, type ChecklistItem, type PhaseState } from '../../supabase/functions/_shared/ownerChecklist';
 
 interface ChecklistView {
-  sections: { name: string; intro: string }[];
+  phases: PhaseState[];
+  sections: { name: string; phase: number; intro: string }[];
   items: ChecklistItem[];
   contact: { name: string; email: string; phone?: string; phoneDisplay?: string };
   answers: ChecklistAnswer[];
@@ -37,12 +38,30 @@ export default function OwnerChecklist() {
   const key = ['owner-checklist', token];
   const query = useQuery({ queryKey: key, enabled: token.length >= 30, retry: false, queryFn: () => call<ChecklistView>({ action: 'view', token }) });
   const save = useMutation({
-    mutationFn: (input: SaveInput) => call<{ answer: ChecklistAnswer; progress: ChecklistView['progress'] }>({ action: 'save', token, ...input }),
-    onSuccess: res => client.setQueryData<ChecklistView>(key, old => old && { ...old, progress: res.progress, answers: [...old.answers.filter(a => a.item_key !== res.answer.item_key), res.answer] }),
+    mutationFn: (input: SaveInput) => call<ChecklistView>({ action: 'save', token, ...input }),
+    onSuccess: view => {
+      // The reply is the whole checklist, so a newly opened step and the hours copied onto listings appear at once.
+      const before = client.getQueryData<ChecklistView>(key);
+      client.setQueryData(key, view);
+      const opened = view.phases.find(p => p.unlocked && !before?.phases.find(b => b.id === p.id)?.unlocked);
+      if (opened) toast.success(`Step ${opened.id - 1} done. Step ${opened.id} is open: ${opened.name}.`);
+    },
     onError: (error: Error) => toast.error(error.message),
   });
   const data = query.data;
-  const pct = data ? Math.round((data.progress.done / data.progress.total) * 100) : 0;
+  const phase = data ? currentPhase(data.phases) : null;
+  const pct = phase ? Math.round((phase.done / phase.total) * 100) : 0;
+  const sectionsOf = (phaseId: number) => data!.sections.filter(section => section.phase === phaseId).map(section => {
+    const items = data!.items.filter(item => item.section === section.name);
+    if (!items.length) return null;
+    return <section key={section.name} className="mt-8">
+      <h3 className="font-heading text-lg font-semibold">{section.name}</h3>
+      <p className="mt-1 text-sm text-muted-foreground">{section.intro}</p>
+      <ul className="mt-4 divide-y divide-border rounded-lg border border-border bg-card text-card-foreground">
+        {items.map(item => <ItemRow key={item.key} item={item} token={token} contactName={data!.contact.name} answer={data!.answers.find(a => a.item_key === item.key)} saving={save.isPending && save.variables?.itemKey === item.key} onSave={input => save.mutate({ itemKey: item.key, ...input })} asked={data!.questions.filter(q => q.item_key === item.key).length} onAsked={() => client.invalidateQueries({ queryKey: key })} />)}
+      </ul>
+    </section>;
+  });
 
   return <main className="min-h-dvh bg-background text-foreground">
     <SEO title="Launch checklist | Drake Fitness" description="Private launch checklist for the Drake Fitness owner." noindex />
@@ -52,26 +71,41 @@ export default function OwnerChecklist() {
       {query.isLoading ? <p role="status" className="mt-8 text-muted-foreground">Opening your checklist…</p>
         : !data ? <div className="mt-8 rounded-lg border border-border bg-card p-6 text-card-foreground"><h2 className="font-heading text-xl">This link no longer works</h2><p className="mt-2 text-muted-foreground">It may have been replaced by a newer one. Email <a className="underline" href="mailto:envision@mkqconsulting.com">envision@mkqconsulting.com</a> and Margery will send a fresh link. Nothing you saved is lost.</p></div>
         : <>
-          <p className="mt-3 text-muted-foreground">The last few things only you can do. Each one opens the right page and tells you what to change. Tick it when it’s done — everything saves by itself, so you can stop and come back.</p>
-          <div className="sticky top-0 z-10 -mx-4 mt-6 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+          <p className="mt-3 text-muted-foreground">Three short steps, one at a time. Finish a step and the next one opens. Everything saves by itself, so you can stop and come back.</p>
+          <ol className="mt-6 grid grid-cols-3 gap-2" aria-label="Steps">
+            {data.phases.map(p => <li key={p.id} aria-current={p.id === phase!.id ? 'step' : undefined} className={cn('rounded-lg border px-2 py-3 text-center sm:px-3', p.id === phase!.id ? 'border-primary bg-card text-card-foreground' : 'border-border', !p.unlocked && 'text-muted-foreground')}>
+              <span className={cn('mx-auto flex h-7 w-7 items-center justify-center rounded-full border-2 text-sm font-semibold', p.complete ? 'border-primary bg-primary text-primary-foreground' : p.unlocked ? 'border-primary' : 'border-muted-foreground/50')}>{p.complete ? <Check className="h-4 w-4" strokeWidth={3} /> : p.unlocked ? p.id : <Lock className="h-3.5 w-3.5" />}</span>
+              <span className="mt-1.5 block text-xs font-medium leading-tight sm:text-sm">{p.name}</span>
+              <span className="sr-only">{p.complete ? ' (done)' : p.unlocked ? ' (open)' : ' (opens later)'}</span>
+            </li>)}
+          </ol>
+          <div className="sticky top-0 z-10 -mx-4 mt-4 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <p className="font-medium" aria-live="polite">{data.progress.complete ? 'All done — thank you' : `${data.progress.done} of ${data.progress.total} done`}</p>
-              <p className="text-muted-foreground" role="status">{save.isPending ? 'Saving…' : save.isSuccess ? 'Saved' : ''}</p>
+              <p className="font-medium" aria-live="polite">{data.progress.complete ? 'All three steps done. Thank you.' : `Step ${phase!.id} of ${data.phases.length} · ${phase!.done} of ${phase!.total} done`}</p>
+              <p className="shrink-0 text-muted-foreground" role="status">{save.isPending ? 'Saving…' : save.isSuccess ? 'Saved' : ''}</p>
             </div>
-            <Progress value={pct} className="mt-2 h-2" aria-label="Checklist progress" />
+            <Progress value={pct} className="mt-2 h-2" aria-label={`Step ${phase!.id} progress`} />
           </div>
           {data.progress.complete && <div className="mt-6 rounded-lg border border-primary bg-card p-5 text-card-foreground"><h2 className="font-heading text-xl">That’s everything</h2><p className="mt-1 text-muted-foreground">{data.contact.name} has been told and will take it from here. You can still change any answer below.</p></div>}
-          {data.sections.map(section => {
-            const items = data.items.filter(item => item.section === section.name);
-            if (!items.length) return null;
-            return <section key={section.name} className="mt-10">
-              <h2 className="font-hero text-2xl uppercase">{section.name}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{section.intro}</p>
-              <ul className="mt-4 divide-y divide-border rounded-lg border border-border bg-card text-card-foreground">
-                {items.map(item => <ItemRow key={item.key} item={item} token={token} contactName={data.contact.name} answer={data.answers.find(a => a.item_key === item.key)} saving={save.isPending && save.variables?.itemKey === item.key} onSave={input => save.mutate({ itemKey: item.key, ...input })} asked={data.questions.filter(q => q.item_key === item.key).length} onAsked={() => client.invalidateQueries({ queryKey: key })} />)}
-              </ul>
-            </section>;
-          })}
+          {data.phases.map(p => !p.unlocked
+            ? <section key={p.id} className="mt-8 rounded-lg border border-dashed border-border p-5 text-muted-foreground">
+              <h2 className="flex items-center gap-2 font-hero text-xl uppercase"><Lock className="h-4 w-4 shrink-0" />Step {p.id} · {p.name}</h2>
+              <p className="mt-1 text-sm">{p.summary} Opens when step {p.id - 1} is finished.</p>
+            </section>
+            : p.complete && p.id !== phase!.id
+              ? <details key={p.id} className="group mt-8 rounded-lg border border-border p-5">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  <span className="flex items-center gap-2 font-hero text-xl uppercase"><Check className="h-5 w-5 shrink-0 text-primary" strokeWidth={3} />Step {p.id} · {p.name}</span>
+                  <span className="shrink-0 text-sm text-muted-foreground underline underline-offset-4 group-open:hidden">Review answers</span>
+                  <span className="hidden shrink-0 text-sm text-muted-foreground underline underline-offset-4 group-open:inline">Hide</span>
+                </summary>
+                {sectionsOf(p.id)}
+              </details>
+              : <section key={p.id} className="mt-8">
+                <h2 className="font-hero text-2xl uppercase">Step {p.id} · {p.name}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{p.summary}</p>
+                {sectionsOf(p.id)}
+              </section>)}
           <section className="mt-10 rounded-lg border border-border bg-card p-5 text-card-foreground">
             <h2 className="font-heading text-lg">Stuck, or something looks wrong?</h2>
             <p className="mt-1 text-sm text-muted-foreground">Use “Ask a question” on any item, or call, text or email {data.contact.name} directly. She is told the moment you ask.</p>
@@ -118,16 +152,18 @@ function ItemRow({ item, answer, token, contactName, saving, onSave, asked, onAs
           {item.link && <Button asChild className="mt-3 min-h-11 w-full sm:w-auto"><a href={item.link.url} target="_blank" rel="noopener noreferrer">{item.link.label}<ExternalLink className="h-4 w-4" /><span className="sr-only"> (opens in a new tab)</span></a></Button>}
           {item.steps && <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm marker:text-muted-foreground">{item.steps.map(step => <li key={step}>{step}</li>)}</ol>}
           {item.copy && <dl className="mt-3 space-y-2">{item.copy.map(c => <div key={c.label} className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-1.5">
-            <div className="min-w-0"><dt className="text-xs text-muted-foreground">{c.label}</dt><dd className="break-words text-sm font-medium">{c.value}</dd></div>
-            <Button type="button" variant="ghost" size="sm" className="min-h-11 shrink-0" onClick={() => navigator.clipboard.writeText(c.value).then(() => toast.success(`${c.label} copied`), () => toast.error('Could not copy — press and hold the text instead.'))}><Copy className="h-4 w-4" />Copy<span className="sr-only"> {c.label}</span></Button>
+            <div className="min-w-0"><dt className="text-xs text-muted-foreground">{c.label}</dt>{c.value ? <dd className="break-words text-sm font-medium">{c.value}</dd> : <dd className="text-sm text-muted-foreground">Answer this under “Hours and policies” first</dd>}</div>
+            {c.value && <Button type="button" variant="ghost" size="sm" className="min-h-11 shrink-0" onClick={() => navigator.clipboard.writeText(c.value).then(() => toast.success(`${c.label} copied`), () => toast.error('Could not copy — press and hold the text instead.'))}><Copy className="h-4 w-4" />Copy<span className="sr-only"> {c.label}</span></Button>}
           </div>)}</dl>}
         </>}
+
+        {item.preview && <MessagePreview preview={item.preview} />}
 
         {item.kind === 'choice' && <>
           <RadioGroup className="mt-3 gap-0" aria-labelledby={`${id}-title`} value={answer?.choice ?? ''} onValueChange={choice => onSave({ choice, note: choice === OTHER ? note : null })}>
             {item.options!.map((option, i) => <Label key={option} htmlFor={`${id}-o${i}`} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-normal"><RadioGroupItem id={`${id}-o${i}`} value={option} />{option}</Label>)}
           </RadioGroup>
-          {answer?.choice === OTHER && <div className="mt-2 space-y-1.5"><Label htmlFor={`${id}-note`}>What should it be?</Label><Textarea id={`${id}-note`} rows={2} maxLength={2000} value={note} onChange={e => setNote(e.target.value)} onBlur={saveNote} /></div>}
+          {answer?.choice === OTHER && <div className="mt-2 space-y-1.5"><Label htmlFor={`${id}-note`}>{item.otherPrompt ?? 'What should it be?'}</Label><Textarea id={`${id}-note`} rows={2} maxLength={2000} value={note} onChange={e => setNote(e.target.value)} onBlur={saveNote} /></div>}
         </>}
 
         {item.kind === 'text' && <div className="mt-3 space-y-1.5"><Label htmlFor={`${id}-note`}>{item.prompt}</Label><Textarea id={`${id}-note`} rows={4} maxLength={2000} value={note} onChange={e => setNote(e.target.value)} onBlur={saveNote} /></div>}
@@ -141,4 +177,30 @@ function ItemRow({ item, answer, token, contactName, saving, onSave, asked, onAs
       </div>
     </div>
   </li>;
+}
+
+const linked = (text: string) => text.split(/(https:\/\/\S+)/g).map((part, i) => i % 2 ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="break-all underline underline-offset-2">{part}</a> : part);
+
+/** The saved message exactly as a new person would receive it, filled in with a sample name. */
+function MessagePreview({ preview }: { preview: NonNullable<ChecklistItem['preview']> }) {
+  return <div className="mt-4 space-y-4">
+    <p className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium"><Clock className="h-3.5 w-3.5" />{preview.when}</p>
+    {preview.sms && <figure>
+      <figcaption className="text-xs font-medium text-muted-foreground">Text message</figcaption>
+      <p className="mt-1.5 max-w-sm rounded-2xl rounded-bl-sm bg-muted px-4 py-3 text-sm leading-relaxed text-foreground">{preview.sms}</p>
+    </figure>}
+    {preview.email && <figure>
+      <figcaption className="text-xs font-medium text-muted-foreground">Email</figcaption>
+      <div className="mt-1.5 overflow-hidden rounded-lg border border-border">
+        <p className="border-b border-border bg-muted px-4 py-2 text-xs text-foreground"><span className="text-muted-foreground">Subject: </span><span className="font-medium">{preview.email.subject}</span></p>
+        <div className="space-y-3 px-4 py-4 text-sm leading-relaxed">
+          <p className="font-heading text-lg font-semibold leading-snug">{preview.email.heading}</p>
+          {preview.email.body.split(/\n{2,}/).map((block, i) => <p key={i} className="whitespace-pre-line break-words">{linked(block)}</p>)}
+          {preview.email.cta && <p><span className="inline-block rounded bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">{preview.email.cta}</span></p>}
+        </div>
+      </div>
+    </figure>}
+    {!preview.sms && !preview.email && <p className="text-sm text-muted-foreground">This message could not be loaded. Ask Margery to check it.</p>}
+    <p className="text-xs text-muted-foreground">Shown with the sample name Sam. Nothing is sent when you approve.</p>
+  </div>;
 }
