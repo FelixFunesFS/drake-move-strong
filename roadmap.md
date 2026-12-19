@@ -25,3 +25,9 @@
 - [x] Verify all six HTML/plain-text emails, 390px/1280px layouts, secure links and logo loading; deploy authentication and queue delivery.
 - [!] Lovable is completing automatic activation; More → Emails shows progress.
 - [!] Real inbox delivery requires an owner-requested test; do not email members as part of setup.
+
+# Owner checklist and first-class touchpoints
+- [x] Expand directory consistency guidance without guessing hours or undoing the verified Google pin/photos.
+- [x] Refresh first-class check-in, recovery resources and email-only booking nudge; preserve consent and launch lock.
+- [x] Verify 17-item checklist and three email renderings at phone/desktop widths; 18 tests passed. Send requested SMS and three email previews only to Margery.
+- [!] Recipient inbox placement remains unconfirmed; provider acceptance/delivery is not proof of inbox arrival.

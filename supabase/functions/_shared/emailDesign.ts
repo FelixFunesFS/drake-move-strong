@@ -62,7 +62,7 @@ ${kind === 'promotion' ? `<table role="presentation" cellpadding="0" cellspacing
 <tr><td class="email-pad" style="padding:16px 32px ${personal ? 36 : 28}px">${mark}</td></tr>
 ${kind === 'editorial' ? photo + heading : heading + photo}
 <tr><td class="email-pad" style="padding:0 32px 32px;font-family:${s.font};font-size:16px;line-height:26px;color:${s.ink}">${parts.contentHtml}</td></tr>
-<tr><td class="email-pad email-muted" style="padding:20px 32px 24px;border-top:1px solid ${s.line};font-family:${s.font};font-size:12px;line-height:20px;color:${s.muted}">Drake Fitness &middot; Charleston, SC<br>95 Tall Oak Ave, Suite 102 &middot; Charleston, SC 29407<br><a href="tel:+18438175420" style="color:${s.muted}">(843) 817-5420</a> &middot; <a href="mailto:ddrake311@gmail.com" style="color:${s.muted}">Email David</a>${parts.footerHtml ? `<br>${parts.footerHtml}` : ''}</td></tr></table>
+<tr><td class="email-pad email-muted" style="padding:20px 32px 24px;border-top:1px solid ${s.line};font-family:${s.font};font-size:12px;line-height:20px;color:${s.muted}">Drake Fitness &middot; Charleston, SC<br>95 Tall Oak Ave, Suite 102 &middot; Charleston, SC 29407<br><a href="tel:+18438175420" style="color:${s.muted}">(843) 817-5420</a> &middot; <a href="mailto:david@drake.fitness" style="color:${s.muted}">Email David</a>${parts.footerHtml ? `<br>${parts.footerHtml}` : ''}</td></tr></table>
 <!--[if mso]></td></tr></table><![endif]--></td></tr></table></body></html>`;
 }
 
