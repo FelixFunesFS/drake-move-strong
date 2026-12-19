@@ -91,10 +91,17 @@ test('message previews are reviewed one at a time without changing saved approva
 });
 test('Facebook alone belongs to Margery; new directories belong to David and share confirmed facts', () => {
   expect(canAnswer(checklistItem('listing_facebook')!, [], 'team')).toBe(true);
-  for (const key of ['listing_google', 'listing_instagram', 'listing_mapquest', 'listing_waze', 'listing_nextdoor']) {
+  for (const key of ['listing_google', 'listing_mapquest', 'listing_waze', 'listing_nextdoor']) {
     const item = checklistItem(key)!;
     expect(itemPhase(item)).toBe(1);
     expect(item.facts).toBe(true);
     expect(canAnswer(item, [], 'team')).toBe(false);
   }
+});
+
+test('Instagram is not part of David’s checklist or required for phase completion', () => {
+  expect(checklistItem('listing_instagram')).toBeUndefined();
+  const complete = DAVID_ITEMS.map(i => ({ item_key: i.key, done: true }));
+  expect(checklistProgress(complete).complete).toBe(true);
+  expect(phaseStates(complete).every(p => p.complete)).toBe(true);
 });

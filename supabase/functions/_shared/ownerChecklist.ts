@@ -107,12 +107,6 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     steps: ['Sign in with the account that manages Drake Fitness, or claim its existing Business Page.', 'Review the business details and correct the address, phone, website and supported hours using the reference below.', 'Check the public page after saving. If you cannot access it, use Ask a question instead of marking it done.'], facts: true,
   },
   {
-    key: 'listing_instagram', section: 'Listings', kind: 'task', title: 'Check Instagram profile details',
-    why: 'Margery has Facebook access only. Check this profile with the account that manages it.',
-    link: { label: 'Open Drake Fitness Instagram', url: 'https://www.instagram.com/drakefitnesschs/' },
-    steps: ['Open @drakefitnesschs using the account that manages it.', 'Remove any old address and check the website and booking link.', 'Match supported contact details to the reference below. If you cannot access the profile, use Ask a question.'], facts: true,
-  },
-  {
     key: 'listing_google', section: 'Listings', kind: 'task', title: 'Confirm Google business details',
     why: 'The corrected Google pin and new studio photos are already complete. This is a consistency check, not a relocation task.',
     link: { label: 'Open Google Business Profile', url: 'https://business.google.com' },
@@ -128,7 +122,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     key: 'listing_alignment', section: TEAM_SECTION, kind: 'task', title: 'Confirm the final facts match everywhere',
     why: 'One accurate reference avoids visitors reaching an old entrance or expecting walk-in access between classes.',
     link: { label: 'Review the public website', url: 'https://www.drake.fitness/contact' },
-    steps: ['Use the same business name, full Suite 102 address, public phone, canonical website and public email where each service supports them.', 'Give Margery confirmed hours for each weekday, Saturday and Sunday, plus split/appointment-only periods and holiday exceptions. Do not publish guessed hours.', 'Margery: match the website, search descriptions/structured business information, chatbot, email footers and booking links to those confirmed facts.', 'Review Google, Facebook, Instagram, Yelp, Bing, Apple Maps, ClassPass, MapQuest, Waze and Nextdoor after changes are approved. Class schedules may differ from opening hours.', 'Use the closest truthful category offered by each service; descriptions and photos need not be word-for-word identical.'], facts: true,
+    steps: ['Use the same business name, full Suite 102 address, public phone, canonical website and public email where each service supports them.', 'Give Margery confirmed hours for each weekday, Saturday and Sunday, plus split/appointment-only periods and holiday exceptions. Do not publish guessed hours.', 'Margery: match the website, search descriptions/structured business information, chatbot, email footers and booking links to those confirmed facts.', 'Review Google, Facebook, Yelp, Bing, Apple Maps, ClassPass, MapQuest, Waze and Nextdoor after changes are approved. Class schedules may differ from opening hours.', 'Use the closest truthful category offered by each service; descriptions and photos need not be word-for-word identical.'], facts: true,
   },
   {
     key: 'stripe_invite', section: 'Payments', kind: 'task', title: 'Invite Margery to Stripe as a Developer',

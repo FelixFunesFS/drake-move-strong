@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, Clock, Copy, ExternalLink, Lock, Mail, MessageCircleQuestion, Phone, MessageSquare } from 'lucide-react';
@@ -32,6 +32,14 @@ function savedLabel(item: ChecklistItem, answer: Pick<ChecklistAnswer, 'done' | 
   if (item.kind === 'text') return answer.note ? 'Saved your answer' : 'Answer cleared';
   if (!answer.choice) return 'Answer cleared';
   return answer.choice === OTHER ? 'Saved: something else' : `Saved: ${answer.choice}`;
+}
+
+/** Align after layout changes, never to the disappearing panel or its last input. */
+function alignChecklistHeader(header: HTMLButtonElement, bar: HTMLDivElement | null) {
+  const inset = (bar?.getBoundingClientRect().height ?? 0) + 12;
+  const top = window.scrollY + header.getBoundingClientRect().top - inset;
+  header.focus({ preventScroll: true });
+  window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
 }
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
@@ -82,9 +90,21 @@ export default function OwnerChecklist() {
   const savingNow = useIsMutating({ mutationKey: SAVE_KEY }) > 0;
   const data = query.data;
   const phase = data ? currentPhase(data.phases) : null;
+  const progressBar = useRef<HTMLDivElement>(null);
+  const phasePanels = useRef<Record<number, HTMLElement | null>>({});
+  const previousPhase = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (!phase) return;
+    const changed = previousPhase.current !== null && previousPhase.current !== phase.id;
+    previousPhase.current = phase.id;
+    if (changed) {
+      const header = phasePanels.current[phase.id]?.querySelector<HTMLButtonElement>('button[aria-expanded="true"]');
+      if (header) alignChecklistHeader(header, progressBar.current);
+    }
+  }, [phase?.id]);
   const pct = phase ? Math.round((phase.done / phase.total) * 100) : 0;
   const sectionsOf = (phaseId: number) => <FocusedChecklistGroups
-    groups={checklistGroups(data!.items, data!.sections, phaseId)} answers={data!.answers} saving={savingNow}
+    groups={checklistGroups(data!.items, data!.sections, phaseId)} answers={data!.answers} saving={savingNow} progressBar={progressBar}
     renderItem={item => <ItemRow key={item.key} item={item} token={token} contactName={data!.contact.name} answer={data!.answers.find(a => a.item_key === item.key)} saving={save.isPending && save.variables?.itemKey === item.key} onSave={input => save.mutate({ itemKey: item.key, ...input })} asked={data!.questions.filter(q => q.item_key === item.key).length} onAsked={() => client.invalidateQueries({ queryKey: key })} />}
   />;
 
@@ -104,7 +124,7 @@ export default function OwnerChecklist() {
               <span className="sr-only">{p.complete ? ' (done)' : p.unlocked ? ' (open)' : ' (opens later)'}</span>
             </li>)}
           </ol>
-          <div className="sticky top-0 z-10 -mx-4 mt-4 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+          <div ref={progressBar} className="sticky top-0 z-10 -mx-4 mt-4 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <p className="font-medium" aria-live="polite">{data.progress.complete ? 'All three steps done. Thank you.' : `Step ${phase!.id} of ${data.phases.length} · ${phase!.done} of ${phase!.total} done`}</p>
               <p className="shrink-0 text-muted-foreground" role="status">{savingNow ? 'Saving…' : save.isSuccess ? 'Saved' : ''}</p>
@@ -126,7 +146,7 @@ export default function OwnerChecklist() {
                 </summary>
                 {sectionsOf(p.id)}
               </details>
-              : <section key={p.id} className="mt-8">
+              : <section key={p.id} ref={el => { phasePanels.current[p.id] = el; }} className="mt-8">
                 <h2 className="font-hero text-2xl uppercase">Step {p.id} · {p.name}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">{p.summary}</p>
                 {sectionsOf(p.id)}
@@ -151,8 +171,9 @@ export default function OwnerChecklist() {
 }
 
 /** Only the working group is expanded. Wait for saves before advancing; review never changes completion. */
-function FocusedChecklistGroups({ groups, answers, saving, renderItem }: {
+function FocusedChecklistGroups({ groups, answers, saving, progressBar, renderItem }: {
   groups: ReturnType<typeof checklistGroups>; answers: ChecklistAnswer[]; saving: boolean;
+  progressBar: React.RefObject<HTMLDivElement>;
   renderItem: (item: ChecklistItem) => React.ReactNode;
 }) {
   const next = nextChecklistGroup(groups, answers);
@@ -161,21 +182,24 @@ function FocusedChecklistGroups({ groups, answers, saving, renderItem }: {
   const headers = useRef<Record<string, HTMLButtonElement | null>>({});
   const handoff = useRef<string | null>(null);
   useEffect(() => {
-    if (!saving && next !== lastNext) {
+    if (saving || next === lastNext) return;
+    // Let the confirmed tick and Undo notice register before moving on.
+    // A new save (including Undo) cancels this pending handoff.
+    const timer = window.setTimeout(() => {
       handoff.current = next;
       setOpen(next); setLastNext(next);
-    }
+    }, 350);
+    return () => window.clearTimeout(timer);
   }, [next, lastNext, saving]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open || handoff.current !== open) return;
+    const header = headers.current[open];
+    if (!header) return;
     handoff.current = null;
-    const frame = requestAnimationFrame(() => {
-      const header = headers.current[open];
-      header?.focus({ preventScroll: true });
-      header?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [open]);
+    // Measure after both panels change, before paint. Browser clamping and
+    // the removed panel's height must not leave the new title above the screen.
+    alignChecklistHeader(header, progressBar.current);
+  }, [open, progressBar]);
   const doneKeys = new Set(answers.filter(a => a.done).map(a => a.item_key));
   return <div className="mt-4 space-y-3">
     {groups.map(group => {
@@ -184,7 +208,7 @@ function FocusedChecklistGroups({ groups, answers, saving, renderItem }: {
       const expanded = open === group.key;
       const panelId = `group-${group.key.replace(/[^a-z0-9]/gi, '-')}`;
       return <section key={group.key} className="rounded-lg border border-border bg-card text-card-foreground">
-        <button ref={el => { headers.current[group.key] = el; }} type="button" aria-expanded={expanded} aria-controls={panelId} onClick={() => setOpen(expanded ? null : group.key)} className="scroll-mt-24 flex min-h-14 w-full items-center gap-3 rounded-lg px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <button ref={el => { headers.current[group.key] = el; }} type="button" aria-expanded={expanded} aria-controls={panelId} onClick={() => { handoff.current = expanded ? null : group.key; setOpen(expanded ? null : group.key); }} className="flex min-h-14 w-full items-center gap-3 rounded-lg px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {complete ? <Check className="h-5 w-5 shrink-0 text-primary" /> : <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border text-xs">{groups.indexOf(group) + 1}</span>}
           <span className="min-w-0 flex-1"><span className="block font-heading text-base font-semibold">{group.title}</span><span className="block text-xs text-muted-foreground">{complete ? 'Done · Review or change' : `${done} of ${group.items.length} done${group.key === next ? ' · Continue here' : ' · Up next'}`}</span></span>
           <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none', expanded && 'rotate-180')} />

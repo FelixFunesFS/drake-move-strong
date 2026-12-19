@@ -45,3 +45,7 @@
 - [x] Show one working section/message/listing at a time, with confirmed-save advance, visible phone handoff and review/Undo preserved.
 - [x] Keep Facebook with Margery; assign other directories to David, adding MapQuest, Waze and Nextdoor with confirmed-hour guidance and MapQuest cost disclosure.
 - [x] 14 regression tests and simulated end-to-end walkthroughs at 390/440/1280px passed; owner-checklist deployed. David’s real answers were untouched; completion-email delivery was not retested.
+
+# Checklist expansion correction
+- [x] Removed Instagram from shared checklist requirements and final-alignment instructions; other directories and saved answers retained.
+- [x] Manual opening, confirmed-save advance and phase handoffs align the new title at the top; 390/440/1280px simulated walkthroughs passed with Undo and reload.
