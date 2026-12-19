@@ -8,6 +8,7 @@ import {
   Dumbbell,
   FileText,
   LayoutDashboard,
+  ListChecks,
   Mail,
   Megaphone,
   Palette,
@@ -65,6 +66,7 @@ export const STAFF_NAV: Record<StaffMode, StaffNav> = {
     items: [
       { href: '/admin/dashboard', label: 'Today', icon: LayoutDashboard, section: 'Studio' },
       { href: '/admin/reports', label: 'Reports', icon: BarChart3, section: 'Studio' },
+      { href: '/admin/status', label: 'Status & To-Do', icon: ListChecks, section: 'Studio' },
       { href: '/admin/launch', label: 'Launch & Migration', icon: Rocket, section: 'Studio' },
       { href: '/admin/members', label: 'Members', icon: Users, section: 'Studio' },
       { href: '/admin/billing-settings', label: 'Membership Settings', icon: SlidersHorizontal, section: 'Studio' },

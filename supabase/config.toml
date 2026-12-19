@@ -31,6 +31,8 @@ project_id = "ktktwcbvambkcrpfflxi"
     verify_jwt = false
   [functions.og-redirect]
     verify_jwt = false
+  [functions.owner-checklist]
+    verify_jwt = false
   [functions.payments-webhook]
     verify_jwt = false
   [functions.privacy-actions]

@@ -92,11 +92,13 @@ const MemberWorkoutSession = page('/member/workouts/:planId/session');
 const Kiosk = page('/kiosk');
 const Unsubscribe = page('/unsubscribe');
 const EditorialApproval = page('/editorial-approval');
+const OwnerChecklist = page('/owner-checklist');
 
 // Owner portal
 const AdminDashboard = screen('/admin/dashboard');
 const AdminRevenueReports = screen('/admin/reports');
 const AdminLaunch = screen('/admin/launch');
+const AdminStatus = screen('/admin/status');
 const AdminMembers = screen('/admin/members');
 const AdminMemberDetail = screen('/admin/members/:id');
 const AdminBillingSettings = screen('/admin/billing-settings');
@@ -131,7 +133,7 @@ const ChatBot = lazy(() => import("./components/chat/ChatBot"));
 // QueryClient is now defined at the top of the file with optimized settings
 
 // Routes that should not show the standard navigation and footer
-const STANDALONE_ROUTES = ['/new-year', '/intro', '/reset', '/ruckathon', '/auth', '/community-class', '/intake', '/kiosk', '/unsubscribe'];
+const STANDALONE_ROUTES = ['/new-year', '/intro', '/reset', '/ruckathon', '/auth', '/community-class', '/intake', '/kiosk', '/unsubscribe', '/owner-checklist'];
 
 // Portal routes bring their own shell (no standard nav/footer)
 const PORTAL_PATH = /^\/(member|admin|coach)(\/|$)/;
@@ -208,6 +210,7 @@ const AppLayout = () => {
               
               <Route path="/unsubscribe" element={<Unsubscribe />} />
               <Route path="/editorial-approval" element={<EditorialApproval />} />
+              <Route path="/owner-checklist" element={<OwnerChecklist />} />
               
             {/* Landing Pages */}
             <Route path="/new-year" element={<NewYearChallenge />} />
@@ -256,6 +259,7 @@ const AppLayout = () => {
                 <Route path="/admin/dashboard" element={<AdminDashboard />} />
                 <Route path="/admin/reports" element={<AdminRevenueReports />} />
                 <Route path="/admin/launch" element={<AdminLaunch />} />
+                <Route path="/admin/status" element={<AdminStatus />} />
                 <Route path="/admin/members" element={<AdminMembers />} />
                 <Route path="/admin/members/:id" element={<AdminMemberDetail />} />
                 <Route path="/admin/billing-settings" element={<AdminBillingSettings />} />

@@ -26,6 +26,7 @@ export const PORTAL_SCREENS = registerRoutes({
   '/admin/dashboard': () => import('@/pages/admin/Dashboard'),
   '/admin/reports': () => import('@/pages/admin/RevenueReports'),
   '/admin/launch': () => import('@/pages/admin/Launch'),
+  '/admin/status': () => import('@/pages/admin/Status'),
   '/admin/members': () => import('@/pages/admin/Members'),
   '/admin/members/:id': () => import('@/pages/admin/MemberDetail'),
   '/admin/billing-settings': () => import('@/pages/admin/BillingSettings'),

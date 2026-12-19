@@ -23,6 +23,7 @@ export const SITE_PAGES = registerRoutes({
   '/auth': () => import('@/pages/Auth'),
   '/unsubscribe': () => import('@/pages/Unsubscribe'),
   '/editorial-approval': () => import('@/pages/EditorialApproval'),
+  '/owner-checklist': () => import('@/pages/OwnerChecklist'),
   '/kiosk': () => import('@/pages/Kiosk'),
 
   // Landing pages

@@ -484,6 +484,13 @@
       "when": 1797570861951,
       "tag": "0068_pin_email_queue_search_path_and_scope_schedule_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797640677281,
+      "tag": "0069_owner_launch_checklist",
+      "breakpoints": true
     }
   ]
 }

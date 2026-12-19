@@ -2773,6 +2773,127 @@ export type Database = {
         }
         Relationships: []
       }
+      owner_checklist_answers: {
+        Row: {
+          checklist_id: string
+          choice: string | null
+          done: boolean
+          item_key: string
+          note: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          checklist_id: string
+          choice?: string | null
+          done?: boolean
+          item_key: string
+          note?: string | null
+          updated_at?: string
+        }
+        Update: {
+          checklist_id?: string
+          choice?: string | null
+          done?: boolean
+          item_key?: string
+          note?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "owner_checklist_answers_checklist_id_fkey"
+            columns: ["checklist_id"]
+            isOneToOne: false
+            referencedRelation: "owner_checklists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      owner_checklist_questions: {
+        Row: {
+          checklist_id: string
+          created_at: string
+          id: string
+          item_key: string | null
+          question: string
+          resolved_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          checklist_id: string
+          created_at?: string
+          id?: string
+          item_key?: string | null
+          question: string
+          resolved_at?: string | null
+        }
+        Update: {
+          checklist_id?: string
+          created_at?: string
+          id?: string
+          item_key?: string | null
+          question?: string
+          resolved_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "owner_checklist_questions_checklist_id_fkey"
+            columns: ["checklist_id"]
+            isOneToOne: false
+            referencedRelation: "owner_checklists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      owner_checklists: {
+        Row: {
+          completed_at: string | null
+          completion_notified_at: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          last_opened_at: string | null
+          link_created_at: string | null
+          link_sent_at: string | null
+          recipient_email: string | null
+          slug: string
+          token_expires_at: string | null
+          token_hash: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          completion_notified_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_opened_at?: string | null
+          link_created_at?: string | null
+          link_sent_at?: string | null
+          recipient_email?: string | null
+          slug: string
+          token_expires_at?: string | null
+          token_hash?: string | null
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          completion_notified_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_opened_at?: string | null
+          link_created_at?: string | null
+          link_sent_at?: string | null
+          recipient_email?: string | null
+          slug?: string
+          token_expires_at?: string | null
+          token_hash?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       page_og_images: {
         Row: {
           created_at: string | null
