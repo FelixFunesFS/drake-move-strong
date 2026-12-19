@@ -62,3 +62,13 @@ test('answers read plainly in the completion email', () => {
   expect(answerSummary(checklistItem('hours_sunday')!, { done: true, choice: OTHER, note: 'Open 9–11' })).toBe('Other: Open 9–11');
   expect(answerSummary(checklistItem('listing_bing')!, null)).toBe('Not started');
 });
+test('clearing or undoing an answer never closes a step that already opened', () => {
+  const cleared = resolveAnswer(checklistItem('hours_sunday')!, { choice: null, note: null });
+  expect(cleared).toEqual({ ok: true, value: { done: false, choice: null, note: null } });
+  const stepOne = DAVID_ITEMS.filter(i => itemPhase(i) === 1).map(i => ({ item_key: i.key, done: i.key !== 'hours_sunday' }));
+  // Step 2 was announced (reached = 1) before he cleared a step 1 answer: it stays open, step 3 stays shut.
+  const phases = phaseStates(stepOne, 1);
+  expect(phases.map(p => p.unlocked)).toEqual([true, true, false]);
+  expect(canAnswer(checklistItem('msg_checkin')!, phases, 'david')).toBe(true);
+  expect(finishedThrough(phases)).toBe(0);
+});

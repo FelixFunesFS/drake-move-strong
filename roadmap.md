@@ -38,4 +38,5 @@
 - [x] Confirmed hours feed every listing's copy block; message previews read the saved templates; one notice per finished step.
 - [x] First-class wording updated to "text me back" / "just reply"; member text replies are filed with inquiries and alert David; Twilio number now points at the app.
 - [x] Verified at 440px: locked steps, hours copied to listings, step 2 previews, approval save, server refusal to answer ahead; 8 tests passed.
-- [!] Not exercised live: the step-finished email to Margery and a real incoming text reply (no member number is on file yet).
+- [x] Undo on every change, "Mark as not done", "Clear my answer" and "Review or change"; saves show at once and go to the server one at a time. Full phone walkthrough on a test copy passed (9 checks, 11 tests) and all three step-finished emails to Margery were accepted for delivery.
+- [!] Not exercised live: a real incoming text reply (no member number is on file yet). The checklist page changes need publishing to reach David's link.
