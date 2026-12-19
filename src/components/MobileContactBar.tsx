@@ -11,9 +11,10 @@ const MobileContactBar = () => {
   const isMobile = useIsMobile();
   const location = useLocation();
   const [isVisible, setIsVisible] = useState(false);
+  const pathname = location.pathname.replace(/\/+$/, '') || '/';
   const isHiddenRoute =
-    HIDDEN_PATHS.includes(location.pathname) ||
-    HIDDEN_PREFIXES.some((prefix) => location.pathname === prefix || location.pathname.startsWith(`${prefix}/`));
+    HIDDEN_PATHS.includes(pathname) ||
+    HIDDEN_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
   useEffect(() => {
     if (!isMobile || isHiddenRoute) {

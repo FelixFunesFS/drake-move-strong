@@ -6,6 +6,7 @@ import { z } from 'npm:zod@3';
 import { brandedEmail, emailButton } from '../_shared/emailDesign.ts';
 import { CHECKLIST_ITEMS, CHECKLIST_PHASES, CHECKLIST_SECTIONS, DAVID_ITEMS, HELP_CONTACT, STUDIO_FACTS, answerSummary, canAnswer, checklistItem, checklistProgress, finishedThrough, itemPhase, phaseStates, resolveAnswer, studioFacts, type ChecklistAnswer, type ChecklistItem } from '../_shared/ownerChecklist.ts';
 import { fillTemplate, renderSms, type MessageTemplate } from '../_shared/messageRenderer.ts';
+import { saveResponse } from './saveResponse.ts';
 
 const EMAIL_GATEWAY = 'https://connector-gateway.lovable.dev/resend/emails';
 const FROM = 'Drake Fitness <members@drake.fitness>';
@@ -184,5 +185,5 @@ Deno.serve(async req => {
     }
   }
   const { data: questions } = await db.from('owner_checklist_questions').select('id,item_key,question,resolved_at,created_at').eq('checklist_id', list.id).order('created_at', { ascending: false }).limit(50);
-  return json({ ...(await buildView(db, answers, opened, 'david')), questions: questions ?? [] });
+  return json(saveResponse({ ...(await buildView(db, answers, opened, 'david')), questions: questions ?? [] }, { item_key: item.key, ...resolved.value, updated_at: now }));
 });

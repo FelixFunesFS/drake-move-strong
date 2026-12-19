@@ -33,6 +33,7 @@
 - [!] Recipient inbox placement remains unconfirmed; provider acceptance/delivery is not proof of inbox arrival.
 
 # Phased owner checklist
+- [x] Restore save compatibility for the published checklist; 10 tests pass and phone checks confirm saves and no bottom contact bar on either checklist URL. Browser checks used simulated replies, not David’s real answers.
 - [x] Split David's checklist into three steps that open in order; Margery's Google/Facebook/website follow-through moved to the status page and no longer blocks him.
 - [x] Confirmed hours feed every listing's copy block; message previews read the saved templates; one notice per finished step.
 - [x] First-class wording updated to "text me back" / "just reply"; member text replies are filed with inquiries and alert David; Twilio number now points at the app.
