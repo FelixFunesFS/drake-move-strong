@@ -40,3 +40,8 @@
 - [x] Verified at 440px: locked steps, hours copied to listings, step 2 previews, approval save, server refusal to answer ahead; 8 tests passed.
 - [x] Undo on every change, "Mark as not done", "Clear my answer" and "Review or change"; saves show at once and go to the server one at a time. Full phone walkthrough on a test copy passed (9 checks, 11 tests) and all three step-finished emails to Margery were accepted for delivery.
 - [!] Not exercised live: a real incoming text reply (no member number is on file yet). The checklist page changes need publishing to reach David's link.
+
+# Focused checklist and listing ownership
+- [x] Show one working section/message/listing at a time, with confirmed-save advance, visible phone handoff and review/Undo preserved.
+- [x] Keep Facebook with Margery; assign other directories to David, adding MapQuest, Waze and Nextdoor with confirmed-hour guidance and MapQuest cost disclosure.
+- [x] 14 regression tests and simulated end-to-end walkthroughs at 390/440/1280px passed; owner-checklist deployed. David’s real answers were untouched; completion-email delivery was not retested.

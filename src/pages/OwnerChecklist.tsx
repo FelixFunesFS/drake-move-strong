@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, Clock, Copy, ExternalLink, Lock, Mail, MessageCircleQuestion, Phone, MessageSquare } from 'lucide-react';
@@ -11,7 +11,7 @@ import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { HELP_CONTACT, OTHER, currentPhase, resolveAnswer, type ChecklistAnswer, type ChecklistItem, type PhaseState } from '../../supabase/functions/_shared/ownerChecklist';
+import { HELP_CONTACT, OTHER, checklistGroups, nextChecklistGroup, currentPhase, resolveAnswer, type ChecklistAnswer, type ChecklistItem, type PhaseState } from '../../supabase/functions/_shared/ownerChecklist';
 
 interface ChecklistView {
   phases: PhaseState[];
@@ -81,19 +81,12 @@ export default function OwnerChecklist() {
   const data = query.data;
   const phase = data ? currentPhase(data.phases) : null;
   const pct = phase ? Math.round((phase.done / phase.total) * 100) : 0;
-  const sectionsOf = (phaseId: number) => data!.sections.filter(section => section.phase === phaseId).map(section => {
-    const items = data!.items.filter(item => item.section === section.name);
-    if (!items.length) return null;
-    return <section key={section.name} className="mt-8">
-      <h3 className="font-heading text-lg font-semibold">{section.name}</h3>
-      <p className="mt-1 text-sm text-muted-foreground">{section.intro}</p>
-      <ul className="mt-4 divide-y divide-border rounded-lg border border-border bg-card text-card-foreground">
-        {items.map(item => <ItemRow key={item.key} item={item} token={token} contactName={data!.contact.name} answer={data!.answers.find(a => a.item_key === item.key)} saving={save.isPending && save.variables?.itemKey === item.key} onSave={input => save.mutate({ itemKey: item.key, ...input })} asked={data!.questions.filter(q => q.item_key === item.key).length} onAsked={() => client.invalidateQueries({ queryKey: key })} />)}
-      </ul>
-    </section>;
-  });
+  const sectionsOf = (phaseId: number) => <FocusedChecklistGroups
+    groups={checklistGroups(data!.items, data!.sections, phaseId)} answers={data!.answers} saving={savingNow}
+    renderItem={item => <ItemRow key={item.key} item={item} token={token} contactName={data!.contact.name} answer={data!.answers.find(a => a.item_key === item.key)} saving={save.isPending && save.variables?.itemKey === item.key} onSave={input => save.mutate({ itemKey: item.key, ...input })} asked={data!.questions.filter(q => q.item_key === item.key).length} onAsked={() => client.invalidateQueries({ queryKey: key })} />}
+  />;
 
-  return <main className="min-h-dvh bg-background text-foreground">
+  return <main className="min-h-dvh bg-background text-foreground" style={{ overflowAnchor: 'none' }}>
     <SEO title="Launch checklist | Drake Fitness" description="Private launch checklist for the Drake Fitness owner." noindex />
     <div className="mx-auto max-w-2xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
       <p className="font-hero text-sm uppercase tracking-wide text-muted-foreground">Drake Fitness · For David</p>
@@ -101,7 +94,7 @@ export default function OwnerChecklist() {
       {query.isLoading ? <p role="status" className="mt-8 text-muted-foreground">Opening your checklist…</p>
         : !data ? <div className="mt-8 rounded-lg border border-border bg-card p-6 text-card-foreground"><h2 className="font-heading text-xl">This link no longer works</h2><p className="mt-2 text-muted-foreground">It may have been replaced by a newer one. Email <a className="underline" href="mailto:envision@mkqconsulting.com">envision@mkqconsulting.com</a> and Margery will send a fresh link. Nothing you saved is lost.</p></div>
         : <>
-          <p className="mt-3 text-muted-foreground">Three short steps, one at a time. Finish a step and the next one opens. Everything saves by itself, so you can stop and come back. Tapped the wrong thing? Choose Undo, or just change it — nothing is final.</p>
+          <p className="mt-3 text-muted-foreground">One section at a time. Finish it and the next opens. Everything saves automatically. Use Undo after a tap, or Review or change anytime.</p>
           <ol className="mt-6 grid grid-cols-3 gap-2" aria-label="Steps">
             {data.phases.map(p => <li key={p.id} aria-current={p.id === phase!.id ? 'step' : undefined} className={cn('rounded-lg border px-2 py-3 text-center sm:px-3', p.id === phase!.id ? 'border-primary bg-card text-card-foreground' : 'border-border', !p.unlocked && 'text-muted-foreground')}>
               <span className={cn('mx-auto flex h-7 w-7 items-center justify-center rounded-full border-2 text-sm font-semibold', p.complete ? 'border-primary bg-primary text-primary-foreground' : p.unlocked ? 'border-primary' : 'border-muted-foreground/50')}>{p.complete ? <Check className="h-4 w-4" strokeWidth={3} /> : p.unlocked ? p.id : <Lock className="h-3.5 w-3.5" />}</span>
@@ -153,6 +146,54 @@ export default function OwnerChecklist() {
         </>}
     </div>
   </main>;
+}
+
+/** Only the working group is expanded. Wait for saves before advancing; review never changes completion. */
+function FocusedChecklistGroups({ groups, answers, saving, renderItem }: {
+  groups: ReturnType<typeof checklistGroups>; answers: ChecklistAnswer[]; saving: boolean;
+  renderItem: (item: ChecklistItem) => React.ReactNode;
+}) {
+  const next = nextChecklistGroup(groups, answers);
+  const [open, setOpen] = useState<string | null>(next);
+  const [lastNext, setLastNext] = useState(next);
+  const headers = useRef<Record<string, HTMLButtonElement | null>>({});
+  const handoff = useRef<string | null>(null);
+  useEffect(() => {
+    if (!saving && next !== lastNext) {
+      handoff.current = next;
+      setOpen(next); setLastNext(next);
+    }
+  }, [next, lastNext, saving]);
+  useEffect(() => {
+    if (!open || handoff.current !== open) return;
+    handoff.current = null;
+    const frame = requestAnimationFrame(() => {
+      const header = headers.current[open];
+      header?.focus({ preventScroll: true });
+      header?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+  const doneKeys = new Set(answers.filter(a => a.done).map(a => a.item_key));
+  return <div className="mt-4 space-y-3">
+    {groups.map(group => {
+      const done = group.items.filter(i => doneKeys.has(i.key)).length;
+      const complete = done === group.items.length;
+      const expanded = open === group.key;
+      const panelId = `group-${group.key.replace(/[^a-z0-9]/gi, '-')}`;
+      return <section key={group.key} className="rounded-lg border border-border bg-card text-card-foreground">
+        <button ref={el => { headers.current[group.key] = el; }} type="button" aria-expanded={expanded} aria-controls={panelId} onClick={() => setOpen(expanded ? null : group.key)} className="scroll-mt-24 flex min-h-14 w-full items-center gap-3 rounded-lg px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {complete ? <Check className="h-5 w-5 shrink-0 text-primary" /> : <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border text-xs">{groups.indexOf(group) + 1}</span>}
+          <span className="min-w-0 flex-1"><span className="block font-heading text-base font-semibold">{group.title}</span><span className="block text-xs text-muted-foreground">{complete ? 'Done · Review or change' : `${done} of ${group.items.length} done${group.key === next ? ' · Continue here' : ' · Up next'}`}</span></span>
+          <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none', expanded && 'rotate-180')} />
+        </button>
+        <div id={panelId} hidden={!expanded}>
+          <p className="border-t border-border px-4 pt-3 text-sm text-muted-foreground">{group.intro}</p>
+          <ul className="divide-y divide-border">{expanded && group.items.map(renderItem)}</ul>
+        </div>
+      </section>;
+    })}
+  </div>;
 }
 
 function ItemRow({ item, answer, token, contactName, saving, onSave, asked, onAsked }: { item: ChecklistItem; answer?: ChecklistAnswer; token: string; contactName: string; saving: boolean; onSave: (input: Omit<SaveInput, 'itemKey'>) => void; asked: number; onAsked: () => void }) {

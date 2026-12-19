@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { CHECKLIST_ITEMS, DAVID_ITEMS, OTHER, answerSummary, canAnswer, checklistItem, checklistProgress, currentPhase, finishedThrough, itemPhase, phaseStates, resolveAnswer, studioFacts } from '../supabase/functions/_shared/ownerChecklist';
+import { CHECKLIST_ITEMS, CHECKLIST_SECTIONS, checklistGroups, nextChecklistGroup, DAVID_ITEMS, OTHER, answerSummary, canAnswer, checklistItem, checklistProgress, currentPhase, finishedThrough, itemPhase, phaseStates, resolveAnswer, studioFacts } from '../supabase/functions/_shared/ownerChecklist';
 
 test('a task is done only when ticked', () => {
   const item = checklistItem('listing_yelp')!;
@@ -23,12 +23,12 @@ test('the checklist is complete when David finishes his items; the owner team\'s
   const all = DAVID_ITEMS.map(item => ({ item_key: item.key, done: true }));
   expect(checklistProgress(all)).toEqual({ done: DAVID_ITEMS.length, total: DAVID_ITEMS.length, complete: true });
   expect(checklistProgress(all.slice(1)).complete).toBe(false);
-  expect(checklistProgress([...all.slice(1), { item_key: 'made_up', done: true }, { item_key: 'listing_google', done: true }]).complete).toBe(false);
+  expect(checklistProgress([...all.slice(1), { item_key: 'made_up', done: true }, { item_key: 'listing_facebook', done: true }]).complete).toBe(false);
   expect(CHECKLIST_ITEMS.length).toBeGreaterThan(DAVID_ITEMS.length);
 });
 test('a step opens only when the one before it is finished', () => {
   const done = (phase: number) => DAVID_ITEMS.filter(i => itemPhase(i) <= phase).map(i => ({ item_key: i.key, done: true }));
-  const message = checklistItem('msg_checkin')!, screen = checklistItem('studio_screen')!, google = checklistItem('listing_google')!;
+  const message = checklistItem('msg_checkin')!, screen = checklistItem('studio_screen')!, google = checklistItem('listing_facebook')!;
   const start = phaseStates([]);
   expect(start.map(p => p.unlocked)).toEqual([true, false, false]);
   expect(currentPhase(start).id).toBe(1);
@@ -71,4 +71,30 @@ test('clearing or undoing an answer never closes a step that already opened', ()
   expect(phases.map(p => p.unlocked)).toEqual([true, true, false]);
   expect(canAnswer(checklistItem('msg_checkin')!, phases, 'david')).toBe(true);
   expect(finishedThrough(phases)).toBe(0);
+});
+
+test('one unfinished group opens next and completed groups remain reviewable', () => {
+  const groups = checklistGroups(DAVID_ITEMS, CHECKLIST_SECTIONS, 1);
+  expect(nextChecklistGroup(groups, [])).toBe('Hours and policies');
+  const basics = groups[0].items.map(i => ({ item_key: i.key, done: true }));
+  expect(nextChecklistGroup(groups, basics)).toBe('Payments');
+  expect(nextChecklistGroup(groups, [...basics, { item_key: 'stripe_invite', done: true }])).toBe('listing_yelp');
+  expect(groups.filter(g => g.items[0].section === 'Listings').every(g => g.items.length === 1)).toBe(true);
+  expect(nextChecklistGroup(groups, DAVID_ITEMS.map(i => ({ item_key: i.key, done: true })))).toBeNull();
+  expect(groups[0].items).toHaveLength(5);
+});
+test('message previews are reviewed one at a time without changing saved approvals', () => {
+  const groups = checklistGroups(DAVID_ITEMS, CHECKLIST_SECTIONS, 2);
+  expect(groups.map(g => g.key)).toEqual(['msg_checkin', 'msg_recovery', 'msg_rebook']);
+  expect(nextChecklistGroup(groups, [{ item_key: 'msg_checkin', done: true }])).toBe('msg_recovery');
+  expect(nextChecklistGroup(groups, [{ item_key: 'msg_checkin', done: false }])).toBe('msg_checkin');
+});
+test('Facebook alone belongs to Margery; new directories belong to David and share confirmed facts', () => {
+  expect(canAnswer(checklistItem('listing_facebook')!, [], 'team')).toBe(true);
+  for (const key of ['listing_google', 'listing_instagram', 'listing_mapquest', 'listing_waze', 'listing_nextdoor']) {
+    const item = checklistItem(key)!;
+    expect(itemPhase(item)).toBe(1);
+    expect(item.facts).toBe(true);
+    expect(canAnswer(item, [], 'team')).toBe(false);
+  }
 });
