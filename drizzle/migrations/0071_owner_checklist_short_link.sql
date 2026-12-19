@@ -1,0 +1,3 @@
+ALTER TABLE public.owner_checklists ADD COLUMN IF NOT EXISTS short_code_hash text;
+CREATE UNIQUE INDEX IF NOT EXISTS owner_checklists_short_code_hash_key ON public.owner_checklists (short_code_hash) WHERE short_code_hash IS NOT NULL;
+COMMENT ON COLUMN public.owner_checklists.short_code_hash IS 'SHA-256 of an additional short share code (drake.fitness/c/<code>) that opens the same checklist; the code itself is never stored.';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, Clock, Copy, ExternalLink, Lock, Mail, MessageCircleQuestion, Phone, MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
@@ -11,6 +11,7 @@ import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { keyFromLocation, storedOwnerKey } from '@/lib/ownerLink';
 import { HELP_CONTACT, OTHER, checklistGroups, nextChecklistGroup, currentPhase, resolveAnswer, type ChecklistAnswer, type ChecklistItem, type PhaseState } from '../../supabase/functions/_shared/ownerChecklist';
 
 interface ChecklistView {
@@ -41,11 +42,12 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
 
 /** David's private launch checklist, opened from a link (no sign-in). Every change saves at once. */
 export default function OwnerChecklist() {
-  const [params] = useSearchParams();
-  const token = params.get('token') ?? '';
+  const location = useLocation();
+  // The key normally arrives already tucked away on this device with a clean address; the link itself is the fallback.
+  const token = keyFromLocation(location.pathname, location.search) || storedOwnerKey();
   const client = useQueryClient();
   const key = ['owner-checklist', token];
-  const query = useQuery({ queryKey: key, enabled: token.length >= 30, retry: false, queryFn: () => call<ChecklistView>({ action: 'view', token }) });
+  const query = useQuery({ queryKey: key, enabled: token.length >= 8, retry: false, queryFn: () => call<ChecklistView>({ action: 'view', token }) });
   const save = useMutation({
     mutationKey: SAVE_KEY,
     // One change reaches the server at a time, in the order he tapped, so a quick tick-then-untick cannot land backwards.
@@ -92,7 +94,7 @@ export default function OwnerChecklist() {
       <p className="font-hero text-sm uppercase tracking-wide text-muted-foreground">Drake Fitness · For David</p>
       <h1 className="mt-2 font-hero text-4xl uppercase leading-none sm:text-5xl">Launch checklist</h1>
       {query.isLoading ? <p role="status" className="mt-8 text-muted-foreground">Opening your checklist…</p>
-        : !data ? <div className="mt-8 rounded-lg border border-border bg-card p-6 text-card-foreground"><h2 className="font-heading text-xl">This link no longer works</h2><p className="mt-2 text-muted-foreground">It may have been replaced by a newer one. Email <a className="underline" href="mailto:envision@mkqconsulting.com">envision@mkqconsulting.com</a> and Margery will send a fresh link. Nothing you saved is lost.</p></div>
+        : !data ? <div className="mt-8 rounded-lg border border-border bg-card p-6 text-card-foreground"><h2 className="font-heading text-xl">{token ? 'This link no longer works' : 'Open this from your link'}</h2><p className="mt-2 text-muted-foreground">{token ? 'It may have been replaced by a newer one.' : 'This page opens from the private link Margery sent you. Tap that link once on this device and it will remember you.'} Email <a className="underline" href="mailto:envision@mkqconsulting.com">envision@mkqconsulting.com</a> and Margery will send a fresh link. Nothing you saved is lost.</p></div>
         : <>
           <p className="mt-3 text-muted-foreground">One section at a time. Finish it and the next opens. Everything saves automatically. Use Undo after a tap, or Review or change anytime.</p>
           <ol className="mt-6 grid grid-cols-3 gap-2" aria-label="Steps">

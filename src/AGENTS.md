@@ -26,3 +26,5 @@ Rules for application code. Project-wide rules are in the root AGENTS.md.
 
 - Brand identity uses the owner-supplied Kamikaze uppercase wordmark everywhere, with outlined SVG for UI and PNG for email; UI uses currentColor with local semantic foreground, explicit light/dark tones on fixed surfaces, never pure black or theme inversion, so it harmonizes with its background. Keep non-logo typography unchanged.
 - Keep the browser favicon as outlined DF initials from the same uploaded Kamikaze font, independent of full-wordmark and home-screen icons, so it stays legible at tab size without relying on font loading.
+
+- Open the owner checklist only by a hashed private key (long token or `shortCode()` at `/c/<code>`); `captureOwnerKey` in `main.tsx` stores it on the device and cleans the address before render, so the key never reaches analytics, pixels or history. Never add a guessable or unhashed link.

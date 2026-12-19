@@ -498,6 +498,13 @@
       "when": 1797646546768,
       "tag": "0070_owner_checklist_phases",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797657433691,
+      "tag": "0071_owner_checklist_short_link",
+      "breakpoints": true
     }
   ]
 }

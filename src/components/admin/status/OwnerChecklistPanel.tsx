@@ -41,6 +41,11 @@ export function OwnerChecklistPanel() {
     },
     onError: (error: Error) => toast.error(error.message),
   });
+  const shortLink = useMutation({
+    mutationFn: () => call<{ link: string }>({ action: 'admin_short_link' }),
+    onSuccess: res => { setLink(res.link); toast.success('Short link ready to copy. His current link still works.'); },
+    onError: (error: Error) => toast.error(error.message),
+  });
   const resolve = useMutation({
     mutationFn: (input: { questionId: string; resolved: boolean }) => call({ action: 'admin_resolve', ...input }),
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
@@ -82,11 +87,12 @@ export function OwnerChecklistPanel() {
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button variant="outline" loading={makeLink.isPending && !makeLink.variables} loadingText="Creating…" disabled={makeLink.isPending} onClick={() => confirmReplace() && makeLink.mutate(undefined)}><Link2 className="h-4 w-4" />{data.checklist?.link_created_at ? 'Create a new link' : 'Create his link'}</Button>
         <Button loading={makeLink.isPending && Boolean(makeLink.variables)} loadingText="Sending…" disabled={makeLink.isPending} onClick={() => confirmReplace() && makeLink.mutate(STUDIO_FACTS.email)}><Send className="h-4 w-4" />Email a link to {STUDIO_FACTS.email}</Button>
+        {data.checklist?.link_created_at && <Button variant="outline" loading={shortLink.isPending} loadingText="Creating…" disabled={makeLink.isPending} onClick={() => shortLink.mutate()}><Link2 className="h-4 w-4" />Get a short link to share</Button>}
       </div>
       {link && <div className="rounded-lg border border-dashed p-3">
         <p className="text-sm font-medium">David’s private link</p>
         <p className="mt-1 break-all text-sm text-muted-foreground">{link}</p>
-        <p className="mt-1 text-xs text-muted-foreground">Shown once. It opens on the live site, so publish first if the checklist page is new.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Shown once, and private: anyone with it can open his checklist, so send it only to David. The key disappears from his address bar once it opens.</p>
         <Button variant="outline" size="sm" className="mt-2" onClick={() => navigator.clipboard.writeText(link).then(() => toast.success('Link copied'), () => toast.error('Could not copy. Select the link text instead.'))}><Copy className="h-4 w-4" />Copy link</Button>
       </div>}
 

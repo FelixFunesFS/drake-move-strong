@@ -7,6 +7,7 @@ import { brandedEmail, emailButton } from '../_shared/emailDesign.ts';
 import { CHECKLIST_ITEMS, CHECKLIST_PHASES, CHECKLIST_SECTIONS, DAVID_ITEMS, HELP_CONTACT, STUDIO_FACTS, answerSummary, canAnswer, checklistItem, checklistProgress, finishedThrough, itemPhase, phaseStates, resolveAnswer, studioFacts, type ChecklistAnswer, type ChecklistItem } from '../_shared/ownerChecklist.ts';
 import { fillTemplate, renderSms, type MessageTemplate } from '../_shared/messageRenderer.ts';
 import { saveResponse } from './saveResponse.ts';
+import { shortCode } from './shortCode.ts';
 
 const EMAIL_GATEWAY = 'https://connector-gateway.lovable.dev/resend/emails';
 const FROM = 'Drake Fitness <members@drake.fitness>';
@@ -16,7 +17,8 @@ const LINK_DAYS = 90;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
-const token = z.string().min(30).max(100);
+// Either the original 64-character key or a short share code; both are matched by their hash only.
+const token = z.string().min(8).max(100).regex(/^[A-Za-z0-9]+$/);
 const body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('view'), token }),
   z.object({ action: z.literal('save'), token, itemKey: z.string().max(60), done: z.boolean().optional(), choice: z.string().max(120).nullable().optional(), note: z.string().max(2000).nullable().optional() }),
@@ -24,6 +26,7 @@ const body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('admin_view') }),
   z.object({ action: z.literal('admin_save'), itemKey: z.string().max(60), done: z.boolean(), note: z.string().max(2000).nullable().optional() }),
   z.object({ action: z.literal('admin_link'), sendTo: z.string().email().max(254).optional() }),
+  z.object({ action: z.literal('admin_short_link') }),
   z.object({ action: z.literal('admin_resolve'), questionId: z.string().uuid(), resolved: z.boolean() }),
 ]);
 
@@ -86,12 +89,20 @@ Deno.serve(async req => {
       if (error) return json({ error: 'That could not be saved.' }, 500);
       return json({ ok: true });
     }
+    if (input.action === 'admin_short_link') {
+      // An extra short link to the same checklist. The link David already has keeps working, with the same end date.
+      const raw = shortCode();
+      const { data: updated, error } = await db.from('owner_checklists').update({ short_code_hash: await sha256(raw), updated_at: new Date().toISOString() }).eq('slug', SLUG).select('id').maybeSingle();
+      if (error) { console.error('owner checklist short link', error.message); return json({ error: 'The short link could not be created.' }, 500); }
+      if (!updated) return json({ error: 'Create David’s link first.' }, 400);
+      return json({ link: `${PUBLIC_ORIGIN}/c/${raw}` });
+    }
     if (input.action === 'admin_link') {
-      const raw = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
-      const link = `${PUBLIC_ORIGIN}/owner-checklist?token=${raw}`;
+      const raw = shortCode();
+      const link = `${PUBLIC_ORIGIN}/c/${raw}`;
       const now = new Date().toISOString();
       // A new link replaces the old one; saved answers stay with the checklist.
-      const { error } = await db.from('owner_checklists').upsert({ slug: SLUG, token_hash: await sha256(raw), token_expires_at: new Date(Date.now() + LINK_DAYS * 864e5).toISOString(), link_created_at: now, link_sent_at: null, recipient_email: input.sendTo ?? null, created_by: who.user.id, updated_at: now }, { onConflict: 'slug' });
+      const { error } = await db.from('owner_checklists').upsert({ slug: SLUG, token_hash: await sha256(raw), short_code_hash: null, token_expires_at: new Date(Date.now() + LINK_DAYS * 864e5).toISOString(), link_created_at: now, link_sent_at: null, recipient_email: input.sendTo ?? null, created_by: who.user.id, updated_at: now }, { onConflict: 'slug' });
       if (error) { console.error('owner checklist link', error.message); return json({ error: 'The link could not be created.' }, 500); }
       let sent = false;
       if (input.sendTo) {
@@ -125,7 +136,8 @@ Deno.serve(async req => {
   }
 
   // Private-link actions (David, no sign-in).
-  const { data: list } = await db.from('owner_checklists').select('id,token_expires_at,completed_at,notified_phase').eq('token_hash', await sha256(input.token)).maybeSingle();
+  const tokenHash = await sha256(input.token);
+  const { data: list } = await db.from('owner_checklists').select('id,token_expires_at,completed_at,notified_phase').or(`token_hash.eq.${tokenHash},short_code_hash.eq.${tokenHash}`).limit(1).maybeSingle();
   if (!list || (list.token_expires_at && new Date(list.token_expires_at) < new Date())) return json({ error: 'This link has expired or was replaced.' }, 404);
   const reached: number = list.notified_phase ?? 0;
   const loadAnswers = async () => ((await db.from('owner_checklist_answers').select('item_key,done,choice,note,updated_at').eq('checklist_id', list.id)).data ?? []) as ChecklistAnswer[];

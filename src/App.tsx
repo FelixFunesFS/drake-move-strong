@@ -152,7 +152,7 @@ const AppLayout = () => {
   if (searchParams.has('blog') || searchParams.has('blogcategory')) {
     return <Navigate to="/insights" replace />;
   }
-  const isStandalonePage = STANDALONE_ROUTES.includes(location.pathname);
+  const isStandalonePage = STANDALONE_ROUTES.includes(location.pathname) || location.pathname.startsWith('/c/');
   const hasCustomLayout = PORTAL_PATH.test(location.pathname);
   const hideNavFooter = isStandalonePage || hasCustomLayout;
 
@@ -211,6 +211,8 @@ const AppLayout = () => {
               <Route path="/unsubscribe" element={<Unsubscribe />} />
               <Route path="/editorial-approval" element={<EditorialApproval />} />
               <Route path="/owner-checklist" element={<OwnerChecklist />} />
+              {/* Short private link; normally rewritten to /owner-checklist before the app starts (src/lib/ownerLink.ts). */}
+              <Route path="/c/:code" element={<OwnerChecklist />} />
               
             {/* Landing Pages */}
             <Route path="/new-year" element={<NewYearChallenge />} />

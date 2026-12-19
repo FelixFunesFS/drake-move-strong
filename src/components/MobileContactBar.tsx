@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 
 const HIDDEN_PATHS = ['/try-free-charleston', '/intro', '/intake', '/auth', '/kiosk', '/unsubscribe', '/owner-checklist'];
-const HIDDEN_PREFIXES = ['/member', '/admin', '/coach'];
+const HIDDEN_PREFIXES = ['/member', '/admin', '/coach', '/c'];
 
 const MobileContactBar = () => {
   const isMobile = useIsMobile();
