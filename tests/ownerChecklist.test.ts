@@ -75,13 +75,16 @@ test('clearing or undoing an answer never closes a step that already opened', ()
 
 test('one unfinished group opens next and completed groups remain reviewable', () => {
   const groups = checklistGroups(DAVID_ITEMS, CHECKLIST_SECTIONS, 1);
-  expect(nextChecklistGroup(groups, [])).toBe('Hours and policies');
-  const basics = groups[0].items.map(i => ({ item_key: i.key, done: true }));
-  expect(nextChecklistGroup(groups, basics)).toBe('Payments');
-  expect(nextChecklistGroup(groups, [...basics, { item_key: 'stripe_invite', done: true }])).toBe('listing_yelp');
+  expect(nextChecklistGroup(groups, [])).toBe('Payments');
+  expect(groups[0].items.map(i => i.key)).toEqual(['stripe_invite']);
+  const stripe = [{ item_key: 'stripe_invite', done: true }];
+  expect(nextChecklistGroup(groups, stripe)).toBe('Hours and policies');
+  const basics = groups[1].items.map(i => ({ item_key: i.key, done: true }));
+  expect(nextChecklistGroup(groups, [...stripe, ...basics])).toBe('listing_yelp');
   expect(groups.filter(g => g.items[0].section === 'Listings').every(g => g.items.length === 1)).toBe(true);
   expect(nextChecklistGroup(groups, DAVID_ITEMS.map(i => ({ item_key: i.key, done: true })))).toBeNull();
-  expect(groups[0].items).toHaveLength(5);
+  expect(groups[1].items).toHaveLength(5);
+  expect(phaseStates([])[0].total).toBe(10);
 });
 test('message previews are reviewed one at a time without changing saved approvals', () => {
   const groups = checklistGroups(DAVID_ITEMS, CHECKLIST_SECTIONS, 2);
@@ -89,14 +92,22 @@ test('message previews are reviewed one at a time without changing saved approva
   expect(nextChecklistGroup(groups, [{ item_key: 'msg_checkin', done: true }])).toBe('msg_recovery');
   expect(nextChecklistGroup(groups, [{ item_key: 'msg_checkin', done: false }])).toBe('msg_checkin');
 });
-test('Facebook alone belongs to Margery; new directories belong to David and share confirmed facts', () => {
+test('Facebook belongs to Margery; MapQuest, Waze, Nextdoor and Google are paused for end of launch', () => {
   expect(canAnswer(checklistItem('listing_facebook')!, [], 'team')).toBe(true);
+  const start = phaseStates([]);
   for (const key of ['listing_google', 'listing_mapquest', 'listing_waze', 'listing_nextdoor']) {
     const item = checklistItem(key)!;
+    expect(item.paused).toBe(true);
     expect(itemPhase(item)).toBe(1);
     expect(item.facts).toBe(true);
+    expect(DAVID_ITEMS.some(i => i.key === key)).toBe(false);
+    expect(canAnswer(item, start, 'david')).toBe(false);
     expect(canAnswer(item, [], 'team')).toBe(false);
   }
+  const stepOneDone = DAVID_ITEMS.filter(i => itemPhase(i) === 1).map(i => ({ item_key: i.key, done: true }));
+  expect(stepOneDone).toHaveLength(10);
+  expect(phaseStates(stepOneDone)[0].complete).toBe(true);
+  expect(phaseStates(stepOneDone)[1].unlocked).toBe(true);
 });
 
 test('Instagram is not part of David’s checklist or required for phase completion', () => {

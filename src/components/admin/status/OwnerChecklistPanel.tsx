@@ -132,7 +132,7 @@ export function OwnerChecklistPanel() {
                 const answer = data.answers.find(a => a.item_key === item.key);
                 return <li key={item.key} className="flex gap-2 py-2 text-sm">
                   {answer?.done ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-label="Done" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-label="Not done" />}
-                  <span className="min-w-0"><span className="font-medium">{item.title}</span><span className="block break-words text-muted-foreground">{answerSummary(item, answer)}</span></span>
+                  <span className="min-w-0"><span className="font-medium">{item.title}{item.paused ? ' (Paused for end of launch)' : ''}</span><span className="block break-words text-muted-foreground">{answerSummary(item, answer)}</span></span>
                 </li>;
               })}</ul>
             </div>)}

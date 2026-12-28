@@ -29,6 +29,8 @@ export interface ChecklistItem {
   facts?: boolean;
   /** A saved member message to approve; the server fills `sms` and `email` from the live template, so the preview is what will send. */
   preview?: { templateKey: string; when: string; sms?: string | null; email?: { subject: string; heading: string; body: string; cta: string | null } };
+  /** Temporarily parked for the end of launch: hidden from David and excluded from step completion, while preserving text and any saved answers. */
+  paused?: boolean;
 }
 export interface ChecklistAnswer { item_key: string; done: boolean; choice: string | null; note: string | null; updated_at?: string }
 
@@ -45,14 +47,14 @@ const listingCopy = [
 
 /** The three steps David works through in order. */
 export const CHECKLIST_PHASES = [
-  { id: 1, name: 'Studio basics', summary: 'Hours, policies, payments and your listings.' },
+  { id: 1, name: 'Studio basics', summary: 'Payments, hours, policies and your listings.' },
   { id: 2, name: 'First-class messages', summary: 'Approve what a new person receives after their first class.' },
   { id: 3, name: 'Try it and launch', summary: 'A studio run-through and your first test group.' },
 ];
 /** `phase: 0` is the owner team's own follow-through; it never appears on David's page or holds up his steps. */
 export const CHECKLIST_SECTIONS = [
-  { name: 'Hours and policies', phase: 1, intro: 'Start here: five quick taps. Your confirmed answers are the reference for every listing. Website and app updates still need to be applied and checked.' },
-  { name: 'Payments', phase: 1, intro: 'One invitation lets the new app take payments through your existing Stripe account.' },
+  { name: 'Payments', phase: 1, intro: 'Start here: one quick invitation lets the new app take payments through your existing Stripe account.' },
+  { name: 'Hours and policies', phase: 1, intro: 'Five quick taps. Your confirmed answers are the reference for every listing. Website and app updates still need to be applied and checked.' },
   { name: 'Listings', phase: 1, intro: 'Check the same facts on each listing you manage. The hours you confirmed above appear under each one, ready to copy. Margery handles Facebook only. If you cannot access a listing, use Ask a question; do not mark it done until the details are correct.' },
   { name: 'First-class messages', phase: 2, intro: 'Exactly what a new person receives after their first class, in order. Approving here sends nothing; members hear nothing until launch.' },
   { name: 'Try it in the studio', phase: 3, intro: 'A quick hands-on check before members see anything.' },
@@ -92,25 +94,25 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     key: 'listing_mapquest', section: 'Listings', kind: 'task', title: 'Correct MapQuest business details',
     why: 'The old address was reported in search. Check MapQuest separately; this checklist does not sync external services.',
     link: { label: 'Open MapQuest update guide', url: 'https://help.mapquest.com/hc/en-us/articles/47545314828941-How-to-Claim-and-Edit-Your-Business-Listing-on-MapQuest' },
-    steps: ['Find Drake Fitness on MapQuest and open the existing listing, rather than creating a duplicate.', 'Follow the official guide to claim or correct that listing.', 'MapQuest currently requires a $150/year Business Suite plan for self-service claiming and editing. Do not subscribe unless you want that cost; use Ask a question if you need help choosing a correction route.', 'Match the confirmed details and hours below, then check the public listing after the change. Mark done only when it is correct.'], facts: true,
+    steps: ['Find Drake Fitness on MapQuest and open the existing listing, rather than creating a duplicate.', 'Follow the official guide to claim or correct that listing.', 'MapQuest currently requires a $150/year Business Suite plan for self-service claiming and editing. Do not subscribe unless you want that cost; use Ask a question if you need help choosing a correction route.', 'Match the confirmed details and hours below, then check the public listing after the change. Mark done only when it is correct.'], facts: true, paused: true,
   },
   {
     key: 'listing_waze', section: 'Listings', kind: 'task', title: 'Correct Waze business details and entrance',
     why: 'Drivers need directions to the current studio entrance. Check Waze separately from Google.',
     link: { label: 'Open Waze editing guide', url: 'https://support.google.com/waze/answer/6262592?hl=en' },
-    steps: ['In Waze, search for Drake Fitness and open the existing result.', 'Tap More, then Edit. Correct the name, address, entrance location and supported details using the reference below.', 'Submit the change. Community map editors may need to approve it.', 'If the place is locked, suggest the correction through Waze Map Editor. Check the public result before marking done.'], facts: true,
+    steps: ['In Waze, search for Drake Fitness and open the existing result.', 'Tap More, then Edit. Correct the name, address, entrance location and supported details using the reference below.', 'Submit the change. Community map editors may need to approve it.', 'If the place is locked, suggest the correction through Waze Map Editor. Check the public result before marking done.'], facts: true, paused: true,
   },
   {
     key: 'listing_nextdoor', section: 'Listings', kind: 'task', title: 'Update Nextdoor business details',
     why: 'Neighbors should see the current studio address and the same confirmed hours.',
     link: { label: 'Open Nextdoor Business', url: 'https://nextdoor.com/business' },
-    steps: ['Sign in with the account that manages Drake Fitness, or claim its existing Business Page.', 'Review the business details and correct the address, phone, website and supported hours using the reference below.', 'Check the public page after saving. If you cannot access it, use Ask a question instead of marking it done.'], facts: true,
+    steps: ['Sign in with the account that manages Drake Fitness, or claim its existing Business Page.', 'Review the business details and correct the address, phone, website and supported hours using the reference below.', 'Check the public page after saving. If you cannot access it, use Ask a question instead of marking it done.'], facts: true, paused: true,
   },
   {
     key: 'listing_google', section: 'Listings', kind: 'task', title: 'Confirm Google business details',
     why: 'The corrected Google pin and new studio photos are already complete. This is a consistency check, not a relocation task.',
     link: { label: 'Open Google Business Profile', url: 'https://business.google.com' },
-    steps: ['Keep the verified pin and photos.', 'Check name, Suite 102 address, phone, website and David’s confirmed regular and holiday hours.', 'Check the class/appointment link and category; remove old-address references only if found.'], facts: true,
+    steps: ['Keep the verified pin and photos.', 'Check name, Suite 102 address, phone, website and David’s confirmed regular and holiday hours.', 'Check the class/appointment link and category; remove old-address references only if found.'], facts: true, paused: true,
   },
   {
     key: 'listing_facebook', section: TEAM_SECTION, kind: 'task', title: 'Margery: update Facebook',
@@ -204,7 +206,7 @@ export function resolveAnswer(item: ChecklistItem, input: AnswerInput): AnswerRe
 const SECTION_BY_NAME = new Map(CHECKLIST_SECTIONS.map(section => [section.name, section]));
 /** 1–3 for David's steps, 0 for the owner team's follow-through. */
 export const itemPhase = (item: ChecklistItem) => SECTION_BY_NAME.get(item.section)?.phase ?? 0;
-export const DAVID_ITEMS = CHECKLIST_ITEMS.filter(item => itemPhase(item) > 0);
+export const DAVID_ITEMS = CHECKLIST_ITEMS.filter(item => itemPhase(item) > 0 && !item.paused);
 type DoneAnswer = Pick<ChecklistAnswer, 'item_key' | 'done'>;
 export interface PhaseState { id: number; name: string; summary: string; done: number; total: number; complete: boolean; unlocked: boolean }
 
@@ -227,6 +229,7 @@ export const currentPhase = (phases: PhaseState[]) => phases.find(p => p.unlocke
 export function finishedThrough(phases: PhaseState[]) { let through = 0; for (const p of phases) { if (!p.complete) break; through = p.id; } return through; }
 /** David answers only items in a step that is open; the owner team answers only its own follow-through. */
 export function canAnswer(item: ChecklistItem, phases: PhaseState[], actor: 'david' | 'team') {
+  if (item.paused) return false;
   const phase = itemPhase(item);
   return actor === 'team' ? phase === 0 : phase > 0 && Boolean(phases[phase - 1]?.unlocked);
 }
