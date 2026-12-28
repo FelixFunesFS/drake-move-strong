@@ -78,7 +78,7 @@ Deno.serve(async req => {
   if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400);
   const input = parsed.data;
 
-  if (input.action === 'admin_view' || input.action === 'admin_save' || input.action === 'admin_link' || input.action === 'admin_resolve') {
+  if (input.action === 'admin_view' || input.action === 'admin_save' || input.action === 'admin_link' || input.action === 'admin_resolve' || input.action === 'admin_short_link') {
     const { data: who } = await db.auth.getUser((req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, ''));
     if (!who?.user) return json({ error: 'Sign in again.' }, 401);
     const { data: admin } = await db.rpc('has_role', { _user_id: who.user.id, _role: 'admin' });
