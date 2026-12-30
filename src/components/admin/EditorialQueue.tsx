@@ -33,6 +33,15 @@ export function EditorialQueue() {
     onSuccess: data => { toast.success(`Sent to ${data.to} for approval`); queryClient.invalidateQueries({ queryKey: ['editorial-editions'] }); },
     onError: error => toast.error(error instanceof Error ? error.message : 'Could not send'),
   });
+  const preview = useMutation({
+    mutationFn: async (editionId: string) => {
+      const { data, error } = await supabase.functions.invoke('editorial-approval', { body: { action: 'preview_email', editionId } });
+      if (error || data?.error) throw new Error(data?.error ?? 'The preview email could not be sent.');
+      return data as { to: string };
+    },
+    onSuccess: data => toast.success(`Preview sent to ${data.to}`),
+    onError: error => toast.error(error instanceof Error ? error.message : 'Could not send preview'),
+  });
   if (isError) return <p className="text-sm text-destructive">Approval queue unavailable. <button className="underline" onClick={() => refetch()}>Retry</button></p>;
   if (!data.length) return <section aria-labelledby="queue-title" className="rounded-lg border border-border bg-card p-4 text-foreground"><h2 id="queue-title" className="font-heading text-lg">Approval queue</h2><p className="mt-1 text-sm text-muted-foreground">A new edition is drafted every Tuesday morning. Add your own from the editorial studio.</p></section>;
   return <section aria-labelledby="queue-title" className="rounded-lg border border-border bg-card p-4 text-foreground">
@@ -43,7 +52,8 @@ export function EditorialQueue() {
           <div className="min-w-0"><p className="break-words font-medium">{item.title}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Badge variant={s.variant}>{s.label}</Badge>{item.source === 'weekly' && <span>Weekly auto-draft</span>}{item.scheduled_for && <span className="inline-flex items-center gap-1"><CalendarCheck className="h-3 w-3" />{formatStudioDate(item.scheduled_for)}</span>}</div>
             {item.owner_note && <p className="mt-1 text-sm text-muted-foreground">David: “{item.owner_note}”</p>}</div>
-          {item.status !== 'approved' && <Button size="sm" variant={item.status === 'pending_owner' ? 'outline' : 'default'} loading={pending} loadingText="Sending…" disabled={send.isPending} onClick={() => send.mutate(item.id)}><Send className="h-4 w-4" />{item.status === 'pending_owner' ? 'Resend to David' : 'Send to David'}</Button>}
+          <div className="flex shrink-0 flex-wrap gap-2"><Button size="sm" variant="outline" loading={preview.isPending && preview.variables === item.id} loadingText="Sending…" disabled={preview.isPending} onClick={() => preview.mutate(item.id)}>Email preview to Envision</Button>
+          {item.status !== 'approved' && <Button size="sm" variant={item.status === 'pending_owner' ? 'outline' : 'default'} loading={pending} loadingText="Sending…" disabled={send.isPending} onClick={() => send.mutate(item.id)}><Send className="h-4 w-4" />{item.status === 'pending_owner' ? 'Resend to David' : 'Send to David'}</Button>}</div>
         </li>; })}
     </ul>
   </section>;

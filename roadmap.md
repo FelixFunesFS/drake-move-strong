@@ -49,3 +49,9 @@
 # Checklist expansion correction
 - [x] Removed Instagram from shared checklist requirements and final-alignment instructions; other directories and saved answers retained.
 - [x] Manual opening, confirmed-save advance and phase handoffs align the new title at the top; 390/440/1280px simulated walkthroughs passed with Undo and reload.
+
+# Inbox editorial previews
+- [x] Embed the saved newsletter in internal and owner review emails, with a private read-only website article link.
+- [x] Add an on-demand preview email to Envision; 23 regression tests, real signed-link reading at 390/1280px, full-email layout and a simulated queue send passed.
+- [x] Send the current edition preview to Envision; provider accepted it, and the edition remains in review.
+- [!] Inbox placement and Apple Mail/Gmail rendering are unconfirmed; publish the page changes before using the emailed website article link on the live site.

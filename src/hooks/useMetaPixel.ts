@@ -24,6 +24,7 @@ export function useMetaPixel() {
   const location = useLocation();
 
   useEffect(() => {
+    if (location.pathname.replace(/\/+$/, '') === '/editorial-approval') return;
     if (typeof window.fbq !== "function") return;
 
     // Fire PageView on every SPA navigation (initial is handled by base code)

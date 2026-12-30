@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 
-const HIDDEN_PATHS = ['/try-free-charleston', '/intro', '/intake', '/auth', '/kiosk', '/unsubscribe', '/owner-checklist'];
+const HIDDEN_PATHS = ['/try-free-charleston', '/intro', '/intake', '/auth', '/kiosk', '/unsubscribe', '/owner-checklist', '/editorial-approval'];
 const HIDDEN_PREFIXES = ['/member', '/admin', '/coach', '/c'];
 
 const MobileContactBar = () => {

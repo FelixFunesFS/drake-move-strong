@@ -44,3 +44,5 @@
 - Coach emails come only from the `notify_staff_of_session_change` trigger (direct changes, not bulk linking or sync).
 - Retire columns/tables with a `DEPRECATED` comment; drops need owner permission.
 - Pre-launch, `app_settings.member_communications_locked` makes the outbox email only staff and test accounts; lifetime PunchPass counts live in admin-only `historical_attendance`, read via `prior_classes_internal`.
+
+- Keep editorial read-only preview capabilities purpose-bound and separate from approval tokens; embed the saved newsletter in review emails and read the saved article HTML so previews never publish or drift from the edition.
