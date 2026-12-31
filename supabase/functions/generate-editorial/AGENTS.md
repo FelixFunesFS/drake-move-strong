@@ -8,5 +8,6 @@
 - Keep edition reading budgets and shortening in policy.ts; generated HTML carries editorial-body so preview and public posts share token-based styles, while email uses its own literal presentation tokens.
 
 - Keep voice, writing shape and honesty rules only in `_shared/editorialVoice.ts`; write → detect issues → edit, so copy is fixed by an editor instead of cut by the length limiter, and `keepEvidence`/`keepChartData` stop later passes from changing sources or numbers.
-- Plan topics through `planWeek`, which stores `source.nextTopic`; "Next up" is a promise the following weekly edition keeps, so it is blank when nothing is planned.
+- Plan rounds through `planPitches`/`planNext`; "Next up" is a promise the following round always offers. The job runs weekly and skips off weeks in `isEditionWeek`, because cron cannot express every other week.
+- Choose ideas only by a button on the page behind an `editorial-pick` signed link; opening a link never decides, because mail scanners follow links. Writing runs in the background from a claimed `editorial_pitches` row, so one pick writes one edition.
 - Revise saved editions through `editorial-approval` (`revise`/`restore`): changed copy revokes the open approval link, keeps one earlier version for Undo, and feeds review notes back as tone preferences.

@@ -505,6 +505,13 @@
       "when": 1797657433691,
       "tag": "0071_owner_checklist_short_link",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798683848878,
+      "tag": "0072_editorial_pitches",
+      "breakpoints": true
     }
   ]
 }

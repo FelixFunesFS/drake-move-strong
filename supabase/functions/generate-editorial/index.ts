@@ -6,6 +6,7 @@ import { z } from 'npm:zod@3';
 import { brandedEmail, emailButton } from '../_shared/emailDesign.ts';
 import { EDITORIAL_ANGLES, EDITORIAL_FEATURES, EDITORIAL_SCHEMA, EDITORIAL_WRITER, EDITORIAL_EDITOR, EDITORIAL_REVISER, voiceIssues, keepEvidence, keepChartData, editorialHtml, editorialNewsletterHtml, finalizeEditorialDraft, normalizeEditorialPayload, parseEditorialJson, type EditorialDraft, type EditorialVisual } from './policy.ts';
 import { studioContext } from './context.ts';
+import { pitchRequest, writePitches } from './pitch.ts';
 
 const httpsOrEmpty = z.string().max(2000).refine(value => !value || value.startsWith('https://'));
 const draftSchema = z.object({
@@ -27,10 +28,13 @@ const requestSchema = z.object({
   style: z.enum(['editorial', 'personal']), photo: z.enum(['david-coaching-form.jpg', 'studio-full-view.jpg', 'group-overhead-press-class.jpg']),
   angle: z.enum(EDITORIAL_ANGLES).optional(), features: z.array(z.enum(EDITORIAL_FEATURES)).max(5).optional(),
   visualKind: z.enum(['kettlebell', 'nutrition', 'recovery', 'custom']).optional(), visualPrompt: z.string().max(1000).optional(),
-  draft: draftSchema.optional(), note: z.string().trim().min(3).max(1000).optional(), nextTopic: z.string().max(500).optional(),
+  draft: draftSchema.optional(), note: z.string().trim().min(3).max(1000).optional(), nextTopic: z.string().max(500).optional(), publishOn: z.string().date().optional(),
+  pitch: z.object({ title: z.string().max(120), subject: z.string().max(90), hook: z.string().max(500) }).optional(),
   visual: z.object({ url: httpsOrEmpty, alt: z.string().max(1000), caption: z.string().max(1000) }).nullish(),
 });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+/** Season and studio news should match the day people read it, not the day it is written. */
+const readingDate = (publishOn?: string) => publishOn ? new Date(`${publishOn}T12:00:00Z`) : new Date();
 const buckets = new Map<string, number[]>();
 function renderEdition(draft: EditorialDraft, style: 'editorial' | 'personal', photo: string, visual?: EditorialVisual) {
   const slug = draft.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -84,7 +88,16 @@ Deno.serve(async req => {
       if (!admin) return json({ error: 'Only the owner can generate editorial drafts and images.' }, 403);
       user = data;
     }
-    const parsed = requestSchema.safeParse(await req.json());
+    const raw = await req.json();
+    if (raw?.action === 'pitch') {
+      if (!internal) return json({ error: 'Ideas are requested from the approval queue.' }, 403);
+      const ask = pitchRequest.safeParse(raw);
+      if (!ask.success) return json({ error: 'The idea request was incomplete.' }, 400);
+      const service = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+      const result = await writePitches(ask.data, await studioContext(service, readingDate(ask.data.publishOn)));
+      return result ? json(result) : json({ error: 'The ideas came back incomplete. Please try again.' }, 502);
+    }
+    const parsed = requestSchema.safeParse(raw);
     if (!parsed.success) return json({ error: 'Check the topic, notes, visual direction and edition fields, then try again.' }, 400);
     const action = parsed.data.action ?? 'draft';
     if (action === 'image' && (!parsed.data.draft || !parsed.data.visualKind)) return json({ error: 'Create an edition and choose a visual direction first.' }, 400);
@@ -111,12 +124,12 @@ Deno.serve(async req => {
       return json(renderEdition(parsed.data.draft, parsed.data.style, parsed.data.photo, visual));
     }
 
-    const { topic, notes, style, photo, note, visual, nextTopic = '', draft: saved } = parsed.data;
+    const { topic, notes, style, photo, note, visual, pitch, nextTopic = '', draft: saved } = parsed.data;
     const incomplete = 'The edition response was incomplete. Please try again; your topic, notes and previous edition are preserved.';
     const started = Date.now();
     const service = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
-    const context = await studioContext(service, new Date(), saved?.title);
-    const brief = { topic, notes, angle, features, style, photo, nextTopic, studioContext: context };
+    const context = await studioContext(service, readingDate(parsed.data.publishOn), saved?.title);
+    const brief = { topic, notes, angle, features, style, photo, nextTopic, pitch, studioContext: context };
     const search = features.includes('research') || features.includes('fact');
     // A next-up line is a promise, so it exists only when a next topic is actually planned.
     const finish = (draft: EditorialDraft) => finalizeEditorialDraft(nextTopic ? draft : { ...draft, nextUp: '' });

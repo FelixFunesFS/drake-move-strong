@@ -17,6 +17,12 @@ describe('private read-only editorial preview', () => {
     expect(await verifyPreviewToken(token, 'wrong-key', now)).toBeNull();
     expect(await verifyPreviewToken('a'.repeat(64), secret, now)).toBeNull();
   });
+  it('keeps pick links and preview links from standing in for each other', async () => {
+    const pick = await createPreviewToken(id, secret, now, 'editorial-pick');
+    expect(await verifyPreviewToken(pick, secret, now, 'editorial-pick')).toBe(id);
+    expect(await verifyPreviewToken(pick, secret, now)).toBeNull();
+    expect(await verifyPreviewToken(await createPreviewToken(id, secret, now), secret, now, 'editorial-pick')).toBeNull();
+  });
   it('embeds the saved newsletter with a working private article link, not a rewritten newsletter', () => {
     const draft = { newsletter: { subject: 'Strength & recovery', preheader: 'Your <weekly> read' } } as EditorialDraft;
     const html = reviewEmailContent({ draft, newsletterHtml: '<html><body><img src="https://example.com/photo.jpg"><p>Actual saved newsletter copy</p><a href="https://www.drake.fitness/insights/draft">Read the full article</a></body></html>' }, 'https://www.drake.fitness/editorial-approval?preview=signed&content=article');

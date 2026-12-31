@@ -8,9 +8,17 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { formatStudioDate } from '@/lib/studioTime';
+import { EditionPicker } from '@/components/editorial/EditionPicker';
+
+/** One private address for the editorial emails: choose an idea, read a preview, or give David's sign-off. */
+export default function EditorialApproval() {
+  const [params] = useSearchParams();
+  const pick = params.get('pick');
+  return pick ? <EditionPicker key={pick} token={pick} /> : <EditionReview />;
+}
 
 /** David's no-sign-in approval page, opened from the approval email. A button press (never the link itself) records the decision. */
-export default function EditorialApproval() {
+function EditionReview() {
   const [params, setParams] = useSearchParams();
   const previewToken = params.get('preview') ?? '';
   const readOnly = Boolean(previewToken);
@@ -40,7 +48,7 @@ export default function EditorialApproval() {
   return <main className="min-h-dvh bg-background px-4 py-10 text-foreground">
     <Helmet><meta name="robots" content="noindex,nofollow" /><meta name="referrer" content="no-referrer" /></Helmet>
     <div className="mx-auto max-w-2xl space-y-6">
-      <p className="font-hero text-sm uppercase tracking-wide text-muted-foreground">Drake Fitness · Weekly edition</p>
+      <p className="font-hero text-sm uppercase tracking-wide text-muted-foreground">Drake Fitness · Edition</p>
       {isLoading ? <p role="status">Loading the edition…</p>
         : result ? <div className="rounded-lg border border-border bg-card p-6"><h1 className="font-heading text-2xl">{result.status === 'approved' ? 'Approved — thank you' : 'Got it — changes requested'}</h1><p className="mt-2 text-muted-foreground">{result.status === 'approved' ? `It goes live on the site ${formatStudioDate(result.scheduledFor!)} at 9 AM.` : 'Your note was sent to the editorial team. A revised edition will come back to you.'}</p></div>
         : !data ? <div className="rounded-lg border border-border bg-card p-6"><h1 className="font-heading text-2xl">This link has expired</h1><p className="mt-2 text-muted-foreground">It may already have been used. A new approval email will arrive with the next edition.</p></div>

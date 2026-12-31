@@ -38,24 +38,47 @@ const FEATURES: Record<EditorialTopic['angle'], string[]> = {
 export function studioDate(now: Date) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
-/** The next Thursday strictly after today's studio date (Thursday 9 AM is the send/publish slot). */
-export function nextPublishDate(now: Date) {
+const CADENCE_DAYS = 14;
+const dayNumber = (date: string) => Math.round(Date.parse(`${date}T12:00:00Z`) / 864e5);
+/** Ideas go out every other Tuesday, counted from the edition week of Dec 29, 2026. */
+export function isEditionWeek(now: Date) {
+  const days = dayNumber(studioDate(now)) - dayNumber('2026-12-29');
+  return ((days % CADENCE_DAYS) + CADENCE_DAYS) % CADENCE_DAYS < 7;
+}
+/** The next Thursday strictly after today's studio date, at least two weeks from every date already `taken`. */
+export function nextPublishDate(now: Date, taken: string[] = []) {
   const d = new Date(`${studioDate(now)}T12:00:00Z`);
   const add = ((4 - d.getUTCDay() + 7) % 7) || 7;
   d.setUTCDate(d.getUTCDate() + add);
+  const busy = taken.map(dayNumber);
+  while (busy.some(day => Math.abs(day - dayNumber(d.toISOString().slice(0, 10))) < CADENCE_DAYS)) d.setUTCDate(d.getUTCDate() + 7);
   return d.toISOString().slice(0, 10);
 }
-/** Least recently used topic for the date, preferring a change of angle and anything in season. */
-function choose(date: Date, used: string[], exclude: string, lastAngle?: string) {
+/** Topics for the date: unwritten first, then longest-unseen, preferring a change of angle and anything in season. `used` and `seen` are newest first. */
+function rank(date: Date, used: string[], seen: string[], exclude: string[], lastAngle?: string) {
   const month = Number(studioDate(date).slice(5, 7));
-  const age = (topic: string) => { const index = used.indexOf(topic); return index < 0 ? Number.MAX_SAFE_INTEGER : index; };
-  return TOPICS.filter(item => item.topic !== exclude && (!item.months || item.months.includes(month)))
-    .sort((a, b) => age(b.topic) - age(a.topic) || Number(a.angle === lastAngle) - Number(b.angle === lastAngle) || Number(Boolean(b.months)) - Number(Boolean(a.months)))[0];
+  const age = (list: string[], topic: string) => { const index = list.indexOf(topic); return index < 0 ? Number.MAX_SAFE_INTEGER : index; };
+  return TOPICS.filter(item => !exclude.includes(item.topic) && (!item.months || item.months.includes(month)))
+    .sort((a, b) => age(used, b.topic) - age(used, a.topic) || age(seen, b.topic) - age(seen, a.topic) || Number(a.angle === lastAngle) - Number(b.angle === lastAngle) || Number(Boolean(b.months)) - Number(Boolean(a.months)));
 }
-/** This week's topic plus the next one, so "Next up" is a promise the following edition keeps. `used` is newest first. */
-export function planWeek(now: Date, used: string[], promised?: string) {
-  const lastAngle = TOPICS.find(item => item.topic === used[0])?.angle;
-  const pick = TOPICS.find(item => item.topic === promised && !used.includes(item.topic)) ?? choose(now, used, '', lastAngle);
-  const next = choose(new Date(now.getTime() + 7 * 864e5), used, pick.topic, pick.angle);
-  return { ...pick, photo: PHOTOS[pick.angle], features: FEATURES[pick.angle], nextTopic: next.topic };
+const angleOf = (topic?: string) => TOPICS.find(item => item.topic === topic)?.angle;
+export interface PitchIdea { topic: string; angle: EditorialTopic['angle']; promised: boolean }
+/**
+ * Three ideas with three different angles. One slot keeps the last edition's "Next up" promise.
+ * `used` are topics already written and `seen` adds ideas already offered, so passed-over ideas rest and return later.
+ */
+export function planPitches(now: Date, used: string[], seen: string[], promised?: string): PitchIdea[] {
+  const kept = TOPICS.find(item => item.topic === promised && !used.includes(item.topic));
+  const ideas: PitchIdea[] = kept ? [{ topic: kept.topic, angle: kept.angle, promised: true }] : [];
+  while (ideas.length < 3) {
+    const ranked = rank(now, used, seen, ideas.map(item => item.topic), angleOf(used[0]));
+    const next = ranked.find(item => !ideas.some(idea => idea.angle === item.angle)) ?? ranked[0];
+    ideas.push({ topic: next.topic, angle: next.angle, promised: false });
+  }
+  return ideas;
 }
+/** The topic an edition may announce as "Next up"; the following round always offers it. */
+export function planNext(now: Date, used: string[], seen: string[], topic: string) {
+  return rank(new Date(now.getTime() + CADENCE_DAYS * 864e5), used, seen, [topic], angleOf(topic))[0].topic;
+}
+export const editionSetup = (angle: EditorialTopic['angle']) => ({ angle, photo: PHOTOS[angle], features: FEATURES[angle] });

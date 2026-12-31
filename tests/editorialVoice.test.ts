@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'bun:test';
-import { voiceIssues, keepEvidence, keepChartData } from '../supabase/functions/_shared/editorialVoice';
+import { voiceIssues, pitchIssues, keepEvidence, keepChartData } from '../supabase/functions/_shared/editorialVoice';
 import { editorialHtml, editorialNewsletterHtml, compactEditorialDraft, normalizeEditorialPayload, type EditorialDraft } from '../supabase/functions/_shared/editorialPolicy';
-import { planWeek, TOPICS } from '../supabase/functions/editorial-approval/schedule';
+import { isEditionWeek, nextPublishDate, planNext, planPitches, TOPICS } from '../supabase/functions/editorial-approval/schedule';
 
 const draft = (o: Partial<EditorialDraft> = {}): EditorialDraft => ({
   title: 'Close the car door with your hips', seoTitle: '', excerpt: 'You already know this move.', angle: '',
@@ -54,19 +54,42 @@ describe('reading experience', () => {
     expect((html.match(/end\./g) ?? []).length).toBe(2);
   });
 });
-describe('topic plan', () => {
-  it('keeps the promise made in Next up and never repeats until the bank is used', () => {
-    const used: string[] = []; let promised: string | undefined;
-    for (let week = 0; week < 20; week++) {
-      const plan = planWeek(new Date(Date.UTC(2027, 0, 5 + week * 7, 12)), used, promised);
-      if (promised) expect(plan.topic).toBe(promised);
-      expect(used).not.toContain(plan.topic);
-      expect(plan.nextTopic).not.toBe(plan.topic);
-      used.unshift(plan.topic); promised = plan.nextTopic;
+describe('edition ideas', () => {
+  it('offers three different angles and always one that keeps the last promise', () => {
+    const used: string[] = []; const seen: string[] = []; let promised: string | undefined;
+    for (let round = 0; round < 8; round++) {
+      const now = new Date(Date.UTC(2027, 0, 12 + round * 14, 12));
+      const ideas = planPitches(now, used, seen, promised);
+      expect(new Set(ideas.map(idea => idea.angle)).size).toBe(3);
+      ideas.forEach(idea => expect(used).not.toContain(idea.topic));
+      expect(ideas.filter(idea => idea.promised).map(idea => idea.topic)).toEqual(promised ? [promised] : []);
+      seen.unshift(...ideas.map(idea => idea.topic));
+      const pick = ideas[round % 3].topic;
+      used.unshift(pick); seen.unshift(pick);
+      promised = planNext(now, used, seen, pick);
+      expect(promised).not.toBe(pick);
     }
   });
+  it('rests passed-over ideas instead of repeating them next round', () => {
+    const now = new Date('2027-01-12T12:00:00Z');
+    const first = planPitches(now, [], []).map(idea => idea.topic);
+    planPitches(now, [first[0]], first).forEach(idea => expect(first).not.toContain(idea.topic));
+  });
   it('keeps seasonal ideas in season', () => {
-    const july = planWeek(new Date('2027-07-06T12:00:00Z'), TOPICS.filter(t => !t.months).map(t => t.topic));
-    expect(july.topic).toContain('Lowcountry heat');
+    const july = planPitches(new Date('2027-07-06T12:00:00Z'), [], TOPICS.filter(t => !t.months).map(t => t.topic));
+    expect(july[0].topic).toContain('Lowcountry heat');
+  });
+  it('flags hype in a pitch', () => {
+    expect(pitchIssues({ title: 'Heavy bags, light hands', subject: 'The bag is slipping', hook: 'Ten steps from the door, the bag starts to slide.' })).toEqual([]);
+    expect(pitchIssues({ title: 'Unlock your grip', subject: 'Grip', hook: 'Ten steps from the door.' }).join()).toContain('Banned');
+  });
+});
+describe('every other week', () => {
+  it('runs on alternate Tuesdays after Dec 29', () => {
+    expect(['2027-01-05', '2027-01-12', '2027-01-19', '2027-01-26'].map(day => isEditionWeek(new Date(`${day}T11:00:00Z`)))).toEqual([false, true, false, true]);
+  });
+  it('keeps two weeks between published editions', () => {
+    expect(nextPublishDate(new Date('2027-01-12T15:00:00Z'), ['2027-01-07'])).toBe('2027-01-21');
+    expect(nextPublishDate(new Date('2027-01-12T15:00:00Z'), ['2026-12-31'])).toBe('2027-01-14');
   });
 });

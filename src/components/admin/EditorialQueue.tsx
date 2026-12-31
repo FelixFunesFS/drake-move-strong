@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, Link2, Mail, PencilLine, Send, Undo2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { CalendarCheck, Lightbulb, Link2, Mail, PencilLine, Send, Undo2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -8,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { formatStudioDate } from '@/lib/studioTime';
+import { callApproval } from '@/lib/editorialApproval';
 
 const statusLabel: Record<string, { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' }> = {
   in_review: { label: 'Your review', variant: 'outline' },
@@ -19,15 +21,6 @@ const statusLabel: Record<string, { label: string; variant: 'default' | 'seconda
 const QUICK_NOTES = ['Make the opening warmer and more relatable', 'Make it shorter and punchier', 'Make the coaching tip easier to try'];
 interface QueueItem { id: string; status: string; title: string; source: string; owner_note: string | null; scheduled_for: string | null; previous_title: string | null }
 
-async function callApproval<T>(body: Record<string, unknown>, fallback: string): Promise<T> {
-  const { data, error } = await supabase.functions.invoke('editorial-approval', { body });
-  if (error && 'context' in error && error.context instanceof Response) {
-    const detail = await error.context.json().catch(() => null);
-    throw new Error(typeof detail?.error === 'string' ? detail.error : fallback);
-  }
-  if (error || data?.error) throw new Error(typeof data?.error === 'string' ? data.error : fallback);
-  return data as T;
-}
 /** Safari only allows copying inside the tap, so the link is handed over as a promise where supported. */
 async function copyWhenReady(link: Promise<string>) {
   if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
@@ -38,7 +31,7 @@ async function copyWhenReady(link: Promise<string>) {
 }
 const failed = (error: unknown) => toast.error(error instanceof Error ? error.message : 'That did not go through. Please try again.');
 
-/** Weekly editions: internal review → David's one-click approval → scheduled Thursday post. */
+/** Every other week: three emailed ideas → one is written → internal review → David's one-click approval → scheduled Thursday post. */
 export function EditorialQueue() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<string | null>(null);
@@ -76,12 +69,34 @@ export function EditorialQueue() {
     mutationFn: (input: { editionId: string; note: string }) => callApproval<{ title: string }>({ action: 'revise', ...input }, 'The revision could not be created. The saved edition is unchanged.'),
     onSuccess: (data, input) => { setEditing(current => current === input.editionId ? null : current); refresh(); toast.success(`Revised: ${data.title}`, { duration: 10000, action: { label: 'Undo', onClick: () => restore.mutate(input.editionId) } }); }, onError: failed,
   });
+  const navigate = useNavigate();
+  const { data: openRound } = useQuery({
+    queryKey: ['edition-ideas-open'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('editorial_pitches').select('id').eq('status', 'open').order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const ideas = useMutation({
+    mutationFn: () => callApproval<{ to: string; emailed: boolean; pickPath: string }>({ action: 'pitch_now' }, 'The ideas could not be created. Please try again.'),
+    onSuccess: data => { queryClient.invalidateQueries({ queryKey: ['edition-ideas-open'] }); toast[data.emailed ? 'success' : 'message'](data.emailed ? `Three ideas sent to ${data.to}` : 'Ideas are ready, but the email could not be sent', { duration: 10000, action: { label: 'Choose now', onClick: () => navigate(data.pickPath) } }); }, onError: failed,
+  });
+  const choose = useMutation({
+    mutationFn: (roundId: string) => callApproval<{ pickPath: string }>({ action: 'pitch_link', roundId }, 'The ideas could not be opened.'),
+    onSuccess: data => navigate(data.pickPath), onError: failed,
+  });
+  const ideaBar = <div className="mt-3 flex flex-wrap items-center gap-2">
+    {openRound && <Button size="sm" loading={choose.isPending} loadingText="Opening…" onClick={() => choose.mutate(openRound.id)}><Lightbulb className="h-4 w-4" />Choose from three ideas</Button>}
+    <Button size="sm" variant="outline" loading={ideas.isPending} loadingText="Writing ideas…" disabled={ideas.isPending} onClick={() => ideas.mutate()}><Mail className="h-4 w-4" />Email three new ideas</Button>
+  </div>;
   const busy = send.isPending || revise.isPending || restore.isPending;
   const openRevision = (item: QueueItem) => { setEditing(item.id); setNote(item.owner_note ?? ''); };
   if (isError) return <p className="text-sm text-destructive">Approval queue unavailable. <button className="underline" onClick={() => refetch()}>Retry</button></p>;
-  if (!data.length) return <section aria-labelledby="queue-title" className="rounded-lg border border-border bg-card p-4 text-foreground"><h2 id="queue-title" className="font-heading text-lg">Approval queue</h2><p className="mt-1 text-sm text-muted-foreground">A new edition is drafted every Tuesday morning. Add your own from the editorial studio.</p></section>;
+  if (!data.length) return <section aria-labelledby="queue-title" className="rounded-lg border border-border bg-card p-4 text-foreground"><h2 id="queue-title" className="font-heading text-lg">Approval queue</h2><p className="mt-1 text-sm text-muted-foreground">Three ideas are emailed every other Tuesday. Add your own from the editorial studio.</p>{ideaBar}</section>;
   return <section aria-labelledby="queue-title" className="rounded-lg border border-border bg-card p-4 text-foreground">
-    <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="queue-title" className="font-heading text-lg">Approval queue</h2><p className="text-xs text-muted-foreground">Drafted Tuesdays · David approves · live Thursdays 9 AM</p></div>
+    <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="queue-title" className="font-heading text-lg">Approval queue</h2><p className="text-xs text-muted-foreground">Ideas every other Tuesday · David approves · live Thursdays 9 AM</p></div>
+    {ideaBar}
     <ul className="mt-3 divide-y divide-border">
       {data.map(item => {
         const s = statusLabel[item.status] ?? statusLabel.in_review;
@@ -91,7 +106,7 @@ export function EditorialQueue() {
         return <li key={item.id} className="space-y-3 py-4" aria-label={item.title}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0"><p className="break-words font-medium">{item.title}</p>
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Badge variant={s.variant}>{s.label}</Badge>{item.source === 'weekly' && <span>Weekly auto-draft</span>}{item.scheduled_for && <span className="inline-flex items-center gap-1"><CalendarCheck className="h-3 w-3" />{formatStudioDate(item.scheduled_for)}</span>}</div>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Badge variant={s.variant}>{s.label}</Badge>{item.source === 'weekly' && <span>Auto-draft</span>}{item.source === 'picked' && <span>From your pick</span>}{item.scheduled_for && <span className="inline-flex items-center gap-1"><CalendarCheck className="h-3 w-3" />{formatStudioDate(item.scheduled_for)}</span>}</div>
               {item.owner_note && <p className="mt-2 break-words text-sm text-muted-foreground">David: “{item.owner_note}”</p>}</div>
             {item.status !== 'approved' && <div className="flex shrink-0 flex-wrap gap-2">
               <Button size="sm" variant={wantsChanges ? 'default' : 'outline'} aria-expanded={open} disabled={busy} onClick={() => open ? setEditing(null) : openRevision(item)}><PencilLine className="h-4 w-4" />{wantsChanges && item.owner_note ? 'Revise with David’s note' : 'Revise'}</Button>

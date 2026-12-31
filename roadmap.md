@@ -61,3 +61,8 @@
 - [x] Queue: Revise with note (David's note prefilled), Undo revision, Copy preview link; verified at 390px and 1280px on a temporary copy.
 - [!] David's own floor phrases needed to sharpen the voice.
 - [!] Newsletter delivery to members is still a separate step; nothing sends on approval.
+
+# Three ideas every other week
+- [x] Email three ideas to Envision, choose from the email, write only the pick, email it back for review; two weeks between published editions.
+- [x] Picks, passes and notes feed later rounds; a suggested pattern appears after three rounds.
+- [!] Learning from opens, replies and bookings waits on newsletter delivery to members.

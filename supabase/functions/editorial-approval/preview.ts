@@ -3,18 +3,19 @@ import type { EditorialDraft } from '../_shared/editorialPolicy.ts';
 
 const encoder = new TextEncoder();
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-const keyFor = (secret: string) => crypto.subtle.importKey('raw', encoder.encode(`editorial-read-only-preview:v1:${secret}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
-/** Purpose-bound read-only capability. Never accepted by approval or publishing actions. */
-export async function createPreviewToken(id: string, secret: string, now = Date.now()): Promise<string> {
+type LinkPurpose = 'editorial-read-only-preview' | 'editorial-pick';
+const keyFor = (secret: string, purpose: LinkPurpose) => crypto.subtle.importKey('raw', encoder.encode(`${purpose}:v1:${secret}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+/** Purpose-bound capability: a preview link can only read, a pick link can only choose an idea. Neither can approve or publish. */
+export async function createPreviewToken(id: string, secret: string, now = Date.now(), purpose: LinkPurpose = 'editorial-read-only-preview'): Promise<string> {
   const payload = `${id}.${Math.floor((now + 14 * 864e5) / 1000)}`;
-  const signature = await crypto.subtle.sign('HMAC', await keyFor(secret), encoder.encode(payload));
+  const signature = await crypto.subtle.sign('HMAC', await keyFor(secret, purpose), encoder.encode(payload));
   return `${payload}.${hex(new Uint8Array(signature))}`;
 }
-export async function verifyPreviewToken(token: string, secret: string, now = Date.now()): Promise<string | null> {
+export async function verifyPreviewToken(token: string, secret: string, now = Date.now(), purpose: LinkPurpose = 'editorial-read-only-preview'): Promise<string | null> {
   const match = /^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})\.(\d{10})\.([a-f0-9]{64})$/.exec(token);
   if (!match || Number(match[2]) * 1000 <= now) return null;
   const signature = Uint8Array.from(match[3].match(/../g)!, b => parseInt(b, 16));
-  const valid = await crypto.subtle.verify('HMAC', await keyFor(secret), signature, encoder.encode(`${match[1]}.${match[2]}`));
+  const valid = await crypto.subtle.verify('HMAC', await keyFor(secret, purpose), signature, encoder.encode(`${match[1]}.${match[2]}`));
   return valid ? match[1] : null;
 }
 

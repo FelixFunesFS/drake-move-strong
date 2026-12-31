@@ -1612,6 +1612,57 @@ export type Database = {
           },
         ]
       }
+      editorial_pitches: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          edition_id: string | null
+          id: string
+          last_error: string | null
+          note: string | null
+          picked_index: number | null
+          pitches: NonNullable<Json>
+          reviewer_email: string
+          status: string
+          taste_note: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          edition_id?: string | null
+          id?: string
+          last_error?: string | null
+          note?: string | null
+          picked_index?: number | null
+          pitches: NonNullable<Json>
+          reviewer_email: string
+          status?: string
+          taste_note?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          edition_id?: string | null
+          id?: string
+          last_error?: string | null
+          note?: string | null
+          picked_index?: number | null
+          pitches?: NonNullable<Json>
+          reviewer_email?: string
+          status?: string
+          taste_note?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "editorial_pitches_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "editorial_editions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_send_log: {
         Row: {
           created_at: string
