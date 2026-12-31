@@ -40,7 +40,7 @@ function renderEdition(draft: EditorialDraft, style: 'editorial' | 'personal', p
   const slug = draft.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const articleUrl = `https://www.drake.fitness/insights/${slug}`;
   const photoUrl = `${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/blog-images/${photo}`;
-  const contentHtml = editorialNewsletterHtml(draft, visual) + emailButton('Read the full article', articleUrl, 'personal') + emailButton('Pick your next class', 'https://www.drake.fitness/schedule', 'personal');
+  const contentHtml = editorialNewsletterHtml(draft, visual) + emailButton('Read the full article', articleUrl, 'personal');
   const newsletterHtml = brandedEmail({
     title: draft.newsletter.subject, preheader: draft.newsletter.preheader, heading: draft.newsletter.heading, kind: style, eyebrow: 'From the studio',
     ...(style === 'editorial' ? { image: { url: photoUrl, alt: 'Training at Drake Fitness' } } : {}), contentHtml,

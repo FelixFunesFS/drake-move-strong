@@ -180,6 +180,7 @@ export function editorialArticleWordCount(draft: EditorialDraft): number {
 }
 export function compactEditorialDraft(input: EditorialDraft): EditorialDraft {
   const draft = structuredClone(input);
+  draft.newsletter.heading = draft.title;
   draft.excerpt = fit(draft.excerpt, 25) || draft.excerpt;
   draft.quickTakeaways = (draft.quickTakeaways ?? []).slice(0, 2).map(text => fit(text, 12)).filter(Boolean);
   draft.floorFact.text = fit(draft.floorFact.text, 25);
@@ -214,7 +215,7 @@ export function compactEditorialDraft(input: EditorialDraft): EditorialDraft {
   }
   let emailBudget = EDITORIAL_LENGTH.newsletter.max;
   draft.newsletter.paragraphs = draft.newsletter.paragraphs.slice(0, 3).map(text => {
-    const shortened = shortText(fit(text, 40), emailBudget);
+    const shortened = shortText(text, emailBudget);
     emailBudget -= editorialWords(shortened);
     return shortened;
   }).filter(Boolean);
@@ -321,38 +322,15 @@ export function editorialEmailModules(draft: EditorialDraft, visual?: EditorialV
 
 /** Adapt the edition, rather than appending every article module to an email essay. */
 export function editorialNewsletterHtml(input: EditorialDraft, visual?: EditorialVisual): string {
-  const draft = structuredClone(input);
-  draft.sections = [];
-  draft.quickTakeaways = [];
-  draft.research = { ...emptyResearch };
-  draft.floorFact = { ...emptyFact };
-  if (draft.infographic.kind !== 'none' && draft.infographic.items.length) {
-    draft.infographic.items = draft.infographic.items.slice(0, 3);
-    draft.infographic.caption = '';
-    draft.checklist = [];
-  } else if (draft.checklist.length) {
-    draft.checklist = draft.checklist.slice(0, 3);
-  } else if (input.floorFact.text) {
-    draft.floorFact = { ...input.floorFact };
-  } else if (input.research.finding) {
-    draft.research = { ...input.research, title: '', takeaway: '' };
-  }
-  // A tight, well-written note keeps its words: simplify the visual before cutting the story.
-  const prose = editorialWords(input.newsletter.paragraphs.join(' '));
-  const over = () => prose <= 75 && prose + editorialArticleWordCount({ ...draft, excerpt: '' }) > EDITORIAL_LENGTH.newsletter.max;
-  if (over() && draft.infographic.kind !== 'bars') draft.infographic.items = draft.infographic.items.map(item => ({ ...item, detail: '' }));
-  if (over() || editorialArticleWordCount({ ...draft, excerpt: '' }) > EDITORIAL_LENGTH.newsletter.max - 30) {
-    draft.infographic = { kind: 'none', title: '', caption: '', source: '', items: [] };
-    draft.checklist = [];
-    draft.floorFact = { ...emptyFact };
-    draft.research = { ...emptyResearch };
-  }
-  const moduleWords = editorialArticleWordCount({ ...draft, excerpt: '' });
-  let budget = Math.max(0, EDITORIAL_LENGTH.newsletter.max - moduleWords);
-  const paragraphs = input.newsletter.paragraphs.map(text => {
+  // The article owns the supporting modules. The email gives the answer and one reading action.
+  // Do not reserve words for checklists/questions/teasers and silently squeeze the actual note.
+  let budget = EDITORIAL_LENGTH.newsletter.max as number;
+  const paragraphs = input.newsletter.paragraphs.slice(0, 3).map(text => {
     const shortened = shortText(text, budget);
     budget -= editorialWords(shortened);
     return shortened;
   }).filter(Boolean);
-  return paragraphs.map(editorialEmailParagraph).join('') + editorialEmailModules(draft, visual);
+  const visualOnly = { ...input, floorFact: { ...emptyFact }, research: { ...emptyResearch },
+    infographic: { ...input.infographic, kind: 'none' as const, items: [] }, checklist: [], mailbag: '', nextUp: '' };
+  return paragraphs.map(editorialEmailParagraph).join('') + editorialEmailModules(visualOnly, visual);
 }

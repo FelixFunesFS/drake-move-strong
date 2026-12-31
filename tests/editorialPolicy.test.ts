@@ -41,15 +41,17 @@ describe('editorial draft safety', () => {
     expect(shortened.research.sourceUrl).toBe('https://example.com/study');
     expect(shortened.infographic.items[0].value).toBe(37);
     expect(shortened.infographic.items[0].valueLabel).toBe('37 visits');
-    expect(editorialNewsletterHtml(shortened)).toContain('37 visits');
+    expect(editorialNewsletterHtml(shortened)).not.toContain('37 visits');
+    expect(editorialHtml(shortened)).toContain('37 visits');
   });
 
-  test('newsletter visual explanation replaces prose within its 110 word budget', () => {
+  test('newsletter keeps its prose within 110 words and leaves explanations in the article', () => {
     const value = draft({ newsletter: { subject: 'Practice', heading: 'Practice', preheader: 'One cue', paragraphs: Array(3).fill('Practice a controlled movement and ask a coach for feedback. '.repeat(8)) }, infographic: { kind: 'sequence', title: '', caption: '', source: '', items: [{ label: 'Set up', detail: 'Choose a comfortable stance.', value: -1, valueLabel: '' }, { label: 'Lower', detail: 'Move slowly and notice your position.', value: -1, valueLabel: '' }] }, mailbag: '' });
     const html = editorialNewsletterHtml(value);
     const visible = html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\b\d+\./g, '');
     expect(editorialWords(visible)).toBeLessThanOrEqual(110);
-    expect(html).toContain('Choose a comfortable stance.');
+    expect(html).not.toContain('Choose a comfortable stance.');
+    expect(editorialHtml(value)).toContain('Choose a comfortable stance.');
   });
 
   test('infographic Markdown references become direct clickable source links', () => {

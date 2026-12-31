@@ -66,3 +66,8 @@
 - [x] Email three ideas to Envision, choose from the email, write only the pick, email it back for review; two weeks between published editions.
 - [x] Picks, passes and notes feed later rounds; a suggested pattern appears after three rounds.
 - [!] Learning from opens, replies and bookings waits on newsletter delivery to members.
+
+# Editorial clarity correction
+- [x] Replace competing voice rules with plain topic, useful takeaway and topic-matched advice.
+- [x] Simplify newsletter to a complete note and one reading action; retain article modules.
+- [x] 42 regression tests and real 390/1280px preview checks passed; January review draft rewritten with a prior version for Undo, nothing published or sent.

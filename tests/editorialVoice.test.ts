@@ -6,7 +6,7 @@ import { isEditionWeek, nextPublishDate, planNext, planPitches, TOPICS } from '.
 const draft = (o: Partial<EditorialDraft> = {}): EditorialDraft => ({
   title: 'Close the car door with your hips', seoTitle: '', excerpt: 'You already know this move.', angle: '',
   sections: [{ heading: 'You know the one', paragraphs: ['Both arms full, one hip, door shut.'] }],
-  newsletter: { subject: 'You did a hinge today', preheader: 'Probably in a parking lot.', heading: 'Hips first', paragraphs: ['Both arms full, one hip, door shut.'] },
+  newsletter: { subject: 'You did a hinge today', preheader: 'Probably in a parking lot.', heading: 'Close the car door with your hips', paragraphs: ['Both arms full, one hip, door shut.'] },
   floorFact: { text: '', source: '', sourceUrl: '' }, research: { title: '', finding: '', citation: '', sourceUrl: '', takeaway: '' },
   infographic: { kind: 'none', title: '', caption: '', source: '', items: [] }, checklist: [], mailbag: '', photoDirection: '', checks: [], ...o,
 });
@@ -40,11 +40,11 @@ describe('reading experience', () => {
     const raw = draft({ research: { ...research, finding: 'Closer groups showed up more. ([pubmed.gov](https://pubmed.gov/1/))' } });
     expect(normalizeEditorialPayload(raw).draft.research.finding).toBe('Closer groups showed up more.');
   });
-  it('shows the study limit beside the source, and next up in both formats', () => {
+  it('keeps the study limit and next-up promise in the article, not the email', () => {
     const value = draft({ research, nextUp: 'What your grip knows before you do.' });
     expect(editorialHtml(value)).toContain('Izumi 2015</a> · Observational study of walkers');
     expect(editorialHtml(value)).toContain('What your grip knows');
-    expect(editorialNewsletterHtml(value)).toContain('What your grip knows');
+    expect(editorialNewsletterHtml(value)).not.toContain('What your grip knows');
   });
   it('keeps a slightly long cue and a full short note instead of deleting them', () => {
     const cue = 'Set the bell down before your grip decides to do it for you';
@@ -92,4 +92,37 @@ describe('every other week', () => {
     expect(nextPublishDate(new Date('2027-01-12T15:00:00Z'), ['2027-01-07'])).toBe('2027-01-21');
     expect(nextPublishDate(new Date('2027-01-12T15:00:00Z'), ['2026-12-31'])).toBe('2027-01-14');
   });
+});
+
+describe('clarity-first newsletter', () => {
+  it('aligns the email heading with the article title', () => {
+    const value = draft();
+    value.newsletter.heading = 'Save a little space';
+    expect(voiceIssues(value).join()).toContain('heading must match');
+    expect(compactEditorialDraft(value).newsletter.heading).toBe(value.title);
+  });
+  it('allows a clear subject to repeat the title', () => {
+    const value = draft(); value.newsletter.subject = value.title;
+    expect(voiceIssues(value)).toEqual([]);
+  });
+  it('flags withholding the answer instead of giving advice', () => {
+    const value = draft(); value.newsletter.paragraphs = ["There’s a way to keep a crowded week from becoming a restart."];
+    expect(voiceIssues(value).join()).toContain('withholds the answer');
+  });
+  it('keeps a connected 100-word note without appending competing asks', () => {
+    const value = draft({ checklist: ['Put a backup class in your calendar.'], mailbag: 'What interrupts your week?', nextUp: 'What soreness means.' });
+    value.newsletter.paragraphs = [Array(10).fill('Choose two class days that fit your ordinary working week.').join(' ')];
+    const html = editorialNewsletterHtml(value);
+    expect((html.match(/ordinary working week/g) ?? []).length).toBe(10);
+    expect(html).not.toContain('What interrupts'); expect(html).not.toContain('What soreness');
+    expect(html).not.toContain('backup class');
+    expect(editorialHtml(value)).toContain('backup class');
+  });
+});
+
+it('does not silently cut the final takeaway from a newsletter paragraph over forty words', () => {
+  const value = draft();
+  const paragraph = Array(5).fill('Choose class days that fit your ordinary working week.').join(' ') + ' After a miss, return without guilt.';
+  value.newsletter.paragraphs = [paragraph];
+  expect(compactEditorialDraft(value).newsletter.paragraphs).toEqual([paragraph]);
 });

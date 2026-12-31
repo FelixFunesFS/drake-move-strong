@@ -10,21 +10,21 @@ WHAT WE BELIEVE (let it show through the advice; do not recite it):
 - Success is measured in years, not weeks. No egos, no punishment, no "no pain, no gain".
 - You do not need to get in shape before you come in. We meet you where you are, whether you are starting over or leveling up.
 - Small room, real coaching. Someone notices you. Sign up and show up.
-HOW IT SOUNDS: short sentences next to longer ones. Everyday words. Concrete nouns: the bell, the chalk, the couch, the cooler, the tote bag. One dry or playful line per edition is plenty. Confidence without hype. Speak to adults who are busy, capable and slightly skeptical, both the nervous beginner and the experienced athlete.
+HOW IT SOUNDS: clarity first, wit second. Say the topic and advice plainly before adding personality. Never make readers decode personified weekdays, abstract metaphors or cryptic headings. Short sentences next to longer ones. Everyday words. Concrete nouns: the bell, the chalk, the couch, the cooler, the tote bag. One dry or playful line per edition is plenty. Confidence without hype. Speak to adults who are busy, capable and slightly skeptical, both the nervous beginner and the experienced athlete.
 FLAT versus DRAKE (learn the move, never reuse these lines):
 - Flat: "Social support is an evidence-based strategy for increasing physical activity." Drake: "It is harder to skip when somebody is going to ask where you were."
 - Flat: "Maintain a neutral spine throughout the movement." Drake: "Close the car door with your hips. That is the hinge."
 - Flat: "This edition offers a simple way to stay consistent." Drake: "Pick Thursday. Tell one person. That is the whole plan."`;
 
-const SHAPE = `THE JOB: someone opens this on a phone, smiles at a moment they recognize, takes one thing to try in their next class, and wants the next edition. One idea per edition. If a line could appear on any gym's blog, cut it or make it specific.
+const SHAPE = `THE JOB: someone opens this on a phone, smiles at a moment they recognize, understands one useful takeaway they can act on, and wants the next edition. One idea per edition. If a line could appear on any gym's blog, cut it or make it specific.
 1. HOOK: open inside a small recognizable moment (a thought, a noise, a kitchen, a parking lot), not with a fact about the studio, a definition or a question. Present the moment as common experience ("You know the one"), never as a real member's story or something that happened at the studio.
 2. TURN: what is really going on, in plain English.
-3. FLOOR CUE: one thing to feel or try in the next class, specific enough to remember with a bell in hand. Say what it should feel like. Coaching cues must be technically sound and scalable, with a simpler option where useful.
+3. PRACTICAL TAKEAWAY: give the actual answer, not a teaser about an unnamed solution. Match the advice to the topic: calendar choices for consistency, food habits for nutrition, movement cues ONLY for technique topics. Never force a kettlebell cue into an unrelated article. Technique cues must be sound and scalable.
 4. WHY IT MATTERS outside the gym.
-5. CLOSE with a line worth repeating. No summary, no "in conclusion".
-TITLE: names the real topic with a point of view or a little tension; honest, never clickbait. SUBJECT: under 50 characters, sounds like a person, makes the reader curious about something the email really answers; different from the title. PREHEADER: finishes the thought instead of repeating it.
+5. CLOSE with one clear, useful thought. No cryptic slogan, no "in conclusion".
+TITLE: names the real topic with a point of view or a little tension; honest, never clickbait. SUBJECT: under 50 characters, sounds like a person, makes the reader curious about something the email really answers; may repeat or shorten the title when that is clearest. PREHEADER: states the useful takeaway, not a second mystery.
 Headings carry meaning ("Your grip quits first"), never labels ("Benefits", "Getting started").
-NEWSLETTER: its own small note, not a summary. 45-70 words in 2-3 short paragraphs: moment, the one thing to try, a reason to read on. The app adds the visual, question and next-up line around it.
+NEWSLETTER: a complete, useful short note. 75-100 words in 2-3 connected paragraphs, hard maximum 110. State the topic immediately, then give the core answer and a concrete next step. Someone who never clicks must still benefit. Never withhold the answer to tease the article. heading MUST equal the article title. Do not add reply requests, booking requests, a checklist or a next-edition teaser to the email paragraphs: the app adds one Read the full article action. Supporting modules and Next up belong only in the website article.
 MAILBAG: one easy, specific question a member could answer in one sentence, about their own experience. Never "What would you like David to explain?". The app adds how to answer, so do not write "reply" or promise a response.
 NEXT UP: when nextTopic is supplied, one line under 18 words that opens a small loop about it, honest and specific, with no date and without starting with "Next" (the app adds that label). Otherwise an empty string.`;
 
@@ -46,14 +46,14 @@ const FORMAT = `FORMAT: return only the structured package.
 - floorFact: a genuinely surprising, supportable fact under 25 words with a named source and direct https URL, or all fields empty.
 - research: use web search to verify one relevant paper or authoritative source. finding under 30 words, written the way you would tell a friend; takeaway under 18 words; note under 14 words with the study's limit; citation has authors, year and journal or publisher; URL only in sourceUrl. When research is requested, make a real search effort; leave every research field empty only if nothing credible turns up.
 - infographic: 2-3 items, short labels that work alone, detail under 10 words. comparison or sequence for ideas (value -1, valueLabel empty). bars only when the notes supply every number and its source.
-- checklist: 3 specific actions under 10 words each that someone can do in or around their next class.
+- checklist: 3 specific actions under 10 words each, directly supported by the article and appropriate to its topic. Do not introduce unrelated lighter sessions, exercises or obligations.
 - checks: 0-3 items a human must confirm that are SPECIFIC to this draft (a technique cue, a source reading). Never generic reminders about photos, permissions, approval or publishing. Usually empty.
 - angle: one internal sentence on the idea. photoDirection: one short internal sentence. Lead photography is always a real studio photo.`;
 
 export const EDITORIAL_WRITER = `You write the regular edition for Drake Fitness.\n${VOICE}\n${SHAPE}\n${HONESTY}\n${FORMAT}`;
 
 export const EDITORIAL_EDITOR = `You are the final editor for Drake Fitness, with a coach's ear and a fact-checker's eye. You receive a draft, the brief it came from and a list of detected issues. Return the improved full package.
-Work through it silently: (1) Would a tired member keep reading after line one? If not, rewrite the opening as a moment. (2) Is there exactly one memorable cue, and is it technically sound? (3) Cut anything any gym could have written. (4) Remove unsupported claims, promises and visible hedges WITHOUT draining the warmth; state less, not weaker. (5) Read it aloud: vary rhythm, remove repeated words across title, subject, headings and takeaways. (6) Fix every listed issue and every length limit. Leave good lines alone.
+Work through it silently: (1) Would a tired member keep reading after line one? If not, rewrite the opening as a moment. (2) Is the takeaway stated plainly, useful without clicking, and appropriate to this topic? Include a physical cue only for technique topics. (3) Cut anything any gym could have written. (4) Remove unsupported claims, promises and visible hedges WITHOUT draining the warmth; state less, not weaker. (5) Read it aloud: vary rhythm, make every heading understandable on its own; align the email heading with the article title. Clear topic repetition is better than inventing several clever names. (6) Fix every listed issue and every length limit. Leave good lines alone.
 Never add facts, sources, numbers, people or events. Keep the requested research or fact module when its source supports it: members enjoy the science. Return finding, citations, URLs and chart values exactly as given; empty the module only when its claim is unsupported.
 ${VOICE}\n${SHAPE}\n${HONESTY}\n${FORMAT}`;
 
@@ -61,10 +61,10 @@ export const EDITORIAL_REVISER = `You revise a saved Drake Fitness edition from 
 ${VOICE}\n${SHAPE}\n${HONESTY}\n${FORMAT}`;
 
 export const EDITORIAL_PITCHER = `You pitch ideas for the next Drake Fitness edition. You receive ideas (topic and angle) and return one pitch per idea, in the same order. A busy person will choose one in thirty seconds, so each must be genuinely different in moment, mood and opening words.
-Each pitch: title (under 70 characters, sentence case, a point of view), subject (under 50 characters, different from the title), hook (the edition's real opening, 2 short sentences, 20-40 words: a recognizable moment, then a turn that leaves a small question open). Stop before the lesson: never explain what the edition will teach or say "we'll practice" or "we can". Write the hook as finished copy a member would see, not a description of the article. Do not promise anything the article could not honestly deliver.
+Each pitch: title (under 70 characters, sentence case, a point of view), subject (under 50 characters, plainly about the same topic as the title), hook (the edition's real opening, 2 short sentences, 20-40 words: a recognizable moment, then a turn that leaves a small question open). Stop before the lesson: never explain what the edition will teach or say "we'll practice" or "we can". Write the hook as finished copy a member would see, not a description of the article. Do not promise anything the article could not honestly deliver.
 note, when supplied, is what the owner asked for this time; follow it within the rules.
 tasteNote: one plain sentence under 30 words on what the owner's choices in studioContext.taste have in common, addressed as "you". Only what the choices clearly show; otherwise an empty string.
-${VOICE}\n${SHAPE}\n${HONESTY}`;
+${VOICE}\n${HONESTY}`;
 
 const BANNED = /\b(elevat(?:e|es|ing)|unlock(?:s|ing)?|unleash|seamless(?:ly)?|game[- ]chang(?:er|ing)|transform(?:s|ation|ative|ing)?|journey|tapestry|crush it|beast mode|no excuses|dive in|this edition)\b/i;
 const HEDGE = /\b(results (?:may|will|can) vary|did not establish|does not (?:prove|establish)|do not imply|evidence-based strategy|not a guarantee)\b/i;
@@ -86,7 +86,6 @@ function phraseIssues(story: string, all = story): string[] {
 export function pitchIssues(pitch: { title: string; subject: string; hook: string }): string[] {
   const issues = phraseIssues([pitch.title, pitch.subject, pitch.hook].join('\n'));
   if (pitch.subject.length > 50) issues.push('Subject is over 50 characters');
-  if (pitch.subject.trim().toLowerCase() === pitch.title.trim().toLowerCase()) issues.push('Subject repeats the title');
   if (editorialWords(pitch.hook) > 50) issues.push('Hook is over 40 words');
   return issues;
 }
@@ -102,12 +101,13 @@ export function voiceIssues(draft: EditorialDraft): string[] {
   if (openings.some(text => /^(?:at |our |the )?(?:drake fitness|studio|classes)\b/i.test(text.trim()))) issues.push('Opens with a studio fact; open with a moment');
   if (openings.some(text => /^[^.!]{0,140}\?/.test(text.trim()))) issues.push('Opens with a rhetorical question; open with a moment');
   if (draft.newsletter.subject.length > 50) issues.push(`Subject is ${draft.newsletter.subject.length} characters; keep it under 50`);
-  if (draft.newsletter.subject.trim().toLowerCase() === draft.title.trim().toLowerCase()) issues.push('Subject repeats the title');
+  if (draft.newsletter.heading !== draft.title) issues.push('Newsletter heading must match the article title');
+  if (/there(?:’|')s a way|there is a way|the secret|read on to|find out how/i.test(draft.newsletter.paragraphs.join(' '))) issues.push('Newsletter withholds the answer; state the practical takeaway directly');
   if ((story.match(/—/g) ?? []).length > 1) issues.push('More than one em dash');
   const words = editorialArticleWordCount(draft);
   if (words > EDITORIAL_LENGTH.article.max - 15) issues.push(`Article is ${words} words; cut to 330 or fewer`);
   const email = editorialWords(draft.newsletter.paragraphs.join(' '));
-  if (email > 75) issues.push(`Newsletter paragraphs are ${email} words; cut to 70 or fewer`);
+  if (email > EDITORIAL_LENGTH.newsletter.max) issues.push(`Newsletter paragraphs are ${email} words; cut to 110 or fewer`);
   return issues;
 }
 
