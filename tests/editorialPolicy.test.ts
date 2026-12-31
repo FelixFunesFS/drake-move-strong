@@ -110,7 +110,7 @@ describe('editorial draft safety', () => {
 
   test('reader question appears in both outputs without changing article sections', () => {
     const value = draft({ mailbag: 'What would you like David to explain next?' });
-    expect(editorialHtml(value)).toContain('Next edition mailbag');
+    expect(editorialHtml(value)).toContain('Your turn');
     expect(editorialEmailModules(value)).toContain('What would you like David to explain next?');
     expect(editorialHtml(value)).toContain('Own the setup before adding speed.');
   });

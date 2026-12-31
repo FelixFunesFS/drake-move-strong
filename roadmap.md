@@ -55,3 +55,9 @@
 - [x] Add an on-demand preview email to Envision; 23 regression tests, real signed-link reading at 390/1280px, full-email layout and a simulated queue send passed.
 - [x] Send the current edition preview to Envision; provider accepted it, and the edition remains in review.
 - [!] Inbox placement and Apple Mail/Gmail rendering are unconfirmed; publish the page changes before using the emailed website article link on the live site.
+
+# Editorial voice and review flow
+- [x] Drake voice guide, second-read editing pass, studio context, 24-topic plan with a kept "Next up" promise.
+- [x] Queue: Revise with note (David's note prefilled), Undo revision, Copy preview link; verified at 390px and 1280px on a temporary copy.
+- [!] David's own floor phrases needed to sharpen the voice.
+- [!] Newsletter delivery to members is still a separate step; nothing sends on approval.

@@ -4,7 +4,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { brandedEmail, emailButton } from '../_shared/emailDesign.ts';
-import { EDITORIAL_ANGLES, EDITORIAL_FEATURES, EDITORIAL_SCHEMA, EDITORIAL_INSTRUCTIONS, editorialHtml, editorialNewsletterHtml, finalizeEditorialDraft, normalizeEditorialPayload, parseEditorialJson, type EditorialDraft, type EditorialVisual } from './policy.ts';
+import { EDITORIAL_ANGLES, EDITORIAL_FEATURES, EDITORIAL_SCHEMA, EDITORIAL_WRITER, EDITORIAL_EDITOR, EDITORIAL_REVISER, voiceIssues, keepEvidence, keepChartData, editorialHtml, editorialNewsletterHtml, finalizeEditorialDraft, normalizeEditorialPayload, parseEditorialJson, type EditorialDraft, type EditorialVisual } from './policy.ts';
+import { studioContext } from './context.ts';
 
 const httpsOrEmpty = z.string().max(2000).refine(value => !value || value.startsWith('https://'));
 const draftSchema = z.object({
@@ -13,20 +14,21 @@ const draftSchema = z.object({
   sections: z.array(z.object({ heading: z.string().max(180), paragraphs: z.array(z.string().max(4000)).min(1).max(8) })).min(1).max(8),
   newsletter: z.object({ subject: z.string().max(160), preheader: z.string().max(250), heading: z.string().max(180), paragraphs: z.array(z.string().max(3000)).min(1).max(8) }),
   floorFact: z.object({ text: z.string().max(1200), source: z.string().max(500), sourceUrl: httpsOrEmpty }),
-  research: z.object({ title: z.string().max(300), finding: z.string().max(1600), citation: z.string().max(700), sourceUrl: httpsOrEmpty, takeaway: z.string().max(1000) }),
+  research: z.object({ title: z.string().max(300), finding: z.string().max(1600), citation: z.string().max(700), sourceUrl: httpsOrEmpty, takeaway: z.string().max(1000), note: z.string().max(200).optional() }),
   infographic: z.object({
     kind: z.enum(['none', 'comparison', 'sequence', 'bars']), title: z.string().max(300), caption: z.string().max(1000), source: z.string().max(500),
     items: z.array(z.object({ label: z.string().max(240), detail: z.string().max(800), value: z.number().min(-1).max(100000000), valueLabel: z.string().max(100) })).max(8),
   }),
-  checklist: z.array(z.string().max(500)).max(6), mailbag: z.string().max(1000), photoDirection: z.string().max(1500), checks: z.array(z.string().max(500)).max(12),
+  checklist: z.array(z.string().max(500)).max(6), mailbag: z.string().max(1000), nextUp: z.string().max(300).optional(), photoDirection: z.string().max(1500), checks: z.array(z.string().max(500)).max(12),
 });
 const requestSchema = z.object({
-  action: z.enum(['draft', 'image']).optional(),
+  action: z.enum(['draft', 'image', 'revise']).optional(),
   topic: z.string().trim().min(8).max(500), notes: z.string().max(5000),
   style: z.enum(['editorial', 'personal']), photo: z.enum(['david-coaching-form.jpg', 'studio-full-view.jpg', 'group-overhead-press-class.jpg']),
   angle: z.enum(EDITORIAL_ANGLES).optional(), features: z.array(z.enum(EDITORIAL_FEATURES)).max(5).optional(),
   visualKind: z.enum(['kettlebell', 'nutrition', 'recovery', 'custom']).optional(), visualPrompt: z.string().max(1000).optional(),
-  draft: draftSchema.optional(),
+  draft: draftSchema.optional(), note: z.string().trim().min(3).max(1000).optional(), nextTopic: z.string().max(500).optional(),
+  visual: z.object({ url: httpsOrEmpty, alt: z.string().max(1000), caption: z.string().max(1000) }).nullish(),
 });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const buckets = new Map<string, number[]>();
@@ -34,13 +36,30 @@ function renderEdition(draft: EditorialDraft, style: 'editorial' | 'personal', p
   const slug = draft.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const articleUrl = `https://www.drake.fitness/insights/${slug}`;
   const photoUrl = `${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/blog-images/${photo}`;
-  const contentHtml = editorialNewsletterHtml(draft, visual) + emailButton('Read the full article', articleUrl, 'personal');
+  const contentHtml = editorialNewsletterHtml(draft, visual) + emailButton('Read the full article', articleUrl, 'personal') + emailButton('Pick your next class', 'https://www.drake.fitness/schedule', 'personal');
   const newsletterHtml = brandedEmail({
     title: draft.newsletter.subject, preheader: draft.newsletter.preheader, heading: draft.newsletter.heading, kind: style, eyebrow: 'From the studio',
     ...(style === 'editorial' ? { image: { url: photoUrl, alt: 'Training at Drake Fitness' } } : {}), contentHtml,
     footerHtml: 'Draft — add your mailing provider’s unsubscribe link before sending.',
   });
   return { draft, slug, visual: visual ?? null, articleHtml: editorialHtml(draft, visual), newsletterHtml };
+}
+/** One structured writing step. Returns null when the model's package is unusable. */
+async function compose(instructions: string, input: unknown, search: boolean): Promise<EditorialDraft | null> {
+  const stream = await streamResponse({
+    model: 'openai/gpt-6.1-sol', instructions, input: JSON.stringify(input),
+    ...(search ? { tools: [{ type: 'web_search_preview' as const }] } : {}),
+    text: { format: { type: 'json_schema', name: 'editorial_edition', strict: true, schema: EDITORIAL_SCHEMA } },
+  });
+  let text = '';
+  for await (const event of stream) if (event.type === 'response.output_text.delta') text += event.delta;
+  let payload: unknown;
+  try { payload = parseEditorialJson(text); } catch { console.error('editorial response JSON parse failed', JSON.stringify({ responseLength: text.length })); return null; }
+  const normalized = normalizeEditorialPayload(payload);
+  if (normalized.repairs.length) console.warn('editorial response normalized', JSON.stringify({ repairs: normalized.repairs }));
+  const result = draftSchema.safeParse(normalized.draft);
+  if (!result.success) { console.error('editorial response validation failed', JSON.stringify({ issues: result.error.issues.map(issue => ({ path: issue.path.join('.'), code: issue.code })) })); return null; }
+  return result.data as EditorialDraft;
 }
 function visualDirection(kind: 'kettlebell' | 'nutrition' | 'recovery' | 'custom') {
   if (kind === 'kettlebell') return 'A tactile close-up of real cast-iron kettlebells, chalk texture and natural side light; physically accurate handles and proportions.';
@@ -92,29 +111,36 @@ Deno.serve(async req => {
       return json(renderEdition(parsed.data.draft, parsed.data.style, parsed.data.photo, visual));
     }
 
-    const stream = await streamResponse({
-      model: 'openai/gpt-6.1-sol', instructions: EDITORIAL_INSTRUCTIONS,
-      input: JSON.stringify({ topic: parsed.data.topic, notes: parsed.data.notes, angle, features, style: parsed.data.style, photo: parsed.data.photo }),
-      ...(features.includes('research') || features.includes('fact') ? { tools: [{ type: 'web_search_preview' as const }] } : {}),
-      text: { format: { type: 'json_schema', name: 'editorial_edition', strict: true, schema: EDITORIAL_SCHEMA } },
-    });
-    let text = '';
-    for await (const event of stream) if (event.type === 'response.output_text.delta') text += event.delta;
-    let payload: unknown;
-    try {
-      payload = parseEditorialJson(text);
-    } catch {
-      console.error('editorial response JSON parse failed', JSON.stringify({ responseLength: text.length }));
-      return json({ error: 'The edition response was incomplete. Please try again; your topic and notes are preserved.' }, 502);
+    const { topic, notes, style, photo, note, visual, nextTopic = '', draft: saved } = parsed.data;
+    const incomplete = 'The edition response was incomplete. Please try again; your topic, notes and previous edition are preserved.';
+    const started = Date.now();
+    const service = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+    const context = await studioContext(service, new Date(), saved?.title);
+    const brief = { topic, notes, angle, features, style, photo, nextTopic, studioContext: context };
+    const search = features.includes('research') || features.includes('fact');
+    // A next-up line is a promise, so it exists only when a next topic is actually planned.
+    const finish = (draft: EditorialDraft) => finalizeEditorialDraft(nextTopic ? draft : { ...draft, nextUp: '' });
+
+    if (action === 'revise') {
+      if (!saved || !note) return json({ error: 'Add a note about what should change.' }, 400);
+      const revised = await compose(EDITORIAL_REVISER, { reviewerNote: note, edition: saved, detectedIssues: voiceIssues(saved as EditorialDraft), brief }, search);
+      if (!revised) return json({ error: incomplete }, 502);
+      return json(renderEdition(finish(keepChartData(saved as EditorialDraft, revised)), style, photo, visual ?? undefined));
     }
-    const normalized = normalizeEditorialPayload(payload);
-    if (normalized.repairs.length) console.warn('editorial response normalized', JSON.stringify({ repairs: normalized.repairs }));
-    const result = draftSchema.safeParse(normalized.draft);
-    if (!result.success) {
-      console.error('editorial response validation failed', JSON.stringify({ issues: result.error.issues.map(issue => ({ path: issue.path.join('.'), code: issue.code })) }));
-      return json({ error: 'The edition was missing part of its main article or newsletter. Please try again; your topic and notes are preserved.' }, 502);
+
+    const first = await compose(EDITORIAL_WRITER, brief, search);
+    if (!first) return json({ error: incomplete }, 502);
+    let final = first;
+    // The request itself is limited to about 150 seconds, so a slow first draft goes out without the second read.
+    if (Date.now() - started < 80_000) {
+      try {
+        const edited = await compose(EDITORIAL_EDITOR, { draft: first, detectedIssues: voiceIssues(first), brief }, false);
+        if (edited) final = keepEvidence(first, edited);
+      } catch (error) { console.error('editorial editing pass skipped', error instanceof GatewayError ? error.code : 'unknown'); }
     }
-    return json(renderEdition(finalizeEditorialDraft(result.data), parsed.data.style, parsed.data.photo));
+    const remaining = voiceIssues(final);
+    if (remaining.length) console.warn('editorial voice issues remaining', JSON.stringify(remaining));
+    return json(renderEdition(finish(final), style, photo));
   } catch (error) {
     if (error instanceof GatewayError) {
       console.error('editorial gateway', error.code, error.ids);

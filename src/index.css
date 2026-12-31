@@ -643,6 +643,8 @@ All colors MUST be HSL.
 .editorial-body .editorial-checklist li { position: relative; padding: .5rem 0 .5rem 1.6rem; border-bottom: 1px solid hsl(var(--border)); }
 .editorial-body .editorial-checklist li::before { content: '✓'; position: absolute; left: 0; color: hsl(var(--primary)); font-weight: 700; }
 .editorial-body .editorial-mailbag { border-top: 1px solid hsl(var(--border)); margin: 1.5rem 0 0; padding-top: 1rem; }
+.editorial-body .editorial-infographic > p { margin-top: .75rem; }
+.editorial-body .editorial-next-class { margin: 1.5rem 0 0; font-weight: 600; }
 .editorial-body .editorial-source { font-size: .75rem; line-height: 1.5; color: hsl(var(--muted-foreground)); margin-top: .75rem; }
 .editorial-body .editorial-visual { margin: 1.5rem 0; }
 .editorial-body .editorial-visual img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; margin: 0; }

@@ -6,7 +6,7 @@ import { z } from 'npm:zod@3';
 import { authenticateCronRequest } from '../_shared/cron-auth.ts';
 import { brandedEmail, emailButton } from '../_shared/emailDesign.ts';
 import { type EditorialDraft, type EditorialVisual } from '../_shared/editorialPolicy.ts';
-import { nextPublishDate, weeklyTopic } from './schedule.ts';
+import { nextPublishDate, planWeek } from './schedule.ts';
 import { createPreviewToken, verifyPreviewToken, reviewEmailContent } from './preview.ts';
 
 const EMAIL_GATEWAY = 'https://connector-gateway.lovable.dev/resend/emails';
@@ -23,6 +23,9 @@ const body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('decide'), token: z.string().min(30).max(100), decision: z.enum(['approve', 'changes']), note: z.string().trim().max(1000).optional() }),
   z.object({ action: z.literal('preview_email'), editionId: z.string().uuid() }),
   z.object({ action: z.literal('preview'), token: z.string().min(30).max(300) }),
+  z.object({ action: z.literal('preview_link'), editionId: z.string().uuid() }),
+  z.object({ action: z.literal('revise'), editionId: z.string().uuid(), note: z.string().trim().min(3).max(1000) }),
+  z.object({ action: z.literal('restore'), editionId: z.string().uuid() }),
   z.object({ action: z.literal('weekly') }),
 ]);
 
@@ -39,6 +42,7 @@ async function send(to: string, subject: string, html: string) {
   if (!res.ok) { console.error('editorial email failed', res.status, await res.text()); return false; }
   await res.body?.cancel(); return true;
 }
+interface SavedEdition { draft: EditorialDraft; visual?: EditorialVisual | null; slug: string; articleHtml: string; newsletterHtml: string; source?: Record<string, unknown> & { nextTopic?: string }; revisions?: { note: string; at: string }[]; previous?: SavedEdition }
 const prettyDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
 Deno.serve(async req => {
@@ -51,17 +55,18 @@ Deno.serve(async req => {
   if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400);
   const input = parsed.data;
 
+  const generate = (payload: unknown) => fetch(`${url}/functions/v1/generate-editorial`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${serviceKey}` }, body: JSON.stringify(payload) });
+
   if (input.action === 'weekly') {
     const authFailure = authenticateCronRequest(req);
     if (authFailure) return authFailure;
-    const pick = weeklyTopic(new Date());
-    const res = await fetch(`${url}/functions/v1/generate-editorial`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${serviceKey}` },
-      body: JSON.stringify({ action: 'draft', topic: pick.topic, notes: '', style: 'editorial', photo: pick.photo, angle: pick.angle }),
-    });
+    const { data: past } = await db.from('editorial_editions').select('topic,source,nextTopic:edition->source->>nextTopic').order('created_at', { ascending: false }).limit(60);
+    const pick = planWeek(new Date(), (past ?? []).map(row => row.topic as string), (past ?? []).find(row => row.source === 'weekly')?.nextTopic as string | undefined);
+    const source = { topic: pick.topic, notes: '', style: 'editorial', photo: pick.photo, angle: pick.angle, features: pick.features, nextTopic: pick.nextTopic };
+    const res = await generate({ action: 'draft', ...source });
     const edition = await res.json().catch(() => null);
     if (!res.ok || !edition?.draft) { console.error('weekly draft failed', res.status, edition?.error); return json({ error: 'Weekly draft failed' }, 502); }
-    const { data, error } = await db.from('editorial_editions').insert({ source: 'weekly', topic: pick.topic, title: edition.draft.title, edition: { ...edition, source: { topic: pick.topic, notes: '', style: 'editorial', photo: pick.photo, angle: pick.angle, features: ['fact', 'research', 'infographic', 'checklist', 'mailbag'] } } }).select('id').single();
+    const { data, error } = await db.from('editorial_editions').insert({ source: 'weekly', topic: pick.topic, title: edition.draft.title, edition: { ...edition, source } }).select('id').single();
     if (error) { console.error('weekly insert', error.message); return json({ error: 'Could not save draft' }, 500); }
     const previewToken = await createPreviewToken(data.id, serviceKey);
     const previewUrl = `${PUBLIC_ORIGIN}/editorial-approval?preview=${previewToken}&content=article`;
@@ -82,14 +87,42 @@ Deno.serve(async req => {
     return json({ title: row.title, status: row.status, scheduledFor: row.scheduled_for, subject: ed.draft.newsletter.subject, articleHtml: ed.articleHtml, newsletterHtml: ed.newsletterHtml, excerpt: ed.draft.excerpt, readOnly: true });
   }
 
-  if (input.action === 'submit' || input.action === 'preview_email') {
+  if (input.action === 'submit' || input.action === 'preview_email' || input.action === 'preview_link' || input.action === 'revise' || input.action === 'restore') {
     const auth = req.headers.get('Authorization') ?? '';
     const { data: who } = await db.auth.getUser(auth.replace(/^Bearer\s+/i, ''));
     if (!who?.user) return json({ error: 'Sign in again.' }, 401);
     const { data: admin } = await db.rpc('has_role', { _user_id: who.user.id, _role: 'admin' });
     if (!admin) return json({ error: 'Only the owner team can send editions for approval.' }, 403);
-    const { data: row } = await db.from('editorial_editions').select('id,status,title,edition').eq('id', input.editionId).maybeSingle();
+    const { data: row } = await db.from('editorial_editions').select('id,status,title,topic,source,edition,updated_at').eq('id', input.editionId).maybeSingle();
     if (!row) return json({ error: 'Edition not found.' }, 404);
+    if (input.action === 'preview_link') return json({ previewUrl: `${PUBLIC_ORIGIN}/editorial-approval?preview=${await createPreviewToken(row.id, serviceKey)}&content=article` });
+    if (input.action === 'revise' || input.action === 'restore') {
+      if (row.status === 'approved') return json({ error: 'This edition is already approved. Edit the scheduled post instead.' }, 409);
+      const saved = row.edition as SavedEdition;
+      let edition: SavedEdition;
+      if (input.action === 'restore') {
+        if (!saved.previous) return json({ error: 'There is no earlier version to bring back.' }, 409);
+        edition = saved.previous;
+      } else {
+        const source: Record<string, unknown> = { topic: row.topic, notes: '', style: 'editorial', photo: 'studio-full-view.jpg', ...saved.source };
+        if (row.source === 'weekly' && !source.nextTopic) {
+          // Editions from before topics were planned: the newest one can still introduce what comes next.
+          const { data: past } = await db.from('editorial_editions').select('id,topic').order('created_at', { ascending: false }).limit(60);
+          if (past?.[0]?.id === row.id) source.nextTopic = planWeek(new Date(Date.now() + 7 * 864e5), past.map(item => item.topic)).topic;
+        }
+        const res = await generate({ action: 'revise', ...source, draft: saved.draft, visual: saved.visual ?? null, note: input.note });
+        const revised = await res.json().catch(() => null);
+        if (!res.ok || !revised?.draft) { console.error('revision failed', res.status, revised?.error); return json({ error: revised?.error ?? 'The revision could not be created. The saved edition is unchanged.' }, res.status === 402 || res.status === 429 ? res.status : 502); }
+        const { previous: _older, ...previous } = saved;
+        edition = { ...revised, source, revisions: [{ note: input.note, at: new Date().toISOString() }, ...(saved.revisions ?? [])].slice(0, 10), previous };
+      }
+      // David's open link would show different words from the ones he was sent, so changed copy needs a fresh sign-off.
+      const { data: updated, error } = await db.from('editorial_editions').update({ edition, title: edition.draft.title, status: 'in_review', token_hash: null, scheduled_for: null, owner_note: null })
+        .eq('id', row.id).eq('updated_at', row.updated_at).neq('status', 'approved').select('id');
+      if (error) { console.error('revision save', error.message); return json({ error: 'The revision could not be saved. The earlier version is unchanged.' }, 500); }
+      if (!updated?.length) return json({ error: 'This edition changed while it was being revised. Refresh and try again.' }, 409);
+      return json({ title: edition.draft.title, status: 'in_review' });
+    }
     if (input.action === 'preview_email') {
       const previewToken = await createPreviewToken(row.id, serviceKey);
       const previewUrl = `${PUBLIC_ORIGIN}/editorial-approval?preview=${previewToken}&content=article`;
