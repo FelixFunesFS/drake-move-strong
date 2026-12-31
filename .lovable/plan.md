@@ -6,7 +6,7 @@ Create three additional full-page print ads, numbered 4–6, rather than variati
 
 The supplied publisher brief specifies a coffee table book of veteran stories. Treat these as thoughtful, lasting sponsor pages: warm and locally grounded, with support for Warrior Surf ahead of selling gym memberships. Avoid prices, urgency, invented veteran testimonials, health promises and any implication that Drake Fitness provides Warrior Surf's services.
 
-Use authentic supplied photography, not invented people or studio scenes. Explore combinations of the storefront, studio interior and outdoor group photograph rather than restricting each page to one photograph. Alternate the logos: **old two-row kettlebell logo / new Kamikaze wordmark / old two-row kettlebell logo**. Keep both original assets intact.
+Use only the supplied storefront and studio-interior photographs, as confirmed by the owner. Explore different pairings, crops and scale relationships rather than restricting each page to one photograph. Leave out the outdoor group photograph. Alternate the logos: **old two-row kettlebell logo / new Kamikaze wordmark / old two-row kettlebell logo**. Keep both original assets intact.
 
 All printed wording must be affirmative: emphasize welcome, capability, connection and progress. Frame starting as an opportunity, not a deficit. This applies to headlines, body copy, captions and invitations.
 
@@ -22,7 +22,7 @@ All printed wording must be affirmative: emphasize welcome, capability, connecti
 
 ### 5. Start here. Grow stronger.
 
-- **Direction:** a modern editorial spread within a single page. A strong vertical headline balances the studio interior with a smaller storefront photograph and a generous, readable text column. If the group photograph is cleared for print, use it as the lead image here instead, keeping the interior as the supporting image. Dark teal, bright white and one gold accent create contrast without making the page look like a sales flyer.
+- **Direction:** a modern editorial spread within a single page. A strong vertical headline balances the studio interior with a smaller storefront photograph and a generous, readable text column. Dark teal, bright white and one gold accent create contrast without making the page look like a sales flyer.
 - **Message:** every starting point offers room to grow. Coaching starts with how you move, then builds strength as a skill. Emphasize encouragement, individual attention and steady progress in a small class without claiming personal stories or quoting David.
 - **Depth:** intentional overlap between the photograph and a flat color plane, precise rules, varied type scale and clear negative space.
 - **Logo:** new one-line Kamikaze wordmark.
@@ -30,7 +30,7 @@ All printed wording must be affirmative: emphasize welcome, capability, connecti
 
 ### 6. A stronger community starts close to home.
 
-- **Direction:** a restrained letter-style sponsor page. A generous headline and two short prose blocks sit alongside a three-photo story: the outdoor group as the lead photograph, with small storefront and studio-interior images showing people, place and practice. Use clear hierarchy rather than three equally sized tiles. If the group photograph is not cleared, use a two-photo storefront/interior composition instead. This is not another training-log collage.
+- **Direction:** a restrained letter-style sponsor page. A generous headline and two short prose blocks sit alongside a two-photo story: the storefront establishes the neighborhood presence, and the studio interior shows the space to train. Use clear hierarchy rather than equally sized tiles. This is not another training-log collage.
 - **Message:** a direct, respectful acknowledgment of Warrior Surf and the people whose stories fill the book, followed by Drake Fitness's own commitment to a welcoming place to train in West Ashley. Do not invent donations, partnerships beyond the stated sponsorship, military experience or outcomes.
 - **Depth:** tactile neutral paper, a teal margin line, a carefully framed photo and a compact brand signature.
 - **Logo:** old two-row kettlebell logo.
@@ -44,8 +44,8 @@ All printed wording must be affirmative: emphasize welcome, capability, connecti
 - Keep the support statement specific: “Proud to support the Warrior Surf Log Book.”
 - Print the established contact block: drake.fitness, (843) 817-5420, @drakefitnesschs, and 95 Tall Oak Ave, Suite 102, Charleston, SC 29407.
 - Include a small scannable website code; count its printed label within the 200-word maximum.
-- Hold the group photograph until the owner confirms everyone pictured is cleared for print and it contains no excluded former coach. The two-photo designs can proceed independently.
-- Keep one dominant photograph and at most two smaller supporting images per page. Crop to protect faces and important details; adjust copy length within the 200-word maximum to preserve breathing room.
+- Exclude the group photograph from this set, following the owner's confirmed choice.
+- Keep one dominant photograph and one smaller supporting photograph per page. Protect architectural details and adjust copy length within the 200-word maximum to preserve breathing room.
 
 ## Production and checks
 
