@@ -80,7 +80,7 @@ endpoint(async req => {
     const name = `${who?.first_name ?? ''} ${who?.last_name ?? ''}`.trim() || who?.email || 'A member';
     await sendOpsAlert(db, `account-deletion:${data}`, `Account deletion request from ${name}`,
       `<p><strong>${escapeHtml(name)}</strong> (${escapeHtml(who?.email ?? '')}) asked for their account to be deleted.</p><p><strong>Reason:</strong> ${escapeHtml(input.reason || 'Not given')}</p><p>Complete or decline it within 30 days in Admin → Membership Settings → Requests. Completing it cancels their membership and upcoming classes and removes their personal details; payment records and their signed waiver are kept.</p>`,
-      { throttle: false });
+      { throttle: false, audience: 'member_request' });
     deliverQueuedMessages();
     return json({ requested: true, id: data });
   }

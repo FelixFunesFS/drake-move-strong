@@ -96,7 +96,7 @@ export default function Status() {
           {data && <>
             <p className="rounded-xl border bg-card p-4 text-sm text-foreground">
               <span className="font-medium">{data.settings?.member_communications_locked ? 'Member messages are on hold.' : 'Member messages are being sent.'}</span>{' '}
-              {data.settings?.member_communications_locked ? 'Only staff and test accounts receive anything until the hold is released.' : 'The pre-launch hold has been released.'}{' '}
+              {data.settings?.member_communications_locked ? 'Nobody receives them, staff and test accounts included, until the hold is released. You can still send yourself a test from Messaging.' : 'The pre-launch hold has been released.'}{' '}
               {data.templates.length} messages are saved, {texts.length} of them with a text; {data.sequences.filter(s => s.is_active).length} of {data.sequences.length} sequences are switched on. The class schedule follows {data.settings?.public_schedule_source === 'native' ? 'the new booking system' : 'PunchPass'}.
             </p>
             <Accordion type="multiple" className="rounded-xl border bg-card px-4 text-foreground sm:px-5">

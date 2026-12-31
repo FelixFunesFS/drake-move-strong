@@ -2,6 +2,7 @@ import { createStripeClient, verifyWebhook } from '../_shared/stripe.ts';
 import { effectiveBillingReason } from '../_shared/billingPolicy.ts';
 import { corsHeaders, database, json } from '../_shared/billing.ts';
 import { sendOpsAlert } from '../_shared/opsAlerts.ts';
+import { paymentFailureAction } from '../_shared/alertPolicy.ts';
 import { deliverQueuedMessages } from '../_shared/outbox.ts';
 
 const iso = (value: number | undefined) => value ? new Date(value * 1000).toISOString() : null;
@@ -89,9 +90,11 @@ Deno.serve(async req => {
   } catch (error) {
     const reason = error instanceof Error ? error.message : (error as { message?: string })?.message ?? 'Unknown error';
     console.error('Payment reconciliation failed:', reason);
-    // The provider retries for days; the owner is told (at most every 6 hours) so a stuck payment is not silent.
-    await sendOpsAlert(database(), 'payments-webhook', 'Drake Fitness: a payment update could not be recorded',
-      `<p>A payment event (<strong>${event.type}</strong>, ${environment === 'live' ? 'live' : 'test'} mode) could not be saved. The payment provider will retry automatically.</p><p><strong>Error:</strong> ${String(reason).slice(0, 300).replace(/[<>&]/g, '')}</p><p>See the runbook section “Payment updates failing”.</p>`);
+    const action = paymentFailureAction(environment, String(reason));
+    if (action === 'ignore') return json({ received: true, result: 'ignored_deleted_test_account' });
+    // The provider retries for days; the build team is told (at most every 6 hours) so a stuck live payment is not silent.
+    if (action === 'alert') await sendOpsAlert(database(), 'payments-webhook', 'Drake Fitness: a payment update could not be recorded',
+      `<p>A payment event (<strong>${event.type}</strong>, live mode) could not be saved. The payment provider will retry automatically.</p><p><strong>Error:</strong> ${String(reason).slice(0, 300).replace(/[<>&]/g, '')}</p><p>See the runbook section “Payment updates failing”.</p>`);
     // Transient failures must be retried; do not record the event as successful.
     return json({ error: 'Payment reconciliation failed; retry required' }, 500);
   }

@@ -57,7 +57,7 @@ export const STATUS_AREAS: StatusArea[] = [
   {
     name: 'Messages to members', summary: 'Emails and texts. All member messages are held until launch.',
     features: [
-      { name: 'Emails and sequences', status: 'held', summary: 'Saved and scheduled, but only staff and test accounts receive anything.', detail: 'The full list is under Campaigns below and is edited in Messaging. Quiet hours are 9 PM to 8 AM Eastern.', next: 'Release the hold when the pilot starts.' },
+      { name: 'Emails and sequences', status: 'held', summary: 'Saved and scheduled, but nobody receives them until launch.', detail: 'The full list is under Campaigns below and is edited in Messaging. Quiet hours are 9 PM to 8 AM Eastern.', next: 'Release the hold when the pilot starts.' },
       { name: 'Text messages', status: 'held', summary: 'Four short service texts. No marketing texts, no routine reminders.', detail: 'The studio number is registered and a test text was delivered. At most one non-urgent text per member per week, and only to people who agreed to texts.', next: 'David approves the first-class text wording.' },
       { name: 'Owner alerts and weekly summary', status: 'ready', summary: 'New inquiries by email at once; a studio summary every Monday at 8 AM.', detail: 'These go to the owner, so the member hold does not affect them.' },
     ],

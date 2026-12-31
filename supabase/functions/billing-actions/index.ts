@@ -68,7 +68,7 @@ endpoint(async req => {
     }
     const who = await memberName(db, user.id);
     await sendOpsAlert(db, `consultation:${data.id}`, `Mobility consultation request from ${who.name}`,
-      `<p><strong>${escapeHtml(who.name)}</strong> (${escapeHtml(who.email)}) asked for a free mobility consultation.</p><p><strong>Goals:</strong> ${escapeHtml(input.goals)}</p><p><strong>Availability:</strong> ${escapeHtml(input.availability || 'Not given')}</p><p>Reply to them directly, then mark it handled in Admin → Membership Settings → Requests.</p>`, { throttle: false });
+      `<p><strong>${escapeHtml(who.name)}</strong> (${escapeHtml(who.email)}) asked for a free mobility consultation.</p><p><strong>Goals:</strong> ${escapeHtml(input.goals)}</p><p><strong>Availability:</strong> ${escapeHtml(input.availability || 'Not given')}</p><p>Reply to them directly, then mark it handled in Admin → Membership Settings → Requests.</p>`, { throttle: false, audience: 'member_request' });
     return json({ requested: true });
   }
 
@@ -77,7 +77,7 @@ endpoint(async req => {
     if (error) throw error;
     const who = await memberName(db, user.id);
     await sendOpsAlert(db, `hold:${data}`, `Membership hold request from ${who.name}`,
-      `<p><strong>${escapeHtml(who.name)}</strong> (${escapeHtml(who.email)}) asked to hold their membership for <strong>${input.weeks} week${input.weeks === 1 ? '' : 's'}</strong>, starting when their current paid cycle ends.</p><p><strong>Reason:</strong> ${escapeHtml(input.reason)}</p><p>Approve or decline it in Admin → Membership Settings → Requests.</p>`, { throttle: false });
+      `<p><strong>${escapeHtml(who.name)}</strong> (${escapeHtml(who.email)}) asked to hold their membership for <strong>${input.weeks} week${input.weeks === 1 ? '' : 's'}</strong>, starting when their current paid cycle ends.</p><p><strong>Reason:</strong> ${escapeHtml(input.reason)}</p><p>Approve or decline it in Admin → Membership Settings → Requests.</p>`, { throttle: false, audience: 'member_request' });
     return json({ requested: true, id: data });
   }
 
